@@ -23138,12 +23138,12 @@ historique 12 mois</source>
         <target state="translated">処置が <x id="count"/> 件未完了です。この不適合を解決する前に完了してください。</target>
       </trans-unit>
       <trans-unit id="nc.blocker.cases-one" datatype="html">
-        <source>1 dossier CAPA n'est pas clôturé. Clôturez-le — après vérification de son efficacité — pour pouvoir clôturer cet écart.</source>
-        <target state="translated">CAPA 案件が 1 件、未完了です。有効性を確認のうえ完了させると、この不適合を閉じられます。</target>
+        <source>1 action n'est pas clôturée. Clôturez-la — après vérification de son efficacité — pour pouvoir clôturer cet écart.</source>
+        <target state="translated">処置が 1 件、未完了です。有効性を確認のうえ完了させると、この不適合を閉じられます。</target>
       </trans-unit>
       <trans-unit id="nc.blocker.cases-many" datatype="html">
-        <source><x id="count"/> dossiers CAPA ne sont pas clôturés. Clôturez-les — après vérification de leur efficacité — pour pouvoir clôturer cet écart.</source>
-        <target state="translated">CAPA 案件が <x id="count"/> 件、未完了です。有効性を確認のうえ完了させると、この不適合を閉じられます。</target>
+        <source><x id="count"/> actions ne sont pas clôturées. Clôturez-les — après vérification de leur efficacité — pour pouvoir clôturer cet écart.</source>
+        <target state="translated">処置が <x id="count"/> 件、未完了です。有効性を確認のうえ完了させると、この不適合を閉じられます。</target>
       </trans-unit>
       <trans-unit id="nc.blocker.unknown" datatype="html">
         <source>Un prérequis n'est pas satisfait sur cet écart.</source>

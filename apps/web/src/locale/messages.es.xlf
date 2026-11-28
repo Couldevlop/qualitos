@@ -23139,12 +23139,12 @@ historial de 12 meses</target>
         <target state="translated"><x id="count"/> acciones siguen abiertas: ciérrelas antes de resolver esta no conformidad.</target>
       </trans-unit>
       <trans-unit id="nc.blocker.cases-one" datatype="html">
-        <source>1 dossier CAPA n'est pas clôturé. Clôturez-le — après vérification de son efficacité — pour pouvoir clôturer cet écart.</source>
-        <target state="translated">1 expediente CAPA no está cerrado. Ciérrelo —tras verificar su eficacia— para cerrar esta no conformidad.</target>
+        <source>1 action n'est pas clôturée. Clôturez-la — après vérification de son efficacité — pour pouvoir clôturer cet écart.</source>
+        <target state="translated">1 acción no está cerrada. Ciérrela —tras verificar su eficacia— para cerrar esta no conformidad.</target>
       </trans-unit>
       <trans-unit id="nc.blocker.cases-many" datatype="html">
-        <source><x id="count"/> dossiers CAPA ne sont pas clôturés. Clôturez-les — après vérification de leur efficacité — pour pouvoir clôturer cet écart.</source>
-        <target state="translated"><x id="count"/> expedientes CAPA no están cerrados. Ciérrelos —tras verificar su eficacia— para cerrar esta no conformidad.</target>
+        <source><x id="count"/> actions ne sont pas clôturées. Clôturez-les — après vérification de leur efficacité — pour pouvoir clôturer cet écart.</source>
+        <target state="translated"><x id="count"/> acciones no están cerradas. Ciérrelas —tras verificar su eficacia— para cerrar esta no conformidad.</target>
       </trans-unit>
       <trans-unit id="nc.blocker.unknown" datatype="html">
         <source>Un prérequis n'est pas satisfait sur cet écart.</source>
