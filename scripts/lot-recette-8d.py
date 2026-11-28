@@ -45,6 +45,18 @@ import sys
 import time
 from datetime import date, datetime, timedelta, timezone
 
+# LA CONSOLE WINDOWS EST EN CP1252 : un caractere absent de cette table fait
+# echouer le `print`, donc le script entier, au milieu d'un lot -- et
+# l'affichage de l'erreur, qui porte la meme etiquette, echoue a son tour, ce
+# qui masque la cause. L'encodage de la console est conserve ; seuls les
+# caracteres qu'elle ignore sont remplaces. Un relevé ne meurt pas de ce
+# qu'il raconte.
+try:
+    sys.stdout.reconfigure(errors='replace')
+    sys.stderr.reconfigure(errors='replace')
+except (AttributeError, ValueError):            # pragma: no cover - vieux Python
+    pass
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from qualitos_api import Client, jeton   # noqa: E402
 
@@ -243,7 +255,7 @@ def ouvre_action(c, nc, fiche, membres, rang):
 
 
 def mene_l_action(c, capa_id):
-    """À faire → en cours → faite.
+    """À faire -> en cours -> faite.
 
     <p>Deux appels, et non un saut direct à DONE : c est le chemin d un pilote,
     et celui qui écrit les deux transitions au journal. L état du dossier suit
@@ -255,13 +267,13 @@ def mene_l_action(c, capa_id):
     action = dossier['actions'][0]
     for etat in ('IN_PROGRESS', 'DONE'):
         if c.patche('/api/v1/capa/cases/%s/actions/%s' % (capa_id, action['id']),
-                    {'status': etat}, '  action → %s' % etat) is None:
+                    {'status': etat}, '  action -> %s' % etat) is None:
             return False
     return True
 
 
 def entame_l_action(c, capa_id):
-    """À faire → en cours, et on s arrête là : l action COURT ENCORE.
+    """À faire -> en cours, et on s arrête là : l action COURT ENCORE.
 
     <p>C est l état qui alimente le bandeau de blocage, et donc celui qu on
     vient recetter : une action laissée « à faire » dirait qu on n a rien
@@ -272,7 +284,7 @@ def entame_l_action(c, capa_id):
         return False
     action = dossier['actions'][0]
     return c.patche('/api/v1/capa/cases/%s/actions/%s' % (capa_id, action['id']),
-                    {'status': 'IN_PROGRESS'}, '  action → IN_PROGRESS') is not None
+                    {'status': 'IN_PROGRESS'}, '  action -> IN_PROGRESS') is not None
 
 
 def resout(c, nc, fiche):
@@ -300,13 +312,13 @@ def traite(c, fiche, membres, rang):
     if fiche['etat'] == 'endigue':
         # L endiguement COURT : on a consigné le lot, on n a pas fini de trier.
         entame_l_action(c, action_id)
-        print('  → endiguement seul, sans action corrective :'
+        print('  -> endiguement seul, sans action corrective :'
               ' la clôture doit le refuser')
         return
 
     if fiche['etat'] == 'a_mener':
         entame_l_action(c, action_id)
-        print('  → action en cours : la résolution doit la nommer dans le bandeau')
+        print('  -> action en cours : la résolution doit la nommer dans le bandeau')
         return
 
     # a_verifier : l action est menée à son terme, l écart est résolu, et le
@@ -314,7 +326,7 @@ def traite(c, fiche, membres, rang):
     if not mene_l_action(c, action_id):
         return
     resout(c, nc, fiche)
-    print('  → en attente du verdict d efficacité : critère « %s »' % fiche['critere'])
+    print('  -> en attente du verdict d efficacité : critère « %s »' % fiche['critere'])
 
 
 def main():
