@@ -23098,17 +23098,9 @@ declared income
         <source>Le commentaire n'a pas été enregistré. Réessayez en quittant le champ.</source>
         <target state="translated">The comment was not saved. Try again when you leave the field.</target>
       </trans-unit>
-      <trans-unit id="nc.8d.reopen-hint" datatype="html">
-        <source>Une action dont le résultat ne tient pas se rouvre ici, tant que l’écart n’est pas clôturé.</source>
-        <target state="translated">An action whose result does not hold can be reopened here, as long as the non-conformity is not closed.</target>
-      </trans-unit>
       <trans-unit id="nc.8d.reopen-action" datatype="html">
         <source>Rouvrir</source>
         <target state="translated">Reopen</target>
-      </trans-unit>
-      <trans-unit id="nc.8d.reopen-already-open" datatype="html">
-        <source>déjà ouverte</source>
-        <target state="translated">already open</target>
       </trans-unit>
       <trans-unit id="nc.8d.reopen-aria" datatype="html">
         <source>Rouvrir l'action : <x id="title"/></source>
@@ -23791,8 +23783,8 @@ declared income
         <target state="translated">Evidence</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-title" datatype="html">
-        <source>Preuves des actions correctives</source>
-        <target state="translated">Evidence of the corrective actions</target>
+        <source>Preuves des actions correctives et préventives</source>
+        <target state="translated">Evidence of the corrective and preventive actions</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-sub" datatype="html">
         <source>Photos, mesures, rapports de contrôle qui démontrent l’efficacité.</source>

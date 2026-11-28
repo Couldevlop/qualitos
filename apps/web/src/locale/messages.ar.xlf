@@ -23098,17 +23098,9 @@ historique 12 mois</source>
         <source>Le commentaire n'a pas été enregistré. Réessayez en quittant le champ.</source>
         <target state="translated">لم يتم حفظ التعليق. أعد المحاولة عند مغادرة الحقل.</target>
       </trans-unit>
-      <trans-unit id="nc.8d.reopen-hint" datatype="html">
-        <source>Une action dont le résultat ne tient pas se rouvre ici, tant que l’écart n’est pas clôturé.</source>
-        <target state="translated">يمكن إعادة فتح أي إجراء لم تصمد نتيجته من هنا، ما دام عدم المطابقة غير مغلق.</target>
-      </trans-unit>
       <trans-unit id="nc.8d.reopen-action" datatype="html">
         <source>Rouvrir</source>
         <target state="translated">إعادة فتح</target>
-      </trans-unit>
-      <trans-unit id="nc.8d.reopen-already-open" datatype="html">
-        <source>déjà ouverte</source>
-        <target state="translated">مفتوح بالفعل</target>
       </trans-unit>
       <trans-unit id="nc.8d.reopen-aria" datatype="html">
         <source>Rouvrir l'action : <x id="title"/></source>
@@ -23791,8 +23783,8 @@ historique 12 mois</source>
         <target state="translated">الأدلة</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-title" datatype="html">
-        <source>Preuves des actions correctives</source>
-        <target state="translated">أدلة الإجراءات التصحيحية</target>
+        <source>Preuves des actions correctives et préventives</source>
+        <target state="translated">أدلة الإجراءات التصحيحية والوقائية</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-sub" datatype="html">
         <source>Photos, mesures, rapports de contrôle qui démontrent l’efficacité.</source>

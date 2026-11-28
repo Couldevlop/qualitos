@@ -137,12 +137,12 @@ TRANSLATIONS = {
 
     'nc.8d.d6-short': ("Preuves", 'Evidence', 'Pruebas', 'الأدلة', '証拠', '证据'),
     'nc.8d.d6-title': (
-        "Preuves des actions correctives",
-        'Evidence of the corrective actions',
-        'Pruebas de las acciones correctivas',
-        'أدلة الإجراءات التصحيحية',
-        '是正処置の証拠',
-        '纠正措施的证据'),
+        "Preuves des actions correctives et préventives",
+        'Evidence of the corrective and preventive actions',
+        'Pruebas de las acciones correctivas y preventivas',
+        'أدلة الإجراءات التصحيحية والوقائية',
+        '是正処置および予防処置の証拠',
+        '纠正措施和预防措施的证据'),
     'nc.8d.d6-sub': (
         "Photos, mesures, rapports de contrôle qui démontrent l’efficacité.",
         'Photos, measurements and inspection reports that show it worked.',

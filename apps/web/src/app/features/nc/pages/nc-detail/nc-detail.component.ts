@@ -1294,6 +1294,11 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
    * <p>L'ecart se relit ensuite en entier : la reouverture change l'etat de
    * l'action, le compte de la discipline et les coches du rail.
    */
+  /** Les actions closes de l'écart : les seules qui se rouvrent. */
+  actionsCloses(n: NcResponse): NcCapaCaseRef[] {
+    return this.dossiers(n).filter(d => d.status === 'CLOSED');
+  }
+
   rouvrir(d: NcCapaCaseRef): void {
     if (this.acting$.value) return;
     this.acting$.next(true);

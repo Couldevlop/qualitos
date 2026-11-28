@@ -23098,17 +23098,9 @@ historial de 12 meses</target>
         <source>Le commentaire n'a pas été enregistré. Réessayez en quittant le champ.</source>
         <target state="translated">El comentario no se ha guardado. Inténtelo de nuevo al salir del campo.</target>
       </trans-unit>
-      <trans-unit id="nc.8d.reopen-hint" datatype="html">
-        <source>Une action dont le résultat ne tient pas se rouvre ici, tant que l’écart n’est pas clôturé.</source>
-        <target state="translated">Una acción cuyo resultado no se sostiene puede reabrirse aquí, mientras la no conformidad no esté cerrada.</target>
-      </trans-unit>
       <trans-unit id="nc.8d.reopen-action" datatype="html">
         <source>Rouvrir</source>
         <target state="translated">Reabrir</target>
-      </trans-unit>
-      <trans-unit id="nc.8d.reopen-already-open" datatype="html">
-        <source>déjà ouverte</source>
-        <target state="translated">ya abierta</target>
       </trans-unit>
       <trans-unit id="nc.8d.reopen-aria" datatype="html">
         <source>Rouvrir l'action : <x id="title"/></source>
@@ -23791,8 +23783,8 @@ historial de 12 meses</target>
         <target state="translated">Pruebas</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-title" datatype="html">
-        <source>Preuves des actions correctives</source>
-        <target state="translated">Pruebas de las acciones correctivas</target>
+        <source>Preuves des actions correctives et préventives</source>
+        <target state="translated">Pruebas de las acciones correctivas y preventivas</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-sub" datatype="html">
         <source>Photos, mesures, rapports de contrôle qui démontrent l’efficacité.</source>
