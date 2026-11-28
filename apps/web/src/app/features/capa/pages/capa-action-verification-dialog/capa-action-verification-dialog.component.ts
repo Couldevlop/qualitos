@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, OnInit } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -7,7 +7,7 @@ import { finalize } from 'rxjs/operators';
 
 import { safeErrorMessage } from '../../../../core/http/error-message';
 import { CapaService } from '../../capa.service';
-import { CapaActionResponse, EffectivenessVerdict } from '../../capa.types';
+import { CapaActionResponse, EffectivenessReview, EffectivenessVerdict } from '../../capa.types';
 
 /** Ce qu'il faut pour juger : le dossier, l'action, et le critère à confronter. */
 export interface CapaActionVerificationDialogData {
@@ -46,7 +46,7 @@ export interface CapaActionVerificationDialogData {
   styleUrls: ['./capa-action-verification-dialog.component.scss'],
   standalone: false
 })
-export class CapaActionVerificationDialogComponent {
+export class CapaActionVerificationDialogComponent implements OnInit {
 
   readonly verdicts: ReadonlyArray<EffectivenessVerdict> = ['EFFECTIVE', 'PARTIAL', 'INEFFECTIVE'];
   readonly submitting$ = new BehaviorSubject<boolean>(false);
@@ -57,6 +57,9 @@ export class CapaActionVerificationDialogComponent {
    * un clic — et c'est la question principale de cet écran.
    */
   verdict?: EffectivenessVerdict;
+
+  /** Vrai le temps de relire le jugement precedent, pour ne pas ecrire par-dessus. */
+  readonly relecture$ = new BehaviorSubject<boolean>(false);
 
   readonly form = this.fb.nonNullable.group({
     baseline: ['', [Validators.maxLength(120)]],
@@ -75,6 +78,62 @@ export class CapaActionVerificationDialogComponent {
     private readonly dialogRef: MatDialogRef<CapaActionVerificationDialogComponent, boolean>,
     @Inject(MAT_DIALOG_DATA) readonly data: CapaActionVerificationDialogData
   ) {}
+
+  /**
+   * ON REPART DE CE QUI A DEJA ETE RELEVE.
+   *
+   * <p>Le formulaire s'ouvrait vide, y compris sur une action deja jugee : qui
+   * revenait corriger une mesure devait retaper l'avant, la cible, le constat
+   * et le commentaire -- et le moindre oubli passait pour un relevé qui aurait
+   * change. On recharge donc le dernier jugement rendu sur CETTE action, et on
+   * l'amende.
+   *
+   * <p>Une lecture qui echoue ne bloque pas le jugement : le formulaire reste
+   * utilisable vide, ce qu'il etait avant. Perdre le prerelevé est un desagrément ;
+   * empêcher de juger serait une panne.
+   */
+  ngOnInit(): void {
+    this.relecture$.next(true);
+    this.capa.evaluationHistory(this.data.caseId)
+      .pipe(finalize(() => this.relecture$.next(false)))
+      .subscribe({
+        next: jugements => {
+          const precedent = this.sien(jugements);
+          if (!precedent) {
+            return;
+          }
+          this.form.patchValue({
+            baseline: precedent.baseline ?? '',
+            target: precedent.target ?? '',
+            observed: precedent.observed ?? '',
+            comment: precedent.comment ?? ''
+          });
+          this.verdict = precedent.verdict;
+        },
+        error: err => {
+          // eslint-disable-next-line no-console
+          console.warn('[capa-action-verification] history failed', err?.status);
+        }
+      });
+  }
+
+  /**
+   * LE JUGEMENT DE CETTE ACTION-LA, pas celui d'une voisine.
+   *
+   * <p>Le registre est rendu par dossier, et un dossier porte plusieurs actions
+   * (ADR 0115) ; la reponse ne dit pas quelle action chaque jugement visait.
+   * L'action, elle, connait la DATE du sien -- le serveur la lui recopie depuis
+   * son dernier jugement. C'est donc la date qui apparie, et rien d'autre :
+   * prerelever le constat d'une action voisine serait pire que du vide, parce
+   * qu'on le signerait sans le relire.
+   */
+  private sien(jugements: ReadonlyArray<EffectivenessReview>): EffectivenessReview | undefined {
+    const quand = this.data.action.verifiedAt;
+    if (!this.data.action.verificationVerdict || !quand) {
+      return undefined;
+    }
+    return jugements.find(j => j.reviewedAt === quand);
+  }
 
   /** Le critère contre lequel on juge : celui de l'action, sinon celui du dossier. */
   get critere(): string {

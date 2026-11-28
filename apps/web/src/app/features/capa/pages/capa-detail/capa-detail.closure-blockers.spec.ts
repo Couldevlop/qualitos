@@ -138,7 +138,7 @@ describe('CapaDetailComponent — motifs de blocage de la clôture', () => {
 
     const banner = (fixture.nativeElement as HTMLElement).querySelector('.blockers-block');
     expect(banner).not.toBeNull();
-    expect(banner!.textContent).toContain('endiguement');
+    expect(banner!.textContent).toContain('confinement');
   });
 
   it('liste TOUS les obstacles, pas seulement le premier', () => {

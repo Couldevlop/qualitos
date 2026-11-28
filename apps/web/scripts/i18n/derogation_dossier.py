@@ -6,7 +6,7 @@ celle-ci porte le FORMULAIRE et le CYCLE, celle-la le registre et les listes.
 
 Deux mots a ne pas confondre dans les traductions :
 
-- « endiguement » rend `containment` (ISO 9001, 10.2) : ce qui arrete l'effet
+- « confinement » rend `containment` (ISO 9001, 10.2) : ce qui arrete l'effet
   sans supprimer la cause. Ce n'est pas l'action corrective, qui a son champ.
 - « renvoyer pour correction » rend `send back`, et JAMAIS « reject ». Le
   manager qualite ne refuse pas le dossier -- refuser usurperait la decision du
@@ -382,7 +382,7 @@ TRANSLATIONS = {
         '根本原因',
     ),
     'derogation.field.containment': (
-        "Mesures d'endiguement",
+        "Mesures de confinement",
         'Containment measures',
         'Medidas de contención',
         'إجراءات الاحتواء',

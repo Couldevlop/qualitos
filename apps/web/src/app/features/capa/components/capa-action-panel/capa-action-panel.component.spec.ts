@@ -235,6 +235,47 @@ describe('CapaActionPanelComponent', () => {
   });
 
   /**
+   * LE MESSAGE NOMME LA NATURE QUI MANQUE. « Une action de cette nature »
+   * obligeait a remonter au titre du bloc, et la fiche d'un ecart affichait la
+   * MEME phrase trois fois -- D3, D5, D7 -- sans jamais rien distinguer.
+   */
+  it('dit quelle nature manque, et non « cette nature »', async () => {
+    // Un dossier SANS action : sinon la nature de l'action par defaut
+    // remplirait son propre tableau, qui ne serait alors plus vide.
+    await setup({ dossier: dossier({ actions: [] }) });
+
+    for (const [nature, attendu] of [
+      ['CONTAINMENT', 'confinement'],
+      ['CORRECTIVE', 'corrective'],
+      ['PREVENTIVE', 'préventive']
+    ] as ReadonlyArray<[string, string]>) {
+      hote.natures = [nature as never];
+      fixture.detectChanges();
+
+      const message = un('capa-action-vide-nature')!.textContent!;
+      expect(message)
+        .withContext(`le message du tableau ${nature} nomme sa nature`)
+        .toContain(attendu);
+      expect(message)
+        .withContext('plus de formule qui ne distingue rien')
+        .not.toContain('cette nature');
+    }
+  });
+
+  /**
+   * Un tableau qui porte PLUSIEURS natures n'en designe aucune : la formule
+   * generique est alors la seule juste, et elle doit survivre.
+   */
+  it('garde la formule générique quand le tableau porte plusieurs natures', async () => {
+    await setup({ dossier: dossier({ actions: [] }) });
+
+    hote.natures = ['CORRECTIVE', 'PREVENTIVE'] as never;
+    fixture.detectChanges();
+
+    expect(un('capa-action-vide-nature')!.textContent).toContain('cette nature');
+  });
+
+  /**
    * Le tableau ne montre qu'une nature : la CAPA qu'on y ouvre est de celle-la,
    * et la case est VERROUILLEE -- choisie dans la fenetre, une action ecrite au
    * D7 pouvait naitre corrective, et ce D7 restait vide (ADR 0130, 0135).

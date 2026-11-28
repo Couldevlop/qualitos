@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Table i18n - Natures d'écart (sous-catégories de NC), clôture DMAIC et
-endiguement CAPA (ADR 0103).
+confinement CAPA (ADR 0103).
 id: (fr, en, es, ar, ja, zh)."""
 
 TRANSLATIONS = {
@@ -172,7 +172,7 @@ TRANSLATIONS = {
         'Elija el proveedor afectado.', 'اختر المورّد المعني.',
         '対象のサプライヤーを選択してください。', '请选择相关供应商。'),
 
-    # --- endiguement CAPA et clôture DMAIC ----------------------------------
+    # --- confinement CAPA et clôture DMAIC ----------------------------------
     'capa.open.containment-hint': (
         "Mesure immédiate : elle contient l'effet. Le dossier reste correctif — sa clôture demandera "
         'une action qui supprime la cause.',

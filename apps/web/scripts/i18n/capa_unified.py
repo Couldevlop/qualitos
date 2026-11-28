@@ -131,7 +131,7 @@ TRANSLATIONS = {
         'この案件の対策はまだ定義されていません。対策がなければクローズできません。',
         '该案例的措施尚未定义：没有措施则无法关闭。'),
     'capa.blocker.containment-only-single': (
-        "Le dossier ne porte qu'une mesure d'endiguement : elle arrête l'effet sans supprimer la cause. Ouvrez une CAPA corrective pour traiter la cause.",
+        "Le dossier ne porte qu'une mesure de confinement : elle arrête l'effet sans supprimer la cause. Ouvrez une CAPA corrective pour traiter la cause.",
         'The case only carries a containment measure: it stops the effect without removing the cause. Open a corrective CAPA to address the cause.',
         'El expediente solo lleva una medida de contención: detiene el efecto sin eliminar la causa. Abra una CAPA correctiva para tratar la causa.',
         'لا يتضمن الملف سوى إجراء احتواء: يوقف الأثر دون إزالة السبب. افتح إجراءً تصحيحيًا لمعالجة السبب.',

@@ -6811,7 +6811,7 @@ Portail clients</source>
         <target state="translated">请选择偏差性质后才能申报。</target>
       </trans-unit>
       <trans-unit id="capa.action-type.containment" datatype="html">
-        <source>Endiguement</source>
+        <source>Confinement</source>
         <target state="translated">围堵措施</target>
       </trans-unit>
       <trans-unit id="capa.action-type.corrective" datatype="html">
@@ -7471,7 +7471,7 @@ Portail clients</source>
         <target state="translated">有效性判定</target>
       </trans-unit>
       <trans-unit id="capa.evaluation.containment-only" datatype="html">
-        <source>Ce dossier ne porte que des mesures d'endiguement : elles arrêtent l'effet sans supprimer la cause. Un verdict « efficace » sera refusé.</source>
+        <source>Ce dossier ne porte que des mesures de confinement : elles arrêtent l'effet sans supprimer la cause. Un verdict « efficace » sera refusé.</source>
         <target state="translated">此案件仅包含围堵措施：它们止住了影响，却未消除原因。"有效"判定将被拒绝。</target>
       </trans-unit>
       <trans-unit id="capa.evaluation.open-nc-one" datatype="html">
@@ -7675,8 +7675,8 @@ Portail clients</source>
         <target state="translated">添加措施</target>
       </trans-unit>
       <trans-unit id="capa.actions.caption" datatype="html">
-        <source>Actions de ce dossier CAPA</source>
-        <target state="translated">本 CAPA 案卷的措施</target>
+        <source>Actions</source>
+        <target state="translated">措施</target>
       </trans-unit>
       <trans-unit id="capa.actions.row-hint" datatype="html">
         <source>Cliquez une ligne pour corriger l'action, son responsable ou son echeance.</source>
@@ -7757,6 +7757,18 @@ Portail clients</source>
       <trans-unit id="capa.actions.none-of-nature" datatype="html">
         <source>Aucune action de cette nature n'a encore été écrite pour cet écart.</source>
         <target state="translated">尚未为此不合格编写此类措施。</target>
+      </trans-unit>
+      <trans-unit id="capa.actions.none-containment" datatype="html">
+        <source>Aucune action de confinement n'a encore été écrite pour cet écart.</source>
+        <target state="translated">尚未为此不合格编写围堵措施。</target>
+      </trans-unit>
+      <trans-unit id="capa.actions.none-corrective" datatype="html">
+        <source>Aucune action corrective n'a encore été écrite pour cet écart.</source>
+        <target state="translated">尚未为此不合格编写纠正措施。</target>
+      </trans-unit>
+      <trans-unit id="capa.actions.none-preventive" datatype="html">
+        <source>Aucune action préventive n'a encore été écrite pour cet écart.</source>
+        <target state="translated">尚未为此不合格编写预防措施。</target>
       </trans-unit>
       <trans-unit id="nc.8d.evidence-empty" datatype="html">
         <source>Les preuves se déposeront ici dès qu'un dossier CAPA sera ouvert sur l'écart : elles s'attachent au dossier.</source>
@@ -8003,7 +8015,7 @@ Portail clients</source>
         <target state="translated">该案例的措施尚未定义：没有措施则无法关闭。</target>
       </trans-unit>
       <trans-unit id="capa.blocker.containment-only-single" datatype="html">
-        <source>Le dossier ne porte qu'une mesure d'endiguement : elle arrête l'effet sans supprimer la cause. Ouvrez une CAPA corrective pour traiter la cause.</source>
+        <source>Le dossier ne porte qu'une mesure de confinement : elle arrête l'effet sans supprimer la cause. Ouvrez une CAPA corrective pour traiter la cause.</source>
         <target state="translated">该案例仅包含围堵措施：它阻止了影响，但未消除原因。请新建纠正 CAPA 以处理原因。</target>
       </trans-unit>
       <trans-unit id="capa.list.col-owner" datatype="html">
@@ -10319,7 +10331,7 @@ Portail clients</source>
         <target state="translated">该不合格项尚未登记任何措施。请至少添加一项措施才能解决。</target>
       </trans-unit>
       <trans-unit id="capa.type.containment" datatype="html">
-        <source>Endiguement</source>
+        <source>Confinement</source>
         <target state="translated">围堵</target>
       </trans-unit>
       <trans-unit id="capa.type.corrective" datatype="html">
@@ -11623,7 +11635,7 @@ Portail clients</source>
         <target state="translated">根本原因</target>
       </trans-unit>
       <trans-unit id="derogation.field.containment" datatype="html">
-        <source>Mesures d'endiguement</source>
+        <source>Mesures de confinement</source>
         <target state="translated">围堵措施</target>
       </trans-unit>
       <trans-unit id="derogation.field.corrective" datatype="html">
@@ -23039,7 +23051,7 @@ historique 12 mois</source>
         <target state="translated">该不合格项尚无任何案件。证据附在案件上，请先开立一个案件。</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-containment-only" datatype="html">
-        <source>Cet écart n'a que des actions d'endiguement. Leur preuve se joint sur leur ligne, au D3 : elle atteste que le geste a été fait. Le D6 démontre que le problème a cessé, ce qu'une action corrective ou préventive peut seule établir.</source>
+        <source>Cet écart n'a que des actions de confinement. Leur preuve se joint sur leur ligne, au D3 : elle atteste que le geste a été fait. Le D6 démontre que le problème a cessé, ce qu'une action corrective ou préventive peut seule établir.</source>
         <target state="translated">该不合格项仅有围堵措施。其证据附在 D3 对应行上：用以证明该措施已执行。D6 证明问题已停止，而这只有纠正或预防措施才能确立。</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-comment" datatype="html">

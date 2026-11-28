@@ -427,6 +427,27 @@ export class CapaActionPanelComponent implements OnChanges, OnDestroy {
     }
   }
 
+  /**
+   * Le message d'un tableau vide NOMME la nature qui manque. « Une action de
+   * cette nature » obligeait à remonter au titre du bloc, et la même phrase
+   * paraissait trois fois sur la fiche d'un écart — D3, D5, D7 — sans jamais
+   * rien distinguer. Le repli générique reste pour un tableau qui porte
+   * plusieurs natures à la fois : là, aucune ne se désigne.
+   */
+  get messageAucuneAction(): string {
+    if (this.natures.length !== 1) {
+      return $localize`:@@capa.actions.none-of-nature:Aucune action de cette nature n'a encore été écrite pour cet écart.`;
+    }
+    switch (this.natures[0]) {
+      case 'CONTAINMENT':
+        return $localize`:@@capa.actions.none-containment:Aucune action de confinement n'a encore été écrite pour cet écart.`;
+      case 'PREVENTIVE':
+        return $localize`:@@capa.actions.none-preventive:Aucune action préventive n'a encore été écrite pour cet écart.`;
+      default:
+        return $localize`:@@capa.actions.none-corrective:Aucune action corrective n'a encore été écrite pour cet écart.`;
+    }
+  }
+
   /** Un dossier clos ou rejeté ne bouge plus : le serveur tient la même garde. */
   isTerminal(status: CapaStatus): boolean {
     return status === 'CLOSED' || status === 'REJECTED';
@@ -748,9 +769,21 @@ export class CapaActionPanelComponent implements OnChanges, OnDestroy {
     return Boolean(moi) && moi === designe;
   }
 
-  /** Vrai quand l'effet de cette action a ete constate, et juge suffisant. */
+  /**
+   * Vrai quand l'effet de cette action a ete constate, juge suffisant, ET QUE
+   * CE JUGEMENT TIENT ENCORE.
+   *
+   * <p>La pastille certifie un etat courant. Une action remise en travaux
+   * l'affichait pourtant encore : la ligne annoncait « En cours » et
+   * « Efficacite verifiee » cote a cote, deux affirmations contraires. Or on ne
+   * juge que d'une action FAITE -- le formulaire ne s'ouvre qu'une fois toutes
+   * les actions du dossier realisees. Une action qui porte un verdict sans etre
+   * faite a donc ete rouverte depuis son jugement, et ce jugement ne vaut plus
+   * que comme historique : le registre d'efficacite le garde, la ligne cesse de
+   * le presenter comme acquis.
+   */
   efficaciteConstatee(action: CapaActionResponse): boolean {
-    return action.verificationVerdict === 'EFFECTIVE';
+    return action.verificationVerdict === 'EFFECTIVE' && action.status === 'DONE';
   }
 
   /**

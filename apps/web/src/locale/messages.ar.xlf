@@ -6811,7 +6811,7 @@ Portail clients</source>
         <target state="translated">اختر طبيعة الانحراف لتتمكن من التصريح.</target>
       </trans-unit>
       <trans-unit id="capa.action-type.containment" datatype="html">
-        <source>Endiguement</source>
+        <source>Confinement</source>
         <target state="translated">احتواء</target>
       </trans-unit>
       <trans-unit id="capa.action-type.corrective" datatype="html">
@@ -7471,7 +7471,7 @@ Portail clients</source>
         <target state="translated">حكم الفعالية</target>
       </trans-unit>
       <trans-unit id="capa.evaluation.containment-only" datatype="html">
-        <source>Ce dossier ne porte que des mesures d'endiguement : elles arrêtent l'effet sans supprimer la cause. Un verdict « efficace » sera refusé.</source>
+        <source>Ce dossier ne porte que des mesures de confinement : elles arrêtent l'effet sans supprimer la cause. Un verdict « efficace » sera refusé.</source>
         <target state="translated">لا يحمل هذا الملف سوى تدابير احتواء: توقف الأثر دون إزالة السبب. سيُرفض الحكم بـ«فعّال».</target>
       </trans-unit>
       <trans-unit id="capa.evaluation.open-nc-one" datatype="html">
@@ -7675,8 +7675,8 @@ Portail clients</source>
         <target state="translated">إضافة إجراء</target>
       </trans-unit>
       <trans-unit id="capa.actions.caption" datatype="html">
-        <source>Actions de ce dossier CAPA</source>
-        <target state="translated">إجراءات ملف CAPA هذا</target>
+        <source>Actions</source>
+        <target state="translated">الإجراءات</target>
       </trans-unit>
       <trans-unit id="capa.actions.row-hint" datatype="html">
         <source>Cliquez une ligne pour corriger l'action, son responsable ou son echeance.</source>
@@ -7757,6 +7757,18 @@ Portail clients</source>
       <trans-unit id="capa.actions.none-of-nature" datatype="html">
         <source>Aucune action de cette nature n'a encore été écrite pour cet écart.</source>
         <target state="translated">لم يُكتب بعد أي إجراء من هذا النوع لهذا الانحراف.</target>
+      </trans-unit>
+      <trans-unit id="capa.actions.none-containment" datatype="html">
+        <source>Aucune action de confinement n'a encore été écrite pour cet écart.</source>
+        <target state="translated">لم يُكتب بعد أي إجراء احتواء لهذا الانحراف.</target>
+      </trans-unit>
+      <trans-unit id="capa.actions.none-corrective" datatype="html">
+        <source>Aucune action corrective n'a encore été écrite pour cet écart.</source>
+        <target state="translated">لم يُكتب بعد أي إجراء تصحيحي لهذا الانحراف.</target>
+      </trans-unit>
+      <trans-unit id="capa.actions.none-preventive" datatype="html">
+        <source>Aucune action préventive n'a encore été écrite pour cet écart.</source>
+        <target state="translated">لم يُكتب بعد أي إجراء وقائي لهذا الانحراف.</target>
       </trans-unit>
       <trans-unit id="nc.8d.evidence-empty" datatype="html">
         <source>Les preuves se déposeront ici dès qu'un dossier CAPA sera ouvert sur l'écart : elles s'attachent au dossier.</source>
@@ -8003,7 +8015,7 @@ Portail clients</source>
         <target state="translated">لم يُحدَّد إجراء هذا الملف بعد: من دونه لا يمكن إغلاقه.</target>
       </trans-unit>
       <trans-unit id="capa.blocker.containment-only-single" datatype="html">
-        <source>Le dossier ne porte qu'une mesure d'endiguement : elle arrête l'effet sans supprimer la cause. Ouvrez une CAPA corrective pour traiter la cause.</source>
+        <source>Le dossier ne porte qu'une mesure de confinement : elle arrête l'effet sans supprimer la cause. Ouvrez une CAPA corrective pour traiter la cause.</source>
         <target state="translated">لا يتضمن الملف سوى إجراء احتواء: يوقف الأثر دون إزالة السبب. افتح إجراءً تصحيحيًا لمعالجة السبب.</target>
       </trans-unit>
       <trans-unit id="capa.list.col-owner" datatype="html">
@@ -10319,7 +10331,7 @@ Portail clients</source>
         <target state="translated">لا يوجد أي إجراء مسجَّل على عدم المطابقة هذا بعد. أضف إجراءً واحدًا على الأقل حتى تتمكن من معالجته.</target>
       </trans-unit>
       <trans-unit id="capa.type.containment" datatype="html">
-        <source>Endiguement</source>
+        <source>Confinement</source>
         <target state="translated">احتواء</target>
       </trans-unit>
       <trans-unit id="capa.type.corrective" datatype="html">
@@ -11623,7 +11635,7 @@ Portail clients</source>
         <target state="translated">السبب الجذري</target>
       </trans-unit>
       <trans-unit id="derogation.field.containment" datatype="html">
-        <source>Mesures d'endiguement</source>
+        <source>Mesures de confinement</source>
         <target state="translated">إجراءات الاحتواء</target>
       </trans-unit>
       <trans-unit id="derogation.field.corrective" datatype="html">
@@ -23039,7 +23051,7 @@ historique 12 mois</source>
         <target state="translated">لا يوجد أي ملف مفتوح على عدم المطابقة هذا بعد. تُرفَق الأدلة بالملف، فابدأ بفتح ملف.</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-containment-only" datatype="html">
-        <source>Cet écart n'a que des actions d'endiguement. Leur preuve se joint sur leur ligne, au D3 : elle atteste que le geste a été fait. Le D6 démontre que le problème a cessé, ce qu'une action corrective ou préventive peut seule établir.</source>
+        <source>Cet écart n'a que des actions de confinement. Leur preuve se joint sur leur ligne, au D3 : elle atteste que le geste a été fait. Le D6 démontre que le problème a cessé, ce qu'une action corrective ou préventive peut seule établir.</source>
         <target state="translated">لا يتضمّن عدم المطابقة هذا سوى إجراءات احتواء. تُرفَق أدلّتها في سطرها ضمن D3: فهي تثبت أن الإجراء قد نُفّذ. أمّا D6 فيثبت أن المشكلة قد توقّفت، وهو ما لا يمكن أن يثبته إلا إجراء تصحيحي أو وقائي.</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-comment" datatype="html">

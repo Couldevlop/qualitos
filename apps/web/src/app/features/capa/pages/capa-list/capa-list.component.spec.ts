@@ -77,13 +77,13 @@ describe('CapaListComponent', () => {
       // Un endiguement ajoute depuis le traitement d'un ecart se rangeait sous
       // « Corrective », parce que la colonne lisait le type du DOSSIER.
       expect(component.caseTypeLabel(dossier(['CONTAINMENT', 'CORRECTIVE'])))
-        .toBe('Endiguement · Corrective');
+        .toBe('Confinement · Corrective');
     });
 
     it('garde l’ordre du traitement, quel que soit l’ordre des actions', () => {
       // On endigue, on corrige, on previent : l'ordre dit le raisonnement.
       expect(component.caseTypeLabel(dossier(['PREVENTIVE', 'CONTAINMENT'])))
-        .toBe('Endiguement · Préventive');
+        .toBe('Confinement · Préventive');
     });
 
     it('ne repete pas une nature portee par plusieurs actions', () => {

@@ -579,7 +579,7 @@ export class CapaDetailComponent implements OnInit {
       case 'CONTAINMENT_ONLY':
         // Seul un dossier antérieur peut en arriver là : une CAPA s'ouvre
         // désormais corrective ou préventive, et ne reçoit pas d'autre action.
-        return $localize`:@@capa.blocker.containment-only-single:Le dossier ne porte qu'une mesure d'endiguement : elle arrête l'effet sans supprimer la cause. Ouvrez une CAPA corrective pour traiter la cause.`;
+        return $localize`:@@capa.blocker.containment-only-single:Le dossier ne porte qu'une mesure de confinement : elle arrête l'effet sans supprimer la cause. Ouvrez une CAPA corrective pour traiter la cause.`;
       case 'OPEN_NON_CONFORMITIES':
         return b.count === 1
           ? $localize`:@@capa.blocker.nc-one:1 non-conformité liée est encore ouverte.`

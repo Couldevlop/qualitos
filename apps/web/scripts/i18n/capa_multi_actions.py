@@ -15,9 +15,9 @@ TRANSLATIONS = {
         'Ajouter une action', 'Add action', 'Anadir una accion',
         'إضافة إجراء', '対策を追加', '添加措施'),
     'capa.actions.caption': (
-        'Actions de ce dossier CAPA', 'Actions of this CAPA case',
-        'Acciones de este expediente CAPA', 'إجراءات ملف CAPA هذا',
-        'この CAPA 案件の対策', '本 CAPA 案卷的措施'),
+        'Actions', 'Actions',
+        'Acciones', 'الإجراءات',
+        '対策', '措施'),
     'capa.actions.row-hint': (
         "Cliquez une ligne pour corriger l'action, son responsable ou son echeance.",
         'Click a row to correct the action, its owner or its due date.',
@@ -141,6 +141,32 @@ TRANSLATIONS = {
         'لم يُكتب بعد أي إجراء من هذا النوع لهذا الانحراف.',
         'この不適合について、この種別の対策はまだ記載されていません。',
         '尚未为此不合格编写此类措施。'),
+    # UN TABLEAU VIDE DIT LAQUELLE MANQUE. « Une action de cette nature »
+    # oblige le lecteur a remonter au titre du bloc pour savoir de quoi on
+    # parle, et la meme phrase paraissait trois fois sur la meme page (D3, D5,
+    # D7) sans jamais rien distinguer. Le repli ci-dessus sert encore quand un
+    # tableau porte plusieurs natures a la fois.
+    'capa.actions.none-containment': (
+        "Aucune action de confinement n'a encore été écrite pour cet écart.",
+        'No containment action has been written for this nonconformity yet.',
+        'Todavia no se ha escrito ninguna accion de contencion para esta desviacion.',
+        'لم يُكتب بعد أي إجراء احتواء لهذا الانحراف.',
+        'この不適合について、封じ込め処置はまだ記載されていません。',
+        '尚未为此不合格编写围堵措施。'),
+    'capa.actions.none-corrective': (
+        "Aucune action corrective n'a encore été écrite pour cet écart.",
+        'No corrective action has been written for this nonconformity yet.',
+        'Todavia no se ha escrito ninguna accion correctiva para esta desviacion.',
+        'لم يُكتب بعد أي إجراء تصحيحي لهذا الانحراف.',
+        'この不適合について、是正対策はまだ記載されていません。',
+        '尚未为此不合格编写纠正措施。'),
+    'capa.actions.none-preventive': (
+        "Aucune action préventive n'a encore été écrite pour cet écart.",
+        'No preventive action has been written for this nonconformity yet.',
+        'Todavia no se ha escrito ninguna accion preventiva para esta desviacion.',
+        'لم يُكتب بعد أي إجراء وقائي لهذا الانحراف.',
+        'この不適合について、予防対策はまだ記載されていません。',
+        '尚未为此不合格编写预防措施。'),
 
     # --- le rapport 8D montre aussi l'etat vivant du dossier ----------------
     'nc.8d.evidence-empty': (

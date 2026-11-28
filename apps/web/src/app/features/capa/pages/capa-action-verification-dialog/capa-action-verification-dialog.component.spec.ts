@@ -7,7 +7,7 @@ import { of, throwError } from 'rxjs';
 import { SharedModule } from '../../../../shared/shared.module';
 import { UiModule } from '../../../../shared/ui/ui.module';
 import { CapaService } from '../../capa.service';
-import { CapaActionResponse } from '../../capa.types';
+import { CapaActionResponse, EffectivenessReview } from '../../capa.types';
 import {
   CapaActionVerificationDialogComponent, CapaActionVerificationDialogData
 } from './capa-action-verification-dialog.component';
@@ -27,6 +27,17 @@ describe('CapaActionVerificationDialogComponent', () => {
   let capa: jasmine.SpyObj<CapaService>;
   let dialogRef: jasmine.SpyObj<MatDialogRef<CapaActionVerificationDialogComponent, boolean>>;
 
+  const jugement = (p: Partial<EffectivenessReview> = {}): EffectivenessReview => ({
+    id: 'r1',
+    verdict: 'PARTIAL',
+    baseline: '12 rebuts / mois',
+    target: '0 rebut',
+    observed: '3 rebuts le premier mois',
+    comment: 'Reglage tenu, derive le vendredi',
+    reviewedAt: '2026-11-20T10:00:00Z',
+    ...p
+  });
+
   const action = (p: Partial<CapaActionResponse> = {}): CapaActionResponse => ({
     id: 'a1',
     capaId: 'c1',
@@ -38,9 +49,14 @@ describe('CapaActionVerificationDialogComponent', () => {
     ...p
   } as CapaActionResponse);
 
+  /** Ce que le registre d'efficacite rend pour le dossier, banc par banc. */
+  let jugements: EffectivenessReview[];
+
   async function setup(data: Partial<CapaActionVerificationDialogData> = {}): Promise<void> {
-    capa = jasmine.createSpyObj<CapaService>('CapaService', ['verifyActionEffectiveness']);
+    capa = jasmine.createSpyObj<CapaService>(
+      'CapaService', ['verifyActionEffectiveness', 'evaluationHistory']);
     capa.verifyActionEffectiveness.and.returnValue(of(action()));
+    capa.evaluationHistory.and.returnValue(of(jugements));
     dialogRef = jasmine.createSpyObj('MatDialogRef', ['close']);
 
     await TestBed.configureTestingModule({
@@ -62,8 +78,66 @@ describe('CapaActionVerificationDialogComponent', () => {
     fixture.detectChanges();
   }
 
+  beforeEach(() => { jugements = []; });
+
   const un = (test: string): HTMLElement | null =>
     (fixture.nativeElement as HTMLElement).querySelector(`[data-test="${test}"]`);
+
+  /**
+   * ON REPART DE CE QUI A DEJA ETE RELEVE. Le formulaire s'ouvrait vide meme
+   * sur une action deja jugee : qui revenait corriger une mesure devait
+   * retaper l'avant, la cible, le constat et le commentaire.
+   */
+  it('rouvre le dernier relevé de cette action, au lieu d’un formulaire vide', async () => {
+    jugements = [jugement({ reviewedAt: '2026-11-20T10:00:00Z' })];
+    await setup({
+      action: action({ verificationVerdict: 'PARTIAL', verifiedAt: '2026-11-20T10:00:00Z' })
+    });
+
+    expect(composant.form.getRawValue()).toEqual({
+      baseline: '12 rebuts / mois',
+      target: '0 rebut',
+      observed: '3 rebuts le premier mois',
+      comment: 'Reglage tenu, derive le vendredi'
+    });
+    expect(composant.verdict).toBe('PARTIAL');
+  });
+
+  /**
+   * LE JUGEMENT D'UNE ACTION VOISINE NE DOIT PAS REMPLIR CELUI-CI. Le registre
+   * est rendu par dossier, et un dossier porte plusieurs actions : signer le
+   * constat d'une autre sans le relire serait pire qu'un formulaire vide.
+   */
+  it('ne reprend pas le relevé d’une autre action du dossier', async () => {
+    jugements = [jugement({ reviewedAt: '2026-11-18T09:00:00Z' })];
+    await setup({
+      action: action({ verificationVerdict: 'PARTIAL', verifiedAt: '2026-11-20T10:00:00Z' })
+    });
+
+    expect(composant.form.getRawValue().observed).toBe('');
+    expect(composant.verdict).toBeUndefined();
+  });
+
+  /** Une action jamais jugee n'a rien a relire : le formulaire reste vierge. */
+  it('laisse le formulaire vierge sur une action jamais jugée', async () => {
+    jugements = [jugement()];
+    await setup();
+
+    expect(composant.form.getRawValue().observed).toBe('');
+    expect(composant.verdict).toBeUndefined();
+  });
+
+  /**
+   * Une relecture en panne est un desagrement, pas une panne : on peut encore
+   * juger, sur un formulaire vide -- ce qu'il etait avant.
+   */
+  it('reste utilisable quand le registre ne répond pas', async () => {
+    await setup();
+    capa.evaluationHistory.and.returnValue(throwError(() => ({ status: 500 })));
+
+    expect(() => composant.ngOnInit()).not.toThrow();
+    expect(composant.form.getRawValue().observed).toBe('');
+  });
 
   it('montre le critère de l’action, en lecture', async () => {
     await setup();

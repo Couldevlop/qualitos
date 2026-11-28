@@ -324,7 +324,7 @@ describe('CapaEvaluationBoardComponent', () => {
     component.select(component.board!.rows[0]);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain("mesures d'endiguement");
+    expect(fixture.nativeElement.textContent).toContain("mesures de confinement");
   }));
 
   it('chiffre les écarts encore ouverts et accorde le message', fakeAsync(() => {

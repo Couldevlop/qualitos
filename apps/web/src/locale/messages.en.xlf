@@ -6811,7 +6811,7 @@ Customer portal</target>
         <target state="translated">Choose the nature of the finding to be able to declare it.</target>
       </trans-unit>
       <trans-unit id="capa.action-type.containment" datatype="html">
-        <source>Endiguement</source>
+        <source>Confinement</source>
         <target state="translated">Containment</target>
       </trans-unit>
       <trans-unit id="capa.action-type.corrective" datatype="html">
@@ -7471,7 +7471,7 @@ Customer portal</target>
         <target state="translated">Effectiveness verdict</target>
       </trans-unit>
       <trans-unit id="capa.evaluation.containment-only" datatype="html">
-        <source>Ce dossier ne porte que des mesures d'endiguement : elles arrêtent l'effet sans supprimer la cause. Un verdict « efficace » sera refusé.</source>
+        <source>Ce dossier ne porte que des mesures de confinement : elles arrêtent l'effet sans supprimer la cause. Un verdict « efficace » sera refusé.</source>
         <target state="translated">This case carries containment measures only: they stop the effect without removing the cause. An "effective" verdict will be refused.</target>
       </trans-unit>
       <trans-unit id="capa.evaluation.open-nc-one" datatype="html">
@@ -7675,8 +7675,8 @@ Customer portal</target>
         <target state="translated">Add action</target>
       </trans-unit>
       <trans-unit id="capa.actions.caption" datatype="html">
-        <source>Actions de ce dossier CAPA</source>
-        <target state="translated">Actions of this CAPA case</target>
+        <source>Actions</source>
+        <target state="translated">Actions</target>
       </trans-unit>
       <trans-unit id="capa.actions.row-hint" datatype="html">
         <source>Cliquez une ligne pour corriger l'action, son responsable ou son echeance.</source>
@@ -7757,6 +7757,18 @@ Customer portal</target>
       <trans-unit id="capa.actions.none-of-nature" datatype="html">
         <source>Aucune action de cette nature n'a encore été écrite pour cet écart.</source>
         <target state="translated">No action of this nature has been written for this nonconformity yet.</target>
+      </trans-unit>
+      <trans-unit id="capa.actions.none-containment" datatype="html">
+        <source>Aucune action de confinement n'a encore été écrite pour cet écart.</source>
+        <target state="translated">No containment action has been written for this nonconformity yet.</target>
+      </trans-unit>
+      <trans-unit id="capa.actions.none-corrective" datatype="html">
+        <source>Aucune action corrective n'a encore été écrite pour cet écart.</source>
+        <target state="translated">No corrective action has been written for this nonconformity yet.</target>
+      </trans-unit>
+      <trans-unit id="capa.actions.none-preventive" datatype="html">
+        <source>Aucune action préventive n'a encore été écrite pour cet écart.</source>
+        <target state="translated">No preventive action has been written for this nonconformity yet.</target>
       </trans-unit>
       <trans-unit id="nc.8d.evidence-empty" datatype="html">
         <source>Les preuves se déposeront ici dès qu'un dossier CAPA sera ouvert sur l'écart : elles s'attachent au dossier.</source>
@@ -8003,7 +8015,7 @@ Customer portal</target>
         <target state="translated">The action of this case has not been defined yet: without it, the case cannot be closed.</target>
       </trans-unit>
       <trans-unit id="capa.blocker.containment-only-single" datatype="html">
-        <source>Le dossier ne porte qu'une mesure d'endiguement : elle arrête l'effet sans supprimer la cause. Ouvrez une CAPA corrective pour traiter la cause.</source>
+        <source>Le dossier ne porte qu'une mesure de confinement : elle arrête l'effet sans supprimer la cause. Ouvrez une CAPA corrective pour traiter la cause.</source>
         <target state="translated">The case only carries a containment measure: it stops the effect without removing the cause. Open a corrective CAPA to address the cause.</target>
       </trans-unit>
       <trans-unit id="capa.list.col-owner" datatype="html">
@@ -10319,7 +10331,7 @@ Customer portal</target>
         <target state="translated">No action is recorded on this non-conformity yet. Add at least one action before resolving it.</target>
       </trans-unit>
       <trans-unit id="capa.type.containment" datatype="html">
-        <source>Endiguement</source>
+        <source>Confinement</source>
         <target state="translated">Containment</target>
       </trans-unit>
       <trans-unit id="capa.type.corrective" datatype="html">
@@ -11623,7 +11635,7 @@ Customer portal</target>
         <target state="translated">Root cause</target>
       </trans-unit>
       <trans-unit id="derogation.field.containment" datatype="html">
-        <source>Mesures d'endiguement</source>
+        <source>Mesures de confinement</source>
         <target state="translated">Containment measures</target>
       </trans-unit>
       <trans-unit id="derogation.field.corrective" datatype="html">
@@ -23039,7 +23051,7 @@ declared income
         <target state="translated">No case is open on this non-conformity yet. Evidence is attached to the case, so start by opening one.</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-containment-only" datatype="html">
-        <source>Cet écart n'a que des actions d'endiguement. Leur preuve se joint sur leur ligne, au D3 : elle atteste que le geste a été fait. Le D6 démontre que le problème a cessé, ce qu'une action corrective ou préventive peut seule établir.</source>
+        <source>Cet écart n'a que des actions de confinement. Leur preuve se joint sur leur ligne, au D3 : elle atteste que le geste a été fait. Le D6 démontre que le problème a cessé, ce qu'une action corrective ou préventive peut seule établir.</source>
         <target state="translated">This non-conformity has containment actions only. Their evidence is attached on their row, under D3: it shows the action was carried out. D6 shows that the problem has stopped, which only a corrective or preventive action can establish.</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-comment" datatype="html">

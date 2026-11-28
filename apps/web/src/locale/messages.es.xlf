@@ -6811,7 +6811,7 @@ Portal de clientes</target>
         <target state="translated">Elija la naturaleza de la desviación para poder declararla.</target>
       </trans-unit>
       <trans-unit id="capa.action-type.containment" datatype="html">
-        <source>Endiguement</source>
+        <source>Confinement</source>
         <target state="translated">Contención</target>
       </trans-unit>
       <trans-unit id="capa.action-type.corrective" datatype="html">
@@ -7471,7 +7471,7 @@ Portal de clientes</target>
         <target state="translated">Veredicto de eficacia</target>
       </trans-unit>
       <trans-unit id="capa.evaluation.containment-only" datatype="html">
-        <source>Ce dossier ne porte que des mesures d'endiguement : elles arrêtent l'effet sans supprimer la cause. Un verdict « efficace » sera refusé.</source>
+        <source>Ce dossier ne porte que des mesures de confinement : elles arrêtent l'effet sans supprimer la cause. Un verdict « efficace » sera refusé.</source>
         <target state="translated">Este caso solo tiene medidas de contención: detienen el efecto sin eliminar la causa. Un veredicto «eficaz» será rechazado.</target>
       </trans-unit>
       <trans-unit id="capa.evaluation.open-nc-one" datatype="html">
@@ -7675,8 +7675,8 @@ Portal de clientes</target>
         <target state="translated">Anadir una accion</target>
       </trans-unit>
       <trans-unit id="capa.actions.caption" datatype="html">
-        <source>Actions de ce dossier CAPA</source>
-        <target state="translated">Acciones de este expediente CAPA</target>
+        <source>Actions</source>
+        <target state="translated">Acciones</target>
       </trans-unit>
       <trans-unit id="capa.actions.row-hint" datatype="html">
         <source>Cliquez une ligne pour corriger l'action, son responsable ou son echeance.</source>
@@ -7757,6 +7757,18 @@ Portal de clientes</target>
       <trans-unit id="capa.actions.none-of-nature" datatype="html">
         <source>Aucune action de cette nature n'a encore été écrite pour cet écart.</source>
         <target state="translated">Todavia no se ha escrito ninguna accion de esta naturaleza para esta desviacion.</target>
+      </trans-unit>
+      <trans-unit id="capa.actions.none-containment" datatype="html">
+        <source>Aucune action de confinement n'a encore été écrite pour cet écart.</source>
+        <target state="translated">Todavia no se ha escrito ninguna accion de contencion para esta desviacion.</target>
+      </trans-unit>
+      <trans-unit id="capa.actions.none-corrective" datatype="html">
+        <source>Aucune action corrective n'a encore été écrite pour cet écart.</source>
+        <target state="translated">Todavia no se ha escrito ninguna accion correctiva para esta desviacion.</target>
+      </trans-unit>
+      <trans-unit id="capa.actions.none-preventive" datatype="html">
+        <source>Aucune action préventive n'a encore été écrite pour cet écart.</source>
+        <target state="translated">Todavia no se ha escrito ninguna accion preventiva para esta desviacion.</target>
       </trans-unit>
       <trans-unit id="nc.8d.evidence-empty" datatype="html">
         <source>Les preuves se déposeront ici dès qu'un dossier CAPA sera ouvert sur l'écart : elles s'attachent au dossier.</source>
@@ -8003,7 +8015,7 @@ Portal de clientes</target>
         <target state="translated">La acción de este expediente aún no se ha definido: sin ella, no podrá cerrarse.</target>
       </trans-unit>
       <trans-unit id="capa.blocker.containment-only-single" datatype="html">
-        <source>Le dossier ne porte qu'une mesure d'endiguement : elle arrête l'effet sans supprimer la cause. Ouvrez une CAPA corrective pour traiter la cause.</source>
+        <source>Le dossier ne porte qu'une mesure de confinement : elle arrête l'effet sans supprimer la cause. Ouvrez une CAPA corrective pour traiter la cause.</source>
         <target state="translated">El expediente solo lleva una medida de contención: detiene el efecto sin eliminar la causa. Abra una CAPA correctiva para tratar la causa.</target>
       </trans-unit>
       <trans-unit id="capa.list.col-owner" datatype="html">
@@ -10319,7 +10331,7 @@ Portal de clientes</target>
         <target state="translated">Aún no hay ninguna acción registrada en esta no conformidad. Añada al menos una acción para poder resolverla.</target>
       </trans-unit>
       <trans-unit id="capa.type.containment" datatype="html">
-        <source>Endiguement</source>
+        <source>Confinement</source>
         <target state="translated">Contención</target>
       </trans-unit>
       <trans-unit id="capa.type.corrective" datatype="html">
@@ -11623,7 +11635,7 @@ Portal de clientes</target>
         <target state="translated">Causa raíz</target>
       </trans-unit>
       <trans-unit id="derogation.field.containment" datatype="html">
-        <source>Mesures d'endiguement</source>
+        <source>Mesures de confinement</source>
         <target state="translated">Medidas de contención</target>
       </trans-unit>
       <trans-unit id="derogation.field.corrective" datatype="html">
@@ -23039,7 +23051,7 @@ historial de 12 meses</target>
         <target state="translated">Aún no hay ningún expediente abierto en esta no conformidad. Las pruebas se adjuntan al expediente, así que empiece por abrir uno.</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-containment-only" datatype="html">
-        <source>Cet écart n'a que des actions d'endiguement. Leur preuve se joint sur leur ligne, au D3 : elle atteste que le geste a été fait. Le D6 démontre que le problème a cessé, ce qu'une action corrective ou préventive peut seule établir.</source>
+        <source>Cet écart n'a que des actions de confinement. Leur preuve se joint sur leur ligne, au D3 : elle atteste que le geste a été fait. Le D6 démontre que le problème a cessé, ce qu'une action corrective ou préventive peut seule établir.</source>
         <target state="translated">Esta no conformidad solo tiene acciones de contención. Sus pruebas se adjuntan en su fila, en D3: acreditan que la acción se realizó. D6 demuestra que el problema ha cesado, algo que solo puede establecer una acción correctiva o preventiva.</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-comment" datatype="html">
