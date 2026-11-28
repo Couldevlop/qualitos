@@ -240,7 +240,9 @@ describe('CapaActionPanelComponent', () => {
    * MEME phrase trois fois -- D3, D5, D7 -- sans jamais rien distinguer.
    */
   it('dit quelle nature manque, et non « cette nature »', async () => {
-    await setup();
+    // Un dossier SANS action : sinon la nature de l'action par defaut
+    // remplirait son propre tableau, qui ne serait alors plus vide.
+    await setup({ dossier: dossier({ actions: [] }) });
 
     for (const [nature, attendu] of [
       ['CONTAINMENT', 'confinement'],
@@ -265,7 +267,7 @@ describe('CapaActionPanelComponent', () => {
    * generique est alors la seule juste, et elle doit survivre.
    */
   it('garde la formule générique quand le tableau porte plusieurs natures', async () => {
-    await setup();
+    await setup({ dossier: dossier({ actions: [] }) });
 
     hote.natures = ['CORRECTIVE', 'PREVENTIVE'] as never;
     fixture.detectChanges();

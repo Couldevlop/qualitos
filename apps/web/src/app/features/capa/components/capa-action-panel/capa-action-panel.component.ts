@@ -769,9 +769,21 @@ export class CapaActionPanelComponent implements OnChanges, OnDestroy {
     return Boolean(moi) && moi === designe;
   }
 
-  /** Vrai quand l'effet de cette action a ete constate, et juge suffisant. */
+  /**
+   * Vrai quand l'effet de cette action a ete constate, juge suffisant, ET QUE
+   * CE JUGEMENT TIENT ENCORE.
+   *
+   * <p>La pastille certifie un etat courant. Une action remise en travaux
+   * l'affichait pourtant encore : la ligne annoncait « En cours » et
+   * « Efficacite verifiee » cote a cote, deux affirmations contraires. Or on ne
+   * juge que d'une action FAITE -- le formulaire ne s'ouvre qu'une fois toutes
+   * les actions du dossier realisees. Une action qui porte un verdict sans etre
+   * faite a donc ete rouverte depuis son jugement, et ce jugement ne vaut plus
+   * que comme historique : le registre d'efficacite le garde, la ligne cesse de
+   * le presenter comme acquis.
+   */
   efficaciteConstatee(action: CapaActionResponse): boolean {
-    return action.verificationVerdict === 'EFFECTIVE';
+    return action.verificationVerdict === 'EFFECTIVE' && action.status === 'DONE';
   }
 
   /**
