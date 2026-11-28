@@ -198,7 +198,10 @@ describe('NcDetailComponent — le bandeau de ce qui manque', () => {
     expect(un('nc-blocker-action-act-2'))
       .withContext('elle est faite : redemander sa clôture est le défaut même')
       .toBeNull();
-    expect(texte('nc-blocker-compte-capa-1')).toContain('1 action le retient');
+    // LE DECOMPTE PAR DOSSIER A DISPARU avec le dossier lui-meme : une
+    // action EST une CAPA (ADR 0135), et « 1 action le retient » surmontait
+    // une liste d'UNE ligne portant le meme nom.
+    expect(un('nc-blocker-compte-capa-1')).toBeNull();
 
     // LE BLOC NE SE RECONSTRUIT PAS A CHAQUE PASSE. Filtrer en recopiant le
     // dossier donnait une nouvelle identite a chaque detection, `*ngFor`
@@ -263,7 +266,6 @@ describe('NcDetailComponent — le bandeau de ce qui manque', () => {
       .toBe('Imprimer la plaque depuis l’ERP');
     // LE DÉCOMPTE du motif compte les DOSSIERS ; celui-ci compte le travail
     // qui reste dedans, et c'est lui qu'on vient lire.
-    expect(texte('nc-blocker-compte-capa-1')).toContain('2 actions');
   });
 
   // « 1 actions » est une faute que personne ne pardonne à un logiciel de
@@ -277,7 +279,6 @@ describe('NcDetailComponent — le bandeau de ce qui manque', () => {
       }
     ]));
 
-    expect(texte('nc-blocker-compte-capa-1')).toContain('1 action le retient');
   });
 
   /**

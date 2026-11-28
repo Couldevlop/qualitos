@@ -157,39 +157,35 @@
             <li *ngFor="let m of motifs; trackBy: trackByMotif"
                 [attr.data-test]="'nc-blocker-' + m.code">
               <span>{{ m.phrase }}</span>
-              <!-- OU ALLER : le motif nomme le geste, le lien y mene. Ne sont
-                   nommes que les dossiers que ce lecteur voit (ADR 0081) ; le
-                   decompte de la phrase, lui, les compte tous.
+              <!-- UNE LIGNE PAR ACTION, et c'est tout.
+                   Le bandeau en ecrivait TROIS pour chacune : le titre du
+                   dossier, « 1 action le retient », puis la puce de l'action.
+                   Or un dossier EST une non-conformite et une action EST une
+                   CAPA (ADR 0135) : le « dossier » intercale ici portait le
+                   meme nom que son action, et on lisait donc trois fois la
+                   meme chose. Le niveau intermediaire disparait ; restent les
+                   actions qui retiennent vraiment, chacune sur sa ligne.
 
-                   Et SOUS chaque dossier, les actions qui le retiennent : le
-                   dossier nomme ne disait pas laquelle on attendait, et il
-                   fallait l'ouvrir pour le savoir. -->
-              <ul class="blockers-cases" *ngIf="m.dossiers.length">
-                <li *ngFor="let d of m.dossiers">
-                  <a [routerLink]="['/capa', d.id]"
-                     [attr.data-test]="'nc-blocker-lien-' + d.id">{{ d.title }}</a>
-                  <!-- SOUS LE MOTIF DE LA RESOLUTION, les actions nommees sont
-                       celles qui restent A FAIRE : une action terminee depuis
-                       le 8D qui attend sa verification retient la CLOTURE du
-                       dossier, pas la resolution de l'ecart (ADR 0132). -->
-                  <ng-container *ngIf="actionsQuiRetiennent(m, d) as retenues">
-                    <span class="blockers-cases__compte" *ngIf="retenues.length"
-                          [attr.data-test]="'nc-blocker-compte-' + d.id">
-                      {{ compteDesActionsQuiBloquent(retenues) }}
-                    </span>
-                    <ul class="blockers-actions" *ngIf="retenues.length">
-                      <li *ngFor="let a of retenues">
-                        <!-- LE LIEN MENE A L'ACTION, et non a son dossier : elle
-                             se traite dans le tableau de sa discipline, plus bas
-                             sur cette meme fiche. -->
-                        <button type="button" class="blockers-action__lien"
-                                [attr.data-test]="'nc-blocker-action-' + a.id"
-                                (click)="allerALAction(a)">{{ a.title }}</button>
-                      </li>
-                    </ul>
-                  </ng-container>
-                </li>
-              </ul>
+                   Ne sont nommees que celles que ce lecteur voit (ADR 0081) ;
+                   le decompte de la phrase, lui, les compte toutes. -->
+              <ng-container *ngIf="lignesQuiBloquent(m) as lignes">
+                <ul class="blockers-cases" *ngIf="lignes.length">
+                  <li *ngFor="let l of lignes; trackBy: trackByLigne">
+                    <!-- LE LIEN MENE A L'ACTION : elle se traite dans le
+                         tableau de sa discipline, plus bas sur cette meme
+                         fiche. A defaut d'action nommee par le serveur, il
+                         mene a sa fiche -- le dossier EST l'action. -->
+                    <button type="button" class="blockers-action__lien"
+                            *ngIf="l.action as a; else versLeDossier"
+                            [attr.data-test]="'nc-blocker-action-' + a.id"
+                            (click)="allerALAction(a)">{{ l.title }}</button>
+                    <ng-template #versLeDossier>
+                      <a [routerLink]="['/capa', l.id]"
+                         [attr.data-test]="'nc-blocker-lien-' + l.id">{{ l.title }}</a>
+                    </ng-template>
+                  </li>
+                </ul>
+              </ng-container>
             </li>
           </ul>
         </div>

@@ -23130,14 +23130,6 @@ declared income
         <source>Vous n'avez pas le droit de clôturer un écart. Demandez à un responsable qualité de porter ce geste.</source>
         <target state="translated">You are not allowed to close a non-conformity. Ask a quality manager to carry out this step.</target>
       </trans-unit>
-      <trans-unit id="nc.blocker.actions-count-one" datatype="html">
-        <source>1 action le retient</source>
-        <target state="translated">1 action is holding it</target>
-      </trans-unit>
-      <trans-unit id="nc.blocker.actions-count-many" datatype="html">
-        <source><x id="count"/> actions le retiennent</source>
-        <target state="translated"><x id="count"/> actions are holding it</target>
-      </trans-unit>
       <trans-unit id="nc.detail.blockers-resolve" datatype="html">
         <source>Cet écart ne peut pas encore être résolu</source>
         <target state="translated">This non-conformity cannot be resolved yet</target>

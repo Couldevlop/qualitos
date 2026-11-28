@@ -23129,14 +23129,6 @@ historique 12 mois</source>
         <source>Vous n'avez pas le droit de clôturer un écart. Demandez à un responsable qualité de porter ce geste.</source>
         <target state="translated">不適合を閉じる権限がありません。品質責任者に依頼してください。</target>
       </trans-unit>
-      <trans-unit id="nc.blocker.actions-count-one" datatype="html">
-        <source>1 action le retient</source>
-        <target state="translated">1 件の処置が保留しています</target>
-      </trans-unit>
-      <trans-unit id="nc.blocker.actions-count-many" datatype="html">
-        <source><x id="count"/> actions le retiennent</source>
-        <target state="translated"><x id="count"/> 件の処置が保留しています</target>
-      </trans-unit>
       <trans-unit id="nc.detail.blockers-resolve" datatype="html">
         <source>Cet écart ne peut pas encore être résolu</source>
         <target state="translated">この不適合はまだ解決できません</target>

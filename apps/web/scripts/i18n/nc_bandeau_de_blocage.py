@@ -28,11 +28,4 @@ TRANSLATIONS = {
         '不適合を閉じる権限がありません。品質責任者に依頼してください。',
         '您没有关闭不合格项的权限，请让质量负责人执行该操作。'),
 
-    'nc.blocker.actions-count-one': (
-        "1 action le retient", '1 action is holding it', '1 acción lo retiene',
-        'إجراء واحد يحجزه', '1 件の処置が保留しています', '1 项措施仍未完成'),
-    'nc.blocker.actions-count-many': (
-        "{$count} actions le retiennent", '{$count} actions are holding it',
-        '{$count} acciones lo retienen', '{$count} إجراءات تحجزه',
-        '{$count} 件の処置が保留しています', '{$count} 项措施仍未完成'),
 }

@@ -23130,14 +23130,6 @@ historique 12 mois</source>
         <source>Vous n'avez pas le droit de clôturer un écart. Demandez à un responsable qualité de porter ce geste.</source>
         <target state="translated">您没有关闭不合格项的权限，请让质量负责人执行该操作。</target>
       </trans-unit>
-      <trans-unit id="nc.blocker.actions-count-one" datatype="html">
-        <source>1 action le retient</source>
-        <target state="translated">1 项措施仍未完成</target>
-      </trans-unit>
-      <trans-unit id="nc.blocker.actions-count-many" datatype="html">
-        <source><x id="count"/> actions le retiennent</source>
-        <target state="translated"><x id="count"/> 项措施仍未完成</target>
-      </trans-unit>
       <trans-unit id="nc.detail.blockers-resolve" datatype="html">
         <source>Cet écart ne peut pas encore être résolu</source>
         <target state="translated">该不合格项尚不能解决</target>
