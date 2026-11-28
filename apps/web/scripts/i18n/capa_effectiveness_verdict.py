@@ -190,7 +190,7 @@ TRANSLATIONS = {
 
     # ------------------------------------------------- le dossier et ses freins
     'capa.evaluation.containment-only': (
-        "Ce dossier ne porte que des mesures d'endiguement : elles arrêtent l'effet sans "
+        "Ce dossier ne porte que des mesures de confinement : elles arrêtent l'effet sans "
         "supprimer la cause. Un verdict « efficace » sera refusé.",
         'This case carries containment measures only: they stop the effect without removing '
         'the cause. An "effective" verdict will be refused.',

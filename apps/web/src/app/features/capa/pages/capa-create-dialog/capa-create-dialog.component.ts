@@ -157,7 +157,7 @@ export class CapaCreateDialogComponent implements OnInit, OnDestroy {
    */
   /** Les valeurs de la plateforme : le repli quand le client n'a rien réglé. */
   private readonly naturesPlateforme: { value: CapaNature; label: string }[] = [
-    { value: 'CONTAINMENT', label: $localize`:@@capa.action-type.containment:Endiguement` },
+    { value: 'CONTAINMENT', label: $localize`:@@capa.action-type.containment:Confinement` },
     { value: 'CORRECTIVE', label: $localize`:@@capa.type.corrective:Corrective` },
     { value: 'PREVENTIVE', label: $localize`:@@capa.type.preventive:Préventive` }
   ];

@@ -6,7 +6,7 @@ que son bouton ajoute, et la fenetre qu'il ouvre ne propose plus que cette
 nature-la : la premiere action de confinement d'un ecart naissait corrective,
 parce que la fenetre reposait la question avec « Corrective » pre-cochee.
 
-L'evaluation d'efficacite suit la meme logique : un endiguement ne promet aucun
+L'evaluation d'efficacite suit la meme logique : un confinement ne promet aucun
 effet, il n'a donc ni critere ni verification ; une corrective et une preventive
 en ont, et quand le dossier a deja tranche, on le RAPPELLE plutot que de se
 taire.

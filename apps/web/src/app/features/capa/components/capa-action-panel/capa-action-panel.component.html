@@ -21,8 +21,7 @@
            AUCUNE action ne pourra pas etre cloture ; un tableau restreint a une
            nature peut etre vide alors que le dossier avance tres bien. -->
       <p *ngIf="natures.length === 0" i18n="@@capa.detail.action-missing">L'action de ce dossier n'a pas encore été définie : sans elle, il ne pourra pas être clôturé.</p>
-      <p *ngIf="natures.length > 0" data-test="capa-action-vide-nature"
-         i18n="@@capa.actions.none-of-nature">Aucune action de cette nature n'a encore été écrite pour cet écart.</p>
+      <p *ngIf="natures.length > 0" data-test="capa-action-vide-nature">{{ messageAucuneAction }}</p>
       <!-- UN AJOUT INTERDIT NE LAISSE PAS DE BOUTON MORT. Le rapport 8D se
            lit : il montrait « Ajouter une action » eteint sous chaque tableau,
            un geste propose et refuse du meme coup. -->
@@ -46,7 +45,7 @@
            aria-hidden="true" tabindex="-1">
 
     <table class="actions" *ngIf="actions.length" data-test="capa-actions-table">
-      <caption class="sr-only" i18n="@@capa.actions.caption">Actions de ce dossier CAPA</caption>
+      <caption class="sr-only" i18n="@@capa.actions.caption">Actions</caption>
       <thead>
         <tr>
           <th scope="col" *ngIf="colonneNature" i18n="@@capa.action.action-type">Nature de l'action</th>

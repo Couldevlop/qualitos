@@ -16,7 +16,7 @@ id: (fr, en, es, ar, ja, zh)
 TRANSLATIONS = {
     # --- CAPA : raison d'ouverture du dossier --------------------------------
     'capa.type.containment': (
-        'Endiguement', 'Containment', 'Contención',
+        'Confinement', 'Containment', 'Contención',
         'احتواء', '暫定対応', '围堵'),
     'capa.type.corrective': (
         'Corrective', 'Corrective', 'Correctiva',

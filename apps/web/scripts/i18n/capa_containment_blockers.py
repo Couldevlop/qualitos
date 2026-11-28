@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Table i18n - nature des actions CAPA et motifs de blocage de cloture (SS4.2).
 
-Deux sujets liees : le type d'action (endiguement / corrective / preventive) et
+Deux sujets liees : le type d'action (confinement / corrective / preventive) et
 les motifs qui empechent la cloture — dont « le dossier n'a fait qu'endiguer ».
 
 Les motifs arrivent du serveur sous forme de CODE + DECOMPTE, jamais de phrase :
@@ -13,7 +13,7 @@ id: (fr, en, es, ar, ja, zh)
 TRANSLATIONS = {
     # --- nature d'une action -------------------------------------------------
     'capa.action-type.containment': (
-        'Endiguement', 'Containment', 'Contención',
+        'Confinement', 'Containment', 'Contención',
         'احتواء', '暫定対策', '围堵措施'),
     'capa.action-type.corrective': (
         'Corrective', 'Corrective', 'Correctiva',

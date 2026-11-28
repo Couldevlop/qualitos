@@ -9,7 +9,7 @@ import { CapaActionType, CapaCriticity, CapaSourceType, CapaType } from './capa.
  * qui ne se traduit dans aucune langue et se lit mal partout.
  */
 export const CAPA_TYPES: ReadonlyArray<{ value: CapaType; label: string }> = [
-  { value: 'CONTAINMENT', label: $localize`:@@capa.type.containment:Endiguement` },
+  { value: 'CONTAINMENT', label: $localize`:@@capa.type.containment:Confinement` },
   { value: 'CORRECTIVE',  label: $localize`:@@capa.type.corrective:Corrective` },
   { value: 'PREVENTIVE',  label: $localize`:@@capa.type.preventive:Préventive` }
 ];
@@ -38,7 +38,7 @@ export function capaTypeOptions(): Array<{ value: CapaType; label: string }> {
  * premier libellé retouché d'un seul côté.
  */
 export const CAPA_ACTION_TYPES: ReadonlyArray<{ value: CapaActionType; label: string }> = [
-  { value: 'CONTAINMENT', label: $localize`:@@capa.action-type.containment:Endiguement` },
+  { value: 'CONTAINMENT', label: $localize`:@@capa.action-type.containment:Confinement` },
   { value: 'CORRECTIVE',  label: $localize`:@@capa.action-type.corrective:Corrective` },
   { value: 'PREVENTIVE',  label: $localize`:@@capa.action-type.preventive:Préventive` }
 ];

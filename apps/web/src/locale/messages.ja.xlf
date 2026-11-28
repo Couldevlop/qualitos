@@ -6811,7 +6811,7 @@ Portail clients</source>
         <target state="translated">申告するには不適合の種類を選んでください。</target>
       </trans-unit>
       <trans-unit id="capa.action-type.containment" datatype="html">
-        <source>Endiguement</source>
+        <source>Confinement</source>
         <target state="translated">暫定対策</target>
       </trans-unit>
       <trans-unit id="capa.action-type.corrective" datatype="html">
@@ -7471,7 +7471,7 @@ Portail clients</source>
         <target state="translated">有効性の判定</target>
       </trans-unit>
       <trans-unit id="capa.evaluation.containment-only" datatype="html">
-        <source>Ce dossier ne porte que des mesures d'endiguement : elles arrêtent l'effet sans supprimer la cause. Un verdict « efficace » sera refusé.</source>
+        <source>Ce dossier ne porte que des mesures de confinement : elles arrêtent l'effet sans supprimer la cause. Un verdict « efficace » sera refusé.</source>
         <target state="translated">この案件には封じ込め措置しかありません。影響は止まりますが原因は残ります。「有効」の判定は受け付けられません。</target>
       </trans-unit>
       <trans-unit id="capa.evaluation.open-nc-one" datatype="html">
@@ -7675,8 +7675,8 @@ Portail clients</source>
         <target state="translated">対策を追加</target>
       </trans-unit>
       <trans-unit id="capa.actions.caption" datatype="html">
-        <source>Actions de ce dossier CAPA</source>
-        <target state="translated">この CAPA 案件の対策</target>
+        <source>Actions</source>
+        <target state="translated">対策</target>
       </trans-unit>
       <trans-unit id="capa.actions.row-hint" datatype="html">
         <source>Cliquez une ligne pour corriger l'action, son responsable ou son echeance.</source>
@@ -7757,6 +7757,18 @@ Portail clients</source>
       <trans-unit id="capa.actions.none-of-nature" datatype="html">
         <source>Aucune action de cette nature n'a encore été écrite pour cet écart.</source>
         <target state="translated">この不適合について、この種別の対策はまだ記載されていません。</target>
+      </trans-unit>
+      <trans-unit id="capa.actions.none-containment" datatype="html">
+        <source>Aucune action de confinement n'a encore été écrite pour cet écart.</source>
+        <target state="translated">この不適合について、封じ込め処置はまだ記載されていません。</target>
+      </trans-unit>
+      <trans-unit id="capa.actions.none-corrective" datatype="html">
+        <source>Aucune action corrective n'a encore été écrite pour cet écart.</source>
+        <target state="translated">この不適合について、是正対策はまだ記載されていません。</target>
+      </trans-unit>
+      <trans-unit id="capa.actions.none-preventive" datatype="html">
+        <source>Aucune action préventive n'a encore été écrite pour cet écart.</source>
+        <target state="translated">この不適合について、予防対策はまだ記載されていません。</target>
       </trans-unit>
       <trans-unit id="nc.8d.evidence-empty" datatype="html">
         <source>Les preuves se déposeront ici dès qu'un dossier CAPA sera ouvert sur l'écart : elles s'attachent au dossier.</source>
@@ -8003,7 +8015,7 @@ Portail clients</source>
         <target state="translated">この案件の対策はまだ定義されていません。対策がなければクローズできません。</target>
       </trans-unit>
       <trans-unit id="capa.blocker.containment-only-single" datatype="html">
-        <source>Le dossier ne porte qu'une mesure d'endiguement : elle arrête l'effet sans supprimer la cause. Ouvrez une CAPA corrective pour traiter la cause.</source>
+        <source>Le dossier ne porte qu'une mesure de confinement : elle arrête l'effet sans supprimer la cause. Ouvrez une CAPA corrective pour traiter la cause.</source>
         <target state="translated">この案件には暫定対策しかありません。影響は止めますが原因は除去しません。原因に対処するには是正CAPAを作成してください。</target>
       </trans-unit>
       <trans-unit id="capa.list.col-owner" datatype="html">
@@ -10319,7 +10331,7 @@ Portail clients</source>
         <target state="translated">この不適合にはまだ処置が登録されていません。解決するには少なくとも一つの処置を追加してください。</target>
       </trans-unit>
       <trans-unit id="capa.type.containment" datatype="html">
-        <source>Endiguement</source>
+        <source>Confinement</source>
         <target state="translated">暫定対応</target>
       </trans-unit>
       <trans-unit id="capa.type.corrective" datatype="html">
@@ -11623,7 +11635,7 @@ Portail clients</source>
         <target state="translated">根本原因</target>
       </trans-unit>
       <trans-unit id="derogation.field.containment" datatype="html">
-        <source>Mesures d'endiguement</source>
+        <source>Mesures de confinement</source>
         <target state="translated">封じ込め措置</target>
       </trans-unit>
       <trans-unit id="derogation.field.corrective" datatype="html">
@@ -23038,7 +23050,7 @@ historique 12 mois</source>
         <target state="translated">この不適合にはまだ案件がありません。証拠は案件に添付するため、まず案件を一つ開いてください。</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-containment-only" datatype="html">
-        <source>Cet écart n'a que des actions d'endiguement. Leur preuve se joint sur leur ligne, au D3 : elle atteste que le geste a été fait. Le D6 démontre que le problème a cessé, ce qu'une action corrective ou préventive peut seule établir.</source>
+        <source>Cet écart n'a que des actions de confinement. Leur preuve se joint sur leur ligne, au D3 : elle atteste que le geste a été fait. Le D6 démontre que le problème a cessé, ce qu'une action corrective ou préventive peut seule établir.</source>
         <target state="translated">この不適合には応急処置のみがあります。その証拠は D3 のその行に添付します――処置が実施されたことを示すためです。D6 は問題が止んだことを示すものであり、それを立証できるのは是正処置または予防処置だけです。</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-comment" datatype="html">

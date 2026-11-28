@@ -4,7 +4,7 @@
 Le dossier EST la non-conformite ; elle porte plusieurs actions, et chaque
 action est une CAPA. La phrase du D5 annoncait « 6 dossiers CAPA traitent cet
 ecart » au-dessus d'un tableau qui en montrait QUATRE : elle comptait tout ce
-qui cite la reference de l'ecart -- endiguement et preventif compris -- la ou
+qui cite la reference de l'ecart -- confinement et preventif compris -- la ou
 le tableau ne retient que les correctives. Deux nombres pour une meme ligne,
 dont un faux ; et c'est le chiffre affiche que l'on croit.
 

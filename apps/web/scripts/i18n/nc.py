@@ -270,7 +270,7 @@ TRANSLATIONS = {
         'この図にはまだ原因が置かれていません。',
         '此图尚未放入任何原因。'),
     # Au pluriel depuis l'ADR 0115 : un dossier porte plusieurs actions, et le 8D
-    # les nomme separement (D3 endiguement, D5 corrective, D6 prevention).
+    # les nomme separement (D3 confinement, D5 corrective, D6 prevention).
     'nc.detail.capa-action': (
         'Actions correctives', 'Corrective actions',
         'Acciones correctivas', 'الإجراءات التصحيحية',
