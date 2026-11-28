@@ -326,6 +326,11 @@ def main():
     analyseur.add_argument('--utilisateur', default='demo')
     analyseur.add_argument('--secret', default='demo')
     analyseur.add_argument('--langue', default='fr')
+    # Un compte protege par OTP voit son mot de passe refuse seul, et Keycloak
+    # rend le meme message que pour un mot de passe faux. Le code vaut une
+    # trentaine de secondes : il se saisit au lancement.
+    analyseur.add_argument('--otp', default=None,
+                           help='Code a six chiffres, si le compte porte un second facteur.')
     options = analyseur.parse_args()
 
     print('QualitOS — lot de recette 8D')
@@ -335,7 +340,7 @@ def main():
 
     try:
         acces = jeton(options.keycloak, options.realm, options.client_id,
-                      options.utilisateur, options.secret)
+                      options.utilisateur, options.secret, options.otp)
     except Exception as erreur:                          # noqa: BLE001
         sys.exit('Jeton impossible a obtenir (%s). Keycloak est-il joignable ?' % erreur)
 

@@ -23,6 +23,7 @@ import base64
 import hashlib
 import json
 import urllib.error
+import urllib.parse
 import urllib.request
 
 
@@ -151,9 +152,24 @@ class Client:
         return 1 if self.echecs else 0
 
 
-def jeton(keycloak, realm, client_id, utilisateur, secret):
-    corps = ('grant_type=password&client_id=%s&username=%s&password=%s'
-             % (client_id, utilisateur, secret)).encode('utf8')
+def jeton(keycloak, realm, client_id, utilisateur, secret, otp=None):
+    """Le jeton d acces, par octroi direct.
+
+    <p><b>Le second facteur passe par ici.</b> Un compte protege par OTP voit
+    son mot de passe REFUSE seul, et Keycloak repond alors `invalid_grant` --
+    « Invalid user credentials », le meme message qu un mot de passe faux. Le
+    diagnostic est donc trompeur : rien ne dit que c est le facteur qui
+    manque. Le code se transmet dans le champ `totp` de la meme requete.
+
+    <p>Il vaut une trentaine de secondes : il se saisit au lancement, jamais
+    stocke, et une commande rejouee plus tard echouera -- ce qui est le
+    comportement voulu d un second facteur.
+    """
+    champs = [('grant_type', 'password'), ('client_id', client_id),
+              ('username', utilisateur), ('password', secret)]
+    if otp:
+        champs.append(('totp', otp))
+    corps = urllib.parse.urlencode(champs).encode('utf8')
     url = '%s/realms/%s/protocol/openid-connect/token' % (keycloak.rstrip('/'), realm)
     with urllib.request.urlopen(urllib.request.Request(url, data=corps), timeout=30) as r:
         return json.load(r)['access_token']
