@@ -100,6 +100,23 @@ export interface MotifDeBlocage {
   dossiers: NcCapaCaseRef[];
 }
 
+/**
+ * UNE LIGNE DU BANDEAU DE BLOCAGE : une action qui retient l'ecart.
+ *
+ * <p>Le bandeau empilait trois lignes par action -- le titre du dossier,
+ * « 1 action le retient », puis la puce de l'action. Un dossier EST une
+ * non-conformite et une action EST une CAPA (ADR 0135) : le niveau intercale
+ * portait le meme nom que son action.
+ *
+ * <p>{@code action} est renseignee quand le serveur a nomme l'action ; sinon
+ * la ligne porte le dossier lui-meme, qui EST l'action, et mene a sa fiche.
+ */
+export interface LigneDeBlocage {
+  id: string;
+  title: string;
+  action?: NcBlockingAction;
+}
+
 @Component({
   selector: 'qos-nc-detail',
   templateUrl: './nc-detail.component.html',
@@ -1277,6 +1294,11 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
    * <p>L'ecart se relit ensuite en entier : la reouverture change l'etat de
    * l'action, le compte de la discipline et les coches du rail.
    */
+  /** Les actions closes de l'écart : les seules qui se rouvrent. */
+  actionsCloses(n: NcResponse): NcCapaCaseRef[] {
+    return this.dossiers(n).filter(d => d.status === 'CLOSED');
+  }
+
   rouvrir(d: NcCapaCaseRef): void {
     if (this.acting$.value) return;
     this.acting$.next(true);
@@ -2100,41 +2122,49 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
 
 
   /**
-   * Les actions de CE dossier que CE motif-la retient.
+   * LES ACTIONS QUI RETIENNENT CE MOTIF, a plat.
    *
-   * <p>Au motif de la CLOTURE, toutes : une action faite dont la verification
-   * promise n'a pas conclu retient le dossier, et donc l'ecart (ADR 0132).
+   * <p>Le bandeau passait par les dossiers, puis par leurs actions, et
+   * ecrivait trois lignes pour chacune : le titre du dossier, « 1 action le
+   * retient », puis la puce de l'action. Un dossier EST une non-conformite et
+   * une action EST une CAPA (ADR 0135) : le niveau intercale portait le meme
+   * nom que son action. Trois fois la meme chose, dont deux de trop.
    *
-   * <p>Au motif de la RESOLUTION, les seules qui restent A FAIRE. Une action
-   * terminee depuis le 8D y figurait, sous une phrase qui demandait de la
-   * terminer alors qu'elle l'etait, et le decompte de la ligne contredisait
-   * celui du motif. La verification, elle, se dit au moment de clore.
+   * <p>SOUS LE MOTIF DE LA RESOLUTION, seules les actions qui restent A FAIRE
+   * sont nommees : une action terminee qui attend sa verification retient la
+   * CLOTURE du dossier, pas la resolution de l'ecart (ADR 0132).
    *
-   * <p>Le dossier n'est pas recopie pour autant : un clone par passe de
-   * detection recreerait le bloc entier et lui ferait perdre le focus.
+   * <p>Un dossier qui ne declare aucune action est ignore : il n'y a rien a
+   * nommer, et une ligne vide ferait croire a un travail qui n'existe pas.
    */
-  actionsQuiRetiennent(motif: MotifDeBlocage, dossier: NcCapaCaseRef): NcBlockingAction[] {
-    const actions = dossier.blockingActions ?? [];
-    return motif.code === 'CAPA_ACTIONS_TO_CARRY_OUT'
-      ? actions.filter(a => a.reason === 'TO_DO')
-      : actions;
+  lignesQuiBloquent(motif: MotifDeBlocage): LigneDeBlocage[] {
+    const aFaireSeulement = motif.code === 'CAPA_ACTIONS_TO_CARRY_OUT';
+    const lignes: LigneDeBlocage[] = [];
+    for (const dossier of motif.dossiers) {
+      const retenues = (dossier.blockingActions ?? [])
+        .filter(a => !aFaireSeulement || a.reason === 'TO_DO');
+      if (retenues.length) {
+        for (const a of retenues) {
+          lignes.push({ id: a.id, title: a.title, action: a });
+        }
+      } else {
+        // LE SERVEUR N'A NOMME AUCUNE ACTION -- une reponse ancienne, ou un
+        // motif qui porte sur le dossier entier. Le dossier EST l'action : sa
+        // ligne reste, sans quoi le bandeau annoncerait un obstacle sans
+        // jamais dire lequel.
+        lignes.push({ id: dossier.id, title: dossier.title ?? '' });
+      }
+    }
+    return lignes;
   }
 
   /**
-   * COMBIEN d'actions retiennent ce dossier.
-   *
-   * <p>Le decompte du motif compte les DOSSIERS ; celui-ci compte ce qu'il
-   * reste a faire dedans, qui est le travail reel. Un dossier peut n'en
-   * retenir qu'une comme en retenir dix, et les deux se lisaient pareil.
-   *
-   * <p>Deux phrases plutot qu'un pluriel calcule : « 1 actions » est une faute
-   * que personne ne pardonne a un logiciel de qualite.
+   * L'IDENTIFIANT SERT DE CLE, et pas la ligne elle-meme : elle est reconstruite
+   * a chaque detection de changement. Sans cela `*ngFor` redessinerait toute la
+   * liste a chaque passe, et le focus pose sur une action sauterait.
    */
-  compteDesActionsQuiBloquent(retenues: NcBlockingAction[]): string {
-    const nb = retenues.length;
-    return nb === 1
-      ? $localize`:@@nc.blocker.actions-count-one:1 action le retient`
-      : $localize`:@@nc.blocker.actions-count-many:${nb}:count: actions le retiennent`;
+  trackByLigne(_: number, ligne: LigneDeBlocage): string {
+    return ligne.id;
   }
 
   /**

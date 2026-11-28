@@ -618,8 +618,8 @@
   li + li { margin-top: 4px; }
 }
 
-/* Les dossiers a ouvrir, sur leur propre ligne : glisses a la suite de la
-   phrase, ils se lisaient comme la fin de celle-ci. */
+/* UNE LIGNE PAR ACTION qui retient l'ecart, sous la phrase du motif : glissees
+   a sa suite, elles se lisaient comme la fin de celle-ci. */
 .blockers-cases {
   list-style: none;
   margin: 2px 0 0;
@@ -640,24 +640,6 @@
    retrait, on ne verrait plus laquelle appartient a quel dossier. L'attente
    est en retrait de graisse, parce qu'elle qualifie le titre, elle ne le
    concurrence pas. */
-.blockers-actions {
-  list-style: disc;
-  margin: 2px 0 0;
-  padding-left: var(--qos-space-5);
-
-  li {
-    color: var(--qos-text-muted);
-  }
-}
-
-/* Combien d'actions retiennent ce dossier : le decompte du motif compte les
-   dossiers, celui-ci compte le travail. */
-.blockers-cases__compte {
-  display: block;
-  color: var(--qos-text-muted);
-  font-size: var(--qos-text-sm);
-}
-
 /* UN LIEN, et pas un bouton : il mene a l'action, il n'en declenche aucune.
    Un <button> parce que la cible est sur cette meme page -- un href rechargerait
    la fiche -- mais il se lit et se survole comme le lien qu'il est. */

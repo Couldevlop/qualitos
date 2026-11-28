@@ -23097,17 +23097,9 @@ historique 12 mois</source>
         <source>Le commentaire n'a pas été enregistré. Réessayez en quittant le champ.</source>
         <target state="translated">コメントを保存できませんでした。フィールドを離れるときに再試行してください。</target>
       </trans-unit>
-      <trans-unit id="nc.8d.reopen-hint" datatype="html">
-        <source>Une action dont le résultat ne tient pas se rouvre ici, tant que l’écart n’est pas clôturé.</source>
-        <target state="translated">結果が維持されない処置は、不適合が未クローズである限りここで再開できます。</target>
-      </trans-unit>
       <trans-unit id="nc.8d.reopen-action" datatype="html">
         <source>Rouvrir</source>
         <target state="translated">再開</target>
-      </trans-unit>
-      <trans-unit id="nc.8d.reopen-already-open" datatype="html">
-        <source>déjà ouverte</source>
-        <target state="translated">対応中</target>
       </trans-unit>
       <trans-unit id="nc.8d.reopen-aria" datatype="html">
         <source>Rouvrir l'action : <x id="title"/></source>
@@ -23129,14 +23121,6 @@ historique 12 mois</source>
         <source>Vous n'avez pas le droit de clôturer un écart. Demandez à un responsable qualité de porter ce geste.</source>
         <target state="translated">不適合を閉じる権限がありません。品質責任者に依頼してください。</target>
       </trans-unit>
-      <trans-unit id="nc.blocker.actions-count-one" datatype="html">
-        <source>1 action le retient</source>
-        <target state="translated">1 件の処置が保留しています</target>
-      </trans-unit>
-      <trans-unit id="nc.blocker.actions-count-many" datatype="html">
-        <source><x id="count"/> actions le retiennent</source>
-        <target state="translated"><x id="count"/> 件の処置が保留しています</target>
-      </trans-unit>
       <trans-unit id="nc.detail.blockers-resolve" datatype="html">
         <source>Cet écart ne peut pas encore être résolu</source>
         <target state="translated">この不適合はまだ解決できません</target>
@@ -23154,12 +23138,12 @@ historique 12 mois</source>
         <target state="translated">処置が <x id="count"/> 件未完了です。この不適合を解決する前に完了してください。</target>
       </trans-unit>
       <trans-unit id="nc.blocker.cases-one" datatype="html">
-        <source>1 dossier CAPA n'est pas clôturé. Clôturez-le — après vérification de son efficacité — pour pouvoir clôturer cet écart.</source>
-        <target state="translated">CAPA 案件が 1 件、未完了です。有効性を確認のうえ完了させると、この不適合を閉じられます。</target>
+        <source>1 action n'est pas clôturée. Clôturez-la — après vérification de son efficacité — pour pouvoir clôturer cet écart.</source>
+        <target state="translated">処置が 1 件、未完了です。有効性を確認のうえ完了させると、この不適合を閉じられます。</target>
       </trans-unit>
       <trans-unit id="nc.blocker.cases-many" datatype="html">
-        <source><x id="count"/> dossiers CAPA ne sont pas clôturés. Clôturez-les — après vérification de leur efficacité — pour pouvoir clôturer cet écart.</source>
-        <target state="translated">CAPA 案件が <x id="count"/> 件、未完了です。有効性を確認のうえ完了させると、この不適合を閉じられます。</target>
+        <source><x id="count"/> actions ne sont pas clôturées. Clôturez-les — après vérification de leur efficacité — pour pouvoir clôturer cet écart.</source>
+        <target state="translated">処置が <x id="count"/> 件、未完了です。有効性を確認のうえ完了させると、この不適合を閉じられます。</target>
       </trans-unit>
       <trans-unit id="nc.blocker.unknown" datatype="html">
         <source>Un prérequis n'est pas satisfait sur cet écart.</source>
@@ -23798,8 +23782,8 @@ historique 12 mois</source>
         <target state="translated">証拠</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-title" datatype="html">
-        <source>Preuves des actions correctives</source>
-        <target state="translated">是正処置の証拠</target>
+        <source>Preuves des actions correctives et préventives</source>
+        <target state="translated">是正処置および予防処置の証拠</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-sub" datatype="html">
         <source>Photos, mesures, rapports de contrôle qui démontrent l’efficacité.</source>

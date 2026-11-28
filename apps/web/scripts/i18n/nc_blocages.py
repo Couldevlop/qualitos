@@ -45,19 +45,19 @@ TRANSLATIONS = {
 
     # --- clore : le verdict d'efficacite n'est pas rendu --------------------
     'nc.blocker.cases-one': (
-        "1 dossier CAPA n'est pas clôturé. Clôturez-le — après vérification de son efficacité — pour pouvoir clôturer cet écart.",
-        '1 CAPA case is not closed. Close it — once its effectiveness is verified — to close this non-conformity.',
-        '1 expediente CAPA no está cerrado. Ciérrelo —tras verificar su eficacia— para cerrar esta no conformidad.',
-        'هناك ملف CAPA واحد غير مغلق. أغلقه — بعد التحقق من فعاليته — لتتمكن من إغلاق عدم المطابقة هذا.',
-        'CAPA 案件が 1 件、未完了です。有効性を確認のうえ完了させると、この不適合を閉じられます。',
-        '有 1 份 CAPA 档案尚未关闭。在核实其有效性后关闭它，方可关闭该不合格项。'),
+        "1 action n'est pas clôturée. Clôturez-la — après vérification de son efficacité — pour pouvoir clôturer cet écart.",
+        '1 action is not closed. Close it — once its effectiveness is verified — to close this non-conformity.',
+        '1 acción no está cerrada. Ciérrela —tras verificar su eficacia— para cerrar esta no conformidad.',
+        'هناك إجراء واحد غير مغلق. أغلقه — بعد التحقق من فعاليته — لتتمكن من إغلاق عدم المطابقة هذا.',
+        '処置が 1 件、未完了です。有効性を確認のうえ完了させると、この不適合を閉じられます。',
+        '有 1 项措施尚未关闭。在核实其有效性后关闭它，方可关闭该不合格项。'),
     'nc.blocker.cases-many': (
-        "{$count} dossiers CAPA ne sont pas clôturés. Clôturez-les — après vérification de leur efficacité — pour pouvoir clôturer cet écart.",
-        '{$count} CAPA cases are not closed. Close them — once their effectiveness is verified — to close this non-conformity.',
-        '{$count} expedientes CAPA no están cerrados. Ciérrelos —tras verificar su eficacia— para cerrar esta no conformidad.',
-        'هناك {$count} من ملفات CAPA غير مغلقة. أغلقها — بعد التحقق من فعاليتها — لتتمكن من إغلاق عدم المطابقة هذا.',
-        'CAPA 案件が {$count} 件、未完了です。有効性を確認のうえ完了させると、この不適合を閉じられます。',
-        '有 {$count} 份 CAPA 档案尚未关闭。在核实其有效性后关闭它们，方可关闭该不合格项。'),
+        "{$count} actions ne sont pas clôturées. Clôturez-les — après vérification de leur efficacité — pour pouvoir clôturer cet écart.",
+        '{$count} actions are not closed. Close them — once their effectiveness is verified — to close this non-conformity.',
+        '{$count} acciones no están cerradas. Ciérrelas —tras verificar su eficacia— para cerrar esta no conformidad.',
+        'هناك {$count} من الإجراءات غير مغلقة. أغلقها — بعد التحقق من فعاليتها — لتتمكن من إغلاق عدم المطابقة هذا.',
+        '処置が {$count} 件、未完了です。有効性を確認のうえ完了させると、この不適合を閉じられます。',
+        '有 {$count} 项措施尚未关闭。在核实其有效性后关闭它们，方可关闭该不合格项。'),
 
     # --- code inconnu : serveur plus recent que l'ecran ---------------------
     'nc.blocker.unknown': (

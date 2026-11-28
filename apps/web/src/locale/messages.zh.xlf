@@ -23098,17 +23098,9 @@ historique 12 mois</source>
         <source>Le commentaire n'a pas été enregistré. Réessayez en quittant le champ.</source>
         <target state="translated">说明未保存，请在离开输入框时重试。</target>
       </trans-unit>
-      <trans-unit id="nc.8d.reopen-hint" datatype="html">
-        <source>Une action dont le résultat ne tient pas se rouvre ici, tant que l’écart n’est pas clôturé.</source>
-        <target state="translated">只要不合格项尚未关闭，结果未能维持的措施可在此重新打开。</target>
-      </trans-unit>
       <trans-unit id="nc.8d.reopen-action" datatype="html">
         <source>Rouvrir</source>
         <target state="translated">重新打开</target>
-      </trans-unit>
-      <trans-unit id="nc.8d.reopen-already-open" datatype="html">
-        <source>déjà ouverte</source>
-        <target state="translated">已处于打开状态</target>
       </trans-unit>
       <trans-unit id="nc.8d.reopen-aria" datatype="html">
         <source>Rouvrir l'action : <x id="title"/></source>
@@ -23130,14 +23122,6 @@ historique 12 mois</source>
         <source>Vous n'avez pas le droit de clôturer un écart. Demandez à un responsable qualité de porter ce geste.</source>
         <target state="translated">您没有关闭不合格项的权限，请让质量负责人执行该操作。</target>
       </trans-unit>
-      <trans-unit id="nc.blocker.actions-count-one" datatype="html">
-        <source>1 action le retient</source>
-        <target state="translated">1 项措施仍未完成</target>
-      </trans-unit>
-      <trans-unit id="nc.blocker.actions-count-many" datatype="html">
-        <source><x id="count"/> actions le retiennent</source>
-        <target state="translated"><x id="count"/> 项措施仍未完成</target>
-      </trans-unit>
       <trans-unit id="nc.detail.blockers-resolve" datatype="html">
         <source>Cet écart ne peut pas encore être résolu</source>
         <target state="translated">该不合格项尚不能解决</target>
@@ -23155,12 +23139,12 @@ historique 12 mois</source>
         <target state="translated">仍有 <x id="count"/> 项措施未完成：解决该不合格项前请先完成它们。</target>
       </trans-unit>
       <trans-unit id="nc.blocker.cases-one" datatype="html">
-        <source>1 dossier CAPA n'est pas clôturé. Clôturez-le — après vérification de son efficacité — pour pouvoir clôturer cet écart.</source>
-        <target state="translated">有 1 份 CAPA 档案尚未关闭。在核实其有效性后关闭它，方可关闭该不合格项。</target>
+        <source>1 action n'est pas clôturée. Clôturez-la — après vérification de son efficacité — pour pouvoir clôturer cet écart.</source>
+        <target state="translated">有 1 项措施尚未关闭。在核实其有效性后关闭它，方可关闭该不合格项。</target>
       </trans-unit>
       <trans-unit id="nc.blocker.cases-many" datatype="html">
-        <source><x id="count"/> dossiers CAPA ne sont pas clôturés. Clôturez-les — après vérification de leur efficacité — pour pouvoir clôturer cet écart.</source>
-        <target state="translated">有 <x id="count"/> 份 CAPA 档案尚未关闭。在核实其有效性后关闭它们，方可关闭该不合格项。</target>
+        <source><x id="count"/> actions ne sont pas clôturées. Clôturez-les — après vérification de leur efficacité — pour pouvoir clôturer cet écart.</source>
+        <target state="translated">有 <x id="count"/> 项措施尚未关闭。在核实其有效性后关闭它们，方可关闭该不合格项。</target>
       </trans-unit>
       <trans-unit id="nc.blocker.unknown" datatype="html">
         <source>Un prérequis n'est pas satisfait sur cet écart.</source>
@@ -23799,8 +23783,8 @@ historique 12 mois</source>
         <target state="translated">证据</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-title" datatype="html">
-        <source>Preuves des actions correctives</source>
-        <target state="translated">纠正措施的证据</target>
+        <source>Preuves des actions correctives et préventives</source>
+        <target state="translated">纠正措施和预防措施的证据</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-sub" datatype="html">
         <source>Photos, mesures, rapports de contrôle qui démontrent l’efficacité.</source>

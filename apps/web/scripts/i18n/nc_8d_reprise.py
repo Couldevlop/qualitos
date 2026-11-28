@@ -13,19 +13,9 @@ id: (fr, en, es, ar, ja, zh)
 """
 
 TRANSLATIONS = {
-    'nc.8d.reopen-hint': (
-        "Une action dont le résultat ne tient pas se rouvre ici, tant que l’écart n’est pas clôturé.",
-        'An action whose result does not hold can be reopened here, as long as the non-conformity is not closed.',
-        'Una acción cuyo resultado no se sostiene puede reabrirse aquí, mientras la no conformidad no esté cerrada.',
-        'يمكن إعادة فتح أي إجراء لم تصمد نتيجته من هنا، ما دام عدم المطابقة غير مغلق.',
-        '結果が維持されない処置は、不適合が未クローズである限りここで再開できます。',
-        '只要不合格项尚未关闭，结果未能维持的措施可在此重新打开。'),
     'nc.8d.reopen-action': (
         'Rouvrir', 'Reopen', 'Reabrir',
         'إعادة فتح', '再開', '重新打开'),
-    'nc.8d.reopen-already-open': (
-        'déjà ouverte', 'already open', 'ya abierta',
-        'مفتوح بالفعل', '対応中', '已处于打开状态'),
     'nc.8d.reopen-aria': (
         "Rouvrir l'action : {$title}",
         'Reopen the action: {$title}',
