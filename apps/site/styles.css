@@ -861,11 +861,17 @@ a[href^='tel:'] {
 }
 
 
+/* LA LEGENDE PREND LA LARGEUR DE SA FIGURE. Plafonnee a 54 caracteres, elle se
+   brisait en deux sous une capture large de 1200 px et laissait la moitie de la
+   rangee vide : une premiere ligne a 93 %, une seconde a 71 %, et du blanc a
+   droite des deux. Elle tient maintenant sur une ligne sous les captures
+   larges, et remplit sa ligne avant de passer a la suivante sous les captures
+   en colonne. Pas de `text-wrap: balance` : il egalise les deux lignes, donc il
+   VIDE la premiere -- l'inverse de ce qu'on cherche. */
 .ecran figcaption {
   margin-top: 0.85rem;
   font-size: var(--t-s);
   line-height: 1.55;
-  max-width: 54ch;
 }
 
 /* La legende DIT ce qu'on regarde, elle ne le nomme pas : « carte de
