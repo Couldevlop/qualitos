@@ -587,7 +587,11 @@ a[href^='tel:'] {
 .etapes-certif .duree { font-family: var(--police-nombre); font-size: var(--t-xs); color: #8aa3c6; }
 
 /* ---------- IA ---------- */
-.ia-exemples { display: grid; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); gap: 1.1rem 1.5rem; }
+/* DEUX COLONNES, ET NON QUATRE. Le titre d'un exemple est une phrase -- « Elle
+   repond en francais a vos questions de donnees » -- et il lui faut 411 px au
+   corps du texte. Dans une colonne de 282 px il se brisait en deux ; la
+   colonne s'elargit plutot que la phrase ne se raccourcisse. */
+.ia-exemples { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1.1rem 1.5rem; }
 .ia-exemple { border-top: 2px solid var(--bleu); padding-top: 0.75rem; }
 .ia-exemple h3 { font-size: var(--t-base); margin-bottom: 0.5rem; }
 .ia-exemple p { font-size: var(--t-s); color: var(--encre-douce); }
@@ -605,7 +609,10 @@ a[href^='tel:'] {
 /* ---------- par métier ---------- */
 .metiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(265px, 1fr)); gap: 0; border-left: 1px solid var(--filet); }
 .metier { padding: 1.3rem; border-right: 1px solid var(--filet); }
-.metier h3 { font-size: var(--t-m); margin-bottom: 0.3rem; }
+/* Au palier au-dessus, « Directeur qualite et conformite » demandait 287 px
+   dans une colonne qui en offre 258, et passait sur deux lignes ; les quatre
+   postes tiennent a rester cote a cote. */
+.metier h3 { font-size: var(--t-base); margin-bottom: 0.3rem; }
 .metier__sous { font-size: var(--t-xs); color: var(--signal-sombre); margin-bottom: 1rem; font-weight: 600; }
 .metier ul { list-style: none; margin: 0; padding: 0; }
 .metier li {
