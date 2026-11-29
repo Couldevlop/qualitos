@@ -697,7 +697,7 @@
          aller sans remonter. Le point ou il vient de VOIR le produit est
          celui ou il a le plus de raisons de demander a le voir en vrai. -->
           <p class="relance">
-            Ces écrans sur vos propres données, en quarante minutes.
+            Ces écrans sur vos propres données, en quelques minutes.
             <a class="bouton bouton--trait" href="#contact"
               >Demander une démo</a
             >
@@ -844,6 +844,23 @@
              n'est pas une exigence de l'ISO 9001 -- celle-ci ne demande pas
              de chiffrer le cout de la qualite. Lui coller un numero pour
              aligner la rangee serait une invention. -->
+              <!-- APQP EST DU PILOTAGE, et non un module d'ecarts : un projet de
+             lancement se pilote par ses phases et ses livrables, longtemps
+             avant qu'un ecart existe. La carte dit les deux choses que le
+             module tient : le cycle par phases, et le dossier remis au
+             client. Pas de numero de clause : l'APQP et le PPAP sont des
+             manuels AIAG, pas un article de l'ISO 9001 -- coller un numero
+             pour aligner la rangee serait une invention. -->
+              <article class="module">
+                <h4>APQP et PPAP</h4>
+                <p>
+                  Lancement de produit, transfert d'activité, modification
+                  majeure : chaque projet suit ses phases, et chaque phase
+                  attend ses livrables — prouvés, en cours, ou bloqués par un
+                  tiers. Le dossier PPAP se constitue au fil du projet.
+                </p>
+                <span class="module__clause module__clause--mot">AIAG APQP · PPAP</span>
+              </article>
               <article class="module">
                 <h4>Coûts de non-qualité</h4>
                 <p>
@@ -856,6 +873,37 @@
             </div>
           </section>
 
+          <!-- L'AMELIORATION CONTINUE N'EST PAS UN ECART. Une carte de controle
+         et un projet DMAIC travaillent sur un procede qui tient encore ses
+         specifications : ils cherchent la derive et la dispersion avant que
+         la piece soit mauvaise. Les ranger sous « Ecarts et actions »
+         aurait dit l'inverse -- qu'on ne s'en sert qu'apres. -->
+          <section class="modules-famille">
+            <h3>Amélioration continue</h3>
+            <div class="modules">
+              <article class="module">
+                <h4>Maîtrise statistique des procédés</h4>
+                <p>
+                  Cartes de contrôle et huit règles de Nelson, capabilité
+                  Cp/Cpk, études de répétabilité et reproductibilité : la
+                  dérive se voit sur la carte avant de se voir sur la pièce.
+                </p>
+                <span class="module__clause num">ISO 7870 · ISO 22514</span>
+              </article>
+              <!-- PAS DE NUMERO DE CLAUSE : le DMAIC est une demarche Six Sigma,
+             pas un article de l'ISO 9001. -->
+              <article class="module">
+                <h4>DMAIC</h4>
+                <p>
+                  Définir, Mesurer, Analyser, Améliorer, Maîtriser : chaque
+                  phase s'ouvre quand la précédente est renseignée, avec sa
+                  fiche de résolution, son Ishikawa, ses cinq pourquoi et ses
+                  détrompeurs.
+                </p>
+                <span class="module__clause module__clause--mot">Démarche Six Sigma</span>
+              </article>
+            </div>
+          </section>
           <section class="modules-famille">
             <h3>Écarts et actions</h3>
             <div class="modules">
@@ -1497,7 +1545,7 @@
         <div class="enveloppe">
           <div class="contact">
             <div>
-              <h2 style="font-size: var(--t-xl); margin-bottom: 1rem">
+              <h2>
                 Voyons-le sur vos propres cas
               </h2>
               <p style="color: #a9bcd8">

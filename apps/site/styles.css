@@ -41,7 +41,9 @@
   --t-base: 1.0625rem;
   --t-m: 1.25rem;
   --t-l: 1.5rem;
-  --t-xl: clamp(1.9rem, 3.2vw, 2.9rem);
+  /* Le palier haut tient le plus long titre de section (62 caracteres) sur UNE
+     ligne dans l'enveloppe de 1200 px : a 2.9rem il y debordait. */
+  --t-xl: clamp(1.9rem, 3.2vw, 2.6rem);
   --t-xxl: clamp(2.1rem, 4.4vw, 3.5rem);
 
   --pas: 1.25rem;
@@ -467,9 +469,14 @@ a[href^='tel:'] {
 }
 
 /* ---------- titres de section ---------- */
-.titre-section { margin-bottom: 1.35rem; max-width: 62ch; }
+/* LA MESURE DE 62ch EST CELLE DU PARAGRAPHE, pas celle du titre. Posee sur le
+   bloc, elle valait 62 caracteres du corps de texte -- soit 632 px -- et le
+   titre, trois fois plus gros, y tenait sur deux ou trois lignes. Un titre de
+   section se lit d'un coup : il prend la largeur de l'enveloppe, et c'est le
+   paragraphe qui garde sa longueur de ligne confortable. */
+.titre-section { margin-bottom: 1.35rem; }
 .titre-section h2 { font-size: var(--t-xl); font-weight: 700; margin-bottom: 0.6rem; }
-.titre-section p { font-size: var(--t-m); color: var(--encre-douce); }
+.titre-section p { font-size: var(--t-m); color: var(--encre-douce); max-width: 62ch; }
 .section--marine .titre-section p { color: #a9bcd8; }
 
 /* ---------- le constat : deux colonnes qui s'opposent ---------- */
@@ -696,6 +703,12 @@ a[href^='tel:'] {
 
 /* ---------- contact ---------- */
 .contact { display: grid; grid-template-columns: 1fr 1.15fr; gap: clamp(1.5rem, 2.4vw, 2.5rem); align-items: start; }
+
+/* Le titre de l'appel vit dans une COLONNE, pas dans l'enveloppe entiere : a la
+   taille d'un titre de section il y passait sur deux lignes. Son palier haut est
+   celui qui tient « Voyons-le sur vos propres cas » sur une ligne dans la
+   colonne. */
+.contact h2 { font-size: clamp(1.5rem, 2.2vw, 2.1rem); margin-bottom: 1rem; }
 
 .coordonnees { list-style: none; margin: 1.5rem 0 0; padding: 0; }
 .coordonnees li { padding: 0.8rem 0; border-top: 1px solid rgba(255, 255, 255, 0.14); }
