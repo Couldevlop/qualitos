@@ -64,6 +64,39 @@ describe('KpisMeasurementDialogComponent', () => {
     expect(component.sources).toEqual(['MANUAL', 'COMPUTED', 'IMPORT', 'IOT_AGGREGATED']);
   });
 
+  /**
+   * UNE PÉRIODE SE BORNE À LA JOURNÉE. Le champ réclamait une heure qu'aucune
+   * mesure ne porte : un relevé couvre un mois, une semaine ou un jour, jamais
+   * de 14 h 30 à 14 h 30. On la saisissait pour rien, et elle se relisait
+   * ensuite partout où la période s'affiche.
+   */
+  it('ne demande que le jour aux deux bornes de la période', async () => {
+    await setup({ kpiId: 'kpi-1' });
+    const champs = Array.from(
+      (fixture.nativeElement as HTMLElement)
+        .querySelectorAll<HTMLInputElement>('input[formControlName^="period"]'));
+
+    expect(champs.length).toBe(2);
+    champs.forEach(c => expect(c.getAttribute('type')).toBe('date'));
+  });
+
+  /**
+   * Le jour saisi vaut minuit LOCAL, et non minuit UTC : une à deux heures
+   * d'écart suffisent à faire basculer un relevé dans le mois précédent pour
+   * qui travaille à l'est de Greenwich.
+   */
+  it('envoie le jour saisi à minuit local, pas à minuit UTC', async () => {
+    await setup({ kpiId: 'kpi-1' });
+    component.form.patchValue({
+      periodStart: '2026-07-01', periodEnd: '2026-07-31', value: 96.2
+    });
+    component.submit();
+
+    const body = svc.record.calls.mostRecent().args[1];
+    expect(body.periodStart).toBe(new Date('2026-07-01T00:00').toISOString());
+    expect(body.periodEnd).toBe(new Date('2026-07-31T00:00').toISOString());
+  });
+
   it('laisse l’unité vide quand le KPI n’en définit aucune', async () => {
     await setup({ kpiId: 'kpi-1' });
     expect(component.form.getRawValue().unit).toBe('');
@@ -79,7 +112,7 @@ describe('KpisMeasurementDialogComponent', () => {
   it('refuse une période dont la fin précède le début', async () => {
     await setup({ kpiId: 'kpi-1', defaultUnit: '%' });
     component.form.patchValue({
-      periodStart: '2026-07-31T00:00', periodEnd: '2026-07-01T00:00', value: 96.2
+      periodStart: '2026-07-31', periodEnd: '2026-07-01', value: 96.2
     });
     component.submit();
     expect(svc.record).not.toHaveBeenCalled();
@@ -90,7 +123,7 @@ describe('KpisMeasurementDialogComponent', () => {
   it('accepte une période instantanée (début = fin)', async () => {
     await setup({ kpiId: 'kpi-1', defaultUnit: '%' });
     component.form.patchValue({
-      periodStart: '2026-07-01T00:00', periodEnd: '2026-07-01T00:00', value: 10
+      periodStart: '2026-07-01', periodEnd: '2026-07-01', value: 10
     });
     component.submit();
     expect(svc.record).toHaveBeenCalled();
@@ -99,7 +132,7 @@ describe('KpisMeasurementDialogComponent', () => {
   it('accepte la valeur 0, qui est une mesure légitime', async () => {
     await setup({ kpiId: 'kpi-1', defaultUnit: '%' });
     component.form.patchValue({
-      periodStart: '2026-07-01T00:00', periodEnd: '2026-07-31T00:00', value: 0
+      periodStart: '2026-07-01', periodEnd: '2026-07-31', value: 0
     });
     component.submit();
     expect(svc.record).toHaveBeenCalled();
@@ -109,7 +142,7 @@ describe('KpisMeasurementDialogComponent', () => {
   it('normalise la période en ISO, trace l’auteur du JWT et omet les champs vides', async () => {
     await setup({ kpiId: 'kpi-1', defaultUnit: '%' });
     component.form.patchValue({
-      periodStart: '2026-07-01T00:00', periodEnd: '2026-07-31T00:00',
+      periodStart: '2026-07-01', periodEnd: '2026-07-31',
       value: 96.2, unit: '  %  ', source: 'IOT_AGGREGATED', notes: '   '
     });
     component.submit();
@@ -130,7 +163,7 @@ describe('KpisMeasurementDialogComponent', () => {
     session = null;
     await setup({ kpiId: 'kpi-1' });
     component.form.patchValue({
-      periodStart: '2026-07-01T00:00', periodEnd: '2026-07-31T00:00', value: 1
+      periodStart: '2026-07-01', periodEnd: '2026-07-31', value: 1
     });
     component.submit();
     expect(svc.record.calls.mostRecent().args[1].recordedByUserId).toBeUndefined();
@@ -140,7 +173,7 @@ describe('KpisMeasurementDialogComponent', () => {
     await setup({ kpiId: 'kpi-1', defaultUnit: '%' });
     svc.record.and.returnValue(throwError(() => ({ status: 422 })));
     component.form.patchValue({
-      periodStart: '2026-07-01T00:00', periodEnd: '2026-07-31T00:00', value: 96.2
+      periodStart: '2026-07-01', periodEnd: '2026-07-31', value: 96.2
     });
     component.submit();
     expect(snack.open)

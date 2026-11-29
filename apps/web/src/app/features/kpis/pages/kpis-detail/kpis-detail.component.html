@@ -97,7 +97,11 @@
         <table mat-table [dataSource]="measurements" *ngIf="measurements.length; else emptyM">
           <ng-container matColumnDef="periodEnd">
             <th mat-header-cell *matHeaderCellDef i18n="@@kpis.detail.col-period-end">Fin de période</th>
-            <td mat-cell *matCellDef="let m">{{ m.periodEnd }}</td>
+            <!-- LA DATE, ET RIEN DE PLUS : la cellule rendait l'horodatage brut
+                 du serveur — « 2026-06-30T00:00:00Z » — là où une fin de
+                 période se lit « 30 juin 2026 ». Le format est celui des autres
+                 colonnes de date de la plateforme. -->
+            <td mat-cell *matCellDef="let m">{{ m.periodEnd | date:'mediumDate' }}</td>
           </ng-container>
           <ng-container matColumnDef="value">
             <th mat-header-cell *matHeaderCellDef i18n="@@kpis.detail.col-value">Valeur</th>
