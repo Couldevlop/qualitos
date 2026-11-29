@@ -271,6 +271,10 @@ export class CapaEvaluationBoardComponent implements OnInit {
   stageClass(stage: EvaluationStage): string {
     switch (stage) {
       case 'CLOSED_EFFECTIVE': return 'tone-ok';
+      // Clos, verdict dû : c'est du TRAVAIL À FAIRE, pas une affaire réglée.
+      // La teinte « ok » l'aurait rangé parmi ce dont il n'y a plus rien à
+      // attendre, et personne n'y serait revenu (ADR 0147).
+      case 'CLOSED_AWAITING_VERIFICATION': return 'tone-info';
       case 'AWAITING_EVALUATION': return 'tone-info';
       case 'COMPLEMENTARY_ACTION_EXPECTED': return 'tone-warn';
       case 'REOPENED': return 'tone-bad';

@@ -40,6 +40,19 @@ public enum CapaTransition {
     CLOSED_WITHOUT_VERIFICATION("capa.case.closed-unverified", EventType.CAPA_CASE_CLOSED,
             "Dossier CAPA clos sans vérification d'efficacité"),
     /**
+     * EFFICACITÉ CONFIRMÉE SUR UN DOSSIER DÉJÀ CLOS (ADR 0147).
+     *
+     * <p>Depuis que la clôture n'attend plus le verdict, celui-ci arrive un à
+     * deux mois après la fermeture. Il ne clôt donc rien — le dossier l'est
+     * déjà — et le journaliser {@code CLOSED} une seconde fois ferait lire à
+     * l'auditeur deux clôtures pour un seul dossier. Ce qui s'est passé est
+     * autre chose, et porte son propre nom : la promesse de vérification est
+     * soldée, et l'effet a été constaté.
+     */
+    EFFECTIVENESS_CONFIRMED("capa.case.effectiveness-confirmed",
+            EventType.CAPA_EFFECTIVENESS_VERIFIED,
+            "Efficacité démontrée sur un dossier CAPA déjà clos"),
+    /**
      * Vérification non concluante. Le dossier RETOURNE en traitement : c'est un
      * fait au moins aussi important que la clôture, puisqu'il dit que l'action
      * corrective n'a pas produit son effet.

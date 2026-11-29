@@ -188,7 +188,17 @@ describe('CapaActionVerificationDialogComponent', () => {
 
     composant.choose('PARTIAL');
     fixture.detectChanges();
-    expect(un('action-verif-suite')!.textContent).toContain('retenir la clôture');
+    // Ce que le verdict declenche a change : il ne RETIENT plus la cloture, qui
+    // n'attend que la cloture des actions (ADR 0147). Un effet insuffisant
+    // remet le dossier en traitement, et seul un effet nul rouvre aussi
+    // l'ecart. Promettre encore une cloture retenue annoncerait au verificateur
+    // un enchainement que le serveur n'execute plus.
+    expect(un('action-verif-suite')!.textContent).toContain('repart en traitement');
+    expect(un('action-verif-suite')!.textContent).not.toContain('clôture');
+
+    composant.choose('INEFFECTIVE');
+    fixture.detectChanges();
+    expect(un('action-verif-suite')!.textContent).toContain('se rouvrent');
   });
 
   it('envoie le verdict, le relevé et les bornes, puis ferme en annonçant l’écriture', async () => {

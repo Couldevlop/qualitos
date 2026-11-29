@@ -771,11 +771,14 @@ export class CapaService {
     return {
       effectiveRatePercent: evaluated ? Math.round((100 * effective) / evaluated) : undefined,
       evaluated,
-      awaitingEvaluation: rows.filter(r => r.stage === 'AWAITING_EVALUATION').length,
-      stillOpen: rows.filter(r => r.stage !== 'CLOSED_EFFECTIVE').length,
+      awaitingEvaluation: rows.filter(r => r.stage === 'AWAITING_EVALUATION'
+        || r.stage === 'CLOSED_AWAITING_VERIFICATION').length,
+      stillOpen: rows.filter(r => r.stage !== 'CLOSED_EFFECTIVE'
+        && r.stage !== 'CLOSED_AWAITING_VERIFICATION').length,
       reopened: rows.filter(r => r.stage === 'REOPENED').length,
       partial: rows.filter(r => r.stage === 'COMPLEMENTARY_ACTION_EXPECTED').length,
-      missingCriterion: rows.filter(r => r.stage !== 'CLOSED_EFFECTIVE' && !r.criterion).length,
+      missingCriterion: rows.filter(r => r.stage !== 'CLOSED_EFFECTIVE'
+        && r.stage !== 'CLOSED_AWAITING_VERIFICATION' && !r.criterion).length,
       total: rows.length,
       truncated: false,
       rows

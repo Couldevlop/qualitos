@@ -7391,8 +7391,12 @@ Portail clients</source>
         <target state="translated">الملفات والإجراءات التصحيحية</target>
       </trans-unit>
       <trans-unit id="capa.evaluation.table-note" datatype="html">
-        <source>L'étape et le décompte des actions sont calculés : un dossier ne se clôt qu'après une évaluation jugée efficace.</source>
-        <target state="translated">تُحسَب المرحلة وعدد الإجراءات تلقائيًا: لا يُغلق الملف إلا بعد تقييم يُحكم بفعاليته.</target>
+        <source>L'étape et le décompte des actions sont calculés : un dossier se clôt dès que ses actions sont closes, et sa vérification d'efficacité se constate ensuite.</source>
+        <target state="translated">تُحسَب المرحلة وعدد الإجراءات تلقائيًا: يُغلق الملف بمجرد إغلاق إجراءاته، ويُتحقق من فعاليته لاحقًا.</target>
+      </trans-unit>
+      <trans-unit id="capa.evaluation.stage-closed-awaiting" datatype="html">
+        <source>Clôturé, vérification attendue</source>
+        <target state="translated">مغلق، في انتظار التحقق</target>
       </trans-unit>
       <trans-unit id="capa.evaluation.col-case" datatype="html">
         <source>Dossier</source>
@@ -8135,16 +8139,16 @@ Portail clients</source>
         <target state="translated">لم يُحدَّد أي معيار فعالية لهذا الإجراء ولا لملفه: لا يوجد ما تُقارن به القيمة. عدّل الإجراء لتدوين قياسه.</target>
       </trans-unit>
       <trans-unit id="capa.action-verification.outcome-effective" datatype="html">
-        <source>Cette action ne retiendra plus la cloture du dossier.</source>
-        <target state="translated">لن يُعيق هذا الإجراء إغلاق الملف بعد الآن.</target>
+        <source>L'effet est constate : la verification promise sur cette action est soldee.</source>
+        <target state="translated">تم إثبات الأثر: استُوفي التحقق الموعود بشأن هذا الإجراء.</target>
       </trans-unit>
       <trans-unit id="capa.action-verification.outcome-partial" datatype="html">
-        <source>L'effet est insuffisant : l'action continuera de retenir la cloture, le temps qu'une action complementaire soit decidee.</source>
-        <target state="translated">الأثر غير كافٍ: سيواصل الإجراء إعاقة الإغلاق حتى يُقرَّر إجراء مُكمِّل.</target>
+        <source>L'effet est insuffisant : le dossier repart en traitement, le temps qu'une action complementaire soit decidee.</source>
+        <target state="translated">الأثر غير كافٍ: يعود الملف إلى المعالجة حتى يُقرَّر إجراء مُكمِّل.</target>
       </trans-unit>
       <trans-unit id="capa.action-verification.outcome-ineffective" datatype="html">
-        <source>L'action n'a pas produit son effet : elle continuera de retenir la cloture, et la cause est a reprendre.</source>
-        <target state="translated">لم يُحقِّق الإجراء أثره: سيواصل إعاقة الإغلاق، ويجب إعادة النظر في السبب.</target>
+        <source>L'action n'a pas produit son effet : le dossier et l'ecart se rouvrent, et la cause est a reprendre.</source>
+        <target state="translated">لم يُحقِّق الإجراء أثره: يُعاد فتح الملف وعدم المطابقة، ويجب إعادة النظر في السبب.</target>
       </trans-unit>
       <trans-unit id="capa.blocker.action-verification-one" datatype="html">
         <source>1 action attend la verification d'efficacite qu'elle a promise.</source>
@@ -23151,12 +23155,12 @@ historique 12 mois</source>
         <target state="translated">لا تزال <x id="count"/> من الإجراءات مفتوحة: أغلقها قبل حل عدم المطابقة هذا.</target>
       </trans-unit>
       <trans-unit id="nc.blocker.cases-one" datatype="html">
-        <source>1 action n'est pas clôturée. Clôturez-la — après vérification de son efficacité — pour pouvoir clôturer cet écart.</source>
-        <target state="translated">هناك إجراء واحد غير مغلق. أغلقه — بعد التحقق من فعاليته — لتتمكن من إغلاق عدم المطابقة هذا.</target>
+        <source>1 action n'est pas clôturée. Clôturez-la pour pouvoir clôturer cet écart.</source>
+        <target state="translated">هناك إجراء واحد غير مغلق. أغلقه لتتمكن من إغلاق عدم المطابقة هذا.</target>
       </trans-unit>
       <trans-unit id="nc.blocker.cases-many" datatype="html">
-        <source><x id="count"/> actions ne sont pas clôturées. Clôturez-les — après vérification de leur efficacité — pour pouvoir clôturer cet écart.</source>
-        <target state="translated">هناك <x id="count"/> من الإجراءات غير مغلقة. أغلقها — بعد التحقق من فعاليتها — لتتمكن من إغلاق عدم المطابقة هذا.</target>
+        <source><x id="count"/> actions ne sont pas clôturées. Clôturez-les pour pouvoir clôturer cet écart.</source>
+        <target state="translated">هناك <x id="count"/> من الإجراءات غير مغلقة. أغلقها لتتمكن من إغلاق عدم المطابقة هذا.</target>
       </trans-unit>
       <trans-unit id="nc.blocker.unknown" datatype="html">
         <source>Un prérequis n'est pas satisfait sur cet écart.</source>

@@ -49,6 +49,10 @@ public class EffectivenessBoardService {
      */
     private static final List<EvaluationStage> URGENCY = List.of(
             EvaluationStage.AWAITING_EVALUATION,
+            // Dû depuis la clôture (ADR 0147), et plus rien d'autre ne le
+            // rappellera : le dossier est fermé, il ne reviendra pas de
+            // lui-même sous les yeux de qui doit juger.
+            EvaluationStage.CLOSED_AWAITING_VERIFICATION,
             EvaluationStage.COMPLEMENTARY_ACTION_EXPECTED,
             EvaluationStage.REOPENED,
             EvaluationStage.ACTIONS_IN_PROGRESS,
@@ -89,7 +93,7 @@ public class EffectivenessBoardService {
             EffectivenessReview review = last.get(c.id());
             EvaluationStage stage = EvaluationStage.of(c.closed(), c.resolved(),
                     review == null ? null : review.verdict(),
-                    c.actionsTotal(), c.actionsDone());
+                    c.actionsTotal(), c.actionsDone(), c.verificationOwed());
             rows.add(row(c, review, stage, counts.getOrDefault(c.id(), 0)));
         }
 
@@ -177,7 +181,9 @@ public class EffectivenessBoardService {
                 }
             }
             switch (r.stage()) {
-                case AWAITING_EVALUATION -> awaiting++;
+                // « À faire » compte CE QUI EST A JUGER, pas l'état du dossier :
+                // un verdict dû depuis la clôture est du travail au même titre.
+                case AWAITING_EVALUATION, CLOSED_AWAITING_VERIFICATION -> awaiting++;
                 case REOPENED -> reopened++;
                 case COMPLEMENTARY_ACTION_EXPECTED -> partial++;
                 default -> { }

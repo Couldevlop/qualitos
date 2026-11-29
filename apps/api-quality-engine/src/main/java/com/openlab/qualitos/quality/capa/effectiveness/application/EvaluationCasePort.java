@@ -66,6 +66,7 @@ public interface EvaluationCasePort {
                           boolean closed, boolean resolved,
                           int actionsTotal, int actionsDone,
                           boolean containmentOnly, int openNcCount,
+                          boolean verificationOwed,
                           Instant dueAt, Instant updatedAt) {
     }
 }

@@ -427,7 +427,15 @@ public class NcService {
         // résolution de celui qui la valide.
         nc.setResolvedById(CurrentUser.userId().orElse(null));
         nc.setResolvedByName(CurrentUser.displayName().orElse(null));
-        return toResponse(repository.save(nc));
+        NonConformity enregistre = repository.save(nc);
+        // L'ÉCART CESSE ICI DE RETENIR SES DOSSIERS (ADR 0147). L'ordre réel
+        // est presque toujours : terminer les actions, PUIS résoudre l'écart.
+        // À la première étape les dossiers ne pouvaient pas se fermer — l'écart
+        // était encore ouvert — et rien ensuite ne revenait essayer : ils
+        // seraient restés « résolus » indéfiniment, et l'écart, qui attend que
+        // ses dossiers soient clos, n'aurait jamais pu se clore non plus.
+        capaService.fermerLesDossiersDe(enregistre.getCapaCaseId(), enregistre.getReference());
+        return toResponse(enregistre);
     }
 
     /**
@@ -552,7 +560,7 @@ public class NcService {
      * refus est un 403 muet : on n'explique pas le modèle de droits à qui n'en
      * a pas.
      *
-     * <p><b>UN SECOND REGARD N'EST PLUS EXIGÉ</b> (ADR 0145). La personne qui a
+     * <p><b>UN SECOND REGARD N'EST PLUS EXIGÉ</b> (ADR 0147). La personne qui a
      * écrit la résolution peut clore l'écart elle-même. La règle d'avant
      * — personne ne valide son propre travail — arrêtait les organisations où
      * la même personne constate, traite et clôt, et laissait des écarts

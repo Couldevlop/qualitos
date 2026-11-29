@@ -5,6 +5,7 @@ import com.openlab.qualitos.quality.capa.CapaActionStatus;
 import com.openlab.qualitos.quality.capa.CapaActionType;
 import com.openlab.qualitos.quality.capa.CapaCase;
 import com.openlab.qualitos.quality.capa.CapaCaseRepository;
+import com.openlab.qualitos.quality.capa.CapaService;
 import com.openlab.qualitos.quality.capa.CapaStatus;
 import com.openlab.qualitos.quality.capa.effectiveness.application.EvaluationCasePort;
 import com.openlab.qualitos.quality.nonconformity.NcStatus;
@@ -110,7 +111,25 @@ public class EvaluationCaseAdapter implements EvaluationCasePort {
                 c.getStatus() == CapaStatus.RESOLVED,
                 total, done,
                 containmentOnly(actions), openNcCount,
+                verificationOwed(c),
                 atEndOfDay(c.getDueDate()), c.getUpdatedAt());
+    }
+
+    /**
+     * CE DOSSIER DOIT-IL ENCORE SON VERDICT ? (ADR 0147)
+     *
+     * <p>Depuis que la clôture n'attend plus la vérification, un dossier se
+     * ferme avec la sienne en suspens. Sans cette question, il basculerait en
+     * « clos, efficace » et sortirait du plan de travail : la vérification due
+     * dans deux mois disparaîtrait de l'écran qui sert précisément à la
+     * réclamer. On n'aurait pas différé la boucle, on l'aurait oubliée.
+     *
+     * <p>{@code effectivenessVerified} nul veut dire « on n'a pas jugé » — et
+     * c'est exactement ce que la fermeture automatique laisse derrière elle.
+     */
+    private static boolean verificationOwed(CapaCase c) {
+        return !Boolean.TRUE.equals(c.getEffectivenessVerified())
+                && CapaService.verificationPromise(c);
     }
 
     /**

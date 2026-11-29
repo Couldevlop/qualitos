@@ -247,6 +247,23 @@ class CapaEvidenceServiceTest {
                 .hasMessageContaining("CLOSED");
     }
 
+    /**
+     * LA PIECE DU DOSSIER, ELLE, RESTE GELEE meme si le verdict est du
+     * (ADR 0147). Ce qui s'ouvre est etroit par choix : la preuve de l'ACTION,
+     * et elle seule -- c'est elle qui etaye le verdict differe, et c'est elle
+     * que la cloture gelait.
+     */
+    @Test
+    void refuse_deVerserSurLeDossierClosMemeSiLeVerdictEstDu() {
+        CapaCase clos = capa(CapaStatus.CLOSED);
+        clos.setVerificationRequired(true);
+        when(caseRepo.findByIdAndTenantId(CAPA, TENANT)).thenReturn(Optional.of(clos));
+
+        assertThatThrownBy(() -> service.upload(CAPA, "application/pdf", "tardif.pdf", PDF, ACTOR))
+                .isInstanceOf(CapaStateException.class)
+                .hasMessageContaining("CLOSED");
+    }
+
     @Test
     void refuse_deRetirerUnePieceDUnDossierRejete() {
         when(caseRepo.findByIdAndTenantId(CAPA, TENANT))
@@ -539,6 +556,46 @@ class CapaEvidenceServiceTest {
         // Remplacer se fait en deux gestes qui se consignent tous les deux : un
         // remplacement silencieux effacerait une pièce d'audit sans trace.
         verify(evidenceRepo, never()).delete(any());
+    }
+
+    /**
+     * LA PIECE D'UNE ACTION S'ACCEPTE SUR UN DOSSIER CLOS QUI DOIT SON VERDICT
+     * (ADR 0147).
+     *
+     * <p>Depuis que la cloture n'attend plus la verification, un dossier se
+     * ferme avec la sienne en suspens, et elle se constate un a deux mois plus
+     * tard. Geler les pieces a la fermeture reviendrait a reclamer un verdict
+     * tout en retirant de quoi l'etayer : on cloturerait en se privant des
+     * moyens de prouver. C'est aussi le blocage par lequel tout a commence --
+     * des actions terminees sans moyen d'attacher le releve qui les justifie.
+     */
+    @Test
+    void laisse_verserSurUneActionDUnDossierClosQuiDoitSonVerdict() {
+        UUID action = UUID.randomUUID();
+        CapaCase clos = capa(CapaStatus.CLOSED);
+        clos.setVerificationRequired(true);
+        when(caseRepo.findByIdAndTenantId(CAPA, TENANT)).thenReturn(Optional.of(clos));
+        when(actionRepo.findByIdAndCapaId(action, CAPA)).thenReturn(Optional.of(actionOf(action)));
+        savedEvidenceEchoesInput();
+
+        assertThat(service.uploadForAction(CAPA, action, "application/pdf",
+                "releve a deux mois.pdf", PDF, ACTOR).contentType())
+                .isEqualTo("application/pdf");
+    }
+
+    /** Le verdict rendu, la porte se referme avec lui. */
+    @Test
+    void refuse_deVerserSurUneActionDUnDossierClosDejaJuge() {
+        UUID action = UUID.randomUUID();
+        CapaCase juge = capa(CapaStatus.CLOSED);
+        juge.setVerificationRequired(true);
+        juge.setEffectivenessVerified(true);
+        when(caseRepo.findByIdAndTenantId(CAPA, TENANT)).thenReturn(Optional.of(juge));
+
+        assertThatThrownBy(() -> service.uploadForAction(CAPA, action, "application/pdf",
+                "tardif.pdf", PDF, ACTOR))
+                .isInstanceOf(CapaStateException.class)
+                .hasMessageContaining("CLOSED");
     }
 
     @Test

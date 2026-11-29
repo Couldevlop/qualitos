@@ -134,8 +134,13 @@ describe('NcDetailComponent — ce qui bloque l’avancement', () => {
 
     expect(un('nc-blockers')).not.toBeNull();
     expect(texte('nc-blockers')).toContain('clôtur');
-    // Le verdict d'efficacité est NOMMÉ : c'est lui qu'on attend (ADR 0108).
-    expect(texte('nc-blockers')).toContain('efficacité');
+    // Ce qu'on attend, c'est la cloture des actions, et RIEN D'AUTRE. Le verdict
+    // d'efficacite se rend un a deux mois plus tard et ne retient plus la
+    // fermeture (ADR 0147, qui revise l'ADR 0108) : le nommer ici promettrait
+    // une attente que le serveur n'impose plus.
+    expect(texte('nc-blockers')).toContain("1 action n'est pas clôturée");
+    expect(texte('nc-blockers')).toContain('Clôturez-la');
+    expect(texte('nc-blockers')).not.toContain('efficacité');
   });
 
   // Un seul obstacle se dit au singulier. C'est le genre de détail qui fait

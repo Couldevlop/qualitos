@@ -1274,4 +1274,50 @@ describe('CapaActionPanelComponent', () => {
       expect(equipeDeLaFenetre()).toEqual([]);
     });
   });
+
+  // ---- le verdict différé, sur un dossier déjà clos (ADR 0147) ---------------
+  //
+  // La clôture n'attend plus la vérification : elle se mesure un à deux mois
+  // après le geste. Le dossier est donc fermé quand le verdict arrive, et
+  // `verrouillee()` éteignait alors TOUT — bouton de vérification compris. Le
+  // serveur accepte ces deux gestes-là ; sans ce qui suit, l'écran ne les
+  // offrirait nulle part et le verdict différé n'aurait aucune porte d'entrée.
+
+  describe('un dossier clos qui doit encore son verdict', () => {
+    const closDevantJuger = (verdict?: 'EFFECTIVE') => dossier({
+      status: 'CLOSED',
+      effectivenessVerified: verdict === 'EFFECTIVE' ? true : undefined,
+      actions: [action({
+        status: 'DONE', verificationRequired: true,
+        verificationVerdict: verdict,
+        effectivenessCriterion: 'Aucun rebut sur 90 jours'
+      })]
+    });
+
+    it('offre encore « Vérifier l’efficacité »', async () => {
+      await setup({ dossier: closDevantJuger() });
+      expect(panneau().verificationEncoreDue(panneau().actions[0])).toBeTrue();
+      expect(un('capa-action-verifier')).not.toBeNull();
+    });
+
+    it('offre encore d’attacher la preuve qui étaye ce verdict', async () => {
+      await setup({ dossier: closDevantJuger() });
+      expect(panneau().peutJoindre(panneau().actions[0])).toBeTrue();
+    });
+
+    it('referme les deux portes avec le verdict', async () => {
+      await setup({ dossier: closDevantJuger('EFFECTIVE') });
+      expect(panneau().verificationEncoreDue(panneau().actions[0])).toBeFalse();
+      expect(panneau().peutJoindre(panneau().actions[0])).toBeFalse();
+      expect(un('capa-action-verifier')).toBeNull();
+    });
+
+    it('laisse fermé tout le reste : le travail est fini', async () => {
+      await setup({ dossier: closDevantJuger() });
+      // Avancer et supprimer restent verrouillés : ce qui s'ouvre est
+      // exactement ce qui étaye le jugement qui reste à rendre.
+      expect(panneau().canAdvance(panneau().actions[0])).toBeFalse();
+      expect(panneau().peutSupprimer(panneau().actions[0])).toBeFalse();
+    });
+  });
 });

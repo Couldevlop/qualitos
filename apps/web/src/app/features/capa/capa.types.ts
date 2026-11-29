@@ -379,6 +379,12 @@ export type EvaluationStage =
   | 'ACTIONS_IN_PROGRESS'
   | 'AWAITING_EVALUATION'
   | 'CLOSED_EFFECTIVE'
+  /**
+   * Clos, mais sa vérification reste due (ADR 0147). Le formulaire y est OUVERT :
+   * la clôture n'attend plus le verdict, qui se mesure un à deux mois plus tard,
+   * et c'est le seul moment où ce verdict différé peut être porté.
+   */
+  | 'CLOSED_AWAITING_VERIFICATION'
   | 'COMPLEMENTARY_ACTION_EXPECTED'
   | 'REOPENED';
 

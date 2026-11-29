@@ -95,7 +95,7 @@ class CapaEffectivenessVerdictIntegrationTest {
     }
 
     /** Un dossier d'une action, qui a promis de vérifier son effet. */
-    private CapaDto.CaseResponse dossierResolu() {
+    private CapaDto.CaseResponse dossierClosVerificationDue() {
         CapaDto.CaseResponse ouvert = dans(() -> capas.openCase(
                 new CapaDto.OpenCaseRequest("Remplacer le joint", "Fuite au presse-étoupe",
                         CapaType.CORRECTIVE, null, CapaCriticity.HIGH, CapaSourceType.INTERNAL,
@@ -105,14 +105,17 @@ class CapaEffectivenessVerdictIntegrationTest {
                         "Aucune fuite sur trois cycles"),
                 CapaSourceType.INTERNAL, null));
         UUID action = ouvert.actions().get(0).id();
-        // L'action FAITE résout le dossier : son statut se déduit de ses actions
-        // (ADR 0117).
+        // L'action FAITE clôt le dossier : son statut se déduit de ses actions
+        // (ADR 0117), et depuis l'ADR 0147 le reflet va jusqu'à la fermeture —
+        // rien ne reste à faire, et la vérification promise ne retient plus.
+        // Elle reste DUE : c'est tout l'objet des cas qui suivent.
         dans(() -> capas.updateAction(ouvert.id(), action,
                 new CapaDto.ActionRequest("Remplacer le joint", null, CapaActionStatus.DONE,
                         null, null, null, null, null, null, null, null, null, null)));
-        CapaDto.CaseResponse resolu = dans(() -> capas.findById(ouvert.id()));
-        assertThat(resolu.status()).isEqualTo(CapaStatus.RESOLVED);
-        return resolu;
+        CapaDto.CaseResponse clos = dans(() -> capas.findById(ouvert.id()));
+        assertThat(clos.status()).isEqualTo(CapaStatus.CLOSED);
+        assertThat(clos.effectivenessVerified()).isNull();
+        return clos;
     }
 
     private CapaDto.EffectivenessRequest efficace() {
@@ -128,7 +131,7 @@ class CapaEffectivenessVerdictIntegrationTest {
     @Test
     void leVerdictDUneActionClotureSonDossierEnBase() {
         connecte(admin, "ADMIN_TENANT");
-        CapaDto.CaseResponse resolu = dossierResolu();
+        CapaDto.CaseResponse resolu = dossierClosVerificationDue();
         UUID action = resolu.actions().get(0).id();
 
         dans(() -> capas.verifyActionEffectiveness(resolu.id(), action, efficace()));
@@ -148,7 +151,7 @@ class CapaEffectivenessVerdictIntegrationTest {
     @Test
     void laPersonneDesigneeVoitSonDossierEtLeJuge() {
         connecte(admin, "ADMIN_TENANT");
-        CapaDto.CaseResponse resolu = dossierResolu();
+        CapaDto.CaseResponse resolu = dossierClosVerificationDue();
         UUID action = resolu.actions().get(0).id();
 
         connecte(verificateur, "USER");
@@ -166,7 +169,7 @@ class CapaEffectivenessVerdictIntegrationTest {
     @Test
     void unPassantNeJugePas() {
         connecte(admin, "ADMIN_TENANT");
-        CapaDto.CaseResponse resolu = dossierResolu();
+        CapaDto.CaseResponse resolu = dossierClosVerificationDue();
         UUID action = resolu.actions().get(0).id();
 
         connecte(passant, "USER");
@@ -201,8 +204,12 @@ class CapaEffectivenessVerdictIntegrationTest {
                 new CapaDto.ActionRequest("Reprendre la gamme", null, CapaActionStatus.DONE,
                         null, pilote, "Paul Pilote", null, null,
                         null, null, null, null, null)));
+        // Clos du seul fait que l'action est faite (ADR 0147) : la verification
+        // promise sur le dossier ne retient plus la fermeture. Elle reste DUE,
+        // et c'est le verdict ci-dessous qui la solde.
         assertThat(dans(() -> capas.findById(dossier.id())).status())
-                .isEqualTo(CapaStatus.RESOLVED);
+                .isEqualTo(CapaStatus.CLOSED);
+        assertThat(dans(() -> capas.findById(dossier.id())).effectivenessVerified()).isNull();
 
         connecte(verificateur, "USER");
         dans(() -> capas.verifyEffectiveness(dossier.id(), efficace()));
@@ -218,7 +225,7 @@ class CapaEffectivenessVerdictIntegrationTest {
     @Test
     void celuiQuiVoitToutSansDroitDeVerifierNeJugePas() {
         connecte(admin, "ADMIN_TENANT");
-        CapaDto.CaseResponse resolu = dossierResolu();
+        CapaDto.CaseResponse resolu = dossierClosVerificationDue();
         UUID action = resolu.actions().get(0).id();
         // Un rôle qui voit tout, mais à qui le client a retiré la vérification.
         EnumSet<Permission> droits = EnumSet.of(Permission.CAPA_VIEW_ALL);

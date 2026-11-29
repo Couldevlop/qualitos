@@ -124,6 +124,7 @@
                 <ng-container [ngSwitch]="row.stage">
                   <span *ngSwitchCase="'AWAITING_EVALUATION'" i18n="@@capa.evaluation.stage-awaiting">En attente d'évaluation</span>
                   <span *ngSwitchCase="'CLOSED_EFFECTIVE'" i18n="@@capa.evaluation.stage-closed">Clôturé</span>
+                  <span *ngSwitchCase="'CLOSED_AWAITING_VERIFICATION'" i18n="@@capa.evaluation.stage-closed-awaiting">Clôturé, vérification attendue</span>
                   <span *ngSwitchCase="'COMPLEMENTARY_ACTION_EXPECTED'" i18n="@@capa.evaluation.stage-partial">Action complémentaire</span>
                   <span *ngSwitchCase="'REOPENED'" i18n="@@capa.evaluation.stage-reopened">Rouvert</span>
                   <span *ngSwitchDefault i18n="@@capa.evaluation.stage-in-progress">Actions en cours</span>
@@ -179,6 +180,7 @@
           <ng-container [ngSwitch]="row.stage">
             <span *ngSwitchCase="'AWAITING_EVALUATION'" i18n="@@capa.evaluation.stage-awaiting">En attente d'évaluation</span>
             <span *ngSwitchCase="'CLOSED_EFFECTIVE'" i18n="@@capa.evaluation.stage-closed">Clôturé</span>
+            <span *ngSwitchCase="'CLOSED_AWAITING_VERIFICATION'" i18n="@@capa.evaluation.stage-closed-awaiting">Clôturé, vérification attendue</span>
             <span *ngSwitchCase="'COMPLEMENTARY_ACTION_EXPECTED'" i18n="@@capa.evaluation.stage-partial">Action complémentaire</span>
             <span *ngSwitchCase="'REOPENED'" i18n="@@capa.evaluation.stage-reopened">Rouvert</span>
             <span *ngSwitchDefault i18n="@@capa.evaluation.stage-in-progress">Actions en cours</span>
