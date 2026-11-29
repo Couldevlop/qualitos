@@ -61,6 +61,7 @@
             class="choice" [ngClass]="verdictClass(v)"
             [attr.aria-pressed]="verdict === v"
             [class.on]="verdict === v"
+            [disabled]="verdictIndisponible(v)"
             (click)="choose(v)">
       <ng-container [ngSwitch]="v">
         <span *ngSwitchCase="'EFFECTIVE'" i18n="@@capa.evaluation.verdict-effective">Efficace</span>
@@ -69,6 +70,30 @@
       </ng-container>
     </button>
   </div>
+
+  <!-- POURQUOI « EFFICACE » EST ÉTEINT, dit AVANT le clic et non après
+       l'enregistrement. Pour un dossier né d'un objectif qualité,
+       l'efficacité EST le retour du KPI sous la cible sur la durée que
+       l'objectif s'est donnée (ADR 0133) : le serveur refuse tant que les
+       périodes ne sont pas tenues. L'écran proposait pourtant les trois
+       boutons à égalité, et le refus n'arrivait qu'après coup. -->
+  <p class="attente-objectif" *ngIf="efficaceHorsDePortee" role="status"
+     data-test="action-verif-attente-objectif">
+    <ng-container *ngIf="data.objectiveRecoveryPeriods === 1; else plusieursPeriodes"
+                  i18n="@@capa.action-verification.objective-wait-one">
+      Ce dossier est né d'un objectif qualité : son efficacité est le retour du KPI sous la
+      cible, et il reste 1 période à tenir. « Efficace » ne pourra être rendu qu'ensuite ;
+      un effet nul ou insuffisant, lui, se consigne dès maintenant.
+    </ng-container>
+    <ng-template #plusieursPeriodes>
+      <span i18n="@@capa.action-verification.objective-wait-many">
+        Ce dossier est né d'un objectif qualité : son efficacité est le retour du KPI sous la
+        cible, et il reste {{ data.objectiveRecoveryPeriods }} périodes à tenir. « Efficace » ne
+        pourra être rendu qu'ensuite ; un effet nul ou insuffisant, lui, se consigne dès
+        maintenant.
+      </span>
+    </ng-template>
+  </p>
 
   <!-- Ce que le verdict choisi va déclencher, dit avant de l'enregistrer. -->
   <p class="outcome" *ngIf="verdict" [ngClass]="verdictClass(verdict)" data-test="action-verif-suite">

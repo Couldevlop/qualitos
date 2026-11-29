@@ -69,7 +69,7 @@
         <td mat-cell *matCellDef="let c">
           <div class="cell">
             <strong>{{ c.title }}</strong>
-            <small *ngIf="c.sourceRef">{{ sourceLabel(c.sourceType) }} • {{ c.sourceRef }}</small>
+            <small *ngIf="c.sourceRef">{{ sourceLabel(c.sourceType) }} • {{ sourceRefLabel(c.sourceRef) }}</small>
           </div>
         </td>
       </ng-container>

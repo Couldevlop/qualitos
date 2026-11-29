@@ -1863,10 +1863,17 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
         return b.count === 1
           ? $localize`:@@nc.blocker.actions-one:1 action est encore ouverte : terminez-la avant de résoudre cet écart.`
           : $localize`:@@nc.blocker.actions-many:${b.count}:count: actions sont encore ouvertes : terminez-les avant de résoudre cet écart.`;
+      // LE BANDEAU N'ORDONNE PLUS UN GESTE QUE LE SERVEUR REFUSE. Il disait
+      // « Clôturez-la », et le clic répondait « 1 non-conformité liée est
+      // encore ouverte » : une action dont le geste est fait ne se clôture pas
+      // tant que l'écart qui l'a ouverte court encore. L'ordre réel est
+      // l'inverse — on résout l'écart, et ses actions terminées se clôturent
+      // alors d'elles-mêmes (ADR 0147, `fermerLesDossiersDe`). La phrase dit
+      // désormais l'étape qui débloque, au lieu d'envoyer dans le mur.
       case 'CAPA_CASES_UNSETTLED':
         return b.count === 1
-          ? $localize`:@@nc.blocker.cases-one:1 action n'est pas clôturée. Clôturez-la pour pouvoir clôturer cet écart.`
-          : $localize`:@@nc.blocker.cases-many:${b.count}:count: actions ne sont pas clôturées. Clôturez-les pour pouvoir clôturer cet écart.`;
+          ? $localize`:@@nc.blocker.cases-one:1 action n'est pas encore clôturée. Résolvez cet écart : une action dont le geste est fait se clôture alors d'elle-même.`
+          : $localize`:@@nc.blocker.cases-many:${b.count}:count: actions ne sont pas encore clôturées. Résolvez cet écart : une action dont le geste est fait se clôture alors d'elle-même.`;
       case 'NO_CAPA_CASE':
         return $localize`:@@nc.blocker.no-capa:Aucune action n'est encore inscrite sur cet écart. Ajoutez au moins une action pour pouvoir le résoudre.`;
 

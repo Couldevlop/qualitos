@@ -838,7 +838,13 @@ export class CapaActionPanelComponent implements OnChanges, OnDestroy {
     const donnees: CapaActionVerificationDialogData = {
       caseId: porteur.id,
       action,
-      caseCriterion: porteur.effectivenessCriterion
+      caseCriterion: porteur.effectivenessCriterion,
+      // Ce que le serveur refusera, annonce AVANT le clic : pour un dossier ne
+      // d'un objectif qualite, « Efficace » attend le retour du KPI sous la
+      // cible (ADR 0133). La fenetre eteint le bouton et dit combien de
+      // periodes il reste, au lieu de laisser decouvrir le refus apres coup.
+      objectiveRecoveryPeriods: (porteur.closureBlockers ?? [])
+        .find(b => b.code === 'OBJECTIVE_RECOVERY_PENDING')?.count
     };
     this.dialog
       .open<CapaActionVerificationDialogComponent, CapaActionVerificationDialogData, boolean>(

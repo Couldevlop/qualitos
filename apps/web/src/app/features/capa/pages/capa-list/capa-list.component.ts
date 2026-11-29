@@ -10,7 +10,7 @@ import { deferredView } from '../../../../core/rx/deferred-view';
 import { safeErrorMessage } from '../../../../core/http/error-message';
 import { AccountNames } from '../../../../core/directory/directory-names';
 import { DirectoryService } from '../../../../core/directory/directory.service';
-import { actionTypeLabel, capaCriticityLabel, capaOwnerLabel, capaSourceLabel, capaTypeLabel, unnamedOwners } from '../../capa.labels';
+import { actionTypeLabel, capaCriticityLabel, capaOwnerLabel, capaSourceLabel, capaSourceRefLabel, capaTypeLabel, unnamedOwners } from '../../capa.labels';
 import { CapaService } from '../../capa.service';
 import { CapaActionType, CapaCaseResponse, CapaCriticity, CapaPage, CapaStatus } from '../../capa.types';
 import {
@@ -235,4 +235,6 @@ export class CapaListComponent implements OnInit {
   criticityBadge(c: CapaCriticity): string { return 'crit crit-' + c.toLowerCase(); }
   readonly criticityLabel = capaCriticityLabel;
   readonly sourceLabel = capaSourceLabel;
+  /** La reference de source, lisible : voir `capaSourceRefLabel`. */
+  readonly sourceRefLabel = capaSourceRefLabel;
 }

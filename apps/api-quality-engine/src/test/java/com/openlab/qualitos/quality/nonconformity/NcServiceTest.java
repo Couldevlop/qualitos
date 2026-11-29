@@ -856,6 +856,7 @@ class NcServiceTest {
         jePeuxClore();
         NonConformity n = nc(TENANT, NcStatus.RESOLVED);
         when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
+        when(riskRevisions.pfmeaRevisionPendingFor(TENANT, n.getId())).thenReturn(true);
 
         assertThatThrownBy(() -> service.close(n.getId(),
                 new NcDto.CloseRequest(true, false)))
@@ -871,6 +872,7 @@ class NcServiceTest {
         jePeuxClore();
         NonConformity n = nc(TENANT, NcStatus.RESOLVED);
         when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
+        when(riskRevisions.controlPlanRevisionPendingFor(TENANT, n.getId())).thenReturn(true);
 
         assertThatThrownBy(() -> service.close(n.getId(),
                 new NcDto.CloseRequest(false, true)))
@@ -885,6 +887,8 @@ class NcServiceTest {
         jePeuxClore();
         NonConformity n = nc(TENANT, NcStatus.RESOLVED);
         when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
+        when(riskRevisions.pfmeaRevisionPendingFor(TENANT, n.getId())).thenReturn(true);
+        when(riskRevisions.controlPlanRevisionPendingFor(TENANT, n.getId())).thenReturn(true);
 
         assertThatThrownBy(() -> service.close(n.getId(),
                 new NcDto.CloseRequest(true, true)))
@@ -899,7 +903,9 @@ class NcServiceTest {
         NonConformity n = nc(TENANT, NcStatus.RESOLVED);
         when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
         when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
-        when(riskRevisions.pfmeaRevisedFor(TENANT, n.getId())).thenReturn(true);
+        // Tranchee : acceptee ou rejetee, elle n'est plus EN ATTENTE, et c'est
+        // cela seul qui retenait (ADR 0148).
+        when(riskRevisions.pfmeaRevisionPendingFor(TENANT, n.getId())).thenReturn(false);
 
         service.close(n.getId(), new NcDto.CloseRequest(true, false));
 
@@ -938,6 +944,7 @@ class NcServiceTest {
         jePeuxClore();
         NonConformity n = nc(TENANT, NcStatus.RESOLVED);
         when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
+        when(riskRevisions.pfmeaRevisionPendingFor(TENANT, n.getId())).thenReturn(true);
 
         assertThatThrownBy(() -> service.close(n.getId(),
                 new NcDto.CloseRequest(true, false)))
@@ -957,10 +964,38 @@ class NcServiceTest {
         NonConformity n = nc(TENANT, NcStatus.RESOLVED);
         n.setPfmeaImpacted(true);
         when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
+        when(riskRevisions.pfmeaRevisionPendingFor(TENANT, n.getId())).thenReturn(true);
 
         assertThat(service.findById(n.getId()).blockers())
                 .extracting(NcDto.Blocker::code)
                 .contains(NcBlockerCode.PFMEA_REVISION_REQUIRED);
+    }
+
+    /**
+     * IMPACTÉ, MAIS RIEN À TRANCHER : la clôture passe (ADR 0148).
+     *
+     * <p>C'était l'impasse : répondre « oui » ne crée aucune proposition de
+     * révision -- elles naissent d'événements, et seulement pour un écart
+     * rattaché à un produit. Sur un écart sans produit, le verrou exigeait
+     * donc une acceptation qu'aucun geste de la plateforme ne pouvait
+     * produire : l'écart ne se clôturait plus jamais, et la seule issue
+     * était de revenir mentir sur la réponse.
+     *
+     * <p>La réponse reste écrite : elle est datée, imputable, et part au
+     * rapport. C'est le BLOCAGE qui disparaît, pas le constat.
+     */
+    @Test
+    void close_impacteMaisAucuneRevisionProposee_passeEtGardeLaReponse() {
+        jePeuxClore();
+        NonConformity n = nc(TENANT, NcStatus.RESOLVED);
+        when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
+        when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        service.close(n.getId(), new NcDto.CloseRequest(true, true));
+
+        assertThat(n.getStatus()).isEqualTo(NcStatus.CLOSED);
+        assertThat(n.getPfmeaImpacted()).isTrue();
+        assertThat(n.getControlPlanImpacted()).isTrue();
     }
 
     /**

@@ -135,4 +135,59 @@ class NcRiskRevisionsAdapterTest {
                 .get()
                 .isInstanceOf(com.openlab.qualitos.quality.nonconformity.NcRiskRevisionsPort.class);
     }
+
+    /**
+     * CE QUI EST SUR LA TABLE ET SANS RÉPONSE : c'est cela, et non l'absence
+     * d'acceptation, qui retient désormais la clôture (ADR 0148).
+     */
+    @Test
+    void pfmeaPropose_estEnAttente() {
+        when(repo.findByTrigger(TENANT, NC))
+                .thenReturn(List.of(demande(RevisionTargetType.PFMEA_ITEM)));
+
+        assertThat(adapter.pfmeaRevisionPendingFor(TENANT, NC)).isTrue();
+        assertThat(adapter.controlPlanRevisionPendingFor(TENANT, NC)).isFalse();
+    }
+
+    /** Tranchée : acceptée, elle n'attend plus rien. */
+    @Test
+    void pfmeaAccepte_nEstPlusEnAttente() {
+        RevisionRequest r = demande(RevisionTargetType.PFMEA_ITEM);
+        r.accept(UUID.randomUUID(), Instant.now());
+        when(repo.findByTrigger(TENANT, NC)).thenReturn(List.of(r));
+
+        assertThat(adapter.pfmeaRevisionPendingFor(TENANT, NC)).isFalse();
+    }
+
+    /**
+     * REJETÉE NON PLUS. Continuer à l'attendre retiendrait l'écart sur une
+     * décision déjà prise : on a jugé qu'on ne révise pas.
+     */
+    @Test
+    void pfmeaRejete_nEstPlusEnAttente() {
+        RevisionRequest r = demande(RevisionTargetType.PFMEA_ITEM);
+        r.reject(UUID.randomUUID(), "Le PFMEA n'etait pas en cause", Instant.now());
+        when(repo.findByTrigger(TENANT, NC)).thenReturn(List.of(r));
+
+        assertThat(adapter.pfmeaRevisionPendingFor(TENANT, NC)).isFalse();
+    }
+
+    /**
+     * AUCUNE PROPOSITION : rien à attendre. C'est le cas de l'écart sans
+     * produit, où aucun déclencheur n'a jamais rien émis.
+     */
+    @Test
+    void aucuneDemande_nAttendRien() {
+        when(repo.findByTrigger(TENANT, NC)).thenReturn(List.of());
+
+        assertThat(adapter.pfmeaRevisionPendingFor(TENANT, NC)).isFalse();
+        assertThat(adapter.controlPlanRevisionPendingFor(TENANT, NC)).isFalse();
+    }
+
+    /** Sans client ni écart, aucune question ne se pose. */
+    @Test
+    void sansIdentifiant_nAttendRien() {
+        assertThat(adapter.pfmeaRevisionPendingFor(null, NC)).isFalse();
+        assertThat(adapter.controlPlanRevisionPendingFor(TENANT, null)).isFalse();
+    }
 }

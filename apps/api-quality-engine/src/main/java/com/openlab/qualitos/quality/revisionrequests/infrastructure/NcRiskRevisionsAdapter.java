@@ -38,6 +38,33 @@ public class NcRiskRevisionsAdapter implements NcRiskRevisionsPort {
         return acceptee(tenantId, ncId, type -> !type.isPfmea());
     }
 
+    @Override
+    public boolean pfmeaRevisionPendingFor(UUID tenantId, UUID ncId) {
+        return enAttente(tenantId, ncId, RevisionTargetType::isPfmea);
+    }
+
+    @Override
+    public boolean controlPlanRevisionPendingFor(UUID tenantId, UUID ncId) {
+        return enAttente(tenantId, ncId, type -> !type.isPfmea());
+    }
+
+    /**
+     * Une proposition existe pour cet ecart, et personne ne l'a encore tranchee.
+     *
+     * <p>PENDING et rien d'autre : une proposition REJETEE dit qu'on ne revise
+     * pas, et continuer a l'attendre retiendrait l'ecart sur une decision deja
+     * prise. La sortie, la, est de corriger la reponse d'impact.
+     */
+    private boolean enAttente(UUID tenantId, UUID ncId, Predicate<RevisionTargetType> cible) {
+        if (tenantId == null || ncId == null) {
+            return false;
+        }
+        return requests.findByTrigger(tenantId, ncId).stream()
+                .filter(r -> r.getStatus() == RevisionRequestStatus.PENDING)
+                .map(RevisionRequest::getTargetType)
+                .anyMatch(cible);
+    }
+
     private boolean acceptee(UUID tenantId, UUID ncId, Predicate<RevisionTargetType> cible) {
         if (tenantId == null || ncId == null) {
             return false;

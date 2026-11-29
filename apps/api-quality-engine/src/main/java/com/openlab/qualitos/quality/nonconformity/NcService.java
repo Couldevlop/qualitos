@@ -1055,12 +1055,26 @@ public class NcService {
     private List<NcDto.Blocker> blocagesDeRisque(NonConformity nc) {
         UUID tenant = nc.getTenantId();
         List<NcDto.Blocker> motifs = new ArrayList<>();
+        // ON N'ATTEND QUE CE QUI EXISTE (ADR 0148). Repondre « oui » ne cree
+        // aucune proposition de revision : elles naissent d'evenements
+        // (creation de l'ecart, cloture d'un dossier) et seulement pour un
+        // ecart rattache a un PRODUIT. Exiger une acceptation sans qu'aucune
+        // proposition n'ait jamais ete emise posait donc un verrou qu'aucun
+        // geste de la plateforme ne pouvait ouvrir : un ecart sans produit
+        // declare impactant ne se cloturait plus jamais, et la seule issue
+        // etait de revenir mentir sur la reponse.
+        //
+        // La question juste n'est pas « a-t-on revise ? » mais « une revision
+        // est-elle sur la table et sans reponse ? ». Une proposition acceptee
+        // ne retient rien, une proposition rejetee non plus -- la decision est
+        // prise --, et l'absence de proposition ne retient rien car il n'y a
+        // rien a trancher. La reponse d'impact reste ecrite et part au rapport.
         if (Boolean.TRUE.equals(nc.getPfmeaImpacted())
-                && !riskRevisions.pfmeaRevisedFor(tenant, nc.getId())) {
+                && riskRevisions.pfmeaRevisionPendingFor(tenant, nc.getId())) {
             motifs.add(new NcDto.Blocker(NcBlockerCode.PFMEA_REVISION_REQUIRED, 1));
         }
         if (Boolean.TRUE.equals(nc.getControlPlanImpacted())
-                && !riskRevisions.controlPlanRevisedFor(tenant, nc.getId())) {
+                && riskRevisions.controlPlanRevisionPendingFor(tenant, nc.getId())) {
             motifs.add(new NcDto.Blocker(NcBlockerCode.CONTROL_PLAN_REVISION_REQUIRED, 1));
         }
         return List.copyOf(motifs);

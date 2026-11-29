@@ -174,7 +174,12 @@ export type ClosureBlockerCode =
   | 'ACTIONS_NOT_DONE'
   | 'CONTAINMENT_ONLY'
   | 'OPEN_NON_CONFORMITIES'
-  | 'ACTION_VERIFICATIONS_PENDING';
+  | 'ACTION_VERIFICATIONS_PENDING'
+  // Le serveur l'emet depuis l'ADR 0133 ; l'union ne le portait pas, et la
+  // fiche retombait donc sur « Un prerequis de cloture n'est pas satisfait ».
+  // Le seul motif qu'on ne peut pas lever par un geste -- il faut ATTENDRE --
+  // etait aussi le seul que l'ecran ne savait pas nommer.
+  | 'OBJECTIVE_RECOVERY_PENDING';
 
 export type CapaPage = SpringPage<CapaCaseResponse>;
 

@@ -34,4 +34,19 @@ public interface NcRiskRevisionsPort {
 
     /** Idem pour le plan de surveillance : les deux documents se revisent a part. */
     boolean controlPlanRevisedFor(UUID tenantId, UUID ncId);
+
+    /**
+     * Une revision du PFMEA a-t-elle ete PROPOSEE pour cet ecart, et attend-elle
+     * encore une decision ?
+     *
+     * <p>Sans cette question, la declaration d'impact posait un verrou que rien
+     * ne pouvait ouvrir : aucune proposition n'etant jamais nee de la reponse
+     * elle-meme -- elles naissent d'evenements, et seulement pour un ecart
+     * rattache a un produit --, un ecart sans produit declare impactant ne se
+     * cloturait plus jamais. On n'attend donc que ce qui existe (ADR 0148).
+     */
+    boolean pfmeaRevisionPendingFor(UUID tenantId, UUID ncId);
+
+    /** Idem pour le plan de surveillance. */
+    boolean controlPlanRevisionPendingFor(UUID tenantId, UUID ncId);
 }

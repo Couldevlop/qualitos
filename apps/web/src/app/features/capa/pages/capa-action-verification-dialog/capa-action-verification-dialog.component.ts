@@ -19,6 +19,17 @@ export interface CapaActionVerificationDialogData {
    * deux manquent, il refuse — on ne juge pas sans critère annoncé (ADR 0108).
    */
   caseCriterion?: string;
+  /**
+   * Nombre de periodes qu'il RESTE a tenir avant que « Efficace » soit
+   * recevable, pour un dossier ne d'un objectif qualite (ADR 0133).
+   *
+   * <p>Absent quand rien n'attend. Present, le serveur REFUSE le verdict qui
+   * clot : l'ecran proposait quand meme les trois boutons a egalite, on
+   * choisissait « Efficace », on enregistrait, et on recevait un refus apres
+   * coup -- le seul obstacle que l'utilisateur ne peut pas lever etait aussi
+   * le seul qu'on ne lui annoncait pas.
+   */
+  objectiveRecoveryPeriods?: number;
 }
 
 /**
@@ -49,6 +60,23 @@ export interface CapaActionVerificationDialogData {
 export class CapaActionVerificationDialogComponent implements OnInit {
 
   readonly verdicts: ReadonlyArray<EffectivenessVerdict> = ['EFFECTIVE', 'PARTIAL', 'INEFFECTIVE'];
+
+  /**
+   * « Efficace » est-il hors de portee pour l'instant ?
+   *
+   * <p>Les deux autres verdicts restent ouverts, et c'est voulu : constater
+   * que l'action n'a pas produit son effet n'attend aucune periode -- ce
+   * constat est precisement ce que la boucle d'amelioration a besoin
+   * d'ecrire pour repartir.
+   */
+  get efficaceHorsDePortee(): boolean {
+    return (this.data.objectiveRecoveryPeriods ?? 0) > 0;
+  }
+
+  /** Vrai pour le bouton qu'on eteint, faux pour les deux autres. */
+  verdictIndisponible(v: EffectivenessVerdict): boolean {
+    return v === 'EFFECTIVE' && this.efficaceHorsDePortee;
+  }
   readonly submitting$ = new BehaviorSubject<boolean>(false);
 
   /**

@@ -47,20 +47,24 @@ TRANSLATIONS = {
     # La VERIFICATION N'Y FIGURE PLUS (ADR 0147). Elle se mesure un a deux mois
     # apres le geste ; l'annoncer ici demandait d'attendre tout ce temps pour
     # clore un ecart dont le traitement etait fini.
+    # ET LE GESTE EST CELUI QUI DEBLOQUE. « Cloturez-la » envoyait dans le mur :
+    # une action dont le geste est fait ne se cloture pas tant que l'ecart court
+    # encore, et le clic repondait « 1 non-conformite liee est encore ouverte ».
+    # C'est la RESOLUTION de l'ecart qui les cloture (ADR 0147).
     'nc.blocker.cases-one': (
-        "1 action n'est pas clôturée. Clôturez-la pour pouvoir clôturer cet écart.",
-        '1 action is not closed. Close it to close this non-conformity.',
-        '1 acción no está cerrada. Ciérrela para cerrar esta no conformidad.',
-        'هناك إجراء واحد غير مغلق. أغلقه لتتمكن من إغلاق عدم المطابقة هذا.',
-        '処置が 1 件、未完了です。完了させると、この不適合を閉じられます。',
-        '有 1 项措施尚未关闭。关闭它后，方可关闭该不合格项。'),
+        "1 action n'est pas encore clôturée. Résolvez cet écart : une action dont le geste est fait se clôture alors d'elle-même.",
+        "1 action is not closed yet. Resolve this non-conformity: an action whose work is done then closes by itself.",
+        '1 acción aún no está cerrada. Resuelva esta no conformidad: una acción ya ejecutada se cierra entonces por sí sola.',
+        'هناك إجراء واحد لم يُغلق بعد. عالج عدم المطابقة هذا: الإجراء المنجَز يُغلق حينئذ تلقائيًا.',
+        '処置が 1 件、まだクローズされていません。この不適合を解決してください。実施済みの処置はその時点で自動的にクローズされます。',
+        '有 1 项措施尚未关闭。请先解决该不合格项：已执行完的措施届时会自行关闭。'),
     'nc.blocker.cases-many': (
-        "{$count} actions ne sont pas clôturées. Clôturez-les pour pouvoir clôturer cet écart.",
-        '{$count} actions are not closed. Close them to close this non-conformity.',
-        '{$count} acciones no están cerradas. Ciérrelas para cerrar esta no conformidad.',
-        'هناك {$count} من الإجراءات غير مغلقة. أغلقها لتتمكن من إغلاق عدم المطابقة هذا.',
-        '処置が {$count} 件、未完了です。完了させると、この不適合を閉じられます。',
-        '有 {$count} 项措施尚未关闭。关闭它们后，方可关闭该不合格项。'),
+        "{$count} actions ne sont pas encore clôturées. Résolvez cet écart : une action dont le geste est fait se clôture alors d'elle-même.",
+        "{$count} actions are not closed yet. Resolve this non-conformity: an action whose work is done then closes by itself.",
+        '{$count} acciones aún no están cerradas. Resuelva esta no conformidad: una acción ya ejecutada se cierra entonces por sí sola.',
+        'هناك {$count} من الإجراءات لم تُغلق بعد. عالج عدم المطابقة هذا: الإجراء المنجَز يُغلق حينئذ تلقائيًا.',
+        '処置が {$count} 件、まだクローズされていません。この不適合を解決してください。実施済みの処置はその時点で自動的にクローズされます。',
+        '有 {$count} 项措施尚未关闭。请先解决该不合格项：已执行完的措施届时会自行关闭。'),
 
     # --- code inconnu : serveur plus recent que l'ecran ---------------------
     'nc.blocker.unknown': (

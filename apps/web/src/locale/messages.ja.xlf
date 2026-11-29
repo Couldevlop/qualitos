@@ -7782,6 +7782,34 @@ Portail clients</source>
         <source>État actuel du dossier. Le PDF émis, lui, ne porte que le texte figé à l'émission.</source>
         <target state="translated">案件の現在の状態です。発行された PDF には発行時に固定されたテキストのみが記載されます。</target>
       </trans-unit>
+      <trans-unit id="capa.source.objective-level-critical" datatype="html">
+        <source>niveau critique</source>
+        <target state="translated">重大レベル</target>
+      </trans-unit>
+      <trans-unit id="capa.source.objective-level-warning" datatype="html">
+        <source>niveau alerte</source>
+        <target state="translated">警告レベル</target>
+      </trans-unit>
+      <trans-unit id="capa.source.objective-ref" datatype="html">
+        <source><x id="level"/>, période de <x id="period"/></source>
+        <target state="translated"><x id="level"/>、対象期間 <x id="period"/></target>
+      </trans-unit>
+      <trans-unit id="capa.blocker.objective-recovery-one" datatype="html">
+        <source>Dossier né d'un objectif qualité : son efficacité est le retour du KPI sous la cible. Il reste 1 période à tenir.</source>
+        <target state="translated">品質目標から生まれた案件です。有効性とは KPI が目標値に戻ることであり、あと 1 期間を維持する必要があります。</target>
+      </trans-unit>
+      <trans-unit id="capa.blocker.objective-recovery-many" datatype="html">
+        <source>Dossier né d'un objectif qualité : son efficacité est le retour du KPI sous la cible. Il reste <x id="count"/> périodes à tenir.</source>
+        <target state="translated">品質目標から生まれた案件です。有効性とは KPI が目標値に戻ることであり、あと <x id="count"/> 期間を維持する必要があります。</target>
+      </trans-unit>
+      <trans-unit id="capa.action-verification.objective-wait-one" datatype="html">
+        <source>Ce dossier est né d'un objectif qualité : son efficacité est le retour du KPI sous la cible, et il reste 1 période à tenir. « Efficace » ne pourra être rendu qu'ensuite ; un effet nul ou insuffisant, lui, se consigne dès maintenant.</source>
+        <target state="translated">この案件は品質目標から生まれました。有効性とは KPI が目標値に戻ることであり、あと 1 期間を維持する必要があります。「有効」はその後にのみ判定できます。効果なし・不十分は、今すぐ記録できます。</target>
+      </trans-unit>
+      <trans-unit id="capa.action-verification.objective-wait-many" datatype="html">
+        <source>Ce dossier est né d'un objectif qualité : son efficacité est le retour du KPI sous la cible, et il reste <x id="INTERPOLATION"/> périodes à tenir. « Efficace » ne pourra être rendu qu'ensuite ; un effet nul ou insuffisant, lui, se consigne dès maintenant.</source>
+        <target state="translated">この案件は品質目標から生まれました。有効性とは KPI が目標値に戻ることであり、あと <x id="INTERPOLATION"/> 期間を維持する必要があります。「有効」はその後にのみ判定できます。効果なし・不十分は、今すぐ記録できます。</target>
+      </trans-unit>
       <trans-unit id="capa.open.missing" datatype="html">
         <source>À compléter avant d'enregistrer : <x id="champs"/></source>
         <target state="translated">保存前に入力が必要な項目：<x id="champs"/></target>
@@ -23154,12 +23182,12 @@ historique 12 mois</source>
         <target state="translated">処置が <x id="count"/> 件未完了です。この不適合を解決する前に完了してください。</target>
       </trans-unit>
       <trans-unit id="nc.blocker.cases-one" datatype="html">
-        <source>1 action n'est pas clôturée. Clôturez-la pour pouvoir clôturer cet écart.</source>
-        <target state="translated">処置が 1 件、未完了です。完了させると、この不適合を閉じられます。</target>
+        <source>1 action n'est pas encore clôturée. Résolvez cet écart : une action dont le geste est fait se clôture alors d'elle-même.</source>
+        <target state="translated">処置が 1 件、まだクローズされていません。この不適合を解決してください。実施済みの処置はその時点で自動的にクローズされます。</target>
       </trans-unit>
       <trans-unit id="nc.blocker.cases-many" datatype="html">
-        <source><x id="count"/> actions ne sont pas clôturées. Clôturez-les pour pouvoir clôturer cet écart.</source>
-        <target state="translated">処置が <x id="count"/> 件、未完了です。完了させると、この不適合を閉じられます。</target>
+        <source><x id="count"/> actions ne sont pas encore clôturées. Résolvez cet écart : une action dont le geste est fait se clôture alors d'elle-même.</source>
+        <target state="translated">処置が <x id="count"/> 件、まだクローズされていません。この不適合を解決してください。実施済みの処置はその時点で自動的にクローズされます。</target>
       </trans-unit>
       <trans-unit id="nc.blocker.unknown" datatype="html">
         <source>Un prérequis n'est pas satisfait sur cet écart.</source>

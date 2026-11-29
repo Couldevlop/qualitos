@@ -72,7 +72,7 @@
                    registre et recherchait la reference a la main, alors que le
                    dossier sait exactement de quelle fiche il est ne. -->
               <span class="info-value">
-                {{ sourceLabel(c) }}<span *ngIf="c.sourceRef"> · {{ c.sourceRef }}</span>
+                {{ sourceLabel(c) }}<span *ngIf="c.sourceRef"> · {{ sourceRefLabel(c.sourceRef) }}</span>
                 <a class="nc-cell" *ngIf="c.sourceNonConformity as nc"
                    [routerLink]="['/nc', nc.id]" [matTooltip]="nc.reference"
                    data-test="capa-source-nc"> · {{ nc.title }}</a>

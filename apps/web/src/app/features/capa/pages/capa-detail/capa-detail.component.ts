@@ -11,7 +11,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../../../shared/ui
 import { AccountNames } from '../../../../core/directory/directory-names';
 import { DirectoryService } from '../../../../core/directory/directory.service';
 import {
-  capaCriticityLabel, capaOwnerLabel, capaSourceLabel, unnamedOwners
+  capaCriticityLabel, capaOwnerLabel, capaSourceLabel, capaSourceRefLabel, unnamedOwners
 } from '../../capa.labels';
 import { CapaService } from '../../capa.service';
 import {
@@ -109,6 +109,11 @@ export class CapaDetailComponent implements OnInit {
 
   sourceLabel(c: CapaCaseResponse): string {
     return capaSourceLabel(c.sourceType);
+  }
+
+  /** La reference de source, lisible : voir `capaSourceRefLabel`. */
+  sourceRefLabel(ref: string | undefined): string {
+    return capaSourceRefLabel(ref);
   }
 
   // --- preuves du dossier ------------------------------------------------------
@@ -592,6 +597,15 @@ export class CapaDetailComponent implements OnInit {
         return b.count === 1
           ? $localize`:@@capa.blocker.action-verification-one:1 action attend la vérification d'efficacité qu'elle a promise.`
           : $localize`:@@capa.blocker.action-verification-many:${b.count}:count: actions attendent la vérification d'efficacité qu'elles ont promise.`;
+      // CELUI-CI NE SE LÈVE PAS PAR UN GESTE : il faut attendre. Pour un
+      // dossier né d'un objectif qualité, l'efficacité EST le retour du KPI
+      // sous la cible sur la durée que l'objectif s'est donnée (ADR 0133). Le
+      // décompte est ce qu'il RESTE à tenir, et c'est la seule chose utile à
+      // qui vient juger : sans elle, on réessaie.
+      case 'OBJECTIVE_RECOVERY_PENDING':
+        return b.count === 1
+          ? $localize`:@@capa.blocker.objective-recovery-one:Dossier né d'un objectif qualité : son efficacité est le retour du KPI sous la cible. Il reste 1 période à tenir.`
+          : $localize`:@@capa.blocker.objective-recovery-many:Dossier né d'un objectif qualité : son efficacité est le retour du KPI sous la cible. Il reste ${b.count}:count: périodes à tenir.`;
       default:
         // Code inconnu (serveur plus récent que l'écran) : mieux vaut une phrase
         // générique qu'un bouton actif dont on ignore pourquoi il échouera.

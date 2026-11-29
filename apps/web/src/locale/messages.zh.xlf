@@ -7782,6 +7782,34 @@ Portail clients</source>
         <source>État actuel du dossier. Le PDF émis, lui, ne porte que le texte figé à l'émission.</source>
         <target state="translated">案卷的当前状态。已签发的 PDF 仅包含签发时冻结的文本。</target>
       </trans-unit>
+      <trans-unit id="capa.source.objective-level-critical" datatype="html">
+        <source>niveau critique</source>
+        <target state="translated">严重级别</target>
+      </trans-unit>
+      <trans-unit id="capa.source.objective-level-warning" datatype="html">
+        <source>niveau alerte</source>
+        <target state="translated">预警级别</target>
+      </trans-unit>
+      <trans-unit id="capa.source.objective-ref" datatype="html">
+        <source><x id="level"/>, période de <x id="period"/></source>
+        <target state="translated"><x id="level"/>，<x id="period"/> 期间</target>
+      </trans-unit>
+      <trans-unit id="capa.blocker.objective-recovery-one" datatype="html">
+        <source>Dossier né d'un objectif qualité : son efficacité est le retour du KPI sous la cible. Il reste 1 période à tenir.</source>
+        <target state="translated">源自质量目标的案件：其有效性是 KPI 回到目标值。还需维持 1 个周期。</target>
+      </trans-unit>
+      <trans-unit id="capa.blocker.objective-recovery-many" datatype="html">
+        <source>Dossier né d'un objectif qualité : son efficacité est le retour du KPI sous la cible. Il reste <x id="count"/> périodes à tenir.</source>
+        <target state="translated">源自质量目标的案件：其有效性是 KPI 回到目标值。还需维持 <x id="count"/> 个周期。</target>
+      </trans-unit>
+      <trans-unit id="capa.action-verification.objective-wait-one" datatype="html">
+        <source>Ce dossier est né d'un objectif qualité : son efficacité est le retour du KPI sous la cible, et il reste 1 période à tenir. « Efficace » ne pourra être rendu qu'ensuite ; un effet nul ou insuffisant, lui, se consigne dès maintenant.</source>
+        <target state="translated">该案件源自质量目标：其有效性是 KPI 回到目标值，还需维持 1 个周期。“有效”只能在之后作出；而无效或不足的效果，现在即可记录。</target>
+      </trans-unit>
+      <trans-unit id="capa.action-verification.objective-wait-many" datatype="html">
+        <source>Ce dossier est né d'un objectif qualité : son efficacité est le retour du KPI sous la cible, et il reste <x id="INTERPOLATION"/> périodes à tenir. « Efficace » ne pourra être rendu qu'ensuite ; un effet nul ou insuffisant, lui, se consigne dès maintenant.</source>
+        <target state="translated">该案件源自质量目标：其有效性是 KPI 回到目标值，还需维持 <x id="INTERPOLATION"/> 个周期。“有效”只能在之后作出；而无效或不足的效果，现在即可记录。</target>
+      </trans-unit>
       <trans-unit id="capa.open.missing" datatype="html">
         <source>À compléter avant d'enregistrer : <x id="champs"/></source>
         <target state="translated">保存前需补充：<x id="champs"/></target>
@@ -23155,12 +23183,12 @@ historique 12 mois</source>
         <target state="translated">仍有 <x id="count"/> 项措施未完成：解决该不合格项前请先完成它们。</target>
       </trans-unit>
       <trans-unit id="nc.blocker.cases-one" datatype="html">
-        <source>1 action n'est pas clôturée. Clôturez-la pour pouvoir clôturer cet écart.</source>
-        <target state="translated">有 1 项措施尚未关闭。关闭它后，方可关闭该不合格项。</target>
+        <source>1 action n'est pas encore clôturée. Résolvez cet écart : une action dont le geste est fait se clôture alors d'elle-même.</source>
+        <target state="translated">有 1 项措施尚未关闭。请先解决该不合格项：已执行完的措施届时会自行关闭。</target>
       </trans-unit>
       <trans-unit id="nc.blocker.cases-many" datatype="html">
-        <source><x id="count"/> actions ne sont pas clôturées. Clôturez-les pour pouvoir clôturer cet écart.</source>
-        <target state="translated">有 <x id="count"/> 项措施尚未关闭。关闭它们后，方可关闭该不合格项。</target>
+        <source><x id="count"/> actions ne sont pas encore clôturées. Résolvez cet écart : une action dont le geste est fait se clôture alors d'elle-même.</source>
+        <target state="translated">有 <x id="count"/> 项措施尚未关闭。请先解决该不合格项：已执行完的措施届时会自行关闭。</target>
       </trans-unit>
       <trans-unit id="nc.blocker.unknown" datatype="html">
         <source>Un prérequis n'est pas satisfait sur cet écart.</source>
