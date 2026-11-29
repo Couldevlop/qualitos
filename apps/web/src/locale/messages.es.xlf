@@ -7391,8 +7391,12 @@ Portal de clientes</target>
         <target state="translated">Casos y acciones correctivas</target>
       </trans-unit>
       <trans-unit id="capa.evaluation.table-note" datatype="html">
-        <source>L'étape et le décompte des actions sont calculés : un dossier ne se clôt qu'après une évaluation jugée efficace.</source>
-        <target state="translated">La etapa y el recuento de acciones se calculan: un caso solo se cierra tras una evaluación juzgada eficaz.</target>
+        <source>L'étape et le décompte des actions sont calculés : un dossier se clôt dès que ses actions sont closes, et sa vérification d'efficacité se constate ensuite.</source>
+        <target state="translated">La etapa y el recuento de acciones se calculan: un caso se cierra en cuanto sus acciones están cerradas, y su eficacia se verifica después.</target>
+      </trans-unit>
+      <trans-unit id="capa.evaluation.stage-closed-awaiting" datatype="html">
+        <source>Clôturé, vérification attendue</source>
+        <target state="translated">Cerrado, verificación pendiente</target>
       </trans-unit>
       <trans-unit id="capa.evaluation.col-case" datatype="html">
         <source>Dossier</source>
@@ -8135,16 +8139,16 @@ Portal de clientes</target>
         <target state="translated">No se fijo ningun criterio de eficacia en esta accion ni en su expediente: no hay nada con que confrontar el valor. Edite la accion para inscribir su medida.</target>
       </trans-unit>
       <trans-unit id="capa.action-verification.outcome-effective" datatype="html">
-        <source>Cette action ne retiendra plus la cloture du dossier.</source>
-        <target state="translated">Esta accion ya no retendra el cierre del expediente.</target>
+        <source>L'effet est constate : la verification promise sur cette action est soldee.</source>
+        <target state="translated">Se constata el efecto: la verificacion prometida sobre esta accion queda saldada.</target>
       </trans-unit>
       <trans-unit id="capa.action-verification.outcome-partial" datatype="html">
-        <source>L'effet est insuffisant : l'action continuera de retenir la cloture, le temps qu'une action complementaire soit decidee.</source>
-        <target state="translated">El efecto es insuficiente: la accion seguira retendiendo el cierre hasta que se decida una accion complementaria.</target>
+        <source>L'effet est insuffisant : le dossier repart en traitement, le temps qu'une action complementaire soit decidee.</source>
+        <target state="translated">El efecto es insuficiente: el expediente vuelve a tratamiento hasta que se decida una accion complementaria.</target>
       </trans-unit>
       <trans-unit id="capa.action-verification.outcome-ineffective" datatype="html">
-        <source>L'action n'a pas produit son effet : elle continuera de retenir la cloture, et la cause est a reprendre.</source>
-        <target state="translated">La accion no produjo su efecto: seguira retendiendo el cierre y la causa debe revisarse.</target>
+        <source>L'action n'a pas produit son effet : le dossier et l'ecart se rouvrent, et la cause est a reprendre.</source>
+        <target state="translated">La accion no produjo su efecto: el expediente y la no conformidad se reabren y la causa debe revisarse.</target>
       </trans-unit>
       <trans-unit id="capa.blocker.action-verification-one" datatype="html">
         <source>1 action attend la verification d'efficacite qu'elle a promise.</source>
@@ -23151,12 +23155,12 @@ historial de 12 meses</target>
         <target state="translated"><x id="count"/> acciones siguen abiertas: ciérrelas antes de resolver esta no conformidad.</target>
       </trans-unit>
       <trans-unit id="nc.blocker.cases-one" datatype="html">
-        <source>1 action n'est pas clôturée. Clôturez-la — après vérification de son efficacité — pour pouvoir clôturer cet écart.</source>
-        <target state="translated">1 acción no está cerrada. Ciérrela —tras verificar su eficacia— para cerrar esta no conformidad.</target>
+        <source>1 action n'est pas clôturée. Clôturez-la pour pouvoir clôturer cet écart.</source>
+        <target state="translated">1 acción no está cerrada. Ciérrela para cerrar esta no conformidad.</target>
       </trans-unit>
       <trans-unit id="nc.blocker.cases-many" datatype="html">
-        <source><x id="count"/> actions ne sont pas clôturées. Clôturez-les — après vérification de leur efficacité — pour pouvoir clôturer cet écart.</source>
-        <target state="translated"><x id="count"/> acciones no están cerradas. Ciérrelas —tras verificar su eficacia— para cerrar esta no conformidad.</target>
+        <source><x id="count"/> actions ne sont pas clôturées. Clôturez-les pour pouvoir clôturer cet écart.</source>
+        <target state="translated"><x id="count"/> acciones no están cerradas. Ciérrelas para cerrar esta no conformidad.</target>
       </trans-unit>
       <trans-unit id="nc.blocker.unknown" datatype="html">
         <source>Un prérequis n'est pas satisfait sur cet écart.</source>

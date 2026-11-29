@@ -7391,8 +7391,12 @@ Portail clients</source>
         <target state="translated">案件与纠正措施</target>
       </trans-unit>
       <trans-unit id="capa.evaluation.table-note" datatype="html">
-        <source>L'étape et le décompte des actions sont calculés : un dossier ne se clôt qu'après une évaluation jugée efficace.</source>
-        <target state="translated">阶段与措施计数均为自动计算：案件须经判定为有效的评价后方可关闭。</target>
+        <source>L'étape et le décompte des actions sont calculés : un dossier se clôt dès que ses actions sont closes, et sa vérification d'efficacité se constate ensuite.</source>
+        <target state="translated">阶段与措施计数均为自动计算：案件在其措施全部关闭后即关闭，有效性随后核实。</target>
+      </trans-unit>
+      <trans-unit id="capa.evaluation.stage-closed-awaiting" datatype="html">
+        <source>Clôturé, vérification attendue</source>
+        <target state="translated">已关闭，待核实有效性</target>
       </trans-unit>
       <trans-unit id="capa.evaluation.col-case" datatype="html">
         <source>Dossier</source>
@@ -8135,16 +8139,16 @@ Portail clients</source>
         <target state="translated">本措施及其案卷均未设定有效性准则：实测结果无从对照。请编辑该措施以记录其衡量标准。</target>
       </trans-unit>
       <trans-unit id="capa.action-verification.outcome-effective" datatype="html">
-        <source>Cette action ne retiendra plus la cloture du dossier.</source>
-        <target state="translated">本措施将不再阻碍案卷结案。</target>
+        <source>L'effet est constate : la verification promise sur cette action est soldee.</source>
+        <target state="translated">效果已确认：本措施所承诺的有效性核实已完成。</target>
       </trans-unit>
       <trans-unit id="capa.action-verification.outcome-partial" datatype="html">
-        <source>L'effet est insuffisant : l'action continuera de retenir la cloture, le temps qu'une action complementaire soit decidee.</source>
-        <target state="translated">效果不足：在决定补充措施之前，本措施将继续阻碍结案。</target>
+        <source>L'effet est insuffisant : le dossier repart en traitement, le temps qu'une action complementaire soit decidee.</source>
+        <target state="translated">效果不足：案卷重回处理中，直至决定补充措施。</target>
       </trans-unit>
       <trans-unit id="capa.action-verification.outcome-ineffective" datatype="html">
-        <source>L'action n'a pas produit son effet : elle continuera de retenir la cloture, et la cause est a reprendre.</source>
-        <target state="translated">本措施未产生效果：它将继续阻碍结案，须重新分析原因。</target>
+        <source>L'action n'a pas produit son effet : le dossier et l'ecart se rouvrent, et la cause est a reprendre.</source>
+        <target state="translated">本措施未产生效果：案卷与不合格项将重新打开，须重新分析原因。</target>
       </trans-unit>
       <trans-unit id="capa.blocker.action-verification-one" datatype="html">
         <source>1 action attend la verification d'efficacite qu'elle a promise.</source>
@@ -23151,12 +23155,12 @@ historique 12 mois</source>
         <target state="translated">仍有 <x id="count"/> 项措施未完成：解决该不合格项前请先完成它们。</target>
       </trans-unit>
       <trans-unit id="nc.blocker.cases-one" datatype="html">
-        <source>1 action n'est pas clôturée. Clôturez-la — après vérification de son efficacité — pour pouvoir clôturer cet écart.</source>
-        <target state="translated">有 1 项措施尚未关闭。在核实其有效性后关闭它，方可关闭该不合格项。</target>
+        <source>1 action n'est pas clôturée. Clôturez-la pour pouvoir clôturer cet écart.</source>
+        <target state="translated">有 1 项措施尚未关闭。关闭它后，方可关闭该不合格项。</target>
       </trans-unit>
       <trans-unit id="nc.blocker.cases-many" datatype="html">
-        <source><x id="count"/> actions ne sont pas clôturées. Clôturez-les — après vérification de leur efficacité — pour pouvoir clôturer cet écart.</source>
-        <target state="translated">有 <x id="count"/> 项措施尚未关闭。在核实其有效性后关闭它们，方可关闭该不合格项。</target>
+        <source><x id="count"/> actions ne sont pas clôturées. Clôturez-les pour pouvoir clôturer cet écart.</source>
+        <target state="translated">有 <x id="count"/> 项措施尚未关闭。关闭它们后，方可关闭该不合格项。</target>
       </trans-unit>
       <trans-unit id="nc.blocker.unknown" datatype="html">
         <source>Un prérequis n'est pas satisfait sur cet écart.</source>

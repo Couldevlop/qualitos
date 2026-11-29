@@ -147,7 +147,8 @@
                  terminer l'action. Un ecran separe se visiterait si l'on y
                  pensait, et le dossier attendrait indefiniment (ADR 0132). -->
             <button mat-stroked-button color="primary" type="button"
-                    *ngIf="attendVerification(a) && peutJuger(a) && !verrouillee(a) && !lectureSeule"
+                    *ngIf="attendVerification(a) && peutJuger(a) && !lectureSeule
+                           && (!verrouillee(a) || verificationEncoreDue(a))"
                     [disabled]="(acting$ | async) ?? false"
                     (click)="verifier(a); $event.stopPropagation()"
                     data-test="capa-action-verifier">

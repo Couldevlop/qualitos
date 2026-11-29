@@ -64,33 +64,38 @@ TRANSLATIONS = {
         '本措施及其案卷均未设定有效性准则：实测结果无从对照。请编辑该措施以记录其衡量标准。'),
 
     # --- ce que le verdict choisi declenche ---
+    #
+    # LES TROIS PHRASES PARLAIENT DE RETENIR LA CLOTURE (ADR 0147). Ce n'est
+    # plus ce qui se passe : la cloture n'attend plus le verdict. Chacune dit
+    # donc desormais l'effet reel -- la promesse soldee, le dossier qui repart,
+    # le dossier et l'ecart qui se rouvrent.
     'capa.action-verification.outcome-effective': (
-        'Cette action ne retiendra plus la cloture du dossier.',
-        'This action will no longer hold back the closure of the case.',
-        'Esta accion ya no retendra el cierre del expediente.',
-        'لن يُعيق هذا الإجراء إغلاق الملف بعد الآن.',
-        'このアクションは案件の終結を妨げなくなります。',
-        '本措施将不再阻碍案卷结案。'),
+        "L'effet est constate : la verification promise sur cette action est soldee.",
+        'The effect is confirmed: the verification promised on this action is settled.',
+        'Se constata el efecto: la verificacion prometida sobre esta accion queda saldada.',
+        'تم إثبات الأثر: استُوفي التحقق الموعود بشأن هذا الإجراء.',
+        '効果が確認されました。このアクションに約束された有効性確認は完了です。',
+        '效果已确认：本措施所承诺的有效性核实已完成。'),
     'capa.action-verification.outcome-partial': (
-        "L'effet est insuffisant : l'action continuera de retenir la cloture, le temps qu'une "
+        "L'effet est insuffisant : le dossier repart en traitement, le temps qu'une "
         'action complementaire soit decidee.',
-        'The effect falls short: the action will keep holding back closure until a '
+        'The effect falls short: the case goes back into treatment until a '
         'complementary action is decided.',
-        'El efecto es insuficiente: la accion seguira retendiendo el cierre hasta que se '
+        'El efecto es insuficiente: el expediente vuelve a tratamiento hasta que se '
         'decida una accion complementaria.',
-        'الأثر غير كافٍ: سيواصل الإجراء إعاقة الإغلاق حتى يُقرَّر إجراء مُكمِّل.',
-        '効果が不十分です。補完的なアクションが決まるまで、このアクションは終結を妨げ続けます。',
-        '效果不足：在决定补充措施之前，本措施将继续阻碍结案。'),
+        'الأثر غير كافٍ: يعود الملف إلى المعالجة حتى يُقرَّر إجراء مُكمِّل.',
+        '効果が不十分です。補完的なアクションが決まるまで、案件は処理中に戻ります。',
+        '效果不足：案卷重回处理中，直至决定补充措施。'),
     'capa.action-verification.outcome-ineffective': (
-        "L'action n'a pas produit son effet : elle continuera de retenir la cloture, et la "
+        "L'action n'a pas produit son effet : le dossier et l'ecart se rouvrent, et la "
         'cause est a reprendre.',
-        'The action did not produce its effect: it will keep holding back closure, and the '
-        'cause must be revisited.',
-        'La accion no produjo su efecto: seguira retendiendo el cierre y la causa debe '
-        'revisarse.',
-        'لم يُحقِّق الإجراء أثره: سيواصل إعاقة الإغلاق، ويجب إعادة النظر في السبب.',
-        'アクションは効果を生みませんでした。終結を妨げ続け、原因の再検討が必要です。',
-        '本措施未产生效果：它将继续阻碍结案，须重新分析原因。'),
+        'The action did not produce its effect: the case and the non-conformity are '
+        'reopened, and the cause must be revisited.',
+        'La accion no produjo su efecto: el expediente y la no conformidad se reabren y la '
+        'causa debe revisarse.',
+        'لم يُحقِّق الإجراء أثره: يُعاد فتح الملف وعدم المطابقة، ويجب إعادة النظر في السبب.',
+        'アクションは効果を生みませんでした。案件と不適合が再開され、原因の再検討が必要です。',
+        '本措施未产生效果：案卷与不合格项将重新打开，须重新分析原因。'),
 
     # --- le motif de blocage, sur la fiche du dossier ---
     'capa.blocker.action-verification-one': (

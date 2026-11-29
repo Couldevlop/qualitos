@@ -135,7 +135,12 @@ public class CapaEvidenceService {
                                            String originalFilename, byte[] content, UUID uploadedBy) {
         UUID tenantId = requireTenantId();
         ObjectStorage storage = requireStorage();
-        CapaCase capa = loadOpenCase(capaId, tenantId);
+        // LA PIECE D'UNE ACTION s'accepte encore sur un dossier clos qui doit
+        // son verdict (ADR 0147) ; celle du dossier, non. C'est la preuve de
+        // l'action qui etaye le verdict differe, et c'est elle que la clotûre
+        // gelait : six actions terminees se retrouvaient sans moyen d'attacher
+        // le releve qui les justifiait.
+        CapaCase capa = loadCaseForEvidence(capaId, tenantId, actionId != null);
         if (actionId != null) {
             requireAction(capaId, actionId);
         }
@@ -340,11 +345,49 @@ public class CapaEvidenceService {
 
     /** Même verrou que les actions : un dossier clos ou rejeté ne bouge plus. */
     private CapaCase loadOpenCase(UUID capaId, UUID tenantId) {
+        return loadCaseForEvidence(capaId, tenantId, false);
+    }
+
+    /**
+     * Le dossier, et le droit d'y toucher une pièce.
+     *
+     * <p>Un dossier clos ou rejeté ne bouge plus — SAUF pour VERSER la pièce
+     * d'une ACTION sur un dossier clos qui doit encore son verdict (ADR 0147).
+     *
+     * <p>Depuis que la clôture n'attend plus la vérification, un dossier se
+     * ferme avec la sienne en suspens, et elle se constate un à deux mois plus
+     * tard. Geler les pièces à la fermeture reviendrait à réclamer un verdict
+     * tout en retirant de quoi l'étayer : on clôturerait en se privant des
+     * moyens de prouver. La porte se referme avec le verdict.
+     *
+     * <p>Étroite par choix : seul le VERSEMENT, et seulement pour une action.
+     * Retirer une pièce et toucher aux preuves du dossier restent fermés — le
+     * travail est fini, et ce qui est ouvert est exactement ce que l'écran
+     * offre, pas un cran de plus.
+     *
+     * @param pourUneAction la pièce vise une action du dossier, et non le
+     *                      dossier lui-même
+     */
+    private CapaCase loadCaseForEvidence(UUID capaId, UUID tenantId, boolean pourUneAction) {
         CapaCase capa = loadCase(capaId, tenantId);
-        if (capa.getStatus() == CapaStatus.CLOSED || capa.getStatus() == CapaStatus.REJECTED) {
+        if (capa.getStatus() == CapaStatus.REJECTED) {
+            throw new CapaStateException("Cannot change evidence on a " + capa.getStatus() + " CAPA");
+        }
+        if (capa.getStatus() == CapaStatus.CLOSED
+                && !(pourUneAction && verificationEncoreDue(capa))) {
             throw new CapaStateException("Cannot change evidence on a " + capa.getStatus() + " CAPA");
         }
         return capa;
+    }
+
+    /**
+     * Un dossier clos attend-il encore son verdict ? Promesse tenue nulle part
+     * ailleurs : {@code effectivenessVerified} nul veut dire « on n'a pas
+     * jugé », ce que la fermeture automatique laisse exprès en l'état.
+     */
+    private static boolean verificationEncoreDue(CapaCase capa) {
+        return !Boolean.TRUE.equals(capa.getEffectivenessVerified())
+                && CapaService.verificationPromise(capa);
     }
 
     /**

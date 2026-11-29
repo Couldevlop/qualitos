@@ -22,7 +22,7 @@ class EvaluationStageTest {
 
     @Test
     void aCaseWhoseActionsAreAllDoneIsWaitingToBeJudged() {
-        assertThat(EvaluationStage.of(false, true, null, 2, 2))
+        assertThat(EvaluationStage.of(false, true, null, 2, 2, false))
                 .isEqualTo(EvaluationStage.AWAITING_EVALUATION);
     }
 
@@ -31,7 +31,7 @@ class EvaluationStageTest {
         // Rien n'interdit d'ajouter une action à un dossier résolu. L'écran doit
         // alors dire « en cours », pas « à juger » : proposer de juger un
         // dossier que le serveur refusera d'évaluer est un faux espoir.
-        assertThat(EvaluationStage.of(false, true, null, 3, 2))
+        assertThat(EvaluationStage.of(false, true, null, 3, 2, false))
                 .isEqualTo(EvaluationStage.ACTIONS_IN_PROGRESS);
     }
 
@@ -39,27 +39,27 @@ class EvaluationStageTest {
     void aResolvedCaseWithoutAnyActionIsNotWaitingToBeJudged() {
         // Un dossier sans action n'a rien produit dont on puisse juger l'effet.
         // Un `done == total` naïf répondrait « oui » sur 0 == 0.
-        assertThat(EvaluationStage.of(false, true, null, 0, 0))
+        assertThat(EvaluationStage.of(false, true, null, 0, 0, false))
                 .isEqualTo(EvaluationStage.ACTIONS_IN_PROGRESS);
     }
 
     @Test
     void aClosedCaseIsClosedWhateverItsCounts() {
-        assertThat(EvaluationStage.of(true, false, EffectivenessVerdict.EFFECTIVE, 2, 2))
+        assertThat(EvaluationStage.of(true, false, EffectivenessVerdict.EFFECTIVE, 2, 2, false))
                 .isEqualTo(EvaluationStage.CLOSED_EFFECTIVE);
-        assertThat(EvaluationStage.of(true, false, null, 0, 0))
+        assertThat(EvaluationStage.of(true, false, null, 0, 0, false))
                 .isEqualTo(EvaluationStage.CLOSED_EFFECTIVE);
     }
 
     @Test
     void aPartialVerdictSendsTheCaseBackToWorkAndSaysWhy() {
-        assertThat(EvaluationStage.of(false, false, EffectivenessVerdict.PARTIAL, 1, 1))
+        assertThat(EvaluationStage.of(false, false, EffectivenessVerdict.PARTIAL, 1, 1, false))
                 .isEqualTo(EvaluationStage.COMPLEMENTARY_ACTION_EXPECTED);
     }
 
     @Test
     void anIneffectiveVerdictReopensTheCase() {
-        assertThat(EvaluationStage.of(false, false, EffectivenessVerdict.INEFFECTIVE, 1, 1))
+        assertThat(EvaluationStage.of(false, false, EffectivenessVerdict.INEFFECTIVE, 1, 1, false))
                 .isEqualTo(EvaluationStage.REOPENED);
     }
 
@@ -70,15 +70,15 @@ class EvaluationStageTest {
         // résolu, il attend un NOUVEAU jugement. Déduire l'étape du dernier
         // verdict seul l'aurait laissé « action complémentaire attendue » pour
         // toujours, et l'écran aurait refusé la seule chose à faire.
-        assertThat(EvaluationStage.of(false, true, EffectivenessVerdict.PARTIAL, 2, 2))
+        assertThat(EvaluationStage.of(false, true, EffectivenessVerdict.PARTIAL, 2, 2, false))
                 .isEqualTo(EvaluationStage.AWAITING_EVALUATION);
-        assertThat(EvaluationStage.of(false, true, EffectivenessVerdict.INEFFECTIVE, 2, 2))
+        assertThat(EvaluationStage.of(false, true, EffectivenessVerdict.INEFFECTIVE, 2, 2, false))
                 .isEqualTo(EvaluationStage.AWAITING_EVALUATION);
     }
 
     @Test
     void aNeverJudgedCaseThatIsNotResolvedIsSimplyAtWork() {
-        assertThat(EvaluationStage.of(false, false, null, 2, 1))
+        assertThat(EvaluationStage.of(false, false, null, 2, 1, false))
                 .isEqualTo(EvaluationStage.ACTIONS_IN_PROGRESS);
     }
 
@@ -88,7 +88,7 @@ class EvaluationStageTest {
         // ouvert veut dire qu'il a été réouvert par un autre chemin. On annonce
         // le travail en cours plutôt que d'inventer une étape pour un cas que
         // le cycle normal ne produit pas.
-        assertThat(EvaluationStage.of(false, false, EffectivenessVerdict.EFFECTIVE, 1, 1))
+        assertThat(EvaluationStage.of(false, false, EffectivenessVerdict.EFFECTIVE, 1, 1, false))
                 .isEqualTo(EvaluationStage.ACTIONS_IN_PROGRESS);
     }
 
@@ -101,14 +101,43 @@ class EvaluationStageTest {
         assertThat(EvaluationStage.REOPENED.allowsEvaluation()).isFalse();
     }
 
+    /**
+     * Un dossier CLOS ne compte plus parmi les sujets ouverts, qu'il doive ou
+     * non son verdict (ADR 0147) : ce decompte mesure le TRAVAIL, et le travail
+     * est fini. Ce qui reste du se compte avec les evaluations a faire.
+     */
     @Test
     void everythingButAClosedCaseStillCounts() {
         assertThat(EvaluationStage.CLOSED_EFFECTIVE.stillOpen()).isFalse();
+        assertThat(EvaluationStage.CLOSED_AWAITING_VERIFICATION.stillOpen()).isFalse();
         for (EvaluationStage stage : EvaluationStage.values()) {
-            if (stage != EvaluationStage.CLOSED_EFFECTIVE) {
+            if (stage != EvaluationStage.CLOSED_EFFECTIVE
+                    && stage != EvaluationStage.CLOSED_AWAITING_VERIFICATION) {
                 assertThat(stage.stillOpen()).as("%s", stage).isTrue();
             }
         }
+    }
+
+    /**
+     * CLOS, MAIS LA VERIFICATION RESTE DUE (ADR 0147).
+     *
+     * <p>Sans cette etape, le dossier basculerait en « clos, efficace » et
+     * sortirait du plan de travail : la verification attendue dans deux mois
+     * disparaitrait de l'ecran qui sert a la reclamer. Le formulaire y est donc
+     * OUVERT -- c'est le seul moment ou le verdict differe peut etre porte.
+     */
+    @Test
+    void aClosedCaseThatStillOwesItsVerdictSaysSo() {
+        assertThat(EvaluationStage.of(true, false, null, 2, 2, true))
+                .isEqualTo(EvaluationStage.CLOSED_AWAITING_VERIFICATION);
+        assertThat(EvaluationStage.CLOSED_AWAITING_VERIFICATION.allowsEvaluation()).isTrue();
+    }
+
+    /** Verdict rendu : la porte se referme avec lui. */
+    @Test
+    void aClosedCaseWhoseVerdictIsInStaysClosed() {
+        assertThat(EvaluationStage.of(true, false, EffectivenessVerdict.EFFECTIVE, 2, 2, false))
+                .isEqualTo(EvaluationStage.CLOSED_EFFECTIVE);
     }
 
     @Test
@@ -116,18 +145,18 @@ class EvaluationStageTest {
         // Trois actions faites sur deux est un défaut d'appelant. L'afficher
         // produirait une étape plausible au-dessus d'un décompte faux, et
         // personne ne chercherait jamais la cause.
-        assertThatThrownBy(() -> EvaluationStage.of(false, true, null, 2, 3))
+        assertThatThrownBy(() -> EvaluationStage.of(false, true, null, 2, 3, false))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("3 / 2");
-        assertThatThrownBy(() -> EvaluationStage.of(false, true, null, -1, 0))
+        assertThatThrownBy(() -> EvaluationStage.of(false, true, null, -1, 0, false))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> EvaluationStage.of(false, true, null, 2, -1))
+        assertThatThrownBy(() -> EvaluationStage.of(false, true, null, 2, -1, false))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void aCaseCannotBeBothClosedAndResolved() {
-        assertThatThrownBy(() -> EvaluationStage.of(true, true, null, 1, 1))
+        assertThatThrownBy(() -> EvaluationStage.of(true, true, null, 1, 1, false))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("clos");
     }

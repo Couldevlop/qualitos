@@ -117,10 +117,10 @@ class EffectivenessBoardServiceTest {
         // à cliquer pour apprendre ce qui bloque.
         EvaluationCase endiguement = new EvaluationCase(
                 UUID.randomUUID(), "CAPA-C", "Endiguement seul", "MAJOR", "A. Diallo",
-                "< 2 ‰", false, true, 1, 1, true, 0, null, T0);
+                "< 2 ‰", false, true, 1, 1, true, 0, false, null, T0);
         EvaluationCase ecartOuvert = new EvaluationCase(
                 UUID.randomUUID(), "CAPA-N", "Écart encore ouvert", "MAJOR", "A. Diallo",
-                "< 2 ‰", false, true, 1, 1, false, 2, null, T0);
+                "< 2 ‰", false, true, 1, 1, false, 2, false, null, T0);
         donne(List.of(endiguement, ecartOuvert), Map.of(), Map.of());
 
         Map<String, EffectivenessBoardDto.Row> parRef = parReference(service.board());
@@ -220,14 +220,14 @@ class EffectivenessBoardServiceTest {
         // revanche, ne compte plus — on ne peut plus rien y poser.
         EvaluationCase sansCritereEnCours = new EvaluationCase(
                 UUID.randomUUID(), "CAPA-1", "Sans critère, en cours", "MINOR", null,
-                null, false, false, 2, 1, false, 0, null, T0);
+                null, false, false, 2, 1, false, 0, false, null, T0);
         EvaluationCase sansCritereAJuger = new EvaluationCase(
                 UUID.randomUUID(), "CAPA-2", "Sans critère, à juger", "MINOR", null,
-                "   ", false, true, 1, 1, false, 0, null, T0);
+                "   ", false, true, 1, 1, false, 0, false, null, T0);
         EvaluationCase avecCritere = awaiting("CAPA-3", "Avec critère");
         EvaluationCase closSansCritere = new EvaluationCase(
                 UUID.randomUUID(), "CAPA-4", "Clos sans critère", "MINOR", null,
-                null, true, false, 1, 1, false, 0, null, T0);
+                null, true, false, 1, 1, false, 0, false, null, T0);
         donne(List.of(sansCritereEnCours, sansCritereAJuger, avecCritere, closSansCritere),
                 Map.of(), Map.of());
 
@@ -240,7 +240,7 @@ class EffectivenessBoardServiceTest {
     void whatIsToBeJudgedComesFirst() {
         EvaluationCase enCours = new EvaluationCase(
                 UUID.randomUUID(), "CAPA-ENCOURS", "En cours", "MINOR", null,
-                "< 2 ‰", false, false, 2, 1, false, 0, null, T0);
+                "< 2 ‰", false, false, 2, 1, false, 0, false, null, T0);
         EvaluationCase clos = closed("CAPA-CLOS");
         EvaluationCase aJuger = awaiting("CAPA-JUGE", "À juger");
         EvaluationCase partiel = reopenedWith("CAPA-PART", EffectivenessVerdict.PARTIAL);
@@ -440,22 +440,22 @@ class EffectivenessBoardServiceTest {
 
     private static EvaluationCase awaiting(String reference, String title) {
         return new EvaluationCase(UUID.randomUUID(), reference, title, "MAJOR", "A. Diallo",
-                "< 2 ‰", false, true, 1, 1, false, 0, null, T0);
+                "< 2 ‰", false, true, 1, 1, false, 0, false, null, T0);
     }
 
     private static EvaluationCase closed(String reference) {
         return new EvaluationCase(UUID.randomUUID(), reference, "Clos", "MAJOR", "A. Diallo",
-                "< 2 ‰", true, false, 1, 1, false, 0, null, T0);
+                "< 2 ‰", true, false, 1, 1, false, 0, false, null, T0);
     }
 
     private static EvaluationCase reopenedWith(String reference, EffectivenessVerdict ignored) {
         return new EvaluationCase(UUID.randomUUID(), reference, "Reparti au travail", "MAJOR",
-                "A. Diallo", "< 2 ‰", false, false, 2, 1, false, 0, null, T0);
+                "A. Diallo", "< 2 ‰", false, false, 2, 1, false, 0, false, null, T0);
     }
 
     private static EvaluationCase withUpdatedAt(String reference, Instant updatedAt) {
         return new EvaluationCase(UUID.randomUUID(), reference, "Dossier", "MINOR", null,
-                "< 2 ‰", false, true, 1, 1, false, 0, null, updatedAt);
+                "< 2 ‰", false, true, 1, 1, false, 0, false, null, updatedAt);
     }
 
     private static EffectivenessReview review(UUID capaId, EffectivenessVerdict verdict,

@@ -74,14 +74,14 @@
   <p class="outcome" *ngIf="verdict" [ngClass]="verdictClass(verdict)" data-test="action-verif-suite">
     <ng-container [ngSwitch]="verdict">
       <span *ngSwitchCase="'EFFECTIVE'" i18n="@@capa.action-verification.outcome-effective">
-        Cette action ne retiendra plus la clôture du dossier.
+        L'effet est constaté : la vérification promise sur cette action est soldée.
       </span>
       <span *ngSwitchCase="'PARTIAL'" i18n="@@capa.action-verification.outcome-partial">
-        L'effet est insuffisant : l'action continuera de retenir la clôture, le temps qu'une
+        L'effet est insuffisant : le dossier repart en traitement, le temps qu'une
         action complémentaire soit décidée.
       </span>
       <span *ngSwitchDefault i18n="@@capa.action-verification.outcome-ineffective">
-        L'action n'a pas produit son effet : elle continuera de retenir la clôture, et la cause
+        L'action n'a pas produit son effet : le dossier et l'écart se rouvrent, et la cause
         est à reprendre.
       </span>
     </ng-container>

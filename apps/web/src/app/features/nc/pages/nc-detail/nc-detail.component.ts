@@ -1865,8 +1865,8 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
           : $localize`:@@nc.blocker.actions-many:${b.count}:count: actions sont encore ouvertes : terminez-les avant de résoudre cet écart.`;
       case 'CAPA_CASES_UNSETTLED':
         return b.count === 1
-          ? $localize`:@@nc.blocker.cases-one:1 dossier CAPA n'est pas clôturé. Clôturez-le — après vérification de son efficacité — pour pouvoir clôturer cet écart.`
-          : $localize`:@@nc.blocker.cases-many:${b.count}:count: dossiers CAPA ne sont pas clôturés. Clôturez-les — après vérification de leur efficacité — pour pouvoir clôturer cet écart.`;
+          ? $localize`:@@nc.blocker.cases-one:1 action n'est pas clôturée. Clôturez-la pour pouvoir clôturer cet écart.`
+          : $localize`:@@nc.blocker.cases-many:${b.count}:count: actions ne sont pas clôturées. Clôturez-les pour pouvoir clôturer cet écart.`;
       case 'NO_CAPA_CASE':
         return $localize`:@@nc.blocker.no-capa:Aucune action n'est encore inscrite sur cet écart. Ajoutez au moins une action pour pouvoir le résoudre.`;
 

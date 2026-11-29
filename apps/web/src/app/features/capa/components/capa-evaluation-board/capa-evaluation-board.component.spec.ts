@@ -530,6 +530,10 @@ describe('CapaEvaluationBoardComponent', () => {
 
   it('donne un ton par étape, aligné sur le sens du mot', () => {
     expect(component.stageClass('CLOSED_EFFECTIVE')).toBe('tone-ok');
+    // Clos, verdict dû : du TRAVAIL À FAIRE, et non une affaire réglée. Le ton
+    // « ok » l'aurait rangé parmi ce dont il n'y a plus rien à attendre, et
+    // personne n'y serait revenu (ADR 0147).
+    expect(component.stageClass('CLOSED_AWAITING_VERIFICATION')).toBe('tone-info');
     expect(component.stageClass('AWAITING_EVALUATION')).toBe('tone-info');
     expect(component.stageClass('COMPLEMENTARY_ACTION_EXPECTED')).toBe('tone-warn');
     expect(component.stageClass('REOPENED')).toBe('tone-bad');

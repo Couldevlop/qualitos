@@ -34,6 +34,23 @@ public enum EvaluationStage {
     CLOSED_EFFECTIVE,
 
     /**
+     * Clos, mais sa vérification reste due (ADR 0147).
+     *
+     * <p>La clôture n'attend plus le verdict : elle se mesure un à deux mois
+     * après le geste, et retenir le dossier tout ce temps gardait ouvert un
+     * travail qui était fini. Le dossier se ferme donc sans juger — et c'est
+     * précisément pourquoi cet état existe. Sans lui, il basculerait en
+     * {@link #CLOSED_EFFECTIVE}, sortirait du plan de travail, et la
+     * vérification due disparaîtrait de l'écran qui sert à la réclamer : on
+     * n'aurait pas différé la boucle d'efficacité, on l'aurait oubliée.
+     *
+     * <p>Le formulaire y est OUVERT, au même titre qu'en
+     * {@link #AWAITING_EVALUATION} : c'est le seul moment où le verdict
+     * différé peut être porté.
+     */
+    CLOSED_AWAITING_VERIFICATION,
+
+    /**
      * Jugé partiellement efficace : une action complémentaire est attendue, et
      * le dossier est reparti en traitement.
      *
@@ -73,7 +90,8 @@ public enum EvaluationStage {
      */
     public static EvaluationStage of(boolean closed, boolean resolved,
                                      EffectivenessVerdict lastVerdict,
-                                     int actionsTotal, int actionsDone) {
+                                     int actionsTotal, int actionsDone,
+                                     boolean verificationOwed) {
         if (actionsTotal < 0 || actionsDone < 0 || actionsDone > actionsTotal) {
             throw new IllegalArgumentException(
                     "Décompte d'actions incohérent : " + actionsDone + " / " + actionsTotal);
@@ -82,7 +100,9 @@ public enum EvaluationStage {
             throw new IllegalArgumentException("Un dossier ne peut être à la fois clos et résolu");
         }
         if (closed) {
-            return CLOSED_EFFECTIVE;
+            // Clos SANS avoir jugé, alors qu'un verdict était promis : le
+            // travail est fini, la vérification ne l'est pas (ADR 0147).
+            return verificationOwed ? CLOSED_AWAITING_VERIFICATION : CLOSED_EFFECTIVE;
         }
         if (resolved) {
             // Un dossier SANS action n'est pas « prêt à évaluer » : il n'y a
@@ -115,11 +135,15 @@ public enum EvaluationStage {
      * menée, ce qui est précisément ce que le verrou empêche.
      */
     public boolean allowsEvaluation() {
-        return this == AWAITING_EVALUATION;
+        return this == AWAITING_EVALUATION || this == CLOSED_AWAITING_VERIFICATION;
     }
 
     /** Le dossier compte-t-il encore parmi les sujets ouverts ? */
     public boolean stillOpen() {
-        return this != CLOSED_EFFECTIVE;
+        // Un dossier clos ne compte plus parmi les sujets ouverts, même s'il
+        // doit encore son verdict : son TRAVAIL est fini, et c'est ce que ce
+        // décompte mesure. Ce qui reste dû se compte avec les évaluations à
+        // faire, pas avec les dossiers en cours.
+        return this != CLOSED_EFFECTIVE && this != CLOSED_AWAITING_VERIFICATION;
     }
 }

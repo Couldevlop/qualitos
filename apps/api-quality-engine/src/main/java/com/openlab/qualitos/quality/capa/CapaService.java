@@ -792,6 +792,82 @@ public class CapaService {
         c.setResolvedAt(deduit == CapaStatus.RESOLVED ? Instant.now() : null);
         CapaCase saved = caseRepository.save(c);
         journal.record(saved, transitionVers(deduit, actuel));
+        if (deduit == CapaStatus.RESOLVED) {
+            // `c` et non `saved` : c'est la MEME instance geree, et ne pas
+            // dependre de ce que `save` renvoie evite de casser sur un depot
+            // simule qui ne rend rien.
+            fermerSiPlusRienNeSOppose(c);
+        }
+    }
+
+    /**
+     * LE DOSSIER SE FERME QUAND IL N'A PLUS RIEN À FAIRE (ADR 0147, qui
+     * prolonge l'ADR 0117).
+     *
+     * <p>Le reflet s'arrêtait à {@code RESOLVED}, et la fermeture restait une
+     * décision humaine portée par le verdict d'efficacité. Or ce verdict se
+     * mesure un à deux mois plus tard : le registre gardait ouverts, tout ce
+     * temps, des dossiers dont le travail était fini et dont plus personne
+     * n'attendait rien. Toutes les actions faites et aucun obstacle restant, le
+     * dossier se ferme — comme il passait déjà « résolu » tout seul.
+     *
+     * <p>Les obstacles sont ceux de la clôture directe, et ils tiennent : un
+     * écart encore ouvert, ou un objectif qualité dont le KPI n'est pas revenu
+     * sous la cible, empêchent toujours. Seule la vérification promise a cessé
+     * d'en être un.
+     *
+     * <p>Fermé ainsi, le dossier n'affirme RIEN sur son efficacité :
+     * {@code effectivenessVerified} reste nul, et le journal inscrit
+     * {@link CapaTransition#CLOSED_WITHOUT_VERIFICATION}. C'est ce qui permet
+     * au registre d'efficacité de continuer à réclamer le verdict.
+     */
+    private void fermerSiPlusRienNeSOppose(CapaCase c) {
+        if (obstacleALaFermeture(c)) {
+            return;
+        }
+        c.setStatus(CapaStatus.CLOSED);
+        c.setClosedAt(Instant.now());
+        journal.record(caseRepository.save(c), CapaTransition.CLOSED_WITHOUT_VERIFICATION);
+    }
+
+    /**
+     * Ce qui s'oppose ENCORE à la fermeture d'un dossier dont les actions sont
+     * faites : l'écart rattaché encore ouvert, et l'objectif qualité dont le
+     * KPI n'est pas revenu sous la cible.
+     *
+     * <p>Les deux MÊMES obstacles que {@link #closeWithoutVerification}, qui
+     * les énonce de son côté en les CHIFFRANT — « il reste 2 périodes à
+     * tenir » — parce qu'il répond à un clic et doit dire quoi faire. Ici
+     * personne n'attend de message : un booléen suffit. Toute évolution de
+     * l'un des deux doit toucher l'autre, sinon la fermeture automatique
+     * fermerait ce que la clôture directe refuse.
+     */
+    private boolean obstacleALaFermeture(CapaCase c) {
+        long ecartsOuverts = ncRepository.countByTenantIdAndCapaCaseIdAndStatusNotIn(
+                c.getTenantId(), c.getId(), NC_SETTLED_STATUSES);
+        if (ecartsOuverts > 0) {
+            return true;
+        }
+        return objectiveRecovery.forCase(c.getTenantId(), c.getId())
+                .filter(r -> !r.achieved())
+                .isPresent();
+    }
+
+    /**
+     * REPREND LA FERMETURE QUAND L'ÉCART CESSE D'Y FAIRE OBSTACLE.
+     *
+     * <p>L'ordre réel est presque toujours celui-ci : on termine les actions,
+     * PUIS on résout l'écart. À la première étape le dossier ne pouvait pas se
+     * fermer — l'écart était encore ouvert — et rien, ensuite, ne revenait
+     * essayer : il serait resté « résolu » indéfiniment, et l'écart, qui attend
+     * que ses dossiers soient clos, n'aurait jamais pu se clore non plus.
+     */
+    public void fermerLesDossiersDe(UUID escaladeId, String ncReference) {
+        for (CapaCase c : dossiersDe(escaladeId, ncReference)) {
+            if (c.getStatus() == CapaStatus.RESOLVED) {
+                fermerSiPlusRienNeSOppose(c);
+            }
+        }
     }
 
     /**
@@ -848,8 +924,12 @@ public class CapaService {
         CapaCase c = loadCase(id);
         exigerLeDroitDeJugerLeDossier(c);
         EffectivenessVerdict verdict = resolveVerdict(request);
-        if (c.getStatus() != CapaStatus.RESOLVED) {
-            throw new CapaStateException("Effectiveness check requires status RESOLVED");
+        // RÉSOLU OU CLOS (ADR 0147). La clôture n'attend plus le verdict ; si
+        // elle fermait du même coup la porte au verdict, la vérification
+        // différée deviendrait impossible à consigner — on n'aurait pas reporté
+        // la boucle d'efficacité, on l'aurait supprimée.
+        if (c.getStatus() != CapaStatus.RESOLVED && c.getStatus() != CapaStatus.CLOSED) {
+            throw new CapaStateException("Effectiveness check requires status RESOLVED or CLOSED");
         }
         // Les trois obstacles ci-dessous ne valent QUE pour un verdict qui clôt.
         // Constater l'échec — INEFFICACE — ou l'insuffisance — PARTIEL — ne
@@ -889,16 +969,6 @@ public class CapaService {
             if (stillOpen > 0) {
                 throw new CapaStateException(stillOpen + " linked non-conformity(ies) are still open: "
                         + "close them before closing this CAPA");
-            }
-            // TOUTES LES ACTIONS DOIVENT ETRE CLOSES, et une action qui a promis
-            // une verification n'est close que verifiee (ADR 0132). Le refus est
-            // ici et pas seulement dans la liste d'obstacles : une liste qui
-            // n'engage pas le serveur ne vaut rien, et l'ecran interdirait un
-            // geste que l'API accorderait.
-            long aVerifier = verificationsDActionEnAttente(c);
-            if (aVerifier > 0) {
-                throw new CapaStateException(aVerifier + " action(s) promised an effectiveness "
-                        + "verification that has not concluded: verify them before closing this CAPA");
             }
             // UN ECART D'OBJECTIF NE SE REFERME PAS SUR UNE DECLARATION.
             //
@@ -941,29 +1011,58 @@ public class CapaService {
         // chose que oui ou non.
         c.setEffectivenessVerified(verdict.asLegacyVerifiedFlag());
         c.setEffectivenessVerifiedAt(now);
+        // DEJA CLOS AVANT CE VERDICT ? Depuis l'ADR 0147 c'est le cas ordinaire :
+        // le dossier s'est ferme quand son travail s'est acheve, et le verdict
+        // arrive un a deux mois plus tard. Il ne clot donc rien, et le
+        // journaliser CLOSED une seconde fois ferait lire a l'auditeur deux
+        // fermetures pour un seul dossier.
+        boolean dejaClos = c.getStatus() == CapaStatus.CLOSED;
         if (verdict.closesCase()) {
             c.setStatus(CapaStatus.CLOSED);
-            c.setClosedAt(now);
+            // La date de cloture ne se REECRIT pas : depuis l'ADR 0147 le
+            // dossier peut se fermer avant d'etre juge, et le verdict qui
+            // arrive ensuite n'est pas le moment ou il s'est ferme.
+            if (c.getClosedAt() == null) {
+                c.setClosedAt(now);
+            }
         } else {
             c.setStatus(CapaStatus.IN_PROGRESS);
             c.setResolvedAt(null);
+            // LA DATE DE CLÔTURE S'EFFACE AVEC LA CLÔTURE (ADR 0147). Le cas
+            // n'était pas atteignable avant : un dossier clos ne se jugeait
+            // plus. Depuis que le verdict arrive après la fermeture, un dossier
+            // rouvert gardait sa date de clôture — il se lisait « en cours,
+            // clos le 12 » dans tous les états et tous les exports.
+            c.setClosedAt(null);
+            if (verdict == EffectivenessVerdict.INEFFECTIVE) {
+                rouvrirLEcartDe(c);
+            }
         }
         CapaCase saved = caseRepository.save(c);
-        journal.record(saved, transitionFor(verdict));
+        journal.record(saved, dejaClos && verdict.closesCase()
+                ? CapaTransition.EFFECTIVENESS_CONFIRMED
+                : transitionFor(verdict));
         return toResponse(saved);
     }
 
     /**
      * Vrai quand ce dossier a PROMIS de verifier son effet.
      *
-     * <p>Lu par la cloture directe ET par la liste d'obstacles : les deux
-     * doivent dire la meme chose, sans quoi l'ecran eteindrait un bouton que le
-     * serveur aurait accepte -- ou l'allumerait pour un refus.
+     * <p>Lu par LE VERROU DES PREUVES et par LE REGISTRE D'EFFICACITE, qui
+     * doivent dire la meme chose : un dossier clos reste ouvert aux pieces
+     * exactement tant qu'il figure au plan de travail comme restant a juger.
+     * Depuis l'ADR 0147, ni la cloture ni la liste d'obstacles ne le lisent
+     * plus -- la verification ne retient plus rien.
      *
      * <p>Trois formes de promesse : la reponse du dossier, celle d'une seule de
      * ses actions (ADR 0131), et un critere annonce, qui dit ce qu'on mesurera.
+     *
+     * <p>PUBLIC depuis l'ADR 0147 : le registre d'efficacite et les preuves le
+     * lisent aussi, chacun depuis son paquet. Le dupliquer les aurait fait
+     * diverger -- et c'est precisement ce que l'avertissement ci-dessus
+     * interdit.
      */
-    static boolean verificationPromise(CapaCase c) {
+    public static boolean verificationPromise(CapaCase c) {
         if (Boolean.TRUE.equals(c.getVerificationRequired())) {
             return true;
         }
@@ -998,30 +1097,31 @@ public class CapaService {
      * dont une action traîne, dont l'écart reste ouvert, ou dont l'objectif
      * n'est pas revenu à la cible ne se ferme pas davantage par ce chemin.
      *
-     * @throws CapaStateException si le dossier n'est pas résolu, si une
-     *         vérification a été promise — elle se solde par un verdict, pas en
-     *         la contournant — ou si un autre obstacle demeure.
+     * @throws CapaStateException si le dossier n'est pas résolu, ou si un
+     *         obstacle demeure. Une vérification promise n'en est plus un
+     *         (ADR 0147).
      */
     public CapaDto.CaseResponse closeWithoutVerification(UUID id) {
         CapaCase c = loadCase(id);
         if (c.getStatus() != CapaStatus.RESOLVED) {
             throw new CapaStateException("A direct closure requires status RESOLVED");
         }
-        // UNE PROMESSE DE VÉRIFICATION NE SE CONTOURNE PAS : elle se solde par
-        // un verdict. Qu'elle vienne du dossier, d'une seule de ses actions ou
-        // d'un critère annoncé — qui dit ce qu'on mesurera —, c'est le MÊME
-        // prédicat que lit la liste d'obstacles : un écran qui annonce autre
-        // chose que ce que le serveur fera ne vaut rien.
-        if (verificationPromise(c)) {
-            throw new CapaStateException("This CAPA promised an effectiveness verification: "
-                    + "record a verdict instead of closing it directly");
-        }
+        // LA VÉRIFICATION NE RETIENT PLUS LA CLÔTURE (ADR 0147, qui révise les
+        // ADR 0108, 0117 et 0132). Elle se mesure un à deux mois après le
+        // geste ; attendre son verdict gardait ouverts, tout ce temps, des
+        // dossiers dont il n'y avait plus rien à faire. La promesse n'est pas
+        // abandonnée pour autant : elle reste due, le registre d'efficacité
+        // continue de la réclamer, et le dossier clos accepte encore le verdict
+        // et les preuves qui le soutiennent.
         long notDone = c.getActions().stream()
                 .filter(a -> a.getStatus() != CapaActionStatus.DONE).count();
         if (notDone > 0) {
             throw new CapaStateException(notDone + " action(s) are not DONE: "
                     + "complete them before closing this CAPA");
         }
+        // Clore une CAPA au-dessus d'un écart encore ouvert reviendrait à
+        // déclarer le problème réglé pendant que le constat dit le contraire.
+        // Le refus est chiffré : l'utilisateur sait combien il lui en reste.
         long stillOpen = ncRepository.countByTenantIdAndCapaCaseIdAndStatusNotIn(
                 c.getTenantId(), c.getId(), NC_SETTLED_STATUSES);
         if (stillOpen > 0) {
@@ -1031,7 +1131,9 @@ public class CapaService {
         // Un dossier né d'un objectif qualité ne se ferme jamais sur une
         // déclaration : son efficacité EST le retour du KPI sous la cible
         // (ADR 0133). Le garde vaut ici aussi, sans quoi ce chemin deviendrait
-        // la porte dérobée par laquelle l'autre se contourne.
+        // la porte dérobée par laquelle l'autre se contourne. Le refus est
+        // mesuré, et c'est ce qui le distingue du simple booléen que lit la
+        // fermeture automatique : il dit combien de périodes il reste à tenir.
         objectiveRecovery.forCase(c.getTenantId(), c.getId())
                 .filter(r -> !r.achieved())
                 .ifPresent(r -> {
@@ -1125,6 +1227,33 @@ public class CapaService {
      * emploie, et le seul qui vaille quand plusieurs actions traitent le même
      * dossier. {@code capaCaseId} n'en désigne qu'une par dossier.
      */
+    /**
+     * ROUVRE L'ÉCART dont ce dossier traite, s'il était refermé (ADR 0147).
+     *
+     * <p>Appelé par le seul verdict {@code INEFFECTIVE} : il constate que le
+     * problème n'a pas été réglé. L'écart est écrit ICI et non par
+     * {@code NcService} — celui-ci dépend déjà de ce service, et l'appeler en
+     * retour fermerait un cycle entre les deux beans.
+     *
+     * <p>Les écarts {@code CANCELLED} et {@code REJECTED} ne sont pas repris :
+     * ils ont été écartés, pas traités, et il n'y a donc pas d'efficacité à y
+     * constater.
+     */
+    private void rouvrirLEcartDe(CapaCase c) {
+        if (c.getSourceRef() == null || c.getSourceRef().isBlank()) {
+            return;
+        }
+        ncRepository.findByTenantIdAndReference(c.getTenantId(), c.getSourceRef())
+                .filter(nc -> nc.getStatus() == NcStatus.CLOSED
+                        || nc.getStatus() == NcStatus.RESOLVED)
+                .ifPresent(nc -> {
+                    nc.setStatus(NcStatus.OPEN);
+                    nc.setReopenReason("Vérification d'efficacité : verdict inefficace.");
+                    nc.setReopenedAt(Instant.now());
+                    ncRepository.save(nc);
+                });
+    }
+
     private void exigerUnEcartOuvert(CapaCase c) {
         boolean neDUnEcart = c.getSourceType() == CapaSourceType.NON_CONFORMITY
                 || c.getSourceType() == CapaSourceType.EXTERNAL_NON_CONFORMITY;
@@ -1390,7 +1519,11 @@ public class CapaService {
             UUID capaId, UUID actionId, CapaDto.EffectivenessRequest request) {
 
         CapaCase c = loadCase(capaId);
-        if (c.getStatus() == CapaStatus.CLOSED || c.getStatus() == CapaStatus.REJECTED) {
+        // UN DOSSIER CLOS SE JUGE ENCORE (ADR 0147) : la vérification arrive un
+        // à deux mois après la clôture, et c'est le seul moment où elle peut
+        // être constatée. Un dossier ÉCARTÉ, lui, ne se juge pas : on ne mesure
+        // pas l'effet d'un traitement qu'on a renoncé à mener.
+        if (c.getStatus() == CapaStatus.REJECTED) {
             throw new CapaStateException(
                     "Cannot verify actions on a " + c.getStatus() + " CAPA");
         }
@@ -1440,6 +1573,36 @@ public class CapaService {
             c.setStatus(CapaStatus.CLOSED);
             c.setClosedAt(now);
             journal.record(caseRepository.save(c), CapaTransition.CLOSED);
+        } else if (verdict.closesCase() && c.getStatus() == CapaStatus.CLOSED) {
+            // LE DOSSIER ETAIT DEJA CLOS, et la promesse se solde maintenant
+            // (ADR 0147). Sans cette branche, le verdict rendu deux mois apres
+            // la fermeture ne marquait rien : le dossier serait reste « clos,
+            // verification attendue » pour toujours, et le registre d'efficacite
+            // aurait reclame indefiniment un jugement deja porte.
+            //
+            // La DATE DE CLOTURE N'EST PAS TOUCHEE : le dossier s'est ferme
+            // quand son travail s'est acheve, et la reecrire effacerait cette
+            // date-la. Aucune transition CLOSED n'est journalisee non plus --
+            // le dossier ne se ferme pas une seconde fois.
+            c.setEffectivenessVerified(true);
+            c.setEffectivenessVerifiedAt(now);
+            journal.record(caseRepository.save(c), CapaTransition.EFFECTIVENESS_CONFIRMED);
+        } else if (verdict == EffectivenessVerdict.INEFFECTIVE) {
+            // L'INEFFICACITÉ ROUVRE (ADR 0147). Constatée un à deux mois après
+            // la clôture, elle dit que le problème n'a pas été réglé : laisser
+            // le dossier fermé inscrirait au registre le contraire de ce que le
+            // vérificateur vient de mesurer. Et l'ÉCART se rouvre avec lui —
+            // c'est lui, le dossier, et une action ouverte sous un écart clos
+            // est précisément ce que `exigerUnEcartOuvert` refuse.
+            if (c.getStatus() == CapaStatus.CLOSED) {
+                c.setStatus(CapaStatus.IN_PROGRESS);
+                c.setClosedAt(null);
+                c.setResolvedAt(null);
+                c.setEffectivenessVerified(false);
+                c.setEffectivenessVerifiedAt(now);
+                journal.record(caseRepository.save(c), CapaTransition.EFFECTIVENESS_REJECTED);
+            }
+            rouvrirLEcartDe(c);
         }
         return toActionResponse(a, review);
     }
@@ -1700,15 +1863,14 @@ public class CapaService {
         if (actions.isEmpty()) {
             return List.of();
         }
-        List<CapaAction> aFaire = actionsNonExecutees(c);
-        List<CapaAction> aVerifier = actionsNonVerifiees(c, actions).stream()
-                .filter(a -> a.getStatus() == CapaActionStatus.DONE)
-                .toList();
-        return Stream.concat(
-                        aFaire.stream().map(a -> new CapaDto.BlockingAction(
-                                a.getId(), a.getTitle(), CapaDto.BlockingReason.TO_DO)),
-                        aVerifier.stream().map(a -> new CapaDto.BlockingAction(
-                                a.getId(), a.getTitle(), CapaDto.BlockingReason.TO_VERIFY)))
+        // SEULES LES ACTIONS QU'IL RESTE À MENER (ADR 0147). Les actions faites
+        // dont la vérification n'a pas conclu figuraient ici : elles retenaient
+        // la clôture le temps que le verdict arrive, soit un à deux mois. La
+        // vérification reste due — le registre d'efficacité la réclame — mais
+        // elle ne retient plus rien.
+        return actionsNonExecutees(c).stream()
+                .map(a -> new CapaDto.BlockingAction(
+                        a.getId(), a.getTitle(), CapaDto.BlockingReason.TO_DO))
                 .toList();
     }
 
@@ -1729,43 +1891,6 @@ public class CapaService {
         }
         return c.getActions().stream()
                 .filter(a -> a.getStatus() != CapaActionStatus.DONE)
-                .toList();
-    }
-
-    /**
-     * Les actions qui ont PROMIS une verification et ne l'ont pas obtenue.
-     *
-     * <p>Trois cas comptent comme non verifiees : jamais jugee, jugee PARTIEL,
-     * jugee INEFFICACE. Les deux derniers ont ete regardes, et ce qu'on a vu ne
-     * permet pas de clore -- c'est exactement ce que le verdict du dossier dit
-     * deja de lui-meme (ADR 0108).
-     *
-     * <p>Une action qui n'a rien promis n'est pas comptee : son statut DONE
-     * suffit, et c'est la l'objet du code ACTIONS_NOT_DONE.
-     */
-    private long verificationsDActionEnAttente(CapaCase c) {
-        return actionsNonVerifiees(c, c.getActions()).size();
-    }
-
-    /**
-     * Les memes, NOMMEES : la liste dont {@link #verificationsDActionEnAttente}
-     * ne rend que la taille, et dont {@link #actionsQuiBloquent} a besoin pour
-     * dire laquelle on attend.
-     */
-    private List<CapaAction> actionsNonVerifiees(CapaCase c, List<CapaAction> actions) {
-        List<CapaAction> promises = actions.stream()
-                .filter(a -> Boolean.TRUE.equals(a.getVerificationRequired()))
-                .toList();
-        if (promises.isEmpty()) {
-            return List.of();
-        }
-        Map<UUID, EffectivenessReview> jugements =
-                effectivenessReviews.findLastPerActionOfCase(c.getTenantId(), c.getId());
-        return promises.stream()
-                .filter(a -> {
-                    EffectivenessReview dernier = jugements.get(a.getId());
-                    return dernier == null || !dernier.verdict().closesCase();
-                })
                 .toList();
     }
 
@@ -1948,15 +2073,10 @@ public class CapaService {
             blockers.add(new CapaDto.ClosureBlocker(
                     ClosureBlockerCode.OPEN_NON_CONFORMITIES, stillOpen));
         }
-        // Les verifications promises action par action (ADR 0132). Une action
-        // « faite » dit que le geste a eu lieu, pas qu'il a produit son effet :
-        // clore sans cela inscrirait au registre une cause traitee sur la foi
-        // d'une promesse que personne n'est alle controler.
-        long aVerifier = verificationsDActionEnAttente(c);
-        if (aVerifier > 0) {
-            blockers.add(new CapaDto.ClosureBlocker(
-                    ClosureBlockerCode.ACTION_VERIFICATIONS_PENDING, aVerifier));
-        }
+        // LA VÉRIFICATION N'EST PLUS UN OBSTACLE (ADR 0147). Elle arrive un à
+        // deux mois plus tard ; l'annoncer ici retenait la clôture tout ce
+        // temps. Elle reste DUE : c'est le registre d'efficacité qui la
+        // réclame, et un dossier clos sans verdict y figure toujours.
         // Le retour du KPI sous la cible, pour un dossier ne d'un ecart
         // d'objectif qualite (ADR 0133). ANNONCE ici et TENU dans
         // verifyEffectiveness : une liste qui n'engage pas le serveur ne vaut

@@ -116,16 +116,28 @@ TRANSLATIONS = {
         'Dossiers et actions correctives', 'Cases and corrective actions',
         'Casos y acciones correctivas', 'الملفات والإجراءات التصحيحية',
         '案件と是正処置', '案件与纠正措施'),
+    # LA NOTE DISAIT L'INVERSE DE LA REGLE (ADR 0147) : un dossier se clot des
+    # que ses actions sont closes, et sa verification se constate ensuite.
     'capa.evaluation.table-note': (
-        "L'étape et le décompte des actions sont calculés : un dossier ne se clôt qu'après "
-        "une évaluation jugée efficace.",
-        'The stage and the action counts are computed: a case closes only after an evaluation '
-        'judged effective.',
-        'La etapa y el recuento de acciones se calculan: un caso solo se cierra tras una '
-        'evaluación juzgada eficaz.',
-        'تُحسَب المرحلة وعدد الإجراءات تلقائيًا: لا يُغلق الملف إلا بعد تقييم يُحكم بفعاليته.',
-        '段階と処置件数は自動算出されます。案件は有効と判定された評価を経てはじめてクローズします。',
-        '阶段与措施计数均为自动计算：案件须经判定为有效的评价后方可关闭。'),
+        "L'étape et le décompte des actions sont calculés : un dossier se clôt dès que ses "
+        "actions sont closes, et sa vérification d'efficacité se constate ensuite.",
+        'The stage and the action counts are computed: a case closes as soon as its actions '
+        'are closed, and its effectiveness is verified afterwards.',
+        'La etapa y el recuento de acciones se calculan: un caso se cierra en cuanto sus '
+        'acciones están cerradas, y su eficacia se verifica después.',
+        'تُحسَب المرحلة وعدد الإجراءات تلقائيًا: يُغلق الملف بمجرد إغلاق إجراءاته، ويُتحقق من فعاليته لاحقًا.',
+        '段階と処置件数は自動算出されます。案件は処置がすべて完了した時点でクローズし、有効性はその後に確認します。',
+        '阶段与措施计数均为自动计算：案件在其措施全部关闭后即关闭，有效性随后核实。'),
+    # Clos, mais le verdict reste du : sans cette etape, le dossier sortait du
+    # plan de travail et la verification attendue disparaissait de l'ecran qui
+    # sert a la reclamer (ADR 0147).
+    'capa.evaluation.stage-closed-awaiting': (
+        'Clôturé, vérification attendue',
+        'Closed, verification pending',
+        'Cerrado, verificación pendiente',
+        'مغلق، في انتظار التحقق',
+        'クローズ済み・有効性確認待ち',
+        '已关闭，待核实有效性'),
     'capa.evaluation.col-case': ('Dossier', 'Case', 'Caso', 'الملف', '案件', '案件'),
     'capa.evaluation.col-stage': ('Étape', 'Stage', 'Etapa', 'المرحلة', '段階', '阶段'),
     'capa.evaluation.col-verdict': (

@@ -342,6 +342,29 @@ export class CapaActionPanelComponent implements OnChanges, OnDestroy {
   }
 
   /**
+   * LE DOSSIER EST CLOS, MAIS SA VÉRIFICATION RESTE DUE (ADR 0147).
+   *
+   * <p>Depuis que la clôture n'attend plus le verdict, un dossier se ferme avec
+   * sa vérification en suspens, et celle-ci se constate un à deux mois plus
+   * tard. {@link #verrouillee} éteignait alors tout, le bouton « Vérifier
+   * l'efficacité » et « Joindre une preuve » compris : le serveur accepte ces
+   * deux gestes-là sur un dossier clos, et l'écran ne les offrait nulle part.
+   * Le verdict différé n'aurait eu aucune porte d'entrée.
+   *
+   * <p>Deux gestes, et deux seulement. Avancer une action, la supprimer ou
+   * retirer une pièce restent fermés : le travail est fini, et seul ce qui
+   * étaye le jugement qui reste à rendre demeure ouvert.
+   *
+   * <p>{@code effectivenessVerified} nul veut dire « on n'a pas jugé » — c'est
+   * exactement ce que la fermeture automatique laisse derrière elle, et la
+   * porte se referme avec le verdict.
+   */
+  verificationEncoreDue(action: CapaActionResponse): boolean {
+    const porteur = this.dossierDe(action);
+    return porteur?.status === 'CLOSED' && !porteur.effectivenessVerified;
+  }
+
+  /**
    * Le dossier qui recevra une action AJOUTÉE ici : le plus ancien de l'écart.
    *
    * <p>C'est celui que porte le lien de l'écart, et c'est l'ordre que rend le
@@ -514,7 +537,7 @@ export class CapaActionPanelComponent implements OnChanges, OnDestroy {
    * encore ouverts.
    */
   peutJoindre(action: CapaActionResponse): boolean {
-    return !this.verrouillee(action)
+    return (!this.verrouillee(action) || this.verificationEncoreDue(action))
       && !this.stockageCoupe
       && !this.preuve(action.id)
       && this.preuveEnCours !== action.id;
