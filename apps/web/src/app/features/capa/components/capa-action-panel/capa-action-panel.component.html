@@ -167,6 +167,24 @@
                       class="action-panel__faite" aria-hidden="true"
                       i18n-matTooltip="@@capa.detail.action-done-tooltip"
                       matTooltip="Action terminée">check_circle</mat-icon>
+            <!-- ROUVRIR L'ACTION, sur sa ligne. Une action jugee efficace se
+                 clot (ADR 0144) et plus rien n'y bouge ; un releve qui arrive
+                 la semaine suivante peut pourtant contredire le verdict. Le
+                 geste se tient la ou l'on vient de lire l'action et son
+                 verdict -- il vivait en fin de rapport, au D8, sous le seul
+                 intitule des actions closes, sans leur nature ni leur
+                 discipline. La borne reste le dossier de l'ecart : l'hote
+                 l'eteint des qu'il est terminé. -->
+            <ng-container *qosCan="'capa.verify'">
+            <button mat-stroked-button type="button" *ngIf="peutRouvrir(a)"
+                    [disabled]="(acting$ | async) ?? false"
+                    (click)="rouvrir(a); $event.stopPropagation()"
+                    [attr.data-test]="'rouvrir-' + a.id"
+                    [attr.aria-label]="rouvrirAria(a)">
+              <mat-icon aria-hidden="true">lock_open</mat-icon>
+              <span i18n="@@nc.8d.reopen-action">Rouvrir</span>
+            </button>
+            </ng-container>
             <!-- EFFACER L'ACTION. Une action saisie par erreur restait inscrite
                  au registre faute de geste pour la retirer, et retenait la
                  clôture du dossier tant qu'on ne l'avait pas menée. L'étiquette

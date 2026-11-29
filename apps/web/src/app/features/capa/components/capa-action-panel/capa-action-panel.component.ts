@@ -177,6 +177,21 @@ export class CapaActionPanelComponent implements OnChanges, OnDestroy {
    */
   @Input() lectureSeule = false;
 
+  /**
+   * Propose, sur la ligne d'une action close, de la ROUVRIR.
+   *
+   * <p>Fausse par défaut : le panneau sert aussi la fiche d'un dossier CAPA et
+   * les résumés en lecture seule, où la réouverture a son propre chemin ou n'a
+   * pas lieu d'être.
+   *
+   * <p>C'est l'hôte qui sait si la réouverture est encore possible : la borne
+   * est le DOSSIER DE L'ÉCART, pas l'action. Tant que l'écart n'est pas
+   * terminé, son traitement se discute ; une fois clôturé, plus rien n'y bouge
+   * et le serveur refuse — l'offrir quand même donnerait un bouton qui ne sait
+   * que faire une erreur.
+   */
+  @Input() reouvertureProposee = false;
+
   /** Émis après chaque changement enregistré : l'écran appelant peut se relire. */
   @Output() readonly changed = new EventEmitter<void>();
 
@@ -857,6 +872,72 @@ export class CapaActionPanelComponent implements OnChanges, OnDestroy {
       if (enregistre) {
         this.reload();
         this.changed.emit();
+      }
+    });
+  }
+
+  // ---------- rouvrir ----------
+
+  /**
+   * Vrai quand CETTE action peut être rouverte, ici et maintenant.
+   *
+   * <p>Une action jugée efficace se clôt (ADR 0144) et plus rien n'y bouge --
+   * ni son état, ni ses preuves. Or un relevé qui arrive la semaine suivante
+   * peut contredire le verdict ; la seule issue était alors d'ouvrir une
+   * SECONDE CAPA sur le même geste, deux actions là où il n'y en a qu'une
+   * (ADR 0135).
+   *
+   * <p>Le geste se tient SUR LA LIGNE de l'action, et non dans un pavé de fin
+   * de rapport : c'est là qu'on lit l'action, son verdict et sa preuve, et
+   * c'est là qu'on décide d'y revenir. Rassemblées ailleurs sous leur seul
+   * intitulé, les actions closes se cherchaient dans une liste qui ne disait
+   * ni leur nature, ni leur discipline.
+   *
+   * <p>{@code CLOSED} exactement, et non {@link #verrouillee} : celle-ci vaut
+   * aussi pour un dossier rejeté — rien à rouvrir, la décision a été de ne pas
+   * traiter — et pour un dossier inconnu, à qui l'on ne saurait pas parler.
+   */
+  peutRouvrir(action: CapaActionResponse): boolean {
+    return this.reouvertureProposee
+      && !this.lectureSeule
+      && this.statutDe(action) === 'CLOSED';
+  }
+
+  /** « Rouvrir l'action : <titre> » — le bouton seul dirait « Rouvrir » six fois. */
+  rouvrirAria(action: CapaActionResponse): string {
+    const titre = action.title ?? '';
+    return $localize`:@@nc.8d.reopen-aria:Rouvrir l'action : ${titre}:title:`;
+  }
+
+  /**
+   * Rouvre l'action : c'est SON dossier qui se rouvre, une CAPA ne portant
+   * qu'une action (ADR 0135). Le verdict déjà rendu reste au journal -- on lit
+   * « jugée efficace le 28, rouverte le 2 » -- et c'est le serveur qui refuse
+   * si l'écart, lui, est clôturé.
+   */
+  rouvrir(action: CapaActionResponse): void {
+    const porteur = this.dossierDe(action);
+    if (!porteur || this.acting$.value) {
+      return;
+    }
+    this.acting$.next(true);
+    this.capaService.reopenCase(porteur.id).pipe(
+      finalize(() => this.acting$.next(false))
+    ).subscribe({
+      next: () => {
+        this.snack.open(
+          $localize`:@@nc.8d.reopen-done:Action rouverte.`,
+          $localize`:@@common.ok:OK`, { duration: 2000 });
+        this.reload();
+        this.changed.emit();
+      },
+      error: err => {
+        // eslint-disable-next-line no-console
+        console.warn('[capa-action-panel] reopen failed', err?.status, err?.error?.title);
+        this.snack.open(
+          safeErrorMessage(err,
+            $localize`:@@nc.8d.reopen-error:L'action n'a pas pu être rouverte.`),
+          $localize`:@@common.ok:OK`, { duration: 4000 });
       }
     });
   }

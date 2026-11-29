@@ -735,6 +735,7 @@
                                      [source]="sourceDeLEcart(n)"
                                      [ajoutAutorise]="accepteUneCapaDePlus(n)"
                                      [natures]="naturesD3"
+                                     [reouvertureProposee]="!isTerminal(n.status)"
                                      [colonneNature]="false"
                                      (counted)="compter('D3', $event)"
                                      (changed)="reload()"></qos-capa-action-panel>
@@ -853,6 +854,7 @@
                                      [source]="sourceDeLEcart(n)"
                                      [ajoutAutorise]="accepteUneCapaDePlus(n)"
                                      [natures]="naturesD5"
+                                     [reouvertureProposee]="!isTerminal(n.status)"
                                      [colonneNature]="false"
                                      [colonnePreuve]="false"
                                      (counted)="compter('D5', $event)"
@@ -975,6 +977,7 @@
                                      [source]="sourceDeLEcart(n)"
                                      [ajoutAutorise]="accepteUneCapaDePlus(n)"
                                      [natures]="naturesD7"
+                                     [reouvertureProposee]="!isTerminal(n.status)"
                                      [colonneNature]="false"
                                      [colonnePreuve]="false"
                                      (counted)="compter('D7', $event)"
@@ -1014,27 +1017,13 @@
                  quand l'ecran etait en anglais. Le rapport 8D, lui, le porte
                  toujours : rien n'est perdu.
 
-                 CE QUI PREND SA PLACE : rouvrir une action. Une action jugee
-                 efficace se clot (ADR 0144) et plus rien n'y bougeait -- ni son
-                 etat, ni ses preuves. Or un releve qui arrive la semaine
-                 suivante peut contredire le verdict ; la seule issue etait
-                 alors d'ouvrir une SECONDE CAPA sur le meme geste, deux actions
-                 la ou il n'y en a qu'une (ADR 0135). La borne est le dossier :
-                 tant que l'ecart n'est pas cloture, son traitement se discute. -->
-            <div class="d8-reprise" *ngIf="!isTerminal(n.status) && actionsCloses(n).length"
-                 data-test="d8-reprise">
-              <div class="d8-reprise__ligne" *ngFor="let d of actionsCloses(n)">
-                <span class="d8-reprise__titre">{{ d.title }}</span>
-                <button mat-stroked-button type="button"
-                        [disabled]="acting$ | async" (click)="rouvrir(d)"
-                        [attr.data-test]="'rouvrir-' + d.id"
-                        [attr.aria-label]="rouvrirAria(d)">
-                  <mat-icon aria-hidden="true">lock_open</mat-icon>
-                  <span i18n="@@nc.8d.reopen-action">Rouvrir</span>
-                </button>
-              </div>
-            </div>
-
+                 ROUVRIR UNE ACTION N'EST PLUS ICI NON PLUS. Le geste vit
+                 desormais sur la LIGNE de l'action, au D3, au D5 et au D7, la
+                 ou se lisent son verdict et sa preuve. Rassemblees ici sous
+                 leur seul intitule, les actions closes se cherchaient dans une
+                 liste qui ne disait ni leur nature ni leur discipline, et il
+                 fallait descendre au bas du rapport pour revenir sur une
+                 action qu'on venait de relire plus haut. -->
 
             <ng-container *ngIf="!isTerminal(n.status); else remerciementLecture">
               <mat-form-field appearance="outline" class="full">
