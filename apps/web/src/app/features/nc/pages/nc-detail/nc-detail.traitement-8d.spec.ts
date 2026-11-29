@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatNativeDateModule } from '@angular/material/core';
@@ -27,7 +28,7 @@ import {
 } from '../../components/nc-cause-analysis/nc-cause-analysis.component';
 import { NcDetailComponent } from './nc-detail.component';
 import {
-  CapaActionPanelStubModule
+  CapaActionPanelStubComponent, CapaActionPanelStubModule
 } from '../../../capa/components/capa-action-panel/testing/capa-action-panel.stub';
 import { CapaEvidencePanelStubModule } from '../../../capa/components/capa-evidence-panel/testing/capa-evidence-panel.stub';
 
@@ -304,15 +305,16 @@ describe('NcDetailComponent — le traitement 8D', () => {
   });
 
   /**
-   * ROUVRIR UNE ACTION, TANT QUE LE DOSSIER EST OUVERT.
+   * ROUVRIR UNE ACTION SE FAIT SUR SA LIGNE, au D3, au D5 et au D7 — là où se
+   * lisent son verdict et sa preuve. Le geste vivait en fin de rapport, au D8,
+   * sous le seul intitulé des actions closes : il fallait descendre au bas de
+   * l'écran pour revenir sur une action relue plus haut, dans une liste qui ne
+   * disait ni sa nature ni sa discipline.
    *
-   * <p>Le dossier est l'écart ; il porte des actions, et chaque action est une
-   * CAPA. Une action jugée efficace se clôt, et close plus rien n'y bouge — ni
-   * son état, ni ses preuves. Or un relevé qui arrive la semaine suivante peut
-   * contredire le verdict ; la seule issue était alors d'ouvrir une SECONDE
-   * CAPA sur le même geste, deux actions là où il n'y en a qu'une.
+   * <p>La borne reste le DOSSIER, pas l'action : une fois l'écart clôturé,
+   * l'affaire est arrêtée et plus rien ne se rouvre.
    */
-  it('offre de rouvrir une action close, et seulement celle-là', () => {
+  it('offre la réouverture sur les trois tableaux d’actions, et nulle part ailleurs', () => {
     setup(ecart({
       capaCases: [
         { id: 'capa-close', title: 'Remplacer le joint', status: 'CLOSED' },
@@ -320,27 +322,33 @@ describe('NcDetailComponent — le traitement 8D', () => {
       ]
     }));
 
-    expect(un('rouvrir-capa-close'))
-      .withContext('une action close doit pouvoir repartir')
-      .not.toBeNull();
-    expect(un('rouvrir-capa-en-cours'))
-      .withContext('une action déjà ouverte n’a rien à rouvrir')
+    const panneaux = fixture.debugElement
+      .queryAll(By.directive(CapaActionPanelStubComponent))
+      .map(d => d.componentInstance as CapaActionPanelStubComponent);
+
+    expect(panneaux.length)
+      .withContext('une discipline d’actions, un tableau : D3, D5, D7')
+      .toBe(3);
+    panneaux.forEach(p => expect(p.reouvertureProposee)
+      .withContext('l’écart est ouvert : son traitement se discute encore')
+      .toBeTrue());
+    expect(un('d8-reprise'))
+      .withContext('le D8 remercie l’équipe, et c’est tout ce qu’il fait')
       .toBeNull();
   });
 
-  /**
-   * La borne est le DOSSIER, pas l'action : une fois l'écart clôturé,
-   * l'affaire est arrêtée et il n'y a plus rien à rouvrir sur sa fiche.
-   */
   it('n’offre plus de rouvrir quoi que ce soit sur un écart clôturé', () => {
     setup(ecart({
       status: 'CLOSED',
       capaCases: [{ id: 'capa-close', title: 'Remplacer le joint', status: 'CLOSED' }]
     }));
 
-    expect(un('d8-reprise'))
-      .withContext('l’écart est clos : son traitement ne se discute plus')
-      .toBeNull();
+    fixture.debugElement
+      .queryAll(By.directive(CapaActionPanelStubComponent))
+      .map(d => d.componentInstance as CapaActionPanelStubComponent)
+      .forEach(p => expect(p.reouvertureProposee)
+        .withContext('l’écart est clos : son traitement ne se discute plus')
+        .toBeFalse());
   });
 
   /**

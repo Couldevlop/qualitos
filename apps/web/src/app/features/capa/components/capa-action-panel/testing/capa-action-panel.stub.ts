@@ -32,6 +32,8 @@ export class CapaActionPanelStubComponent {
   /** L'ecart accepte-t-il encore qu'on decide des actions ? */
   @Input() ajoutAutorise = true;
   @Input() lectureSeule = false;
+  /** La ligne d'une action close propose-t-elle de la rouvrir ? */
+  @Input() reouvertureProposee = false;
   @Output() readonly changed = new EventEmitter<void>();
 }
 

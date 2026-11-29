@@ -142,7 +142,7 @@ public class CapaController {
     }
 
     /**
-     * Rouvre une action close depuis le D8, tant que le dossier est ouvert.
+     * Rouvre une action close depuis sa ligne, tant que le dossier est ouvert.
      *
      * <p>Même permission que la clôture et que le jugement d'efficacité : c'est
      * la même décision, prise dans l'autre sens. Un droit distinct laisserait

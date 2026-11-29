@@ -78,6 +78,7 @@ function dossier(overrides: Partial<CapaCaseResponse> = {}): CapaCaseResponse {
                                     [colonneNature]="colonneNature"
                                     [lectureSeule]="lectureSeule"
                                     [colonnePreuve]="colonnePreuve"
+                                    [reouvertureProposee]="reouvertureProposee"
                                     (changed)="changements = changements + 1"></qos-capa-action-panel>`,
   standalone: false
 })
@@ -96,6 +97,8 @@ class HoteComponent {
   lectureSeule = false;
   /** La colonne des pièces, celle du D3 et du D7 du rapport. */
   colonnePreuve = true;
+  /** Faux : seules les disciplines de la fiche d'un écart ouvert le proposent. */
+  reouvertureProposee = false;
   changements = 0;
 }
 
@@ -134,8 +137,9 @@ describe('CapaActionPanelComponent', () => {
     TestBed.resetTestingModule();
 
     capa = jasmine.createSpyObj<CapaService>('CapaService',
-      ['getCase', 'openCase', 'updateAction', 'deleteAction',
+      ['getCase', 'openCase', 'updateAction', 'deleteAction', 'reopenCase',
        'listActionEvidences', 'uploadActionEvidence', 'deleteActionEvidence']);
+    capa.reopenCase.and.returnValue(of(dossier({ status: 'IN_PROGRESS' })));
     capa.openCase.and.returnValue(of(dossier({ id: 'capa-neuve' })));
     capa.getCase.and.returnValue(opts.panne
       ? throwError(() => new HttpErrorResponse({ status: 503 }))
@@ -1318,6 +1322,115 @@ describe('CapaActionPanelComponent', () => {
       // exactement ce qui étaye le jugement qui reste à rendre.
       expect(panneau().canAdvance(panneau().actions[0])).toBeFalse();
       expect(panneau().peutSupprimer(panneau().actions[0])).toBeFalse();
+    });
+  });
+
+  // ---------- rouvrir une action, sur sa ligne ----------
+
+  /**
+   * ROUVRIR UNE ACTION SE FAIT SUR SA LIGNE. Une action jugée efficace se clôt
+   * (ADR 0144) et plus rien n'y bouge — ni son état, ni ses preuves. Or un
+   * relevé qui arrive la semaine suivante peut contredire le verdict ; la seule
+   * issue était alors d'ouvrir une SECONDE CAPA sur le même geste, deux actions
+   * là où il n'y en a qu'une (ADR 0135).
+   *
+   * <p>Le geste vivait au D8 du rapport 8D, sous le seul intitulé des actions
+   * closes : il fallait descendre au bas de l'écran pour revenir sur une action
+   * relue plus haut, dans une liste qui ne disait ni sa nature ni sa discipline.
+   */
+  describe('rouvrir une action close', () => {
+    const closEtOuvert = () => [
+      dossier({
+        id: 'capa-close', status: 'CLOSED',
+        actions: [action({ id: 'a-close', title: 'Remplacer le joint', status: 'DONE' })]
+      }),
+      dossier({
+        id: 'capa-en-cours', status: 'IN_PROGRESS',
+        actions: [action({ id: 'a-en-cours', title: 'Revoir la gamme' })]
+      })
+    ];
+
+    async function deuxDossiers(opts: { droits?: boolean } = {}): Promise<void> {
+      await setup({ droits: opts.droits });
+      const [clos, enCours] = closEtOuvert();
+      capa.getCase.and.callFake((id: string) => of(id === 'capa-close' ? clos : enCours));
+      hote.ids = ['capa-close', 'capa-en-cours'];
+      hote.reouvertureProposee = true;
+      fixture.detectChanges();
+    }
+
+    it('propose la réouverture de l’action close, et d’elle seule', async () => {
+      await deuxDossiers();
+
+      expect(un('rouvrir-a-close'))
+        .withContext('une action close doit pouvoir repartir')
+        .not.toBeNull();
+      expect(un('rouvrir-a-en-cours'))
+        .withContext('une action déjà ouverte n’a rien à rouvrir')
+        .toBeNull();
+    });
+
+    it('se tait quand l’hôte ne propose pas la réouverture', async () => {
+      await deuxDossiers();
+      hote.reouvertureProposee = false;
+      fixture.detectChanges();
+
+      expect(un('rouvrir-a-close'))
+        .withContext('l’écart est terminé : son traitement ne se discute plus')
+        .toBeNull();
+    });
+
+    it('se tait sur un tableau qui ne fait que se lire', async () => {
+      await deuxDossiers();
+      hote.lectureSeule = true;
+      fixture.detectChanges();
+
+      expect(panneau().peutRouvrir(panneau().actions[0])).toBeFalse();
+    });
+
+    /** Rejeté n'est pas clos : la décision a été de ne PAS traiter. */
+    it('ne propose rien sur un dossier rejeté', async () => {
+      await setup({
+        dossier: dossier({ status: 'REJECTED', actions: [action({ status: 'DONE' })] })
+      });
+      hote.reouvertureProposee = true;
+      fixture.detectChanges();
+
+      expect(panneau().peutRouvrir(panneau().actions[0])).toBeFalse();
+    });
+
+    it('rouvre LE DOSSIER de la ligne, relit, et prévient l’hôte', async () => {
+      await deuxDossiers();
+      const avant = hote.changements;
+
+      un('rouvrir-a-close')!.click();
+      fixture.detectChanges();
+
+      expect(capa.reopenCase).toHaveBeenCalledWith('capa-close');
+      expect(snack.open).toHaveBeenCalled();
+      expect(hote.changements)
+        .withContext('la fiche de l’écart doit se relire : l’état de l’écart a changé')
+        .toBe(avant + 1);
+    });
+
+    it('dit le refus du serveur, et ne prétend rien avoir changé', async () => {
+      await deuxDossiers();
+      capa.reopenCase.and.returnValue(
+        throwError(() => new HttpErrorResponse({ status: 409 })));
+      const avant = hote.changements;
+
+      un('rouvrir-a-close')!.click();
+      fixture.detectChanges();
+
+      expect(snack.open).toHaveBeenCalled();
+      expect(hote.changements).toBe(avant);
+    });
+
+    it('nomme l’action dans l’étiquette du bouton : six « Rouvrir » ne se distinguent pas', async () => {
+      await deuxDossiers();
+
+      expect(un('rouvrir-a-close')!.getAttribute('aria-label'))
+        .toContain('Remplacer le joint');
     });
   });
 });

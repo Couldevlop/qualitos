@@ -9,6 +9,19 @@ import { safeErrorMessage } from '../../../../core/http/error-message';
 import { KpisService } from '../../kpis.service';
 import { MeasurementResponse, MeasurementSource } from '../../kpis.types';
 
+/**
+ * Le jour saisi, à minuit, dans le fuseau de celui qui saisit.
+ *
+ * <p>`new Date('2026-07-01')` est minuit UTC, `new Date('2026-07-01T00:00')`
+ * minuit local : la différence est d'une à deux heures, et elle suffit à faire
+ * basculer un relevé dans le mois précédent pour qui travaille à l'est de
+ * Greenwich. Le champ portait l'heure, la convention était donc locale ; elle
+ * le reste maintenant qu'il ne porte plus que le jour.
+ */
+function minuitLocal(jour: string): Date {
+  return new Date(jour + 'T00:00');
+}
+
 export interface KpisMeasurementDialogData {
   kpiId: string;
   defaultUnit?: string;
@@ -52,14 +65,14 @@ export class KpisMeasurementDialogComponent {
       return;
     }
     // OWASP A03 — refuse swapped period bounds at the form layer
-    if (new Date(v.periodEnd) < new Date(v.periodStart)) {
+    if (minuitLocal(v.periodEnd) < minuitLocal(v.periodStart)) {
       this.snack.open($localize`:@@kpis.measurement.period-order:La fin de période doit être ≥ au début.`, $localize`:@@common.ok:OK`, { duration: 4000 });
       return;
     }
     this.submitting = true;
     this.svc.record(this.data.kpiId, {
-      periodStart: new Date(v.periodStart).toISOString(),
-      periodEnd:   new Date(v.periodEnd).toISOString(),
+      periodStart: minuitLocal(v.periodStart).toISOString(),
+      periodEnd:   minuitLocal(v.periodEnd).toISOString(),
       value: v.value,
       unit:   v.unit?.trim() || undefined,
       source: v.source,

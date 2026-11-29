@@ -126,6 +126,19 @@ export class DmaicResolutionComponent implements OnInit, OnDestroy {
    */
   @Output() readonly missingChange = new EventEmitter<string[]>();
 
+  /**
+   * La fiche vient d'être enregistrée : l'écran qui l'héberge doit se relire.
+   *
+   * <p>Le serveur CLÔT LE PROJET de lui-même dès que la fiche ne retient plus
+   * rien — questionnaire complet, actions toutes à 100 %. Il le fait à
+   * l'enregistrement, et la réponse de l'enregistrement ne porte que la fiche :
+   * l'en-tête du projet gardait donc « en cours », son rail restait à la phase
+   * d'avant, et le bouton « Avancer » continuait d'être proposé. La clôture
+   * avait bien eu lieu, et seul un rechargement complet la montrait — on
+   * croyait qu'elle n'existait pas.
+   */
+  @Output() readonly enregistre = new EventEmitter<void>();
+
   readonly phases: readonly DmaicPhase[] = ['DEFINE', 'MEASURE', 'ANALYZE', 'IMPROVE', 'CONTROL'];
   currentPhase: DmaicPhase = 'DEFINE';
   /** La phase affichée. */
@@ -585,6 +598,8 @@ export class DmaicResolutionComponent implements OnInit, OnDestroy {
         this.saving = false;
         this.take(s);
         this.snack.open($localize`:@@dmaic.res.saved:Fiche de résolution enregistrée.`, undefined, { duration: 3000 });
+        // Le projet a pu se clore du même geste : l'hôte relit son en-tête.
+        this.enregistre.emit();
       },
       error: err => {
         this.saving = false;

@@ -1283,51 +1283,6 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
    *       une ligne s'ouvre pour se corriger (ADR 0115).</li>
    * </ul>
    */
-  /**
-   * Rouvre une action close, depuis le D8.
-   *
-   * <p>Le dossier est l'ecart ; il porte des actions, et chaque action est une
-   * CAPA (ADR 0135). Rouvrir, c'est donc revenir sur UNE action : le verdict
-   * deja rendu reste au journal -- on lit « jugee efficace le 28, rouverte le
-   * 2 » -- et c'est le serveur qui refuse si l'ecart, lui, est cloture.
-   *
-   * <p>L'ecart se relit ensuite en entier : la reouverture change l'etat de
-   * l'action, le compte de la discipline et les coches du rail.
-   */
-  /** Les actions closes de l'écart : les seules qui se rouvrent. */
-  actionsCloses(n: NcResponse): NcCapaCaseRef[] {
-    return this.dossiers(n).filter(d => d.status === 'CLOSED');
-  }
-
-  rouvrir(d: NcCapaCaseRef): void {
-    if (this.acting$.value) return;
-    this.acting$.next(true);
-    this.capaService.reopenCase(d.id)
-      .pipe(finalize(() => this.acting$.next(false)))
-      .subscribe({
-        next: () => {
-          this.snack.open(
-            $localize`:@@nc.8d.reopen-done:Action rouverte.`,
-            $localize`:@@common.ok:OK`, { duration: 2000 });
-          this.reload$.next();
-        },
-        error: err => {
-          // eslint-disable-next-line no-console
-          console.warn('[nc-detail] reopen failed', err?.status, err?.error?.title);
-          this.snack.open(
-            safeErrorMessage(err,
-              $localize`:@@nc.8d.reopen-error:L'action n'a pas pu être rouverte.`),
-            $localize`:@@common.ok:OK`, { duration: 4000 });
-        }
-      });
-  }
-
-  /** « Rouvrir l'action : <titre> » — le bouton seul dirait « Rouvrir » six fois. */
-  rouvrirAria(d: NcCapaCaseRef): string {
-    const titre = d.title ?? '';
-    return $localize`:@@nc.8d.reopen-aria:Rouvrir l'action : ${titre}:title:`;
-  }
-
   addActions(nc: NcResponse): void {
     if (this.acting$.value) return;
     if (!nc.capaCaseId) {

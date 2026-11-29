@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { defer, of } from 'rxjs';
@@ -46,6 +47,8 @@ class ResolutionStubComponent {
   @Input() spec: unknown = null;
   @Input() projectClosed = false;
   @Output() missingChange = new EventEmitter<string[]>();
+  /** La fiche vient d'etre enregistree : le projet a pu se clore du meme geste. */
+  @Output() enregistre = new EventEmitter<void>();
 }
 
 /**
@@ -231,6 +234,27 @@ describe('DmaicDetailComponent', () => {
     flushDetail(project({ phase: 'ANALYZE' }));
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[data-test="fiche"]')?.textContent).toContain('ANALYZE');
+  });
+
+  /**
+   * CLOTURE AUTOMATIQUE. Le serveur clot le projet de lui-meme des que la fiche
+   * ne retient plus rien -- questionnaire complet, actions toutes a 100 % -- et
+   * la reponse de l'enregistrement ne porte que la fiche. Sans relecture,
+   * l'en-tete annoncait encore « Actif » sur un projet deja clos : la cloture
+   * n'existait que dans la base.
+   */
+  it('relit le projet quand la fiche s\'enregistre, et montre la cloture venue du serveur', () => {
+    fixture.detectChanges();
+    flushDetail();
+    const fiche = fixture.debugElement
+      .query(By.directive(ResolutionStubComponent)).componentInstance as ResolutionStubComponent;
+
+    fiche.enregistre.emit();
+    fixture.detectChanges();
+
+    flushDetail(project({ status: 'COMPLETED', phase: 'CONTROL' }));
+    expect((fixture.nativeElement as HTMLElement).querySelector('.meta-row')?.textContent)
+      .toContain('Terminé');
   });
 
   it('avance la phase puis recharge l\'état serveur', () => {
