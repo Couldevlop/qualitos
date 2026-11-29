@@ -44,7 +44,8 @@
                           [projectTitle]="p.title" [projectPhase]="p.status === 'COMPLETED' ? 'CONTROL' : p.phase"
                           [projectClosed]="p.status === 'COMPLETED'"
                           [spec]="{ lsl: p.specLowerLimit ?? null, usl: p.specUpperLimit ?? null }"
-                          (missingChange)="onMissing($event)">
+                          (missingChange)="onMissing($event)"
+                          (enregistre)="ficheEnregistree()">
       <div class="toolbar" qosActions>
         <button mat-stroked-button (click)="openEdit(p)" i18n-matTooltip="@@common.edit" matTooltip="Modifier">
           <mat-icon>edit</mat-icon> <span i18n="@@common.edit">Modifier</span>

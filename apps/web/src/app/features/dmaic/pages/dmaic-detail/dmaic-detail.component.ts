@@ -125,6 +125,20 @@ export class DmaicDetailComponent implements OnInit {
     this.missing = list;
   }
 
+  /**
+   * La fiche vient d'être enregistrée : on relit le projet.
+   *
+   * <p>Le serveur CLÔT le projet de lui-même dès que la fiche ne retient plus
+   * rien — questionnaire complet, actions toutes à 100 % —, et la réponse de
+   * l'enregistrement ne porte que la fiche. Sans cette relecture, l'en-tête
+   * annonçait encore « en cours », le rail restait à la phase d'avant et
+   * « Avancer » continuait d'être proposé sur un projet déjà clos : la clôture
+   * automatique n'existait que dans la base.
+   */
+  ficheEnregistree(): void {
+    this.refresh$.next();
+  }
+
   /** Ce que dit l'infobulle du bouton, selon ce qui l'attend. */
   advanceHint(p: DmaicProjectResponse): string {
     if (p.phase === 'CONTROL') return this.completeHint;
