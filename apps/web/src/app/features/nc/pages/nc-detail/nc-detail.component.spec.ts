@@ -977,11 +977,14 @@ describe('NcDetailComponent — workflow et escalade CAPA', () => {
   });
 
   /**
-   * LA PREUVE D'UNE ACTION atteste que CE geste-là a été fait : elle se joint
-   * au D3 et au D7. Le D5 n'a pas à prouver qu'une action a été faite mais que
-   * la cause a disparu, ce qui se démontre au D6, sur le dossier.
+   * LA PREUVE SE DÉPOSE AU D6, ET LÀ SEULEMENT pour une action qui traite la
+   * cause. Le D7 portait lui aussi une colonne « Preuve » : la même pièce
+   * s'attachait donc à deux endroits sur un seul écran, et celui qui la
+   * cherchait devait regarder les deux. Le D3 garde la sienne : un geste de
+   * confinement prouve qu'IL a été fait, ce que le D6 ne démontre pas — le
+   * D6 démontre que le problème a CESSÉ, ce qu'un endiguement ne prétend pas.
    */
-  it('montre la colonne « Preuve » au D3 et au D7, jamais au D5', () => {
+  it('montre la colonne « Preuve » au D3 seulement, jamais au D5 ni au D7', () => {
     setup(buildNc({ capaCaseId: '99999999-9999-9999-9999-999999999999' }));
     fixture.detectChanges();
     const parNature = new Map<string, CapaActionPanelStubComponent>();
@@ -990,7 +993,7 @@ describe('NcDetailComponent — workflow et escalade CAPA', () => {
       .forEach(p => parNature.set(p.natures[0], p));
 
     expect(parNature.get('CONTAINMENT')!.colonnePreuve).toBeTrue();
-    expect(parNature.get('PREVENTIVE')!.colonnePreuve).toBeTrue();
+    expect(parNature.get('PREVENTIVE')!.colonnePreuve).toBeFalse();
     expect(parNature.get('CORRECTIVE')!.colonnePreuve).toBeFalse();
   });
 
