@@ -138,9 +138,14 @@ describe('NcDetailComponent — ce qui bloque l’avancement', () => {
     // d'efficacite se rend un a deux mois plus tard et ne retient plus la
     // fermeture (ADR 0147, qui revise l'ADR 0108) : le nommer ici promettrait
     // une attente que le serveur n'impose plus.
-    expect(texte('nc-blockers')).toContain("1 action n'est pas clôturée");
-    expect(texte('nc-blockers')).toContain('Clôturez-la');
+    expect(texte('nc-blockers')).toContain("1 action n'est pas encore clôturée");
     expect(texte('nc-blockers')).not.toContain('efficacité');
+    // ET LE GESTE EST LE BON. « Clôturez-la » envoyait dans le mur : une
+    // action dont le geste est fait ne se clôture pas tant que l'écart court
+    // encore, et le clic répondait « 1 non-conformité liée est encore
+    // ouverte ». C'est la résolution de l'écart qui les clôture (ADR 0147).
+    expect(texte('nc-blockers')).toContain('Résolvez cet écart');
+    expect(texte('nc-blockers')).not.toContain('Clôturez-la');
   });
 
   // Un seul obstacle se dit au singulier. C'est le genre de détail qui fait

@@ -158,3 +158,49 @@ export function capaOwnerLabel(
 export function unnamedOwners(cases: ReadonlyArray<{ ownerId?: string; ownerName?: string }>): string[] {
   return cases.filter(c => !!c.ownerId && !c.ownerName?.trim()).map(c => c.ownerId as string);
 }
+
+/**
+ * La référence de source, RENDUE LISIBLE quand elle n'était pas faite pour
+ * être lue.
+ *
+ * <p>Un dossier né d'un objectif qualité porte une référence composite —
+ * `objective:<id>:<niveau>:<début de période>` — dont le rôle est de RELIER le
+ * dossier à l'objectif, pas de s'afficher. Elle se lisait pourtant telle
+ * quelle sur la fiche : « Quality objective · objective:ec9170fd-d016-42f4-
+ * a5f1-7c0730126be5:CRITICAL:2026-12-01T00:00:00Z ». Un identifiant technique
+ * et un horodatage ISO, là où le lecteur cherche de quel écart il s'agit.
+ *
+ * <p>On n'en garde que ce qui se lit : le niveau atteint et la période. Le
+ * titre de l'objectif n'est pas dans la clé — il est dans celui du dossier,
+ * juste au-dessus. La clé elle-même ne bouge pas en base : c'est l'AFFICHAGE
+ * qui change, et le lien reste.
+ *
+ * <p>Toute autre référence — `Int-NC-2026-0007`, `AUD-2026-Q2`, `R-014` — est
+ * déjà lisible et ressort telle quelle.
+ */
+export function capaSourceRefLabel(sourceRef: string | undefined | null): string {
+  if (!sourceRef) return '';
+  if (!sourceRef.startsWith('objective:')) return sourceRef;
+
+  // `objective`, id, niveau, puis la date — qui porte elle-même des deux-points
+  // (2026-12-01T00:00:00Z) et ne se découpe donc qu'en limitant le nombre de
+  // morceaux. Sans cette limite, l'heure se retrouvait en cinquième champ.
+  const morceaux = sourceRef.split(':');
+  const niveau = morceaux[2];
+  const debut = morceaux.slice(3).join(':');
+
+  const niveauLu = niveau === 'CRITICAL'
+    ? $localize`:@@capa.source.objective-level-critical:niveau critique`
+    : niveau === 'WARNING'
+      ? $localize`:@@capa.source.objective-level-warning:niveau alerte`
+      : niveau;
+
+  const date = debut ? new Date(debut) : null;
+  if (!date || Number.isNaN(date.getTime())) {
+    // Sans période datée — l'objectif n'a pas encore été mesuré —, la référence
+    // reste unique par son niveau, et c'est tout ce qu'on peut en dire.
+    return niveauLu ?? sourceRef;
+  }
+  const periode = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'long' }).format(date);
+  return $localize`:@@capa.source.objective-ref:${niveauLu}:level:, période de ${periode}:period:`;
+}
