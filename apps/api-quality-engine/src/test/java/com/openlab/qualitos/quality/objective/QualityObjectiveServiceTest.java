@@ -354,6 +354,88 @@ class QualityObjectiveServiceTest {
                     .isEqualTo(ObjectiveStatus.CRITICAL);
         }
 
+        /**
+         * LA REVUE REND LE RELEVE DU MOIS, a cote de la moyenne de la periode.
+         *
+         * <p>Les deux repondent a deux questions. La periode de l'objectif
+         * fonde le statut : pour un objectif trimestriel, c'est la moyenne de
+         * ses trois mois. Le pilote, lui, vient de saisir la mesure de
+         * decembre et cherche SON chiffre -- il lisait une moyenne d'octobre a
+         * decembre, sans que rien ne le dise.
+         */
+        @Test
+        void leReleveDuMoisVoyageACoteDeLaMoyenneDeLaPeriode() {
+            QualityObjective trimestriel = objectif();
+            trimestriel.setPeriodMonths(3);
+            when(objectives.findByTenantIdAndStatusOrderByCreatedAtDesc(
+                    TENANT, ObjectiveLifecycle.ACTIVE)).thenReturn(List.of(trimestriel));
+            when(kpis.findAllById(any())).thenReturn(List.of(kpi()));
+            releves("2026-10", "900", "2026-11", "600", "2026-12", "300");
+
+            ObjectiveDto.AssessmentResponse a = service
+                    .review(null, LocalDate.parse("2026-12-31"))
+                    .objectives().get(0).assessment();
+
+            // La moyenne du trimestre : (900 + 600 + 300) / 3.
+            assertThat(a.observedValue()).isEqualByComparingTo("600");
+            // Le relevé de décembre, et ses bornes, pour que l'écran le nomme.
+            assertThat(a.kpiValue()).isEqualByComparingTo("300");
+            assertThat(a.kpiMonthStart()).isEqualTo(
+                    LocalDate.parse("2026-12-01").atStartOfDay(ZoneOffset.UTC).toInstant());
+        }
+
+        /** Sur un objectif MENSUEL les deux chiffres se confondent, et doivent. */
+        @Test
+        void surUnObjectifMensuelLeReleveEstLaValeurDeLaPeriode() {
+            when(objectives.findByTenantIdAndStatusOrderByCreatedAtDesc(
+                    TENANT, ObjectiveLifecycle.ACTIVE)).thenReturn(List.of(objectif()));
+            when(kpis.findAllById(any())).thenReturn(List.of(kpi()));
+            releves("2026-11", "480", "2026-12", "300");
+
+            ObjectiveDto.AssessmentResponse a = service
+                    .review(null, LocalDate.parse("2026-12-31"))
+                    .objectives().get(0).assessment();
+
+            assertThat(a.kpiValue()).isEqualByComparingTo(a.observedValue());
+        }
+
+        /**
+         * LA REVUE REJOUEE NE VOIT PAS L'AVENIR, pour le relevé du mois comme
+         * pour la moyenne : c'est la même borne, et la colonne « KPI » d'une
+         * revue d'octobre ne doit pas montrer décembre.
+         */
+        @Test
+        void leReleveDuMoisRespecteLaBorneDeLaRevue() {
+            when(objectives.findByTenantIdAndStatusOrderByCreatedAtDesc(
+                    TENANT, ObjectiveLifecycle.ACTIVE)).thenReturn(List.of(objectif()));
+            when(kpis.findAllById(any())).thenReturn(List.of(kpi()));
+            releves("2026-10", "900", "2026-12", "300");
+
+            ObjectiveDto.AssessmentResponse a = service
+                    .review(null, LocalDate.parse("2026-10-31"))
+                    .objectives().get(0).assessment();
+
+            assertThat(a.kpiValue()).isEqualByComparingTo("900");
+            assertThat(a.kpiMonthStart()).isEqualTo(
+                    LocalDate.parse("2026-10-01").atStartOfDay(ZoneOffset.UTC).toInstant());
+        }
+
+        /** Aucun relevé : nul, et jamais un zéro qui passerait pour une mesure. */
+        @Test
+        void sansReleveLeMoisNaPasDeValeur() {
+            when(objectives.findByTenantIdAndStatusOrderByCreatedAtDesc(
+                    TENANT, ObjectiveLifecycle.ACTIVE)).thenReturn(List.of(objectif()));
+            when(kpis.findAllById(any())).thenReturn(List.of(kpi()));
+            when(measurements.findTop24ByKpiIdOrderByPeriodStartDesc(KPI))
+                    .thenReturn(List.of());
+
+            ObjectiveDto.AssessmentResponse a = service.review(null, null)
+                    .objectives().get(0).assessment();
+
+            assertThat(a.kpiValue()).isNull();
+            assertThat(a.kpiMonthStart()).isNull();
+        }
+
         // ---------- la confrontation, acte de pilotage (ADR 0146) ----------
 
         /**

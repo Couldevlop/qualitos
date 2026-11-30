@@ -459,6 +459,32 @@ describe('NcDetailComponent — le traitement 8D', () => {
   });
 
   /**
+   * LA FENETRE DE CLOTURE PREND LE CADRE COMMUN DES DIALOGUES.
+   *
+   * <p>Elle portait `qos-dialog-panel` sur son `mat-dialog-content`, ou cette
+   * classe fait le contraire de ce qu'elle annonce : ses regles de mise en
+   * page visent la surface du dialogue en DESCENDANT du panneau, et ne
+   * s'appliquaient donc pas, tandis que la largeur qu'elle porte sur
+   * elle-meme -- `min(680px, 94vw)` -- s'imposait au contenu dans un panneau
+   * ouvert a 560 px. Le texte des deux questions debordait d'un cadre en
+   * `overflow: hidden`, sans ascenseur pour aller le lire.
+   */
+  it('ouvre la cloture avec le cadre commun, et sans largeur figee a cote', () => {
+    setup(ecart({
+      status: 'RESOLVED', resolvedAt: '2026-11-16T00:00:00Z', blockers: []
+    }));
+
+    (un('nc-close') as HTMLButtonElement).click();
+
+    const options = dialog.open.calls.mostRecent().args[1] as { panelClass?: unknown;
+                                                                width?: unknown };
+    expect(options.panelClass).toBe('qos-dialog-panel');
+    expect(options.width)
+      .withContext('la largeur vient du cadre commun, et un seul endroit la decide')
+      .toBeUndefined();
+  });
+
+  /**
    * LA SIGNATURE DE LA CLÔTURE, et elle seule. « Résolu par » se lisait ici
    * au-dessus : le D6 démontre que le problème a cessé, et le nom de qui a
    * déclaré l'écart résolu n'en fait pas partie. Le champ reste au modèle et

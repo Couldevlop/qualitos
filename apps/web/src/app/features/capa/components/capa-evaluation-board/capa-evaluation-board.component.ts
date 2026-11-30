@@ -1,7 +1,8 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, LOCALE_ID, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
+import { capaSourceRefLabel } from '../../capa.labels';
 import { CapaService } from '../../capa.service';
 import {
   EffectivenessVerdict,
@@ -43,6 +44,32 @@ export class CapaEvaluationBoardComponent implements OnInit {
 
   /** L'écart sur lequel le plan de travail est restreint ; vide = tous. */
   filtreNc = '';
+
+  /**
+   * La langue de l'écran, pour écrire la période d'un écart d'objectif.
+   *
+   * <p>`LOCALE_ID` et non `undefined` : `Intl` retomberait sur celle du
+   * NAVIGATEUR, et l'on lirait « period of décembre 2026 » sur un écran
+   * français.
+   */
+  private readonly locale = inject(LOCALE_ID);
+
+  /**
+   * LA RÉFÉRENCE DU DOSSIER, RENDUE LISIBLE.
+   *
+   * <p>La colonne « Dossier » porte la référence de l'écart — `Int-NC-2026-0006`
+   * —, et pour un dossier né d'un objectif qualité, la clé composite qui le
+   * relie à l'objectif. Elle s'affichait telle quelle :
+   * « objective:ec9170fd-d016-42f4-a5f1-7c0730126be5:CRITICAL:2026-12-01T00:00:00Z ».
+   * La fiche et la liste CAPA la rendaient déjà lisible ; ce registre, non, et
+   * c'est pourtant l'écran où l'on CHOISIT le dossier à juger.
+   *
+   * <p>Le filtre « Écart » affiche les mêmes références et reçoit le même
+   * traitement : sa valeur reste la clé, seul son libellé change.
+   */
+  referenceLisible(reference: string | undefined | null): string {
+    return capaSourceRefLabel(reference, this.locale);
+  }
 
   /**
    * Les références d'écart présentes dans le plan de travail, triées.

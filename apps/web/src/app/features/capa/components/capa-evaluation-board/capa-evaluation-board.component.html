@@ -86,7 +86,9 @@
         <mat-select [value]="filtreNc" (selectionChange)="filtrerParNc($event.value)"
                     data-test="eval-filtre-nc">
           <mat-option value="" i18n="@@capa.evaluation.filter-nc-all">Tous les écarts</mat-option>
-          <mat-option *ngFor="let ref of referencesDisponibles" [value]="ref">{{ ref }}</mat-option>
+          <mat-option *ngFor="let ref of referencesDisponibles" [value]="ref">
+            {{ referenceLisible(ref) }}
+          </mat-option>
         </mat-select>
       </mat-form-field>
 
@@ -103,7 +105,7 @@
             <th mat-header-cell *matHeaderCellDef i18n="@@capa.evaluation.col-case">Dossier</th>
             <td mat-cell *matCellDef="let row">
               <a [routerLink]="['/capa', row.capaId]" (click)="$event.stopPropagation()">
-                {{ row.reference || row.title }}
+                {{ referenceLisible(row.reference) || row.title }}
               </a>
               <div class="dim">{{ row.title }}</div>
               <div class="dim" *ngIf="row.ownerName">{{ row.ownerName }}</div>
@@ -175,7 +177,7 @@
     <!-- ------------------------------------------------------ le dossier ouvert -->
     <section class="panel" *ngIf="selected as row">
       <h2>
-        {{ row.reference || row.title }}
+        {{ referenceLisible(row.reference) || row.title }}
         <span class="badge" [ngClass]="stageClass(row.stage)">
           <ng-container [ngSwitch]="row.stage">
             <span *ngSwitchCase="'AWAITING_EVALUATION'" i18n="@@capa.evaluation.stage-awaiting">En attente d'évaluation</span>

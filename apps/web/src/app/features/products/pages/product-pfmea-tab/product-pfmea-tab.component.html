@@ -8,6 +8,27 @@
     <mat-icon aria-hidden="true">menu_book</mat-icon>
     <span i18n="@@fmea.reference.open">Référentiel de cotation</span>
   </button>
+
+  <!-- LES MÊMES GESTES QUE LE PLAN DE SURVEILLANCE. La clôture d'un écart pose
+       la même question des deux côtés -- « le PFMEA a-t-il été impacté ? » --,
+       et seul le plan de surveillance offrait de quoi y répondre : rouvrir pour
+       réviser, puis remettre en vigueur. Côté PFMEA il fallait quitter la fiche
+       produit pour le module FMEA, et y revenir.
+
+       Chaque bouton ne paraît que là où son geste aboutit, parce que le serveur
+       le borne : on ne rouvre qu'un projet en vigueur, on ne remet en vigueur
+       qu'un brouillon. -->
+  <button mat-stroked-button type="button" data-test="pfmea-ouvrir-revision"
+          *ngIf="project?.status === 'ACTIVE'" (click)="openRevision()">
+    <mat-icon aria-hidden="true">history_edu</mat-icon>
+    <span i18n="@@pfmea.open-revision">Ouvrir une révision</span>
+  </button>
+
+  <button mat-flat-button color="primary" type="button" data-test="pfmea-approuver"
+          *ngIf="project?.status === 'DRAFT' && canApprove" (click)="approve()">
+    <mat-icon aria-hidden="true">verified</mat-icon>
+    <span i18n="@@pfmea.approve">Approuver</span>
+  </button>
 </div>
 
 <div class="state-row" *ngIf="loading" role="status">
