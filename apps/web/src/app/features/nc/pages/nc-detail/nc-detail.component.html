@@ -933,15 +933,17 @@
             </ng-container>
             <ng-template #sansDossierD6>
               <!-- DEUX SITUATIONS, DEUX PHRASES. « Aucun dossier » envoie en
-                   ouvrir un ; « que de l'endiguement » enverrait en ouvrir un
-                   qui existe déjà. La preuve d'un geste d'endiguement se
-                   dépose sur sa ligne du D3, et le renvoi le dit. -->
+                   ouvrir un ; « aucun correctif » enverrait en ouvrir un qui
+                   existe déjà. La preuve d'un endiguement se dépose sur sa
+                   ligne du D3, celle d'un préventif sur sa ligne du D7, et le
+                   renvoi nomme les deux. -->
               <p class="renvoi" *ngIf="queDesEndiguements(n); else aucunDossierD6"
                  data-test="d6-que-endiguement" i18n="@@nc.8d.d6-containment-only">
-                Cet écart n'a que des actions de confinement. Leur preuve se joint
-                sur leur ligne, au D3 : elle atteste que le geste a été fait.
+                Cet écart n'a aucune action corrective. La preuve d'un confinement
+                se joint sur sa ligne, au D3 ; celle d'une action préventive, sur
+                sa ligne, au D7 : elles attestent que le geste a été fait.
                 Le D6 démontre que le problème a cessé, ce qu'une action
-                corrective ou préventive peut seule établir.
+                corrective peut seule établir.
               </p>
               <ng-template #aucunDossierD6>
                 <p class="renvoi" i18n="@@nc.8d.d6-no-case">

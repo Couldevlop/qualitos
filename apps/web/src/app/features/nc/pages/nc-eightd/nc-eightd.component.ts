@@ -182,13 +182,18 @@ export class NcEightDComponent implements OnInit {
    * laisse la cause entière (ISO 9001 §10.2). Son geste se lit au D3, qui est
    * sa place.
    *
-   * <p>`containmentOnly !== true` et non `=== false` : absent veut dire que le
-   * serveur n'a pas répondu à la question, et on ne cache pas un dossier sur
-   * une supposition.
+   * <p>Un dossier de PRÉVENTIF SEUL en est écarté pour la même raison : sa
+   * preuve atteste qu'une disposition a été prise AILLEURS, non que ce
+   * problème-ci a cessé. Elle se dépose sur sa ligne, au D7, qui porte une
+   * colonne pour cela.
+   *
+   * <p>`!== true` et non `=== false` : absent veut dire que le serveur n'a pas
+   * répondu à la question, et on ne cache pas un dossier sur une supposition.
    */
   readonly dossiersAPreuve$: Observable<readonly NcCapaCaseRef[]> =
     this.capaCaseIds$.pipe(
-      map(dossiers => (dossiers ?? []).filter(d => d.containmentOnly !== true)));
+      map(dossiers => (dossiers ?? [])
+        .filter(d => d.containmentOnly !== true && d.preventiveOnly !== true)));
 
   /** Lu par le gabarit : la discipline sans dossier CAPA renvoie vers l'ecart. */
   ncId = '';
