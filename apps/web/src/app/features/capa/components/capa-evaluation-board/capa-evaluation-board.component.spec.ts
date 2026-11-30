@@ -567,4 +567,48 @@ describe('CapaEvaluationBoardComponent', () => {
 
     expect(fixture.nativeElement.textContent).toContain("n'a jamais été évalué");
   }));
+
+  /**
+   * LA REFERENCE D'UN DOSSIER NE D'UN OBJECTIF SE LIT.
+   *
+   * <p>Un tel dossier porte une cle composite qui le RELIE a l'objectif, et
+   * qui n'a jamais ete faite pour s'afficher :
+   * « objective:ec9170fd-...:CRITICAL:2026-12-01T00:00:00Z ». La fiche et la
+   * liste CAPA la rendaient lisible ; ce registre, non -- et c'est pourtant
+   * l'ecran ou l'on CHOISIT le dossier a juger.
+   *
+   * <p>La cle elle-meme ne bouge pas : c'est l'AFFICHAGE qui change, et la
+   * valeur du filtre reste la cle, sans quoi il ne filtrerait plus rien.
+   */
+  describe('la reference rendue lisible', () => {
+    const CLE = 'objective:ec9170fd-d016-42f4-a5f1-7c0730126be5:CRITICAL:2026-12-01T00:00:00Z';
+
+    it('ecrit le niveau et la periode au lieu de la cle, dans la cellule et le panneau',
+       fakeAsync(() => {
+      donne(board({ rows: [row({ reference: CLE, title: 'revoir process' })] }));
+      component.select(component.board!.rows[0]);
+      fixture.detectChanges();
+
+      const texte = fixture.nativeElement.textContent as string;
+      expect(texte).not.toContain('ec9170fd');
+      expect(texte).toContain('niveau critique');
+      expect(texte).toContain('2026');
+    }));
+
+    it('laisse intacte une reference deja lisible', () => {
+      expect(component.referenceLisible('Int-NC-2026-0006')).toBe('Int-NC-2026-0006');
+    });
+
+    it('garde la cle comme VALEUR du filtre, et ne change que son libelle',
+       fakeAsync(() => {
+      donne(board({
+        rows: [row({ reference: CLE }), row({ capaId: 'c-2', reference: 'Int-NC-2026-0006' })]
+      }));
+
+      expect(component.referencesDisponibles)
+        .withContext('filtrer sur un libelle ne retrouverait aucun dossier')
+        .toContain(CLE);
+      expect(component.referenceLisible(CLE)).not.toContain('objective:');
+    }));
+  });
 });
