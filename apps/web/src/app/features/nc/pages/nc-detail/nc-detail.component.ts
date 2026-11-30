@@ -1253,7 +1253,23 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
   close(nc: NcResponse): void {
     if (this.acting$.value) return;
     this.dialog.open(NcCloseDialogComponent, {
-      width: '560px',
+      // `panelClass` ET NON une classe posee dans le gabarit, ou elle faisait
+      // tout le contraire de ce qu'elle annonce. La fenetre portait
+      // `qos-dialog-panel` sur son `mat-dialog-content` : de la, ses regles de
+      // mise en page ne s'appliquent a rien -- elles visent la SURFACE du
+      // dialogue en DESCENDANT du panneau, qui est au-dessus du contenu, pas
+      // dedans. La fenetre n'avait donc ni hauteur plafonnee a 88vh, ni la
+      // zone de defilement unique que ce cadre pose.
+      //
+      // Ce qui s'appliquait, en revanche, c'est ce que la classe pose sur
+      // elle-meme : `width: min(680px, 94vw)`. Le contenu se voyait ainsi
+      // imposer 680 px DANS un panneau ouvert a 560 -- il debordait du cadre
+      // qui le contient, et la surface etant en `overflow: hidden`, ce qui
+      // depassait etait coupe sans ascenseur pour aller le lire.
+      //
+      // La largeur figee part avec : `qos-dialog-panel` la porte, et un
+      // `560px` a cote la contredisait.
+      panelClass: 'qos-dialog-panel',
       autoFocus: 'first-tabbable',
       data: {
         reference: nc.reference,
