@@ -434,11 +434,15 @@ public final class NcDto {
      *        l'écarte pour la même raison : une disposition préventive évite
      *        que le problème survienne ailleurs, elle ne démontre pas qu'il a
      *        cessé ici. Sa preuve se dépose sur sa ligne, au D7.
+     * @param effectivenessStillDue le dossier doit encore son verdict. Clos
+     *        avec sa vérification en suspens, il accepte encore une preuve
+     *        (ADR 0147) : le D6 garde donc son dépôt ouvert.
      */
     public record CapaCaseRef(UUID id, String title, String status,
                               String effectivenessComment,
                               List<BlockingAction> blockingActions,
-                              boolean containmentOnly, boolean preventiveOnly) {}
+                              boolean containmentOnly, boolean preventiveOnly,
+                              boolean effectivenessStillDue) {}
 
     /**
      * Une action de ce dossier qui retient la cloture de l'ecart.

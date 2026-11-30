@@ -270,6 +270,16 @@ export interface NcCapaCaseRef {
    * montre alors le dossier plutôt que de le cacher sur une supposition.
    */
   preventiveOnly?: boolean;
+  /**
+   * Le dossier doit encore son verdict d'efficacité.
+   *
+   * <p>Depuis que la clôture n'attend plus la vérification (ADR 0147), un
+   * dossier se ferme avec la sienne en suspens — et il accepte encore une
+   * preuve tant qu'elle est due, parce que c'est elle qui étayera le verdict.
+   * Sans ce drapeau, le D6 fermait le dépôt sur le seul statut « clos », et
+   * l'écart ouvert se retrouvait sans moyen d'attester sa corrective.
+   */
+  effectivenessStillDue?: boolean;
 }
 
 /**

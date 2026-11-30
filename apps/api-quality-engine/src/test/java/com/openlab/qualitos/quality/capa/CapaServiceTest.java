@@ -181,6 +181,60 @@ class CapaServiceTest {
                 .isInstanceOf(CapaStateException.class);
     }
 
+    /**
+     * LE COMMENTAIRE D'EFFICACITE S'ECRIT ENCORE sur un dossier clos qui doit
+     * son verdict (ADR 0147). Il accompagne la preuve que ce meme dossier
+     * accepte : deposer le releve sans pouvoir dire ce qu'il montre laissait
+     * le D6 a moitie utilisable.
+     */
+    @Test
+    void update_closedAwaitingVerdict_acceptsOnlyTheComment() {
+        CapaCase c = capa(TENANT, CapaStatus.CLOSED);
+        c.setVerificationRequired(true);
+        // Une verification exigee a son destinataire : sans lui, la validation
+        // commune refuserait la requete avant d'en venir au verrou d'etat.
+        c.setVerificationAssigneeId(UUID.randomUUID());
+        c.setVerificationAssigneeName("Ahmed El Mouatassim");
+        when(caseRepo.findByIdAndTenantId(c.getId(), TENANT)).thenReturn(Optional.of(c));
+        when(caseRepo.save(c)).thenReturn(c);
+
+        service.updateCase(c.getId(), new CapaDto.UpdateCaseRequest(
+                null, null, null, null, null, null,
+                null, null, null, null, null, "Cpk 1,48 sur la serie suivante"));
+
+        assertThat(c.getEffectivenessComment()).isEqualTo("Cpk 1,48 sur la serie suivante");
+    }
+
+    /** Le verdict rendu, la fiche se fige entierement. */
+    @Test
+    void update_closedAlreadyJudged_throws() {
+        CapaCase c = capa(TENANT, CapaStatus.CLOSED);
+        c.setVerificationRequired(true);
+        c.setEffectivenessVerified(true);
+        when(caseRepo.findByIdAndTenantId(c.getId(), TENANT)).thenReturn(Optional.of(c));
+
+        assertThatThrownBy(() -> service.updateCase(c.getId(), new CapaDto.UpdateCaseRequest(
+                null, null, null, null, null, null,
+                null, null, null, null, null, "trop tard")))
+                .isInstanceOf(CapaStateException.class);
+    }
+
+    /**
+     * UN CHAMP DE PLUS, ET LA REQUETE RETOMBE SOUS LE VERROU : une fiche close
+     * ne se corrige pas a la faveur d'un commentaire.
+     */
+    @Test
+    void update_closedAwaitingVerdict_refusesAnythingElse() {
+        CapaCase c = capa(TENANT, CapaStatus.CLOSED);
+        c.setVerificationRequired(true);
+        when(caseRepo.findByIdAndTenantId(c.getId(), TENANT)).thenReturn(Optional.of(c));
+
+        assertThatThrownBy(() -> service.updateCase(c.getId(), new CapaDto.UpdateCaseRequest(
+                "titre refait", null, null, null, null, null,
+                null, null, null, null, null, "et un commentaire")))
+                .isInstanceOf(CapaStateException.class);
+    }
+
     @Test
     void update_rejected_throws() {
         CapaCase c = capa(TENANT, CapaStatus.REJECTED);
@@ -2519,6 +2573,45 @@ class CapaServiceTest {
      * invisible au D3, au D5, au D7 et dans le rapport 8D, alors que ses
      * actions retenaient la cloture.
      */
+    /**
+     * LE VERDICT DU VOYAGE AVEC LE DOSSIER.
+     *
+     * <p>Depuis l'ADR 0147 un dossier se ferme avec sa verification en
+     * suspens, et il accepte encore une preuve tant qu'elle est due. L'ecran
+     * ne peut pas le deviner du seul statut : sans ce drapeau, le D6 d'un
+     * ecart ouvert fermait le depot sur chaque dossier deja clos.
+     */
+    @Test
+    void casesOf_dit_si_le_dossier_doit_encore_son_verdict() {
+        CapaCase du = capa(TENANT, CapaStatus.CLOSED);
+        du.setTitle("Clos, verdict du");
+        du.setSourceType(CapaSourceType.NON_CONFORMITY);
+        du.setSourceRef("Int-NC-2026-0006");
+        du.setVerificationRequired(true);
+
+        CapaCase juge = capa(TENANT, CapaStatus.CLOSED);
+        juge.setTitle("Clos, deja juge");
+        juge.setSourceType(CapaSourceType.NON_CONFORMITY);
+        juge.setSourceRef("Int-NC-2026-0006");
+        juge.setVerificationRequired(true);
+        juge.setEffectivenessVerified(true);
+
+        when(caseRepo.findByTenantIdAndSourceTypeAndSourceRefOrderByCreatedAtAsc(
+                TENANT, CapaSourceType.NON_CONFORMITY, "Int-NC-2026-0006"))
+                .thenReturn(List.of(du, juge));
+        when(caseRepo.findByTenantIdAndSourceTypeAndSourceRefOrderByCreatedAtAsc(
+                eq(TENANT),
+                ArgumentMatchers.argThat(t -> t != CapaSourceType.NON_CONFORMITY),
+                eq("Int-NC-2026-0006")))
+                .thenReturn(List.of());
+
+        assertThat(service.casesOf(null, "Int-NC-2026-0006"))
+                .extracting(CapaDto.CaseRef::title, CapaDto.CaseRef::effectivenessStillDue)
+                .containsExactly(
+                        tuple("Clos, verdict du", true),
+                        tuple("Clos, deja juge", false));
+    }
+
     @Test
     void casesOf_retrouve_un_dossier_ouvert_sous_la_source_reclamation() {
         CapaCase manuel = capa(TENANT, CapaStatus.OPEN);
