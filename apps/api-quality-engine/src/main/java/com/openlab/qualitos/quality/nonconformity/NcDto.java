@@ -430,11 +430,15 @@ public final class NcDto {
      * @param containmentOnly le dossier ne porte QUE de l'endiguement. Le D6
      *        du rapport 8D l'écarte : il atteste les actions CORRECTIVES, et
      *        une mesure d'endiguement arrête l'effet sans toucher à la cause.
+     * @param preventiveOnly le dossier ne porte QUE du préventif. Le D6
+     *        l'écarte pour la même raison : une disposition préventive évite
+     *        que le problème survienne ailleurs, elle ne démontre pas qu'il a
+     *        cessé ici. Sa preuve se dépose sur sa ligne, au D7.
      */
     public record CapaCaseRef(UUID id, String title, String status,
                               String effectivenessComment,
                               List<BlockingAction> blockingActions,
-                              boolean containmentOnly) {}
+                              boolean containmentOnly, boolean preventiveOnly) {}
 
     /**
      * Une action de ce dossier qui retient la cloture de l'ecart.

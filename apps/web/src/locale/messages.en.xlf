@@ -23083,8 +23083,8 @@ declared income
         <target state="translated">No case is open on this non-conformity yet. Evidence is attached to the case, so start by opening one.</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-containment-only" datatype="html">
-        <source>Cet écart n'a que des actions de confinement. Leur preuve se joint sur leur ligne, au D3 : elle atteste que le geste a été fait. Le D6 démontre que le problème a cessé, ce qu'une action corrective ou préventive peut seule établir.</source>
-        <target state="translated">This non-conformity has containment actions only. Their evidence is attached on their row, under D3: it shows the action was carried out. D6 shows that the problem has stopped, which only a corrective or preventive action can establish.</target>
+        <source>Cet écart n'a aucune action corrective. La preuve d'un confinement se joint sur sa ligne, au D3 ; celle d'une action préventive, sur sa ligne, au D7 : elles attestent que le geste a été fait. Le D6 démontre que le problème a cessé, ce qu'une action corrective peut seule établir.</source>
+        <target state="translated">This non-conformity has no corrective action. Containment evidence is attached on its row, under D3; preventive evidence on its row, under D7: they show the action was carried out. D6 shows that the problem has stopped, which only a corrective action can establish.</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-comment" datatype="html">
         <source>Commentaire sur l'efficacité</source>
@@ -23827,8 +23827,8 @@ declared income
         <target state="translated">Evidence</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-title" datatype="html">
-        <source>Preuves des actions correctives et préventives</source>
-        <target state="translated">Evidence of the corrective and preventive actions</target>
+        <source>Preuves des actions correctives</source>
+        <target state="translated">Evidence of the corrective actions</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-sub" datatype="html">
         <source>Photos, mesures, rapports de contrôle qui démontrent l’efficacité.</source>

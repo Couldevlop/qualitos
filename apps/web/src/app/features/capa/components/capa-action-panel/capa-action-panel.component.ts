@@ -893,14 +893,22 @@ export class CapaActionPanelComponent implements OnChanges, OnDestroy {
    * intitulé, les actions closes se cherchaient dans une liste qui ne disait
    * ni leur nature, ni leur discipline.
    *
-   * <p>{@code CLOSED} exactement, et non {@link #verrouillee} : celle-ci vaut
+   * <p><b>FAITE suffit, close n'est pas exigé.</b> Une action n'est close
+   * qu'après un verdict d'efficacité, et une mesure d'endiguement n'en reçoit
+   * jamais : elle passe à « faite » et son dossier reste {@code RESOLVED} tant
+   * que l'écart n'est pas réglé. Le geste n'apparaissait donc jamais au D3 —
+   * on avait terminé trop vite, le lot n'était pas entièrement trié, et rien
+   * ne permettait d'y revenir.
+   *
+   * <p>Ces deux états exactement, et non {@link #verrouillee} : celle-ci vaut
    * aussi pour un dossier rejeté — rien à rouvrir, la décision a été de ne pas
    * traiter — et pour un dossier inconnu, à qui l'on ne saurait pas parler.
    */
   peutRouvrir(action: CapaActionResponse): boolean {
+    const statut = this.statutDe(action);
     return this.reouvertureProposee
       && !this.lectureSeule
-      && this.statutDe(action) === 'CLOSED';
+      && (statut === 'CLOSED' || statut === 'RESOLVED');
   }
 
   /** « Rouvrir l'action : <titre> » — le bouton seul dirait « Rouvrir » six fois. */

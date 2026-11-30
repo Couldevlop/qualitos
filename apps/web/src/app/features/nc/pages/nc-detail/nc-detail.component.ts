@@ -1918,19 +1918,27 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
    * action qui n'a jamais prétendu traiter la cause, et la même pièce se
    * serait réclamée à deux endroits.
    *
-   * <p>`containmentOnly !== true` et non `=== false` : absent veut dire que le
-   * serveur n'a pas répondu à la question, et on ne cache pas un dossier sur
-   * une supposition.
+   * <p>Un dossier de PRÉVENTIF SEUL en est exclu pour la même raison. Une
+   * disposition préventive évite que le problème survienne AILLEURS : sa
+   * preuve atteste qu'elle a été prise, non que celui-ci a cessé. Elle se
+   * dépose sur sa ligne du tableau du D7, qui porte une colonne « Preuve »
+   * pour cela. Les réunir au D6 faisait rendre compte, sous la même rubrique,
+   * d'un effet constaté et d'une précaution.
+   *
+   * <p>`!== true` et non `=== false` : absent veut dire que le serveur n'a pas
+   * répondu à la question, et on ne cache pas un dossier sur une supposition.
    *
    * <p>Le rapport 8D appliquait déjà cette règle ({@code nc-eightd}) ; la fiche
    * de l'écart, non. Les deux écrans montraient donc le même D6 autrement.
    */
   dossiersAPreuve(n: NcResponse): NcCapaCaseRef[] {
-    return this.dossiers(n).filter(d => d.containmentOnly !== true);
+    return this.dossiers(n)
+      .filter(d => d.containmentOnly !== true && d.preventiveOnly !== true);
   }
 
   /**
-   * L'écart n'a que des dossiers d'endiguement : le D6 le dit, et renvoie au D3.
+   * L'écart n'a aucun dossier dont la preuve se dépose au D6 : il le dit, et
+   * renvoie à la discipline qui porte celle de ces dossiers-là.
    *
    * <p>Distinct de « aucun dossier ouvert » : les deux situations appellent un
    * geste différent, et les confondre enverrait ouvrir un dossier qui existe.

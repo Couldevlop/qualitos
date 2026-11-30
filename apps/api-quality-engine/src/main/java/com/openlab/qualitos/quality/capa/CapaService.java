@@ -356,7 +356,8 @@ public class CapaService {
                 .filter(c -> CapaScope.sees(seulement, c))
                 .map(c -> new CapaDto.CaseRef(c.getId(), c.getTitle(), c.getStatus(),
                         c.getEffectivenessComment(), actionsQuiBloquent(c),
-                        isContainmentOnly(c.getActions())))
+                        isContainmentOnly(c.getActions()),
+                        isPreventiveOnly(c.getActions())))
                 .toList();
     }
 
@@ -1157,7 +1158,7 @@ public class CapaService {
     }
 
     /**
-     * Rouvre une ACTION close, tant que le dossier n'est pas clôturé.
+     * Rouvre une ACTION faite ou close, tant que le dossier n'est pas clôturé.
      *
      * <p><b>Le vocabulaire, parce qu'il porte la règle.</b> Le dossier est la
      * non-conformité ; elle porte plusieurs actions ; chaque action EST une
@@ -1186,15 +1187,24 @@ public class CapaService {
      * « jugée efficace le 28, rouverte le 2 », et le journal porte
      * {@code REOPENED} par-dessus {@code CLOSED}.
      *
+     * <p><b>UNE ACTION FAITE SE ROUVRE AUSSI</b>, et pas seulement une action
+     * close. Une action n'est close qu'après un verdict d'efficacité, et une
+     * mesure d'endiguement n'en reçoit jamais : elle passe à « faite » et son
+     * dossier reste {@code RESOLVED} tant que l'écart n'est pas réglé. Le
+     * geste n'existait donc nulle part au D3 — on avait terminé trop vite, le
+     * lot n'était pas entièrement trié, et rien ne permettait d'y revenir.
+     * Ce qui vaut pour l'endiguement vaut pour les trois disciplines : une
+     * action faite est une action faite, quelle que soit sa nature.
+     *
      * <p>Une action {@code REJECTED} reste verrouillée : elle n'a pas été
      * menée à son terme, elle a été écartée. La rouvrir serait revenir sur une
      * décision d'une autre nature, qui a son propre chemin.
      */
     public CapaDto.CaseResponse reopenCase(UUID id) {
         CapaCase c = loadCase(id);
-        if (c.getStatus() != CapaStatus.CLOSED) {
+        if (c.getStatus() != CapaStatus.CLOSED && c.getStatus() != CapaStatus.RESOLVED) {
             throw new CapaStateException(
-                    "Only a closed action can be reopened; this one is " + c.getStatus());
+                    "Only a done or closed action can be reopened; this one is " + c.getStatus());
         }
         exigerUnEcartOuvert(c);
 
@@ -2102,5 +2112,23 @@ public class CapaService {
     static boolean isContainmentOnly(List<CapaAction> actions) {
         return !actions.isEmpty()
                 && actions.stream().allMatch(a -> a.getActionType() == CapaActionType.CONTAINMENT);
+    }
+
+    /**
+     * Vrai quand le dossier ne porte QUE du preventif.
+     *
+     * <p>Une disposition preventive evite que le probleme survienne ailleurs :
+     * sa preuve atteste qu'elle a ete prise, et se depose sur sa ligne, au D7.
+     * Le D6, lui, demontre que CE probleme a cesse -- ce qu'une action
+     * corrective seule etablit. Melanger les deux faisait rendre compte, sous
+     * la meme rubrique, d'un effet constate et d'une precaution.
+     *
+     * <p>Un dossier sans action ne releve pas de ce cas, pour la meme raison
+     * que dans {@link #isContainmentOnly} : un {@code allMatch} sur une liste
+     * vide repondrait « oui » a une question qui ne se pose pas.
+     */
+    static boolean isPreventiveOnly(List<CapaAction> actions) {
+        return !actions.isEmpty()
+                && actions.stream().allMatch(a -> a.getActionType() == CapaActionType.PREVENTIVE);
     }
 }

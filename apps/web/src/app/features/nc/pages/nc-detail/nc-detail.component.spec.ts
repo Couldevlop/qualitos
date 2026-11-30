@@ -984,7 +984,7 @@ describe('NcDetailComponent — workflow et escalade CAPA', () => {
    * confinement prouve qu'IL a été fait, ce que le D6 ne démontre pas — le
    * D6 démontre que le problème a CESSÉ, ce qu'un endiguement ne prétend pas.
    */
-  it('montre la colonne « Preuve » au D3 seulement, jamais au D5 ni au D7', () => {
+  it('montre la colonne « Preuve » au D3 et au D7, jamais au D5', () => {
     setup(buildNc({ capaCaseId: '99999999-9999-9999-9999-999999999999' }));
     fixture.detectChanges();
     const parNature = new Map<string, CapaActionPanelStubComponent>();
@@ -993,7 +993,12 @@ describe('NcDetailComponent — workflow et escalade CAPA', () => {
       .forEach(p => parNature.set(p.natures[0], p));
 
     expect(parNature.get('CONTAINMENT')!.colonnePreuve).toBeTrue();
-    expect(parNature.get('PREVENTIVE')!.colonnePreuve).toBeFalse();
+    // Une disposition préventive évite que le problème survienne AILLEURS : sa
+    // preuve atteste qu'elle a été prise, non que celui-ci a cessé. Elle se
+    // dépose donc sur sa ligne, comme celle d'un endiguement, et le D6 n'a
+    // plus à rendre compte, sous la même rubrique, d'un effet et d'une
+    // précaution.
+    expect(parNature.get('PREVENTIVE')!.colonnePreuve).toBeTrue();
     expect(parNature.get('CORRECTIVE')!.colonnePreuve).toBeFalse();
   });
 

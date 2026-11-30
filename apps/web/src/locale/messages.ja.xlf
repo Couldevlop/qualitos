@@ -23082,8 +23082,8 @@ historique 12 mois</source>
         <target state="translated">この不適合にはまだ案件がありません。証拠は案件に添付するため、まず案件を一つ開いてください。</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-containment-only" datatype="html">
-        <source>Cet écart n'a que des actions de confinement. Leur preuve se joint sur leur ligne, au D3 : elle atteste que le geste a été fait. Le D6 démontre que le problème a cessé, ce qu'une action corrective ou préventive peut seule établir.</source>
-        <target state="translated">この不適合には応急処置のみがあります。その証拠は D3 のその行に添付します――処置が実施されたことを示すためです。D6 は問題が止んだことを示すものであり、それを立証できるのは是正処置または予防処置だけです。</target>
+        <source>Cet écart n'a aucune action corrective. La preuve d'un confinement se joint sur sa ligne, au D3 ; celle d'une action préventive, sur sa ligne, au D7 : elles attestent que le geste a été fait. Le D6 démontre que le problème a cessé, ce qu'une action corrective peut seule établir.</source>
+        <target state="translated">この不適合には是正処置がありません。応急処置の証拠は D3 のその行に、予防処置の証拠は D7 のその行に添付します――処置が実施されたことを示すためです。D6 は問題が止んだことを示すものであり、それを立証できるのは是正処置だけです。</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-comment" datatype="html">
         <source>Commentaire sur l'efficacité</source>
@@ -23826,8 +23826,8 @@ historique 12 mois</source>
         <target state="translated">証拠</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-title" datatype="html">
-        <source>Preuves des actions correctives et préventives</source>
-        <target state="translated">是正処置および予防処置の証拠</target>
+        <source>Preuves des actions correctives</source>
+        <target state="translated">是正処置の証拠</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-sub" datatype="html">
         <source>Photos, mesures, rapports de contrôle qui démontrent l’efficacité.</source>

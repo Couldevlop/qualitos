@@ -27,13 +27,16 @@ TRANSLATIONS = {
     # La preuve d'un geste de confinement se depose sur sa ligne du D3, qui
     # porte une colonne pour cela. Le D6 demontre que le probleme a CESSE :
     # un confinement n'a jamais pretendu traiter la cause.
+    # Deux natures sont renvoyées à leur discipline, et pour la même raison :
+    # leur preuve atteste qu'un geste a eu lieu, non que le problème a cessé.
+    # Le confinement se prouve au D3, le préventif au D7, chacun sur sa ligne.
     'nc.8d.d6-containment-only': (
-        "Cet écart n'a que des actions de confinement. Leur preuve se joint sur leur ligne, au D3 : elle atteste que le geste a été fait. Le D6 démontre que le problème a cessé, ce qu'une action corrective ou préventive peut seule établir.",
-        'This non-conformity has containment actions only. Their evidence is attached on their row, under D3: it shows the action was carried out. D6 shows that the problem has stopped, which only a corrective or preventive action can establish.',
-        'Esta no conformidad solo tiene acciones de contención. Sus pruebas se adjuntan en su fila, en D3: acreditan que la acción se realizó. D6 demuestra que el problema ha cesado, algo que solo puede establecer una acción correctiva o preventiva.',
-        'لا يتضمّن عدم المطابقة هذا سوى إجراءات احتواء. تُرفَق أدلّتها في سطرها ضمن D3: فهي تثبت أن الإجراء قد نُفّذ. أمّا D6 فيثبت أن المشكلة قد توقّفت، وهو ما لا يمكن أن يثبته إلا إجراء تصحيحي أو وقائي.',
-        'この不適合には応急処置のみがあります。その証拠は D3 のその行に添付します――処置が実施されたことを示すためです。D6 は問題が止んだことを示すものであり、それを立証できるのは是正処置または予防処置だけです。',
-        '该不合格项仅有围堵措施。其证据附在 D3 对应行上：用以证明该措施已执行。D6 证明问题已停止，而这只有纠正或预防措施才能确立。'),
+        "Cet écart n'a aucune action corrective. La preuve d'un confinement se joint sur sa ligne, au D3 ; celle d'une action préventive, sur sa ligne, au D7 : elles attestent que le geste a été fait. Le D6 démontre que le problème a cessé, ce qu'une action corrective peut seule établir.",
+        'This non-conformity has no corrective action. Containment evidence is attached on its row, under D3; preventive evidence on its row, under D7: they show the action was carried out. D6 shows that the problem has stopped, which only a corrective action can establish.',
+        'Esta no conformidad no tiene ninguna acción correctiva. La prueba de una contención se adjunta en su fila, en D3; la de una acción preventiva, en su fila, en D7: acreditan que la acción se realizó. D6 demuestra que el problema ha cesado, algo que solo puede establecer una acción correctiva.',
+        'لا يتضمّن عدم المطابقة هذا أي إجراء تصحيحي. يُرفَق دليل الاحتواء في سطره ضمن D3، ودليل الإجراء الوقائي في سطره ضمن D7: فهما يثبتان أن الإجراء قد نُفّذ. أمّا D6 فيثبت أن المشكلة قد توقّفت، وهو ما لا يمكن أن يثبته إلا إجراء تصحيحي.',
+        'この不適合には是正処置がありません。応急処置の証拠は D3 のその行に、予防処置の証拠は D7 のその行に添付します――処置が実施されたことを示すためです。D6 は問題が止んだことを示すものであり、それを立証できるのは是正処置だけです。',
+        '该不合格项没有纠正措施。围堵措施的证据附在 D3 对应行上，预防措施的证据附在 D7 对应行上：用以证明该措施已执行。D6 证明问题已停止，而这只有纠正措施才能确立。'),
 
     # --- la note libre, a cote des pieces -----------------------------------
     'nc.8d.d6-comment': (
