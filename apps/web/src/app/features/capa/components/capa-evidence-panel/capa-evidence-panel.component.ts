@@ -52,6 +52,19 @@ export class CapaEvidencePanelComponent implements OnChanges {
   @Input() sansAide = false;
 
   /**
+   * Le dossier doit encore son verdict d'efficacité (ADR 0147).
+   *
+   * <p>Clos, il n'accepte plus rien — SAUF le dépôt d'une preuve tant que son
+   * verdict est dû : le serveur l'autorise, et le refuser ici réclamait le
+   * verdict en retirant de quoi l'étayer. C'est le cas du D6 d'un écart
+   * ouvert, dont les dossiers se ferment dès leurs actions faites.
+   *
+   * <p>Le RETRAIT reste fermé dans ce cas, comme côté serveur : une preuve
+   * versée à un dossier clos ne se défait pas.
+   */
+  @Input() verdictDu = false;
+
+  /**
    * Les pièces se LISENT : ni dépôt, ni retrait. Même raison que le tableau
    * d'actions du rapport — un résumé ne se saisit pas.
    */
@@ -127,8 +140,17 @@ export class CapaEvidencePanelComponent implements OnChanges {
   get peutDeposer(): boolean {
     return !this.lectureSeule
       && !this.stockageCoupe
-      && !this.estTermine
+      && (!this.estTermine || this.depotEncoreOuvert)
       && this.pieces$.value.length < MAX_PIECES;
+  }
+
+  /**
+   * Un dossier CLOS qui doit encore son verdict accepte une pièce de plus.
+   *
+   * <p>Jamais un dossier rejeté : celui-là ne porte aucun verdict à étayer.
+   */
+  get depotEncoreOuvert(): boolean {
+    return this.statut === 'CLOSED' && this.verdictDu;
   }
 
   get estTermine(): boolean {

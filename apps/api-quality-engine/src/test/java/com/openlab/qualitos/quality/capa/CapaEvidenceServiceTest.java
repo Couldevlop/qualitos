@@ -248,20 +248,51 @@ class CapaEvidenceServiceTest {
     }
 
     /**
-     * LA PIECE DU DOSSIER, ELLE, RESTE GELEE meme si le verdict est du
-     * (ADR 0147). Ce qui s'ouvre est etroit par choix : la preuve de l'ACTION,
-     * et elle seule -- c'est elle qui etaye le verdict differe, et c'est elle
-     * que la cloture gelait.
+     * LA PIECE DU DOSSIER S'ACCEPTE AUSSI tant que le verdict est du
+     * (ADR 0147). L'exception ne valait d'abord que pour la piece d'ACTION ;
+     * or c'est la preuve DU DOSSIER que le D6 reclame -- celle qui demontre
+     * que le probleme a cesse, et sur laquelle le verdict se prononce. Un
+     * ecart ouvert, dont les dossiers se ferment des leurs actions faites, se
+     * retrouvait sans aucun moyen d'attester sa corrective.
      */
     @Test
-    void refuse_deVerserSurLeDossierClosMemeSiLeVerdictEstDu() {
+    void laisse_verserSurLeDossierClosQuiDoitSonVerdict() {
         CapaCase clos = capa(CapaStatus.CLOSED);
         clos.setVerificationRequired(true);
         when(caseRepo.findByIdAndTenantId(CAPA, TENANT)).thenReturn(Optional.of(clos));
+        savedEvidenceEchoesInput();
+
+        assertThat(service.upload(CAPA, "application/pdf", "releve a deux mois.pdf", PDF, ACTOR)
+                .contentType()).isEqualTo("application/pdf");
+    }
+
+    /** Le verdict rendu, la porte se referme ici aussi. */
+    @Test
+    void refuse_deVerserSurLeDossierClosDejaJuge() {
+        CapaCase juge = capa(CapaStatus.CLOSED);
+        juge.setVerificationRequired(true);
+        juge.setEffectivenessVerified(true);
+        when(caseRepo.findByIdAndTenantId(CAPA, TENANT)).thenReturn(Optional.of(juge));
 
         assertThatThrownBy(() -> service.upload(CAPA, "application/pdf", "tardif.pdf", PDF, ACTOR))
                 .isInstanceOf(CapaStateException.class)
                 .hasMessageContaining("CLOSED");
+    }
+
+    /**
+     * LE RETRAIT, LUI, RESTE FERME. Ce qui s'ouvre est le depot, et rien
+     * d'autre : une preuve versee a un dossier clos ne se defait pas.
+     */
+    @Test
+    void refuse_deRetirerUnePieceDUnDossierClosQuiDoitSonVerdict() {
+        CapaCase clos = capa(CapaStatus.CLOSED);
+        clos.setVerificationRequired(true);
+        when(caseRepo.findByIdAndTenantId(CAPA, TENANT)).thenReturn(Optional.of(clos));
+
+        assertThatThrownBy(() -> service.delete(CAPA, UUID.randomUUID(), ACTOR))
+                .isInstanceOf(CapaStateException.class)
+                .hasMessageContaining("CLOSED");
+        verify(evidenceRepo, never()).delete(any());
     }
 
     @Test

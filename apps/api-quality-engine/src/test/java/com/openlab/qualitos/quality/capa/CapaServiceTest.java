@@ -2519,6 +2519,45 @@ class CapaServiceTest {
      * invisible au D3, au D5, au D7 et dans le rapport 8D, alors que ses
      * actions retenaient la cloture.
      */
+    /**
+     * LE VERDICT DU VOYAGE AVEC LE DOSSIER.
+     *
+     * <p>Depuis l'ADR 0147 un dossier se ferme avec sa verification en
+     * suspens, et il accepte encore une preuve tant qu'elle est due. L'ecran
+     * ne peut pas le deviner du seul statut : sans ce drapeau, le D6 d'un
+     * ecart ouvert fermait le depot sur chaque dossier deja clos.
+     */
+    @Test
+    void casesOf_dit_si_le_dossier_doit_encore_son_verdict() {
+        CapaCase du = capa(TENANT, CapaStatus.CLOSED);
+        du.setTitle("Clos, verdict du");
+        du.setSourceType(CapaSourceType.NON_CONFORMITY);
+        du.setSourceRef("Int-NC-2026-0006");
+        du.setVerificationRequired(true);
+
+        CapaCase juge = capa(TENANT, CapaStatus.CLOSED);
+        juge.setTitle("Clos, deja juge");
+        juge.setSourceType(CapaSourceType.NON_CONFORMITY);
+        juge.setSourceRef("Int-NC-2026-0006");
+        juge.setVerificationRequired(true);
+        juge.setEffectivenessVerified(true);
+
+        when(caseRepo.findByTenantIdAndSourceTypeAndSourceRefOrderByCreatedAtAsc(
+                TENANT, CapaSourceType.NON_CONFORMITY, "Int-NC-2026-0006"))
+                .thenReturn(List.of(du, juge));
+        when(caseRepo.findByTenantIdAndSourceTypeAndSourceRefOrderByCreatedAtAsc(
+                eq(TENANT),
+                ArgumentMatchers.argThat(t -> t != CapaSourceType.NON_CONFORMITY),
+                eq("Int-NC-2026-0006")))
+                .thenReturn(List.of());
+
+        assertThat(service.casesOf(null, "Int-NC-2026-0006"))
+                .extracting(CapaDto.CaseRef::title, CapaDto.CaseRef::effectivenessStillDue)
+                .containsExactly(
+                        tuple("Clos, verdict du", true),
+                        tuple("Clos, deja juge", false));
+    }
+
     @Test
     void casesOf_retrouve_un_dossier_ouvert_sous_la_source_reclamation() {
         CapaCase manuel = capa(TENANT, CapaStatus.OPEN);

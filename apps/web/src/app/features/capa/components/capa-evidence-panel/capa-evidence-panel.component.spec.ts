@@ -26,11 +26,12 @@ describe('CapaEvidencePanelComponent', () => {
   let capa: jasmine.SpyObj<CapaService>;
   let dialog: jasmine.SpyObj<MatDialog>;
 
-  function monter(statut = 'IN_PROGRESS'): void {
+  function monter(statut = 'IN_PROGRESS', verdictDu = false): void {
     fixture = TestBed.createComponent(CapaEvidencePanelComponent);
     composant = fixture.componentInstance;
     composant.capaCaseId = 'c-1';
     composant.statut = statut as never;
+    composant.verdictDu = verdictDu;
     composant.ngOnChanges({ capaCaseId: { currentValue: 'c-1' } } as never);
     fixture.detectChanges();
   }
@@ -100,6 +101,32 @@ describe('CapaEvidencePanelComponent', () => {
     monter('CLOSED');
     expect(composant.peutDeposer).toBeFalse();
     expect(composant.estTermine).toBeTrue();
+    expect(fixture.debugElement.query(By.css('[data-test="preuves-dossier-joindre"]'))).toBeNull();
+  });
+
+  /**
+   * LE DOSSIER CLOS QUI DOIT SON VERDICT ACCEPTE ENCORE UNE PIECE (ADR 0147).
+   *
+   * <p>C'est le cas ordinaire du D6 d'un ecart ouvert : le dossier se ferme
+   * des son action faite, et le depot se refermait avec lui -- on reclamait le
+   * verdict en retirant de quoi l'etayer. Le serveur l'autorise ; l'ecran ne le
+   * proposait pas.
+   */
+  it('garde le depot ouvert sur un dossier clos qui doit son verdict', () => {
+    monter('CLOSED', true);
+
+    expect(composant.estTermine).toBeTrue();
+    expect(composant.depotEncoreOuvert).toBeTrue();
+    expect(composant.peutDeposer).toBeTrue();
+    expect(fixture.debugElement.query(By.css('[data-test="preuves-dossier-joindre"]'))).toBeTruthy();
+  });
+
+  /** Un dossier rejete ne porte aucun verdict a etayer : rien ne s'y verse. */
+  it('ne rouvre pas le depot sur un dossier rejete', () => {
+    monter('REJECTED', true);
+
+    expect(composant.depotEncoreOuvert).toBeFalse();
+    expect(composant.peutDeposer).toBeFalse();
     expect(fixture.debugElement.query(By.css('[data-test="preuves-dossier-joindre"]'))).toBeNull();
   });
 

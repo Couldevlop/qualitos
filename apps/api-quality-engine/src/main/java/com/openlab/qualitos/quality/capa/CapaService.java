@@ -357,7 +357,8 @@ public class CapaService {
                 .map(c -> new CapaDto.CaseRef(c.getId(), c.getTitle(), c.getStatus(),
                         c.getEffectivenessComment(), actionsQuiBloquent(c),
                         isContainmentOnly(c.getActions()),
-                        isPreventiveOnly(c.getActions())))
+                        isPreventiveOnly(c.getActions()),
+                        verdictEncoreDu(c)))
                 .toList();
     }
 
@@ -1063,6 +1064,22 @@ public class CapaService {
      * diverger -- et c'est precisement ce que l'avertissement ci-dessus
      * interdit.
      */
+    /**
+     * UN DOSSIER CLOS ATTEND-IL ENCORE SON VERDICT ?
+     *
+     * <p>{@code effectivenessVerified} nul veut dire « on n'a pas jugé », ce
+     * que la fermeture automatique laisse exprès en l'état (ADR 0147). Tant
+     * que le verdict est dû, le dépôt d'une preuve reste ouvert : réclamer le
+     * verdict en gelant de quoi l'étayer reviendrait à le rendre indéfendable.
+     *
+     * <p>Ici et pas dans le service des preuves, parce que l'écran le lit
+     * AUSSI — la fiche de l'écart le porte sur chaque dossier du D6, et deux
+     * copies de la règle finiraient par diverger.
+     */
+    public static boolean verdictEncoreDu(CapaCase c) {
+        return !Boolean.TRUE.equals(c.getEffectivenessVerified()) && verificationPromise(c);
+    }
+
     public static boolean verificationPromise(CapaCase c) {
         if (Boolean.TRUE.equals(c.getVerificationRequired())) {
             return true;
