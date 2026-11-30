@@ -338,6 +338,28 @@ describe('NcDetailComponent — les dossiers CAPA de l’écart', () => {
    * pas un dossier sur une supposition : un `undefined` pris pour un
    * endiguement ferait disparaitre les preuves d un dossier correctif.
    */
+  /**
+   * Le preventif seul quitte le D6 pour la meme raison que l endiguement : sa
+   * preuve atteste qu une disposition a ete prise AILLEURS, non que ce
+   * probleme-ci a cesse. Elle se depose sur sa ligne du D7, qui porte de
+   * nouveau une colonne pour cela.
+   */
+  it('ecarte du D6 les dossiers de preventif seul', () => {
+    const n = ecart([
+      { id: 'capa-pre', title: 'Etendre le controle aux autres lignes', status: 'OPEN',
+        preventiveOnly: true },
+      { id: 'capa-cor', title: 'Verrouiller le gabarit', status: 'OPEN', preventiveOnly: false }
+    ], 'capa-pre');
+    setup(n);
+
+    expect(component.dossiers(n).map(d => d.id))
+      .withContext('le D3, le D5 et le D7 continuent de voir tous les dossiers')
+      .toEqual(['capa-pre', 'capa-cor']);
+    expect(component.dossiersAPreuve(n).map(d => d.id))
+      .withContext('le D6 n atteste que le correctif')
+      .toEqual(['capa-cor']);
+  });
+
   it('garde au D6 un dossier dont le serveur n a rien dit', () => {
     const n = ecart([{ id: 'capa-muet', title: 'Sans nature', status: 'OPEN' }], 'capa-muet');
     setup(n);

@@ -1834,6 +1834,25 @@ class CapaServiceTest {
         assertThat(CapaService.isContainmentOnly(List.of())).isFalse();
     }
 
+    @Test
+    void isPreventiveOnly_direLaNatureDuDossier_pourQueLeD6NAttesteQueLeCorrectif() {
+        // Une disposition préventive évite que le problème survienne AILLEURS :
+        // sa preuve se dépose sur sa ligne, au D7. Le D6 démontre que CE
+        // problème a cessé, ce qu'une action corrective seule établit.
+        CapaCase preventif = capa(TENANT, CapaStatus.OPEN);
+        action(preventif, CapaActionStatus.DONE, CapaActionType.PREVENTIVE);
+        CapaCase mixte = capa(TENANT, CapaStatus.OPEN);
+        action(mixte, CapaActionStatus.DONE, CapaActionType.PREVENTIVE);
+        action(mixte, CapaActionStatus.DONE, CapaActionType.CORRECTIVE);
+
+        assertThat(CapaService.isPreventiveOnly(preventif.getActions())).isTrue();
+        assertThat(CapaService.isPreventiveOnly(mixte.getActions()))
+                .as("une corrective suffit à rendre compte au D6")
+                .isFalse();
+        // Même raison que pour l'endiguement : la question ne se pose pas.
+        assertThat(CapaService.isPreventiveOnly(List.of())).isFalse();
+    }
+
     // ============================================================================
     // Motifs de blocage, énoncés AVANT le clic (§4.2)
     // ============================================================================

@@ -260,6 +260,16 @@ export interface NcCapaCaseRef {
    * dossier plutôt que de le cacher sur une supposition.
    */
   containmentOnly?: boolean;
+  /**
+   * Le dossier ne porte QUE du préventif.
+   *
+   * <p>Le D6 l'écarte pour la même raison que l'endiguement : une disposition
+   * préventive évite que le problème survienne AILLEURS, elle ne démontre pas
+   * qu'il a cessé ici. Sa preuve se dépose sur sa ligne, au D7. Absent sur une
+   * réponse antérieure à ce champ, ce qui se lit « on ne sait pas » : on
+   * montre alors le dossier plutôt que de le cacher sur une supposition.
+   */
+  preventiveOnly?: boolean;
 }
 
 /**

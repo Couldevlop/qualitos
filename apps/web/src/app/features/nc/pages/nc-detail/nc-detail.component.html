@@ -884,7 +884,7 @@
 
           <!-- ============ D6 — Preuves des actions correctives ============= -->
           <section class="card" id="D6" #etape data-test="preuves">
-            <h2><span class="n">D6</span><span i18n="@@nc.8d.d6-title">Preuves des actions correctives et préventives</span></h2>
+            <h2><span class="n">D6</span><span i18n="@@nc.8d.d6-title">Preuves des actions correctives</span></h2>
             <p class="sub" i18n="@@nc.8d.d6-sub">
               Photos, mesures, rapports de contrôle qui démontrent l’efficacité.
             </p>
@@ -893,8 +893,15 @@
                  des actions : une piece d'action atteste que CE geste-la a ete
                  fait, et reste au D3, sur sa ligne. Ici on depose ce qui
                  demontre que le PROBLEME a cesse -- releve, photo, procedure
-                 signee (ISO 9001 §10.2). Le D5 et le D7 n'ont plus de colonne
-                 de pieces : ce qu'ils avaient a prouver se prouve ici. -->
+                 signee (ISO 9001 §10.2). Le D5 n'a plus de colonne de pieces :
+                 ce qu'il avait a prouver se prouve ici.
+
+                 LE PREVENTIF N'Y EST PAS. Une disposition preventive evite que
+                 le probleme survienne AILLEURS : sa preuve atteste qu'elle a
+                 ete prise, non que CE probleme a cesse. Elle se depose donc
+                 sur sa ligne, au D7, et le D6 n'atteste que le correctif --
+                 sans quoi un effet constate et une precaution se rendaient
+                 sous la meme rubrique. -->
             <ng-container *ngIf="dossiersAPreuve(n).length; else sansDossierD6">
               <div class="capa-dossier" *ngFor="let d of dossiersAPreuve(n)">
                 <div class="capa-dossier-head" *ngIf="dossiersAPreuve(n).length > 1">
@@ -979,7 +986,6 @@
                                      [natures]="naturesD7"
                                      [reouvertureProposee]="!isTerminal(n.status)"
                                      [colonneNature]="false"
-                                     [colonnePreuve]="false"
                                      (counted)="compter('D7', $event)"
                                      (changed)="reload()"></qos-capa-action-panel>
             </ng-container>

@@ -153,6 +153,10 @@ public final class CapaDto {
      * relire. Sert aux écrans qui listent les dossiers d'un écart.
      */
     /**
+     * @param preventiveOnly le dossier ne porte QUE du preventif. Sa preuve
+     *        se depose sur sa ligne, au D7 : elle atteste que la disposition
+     *        a ete prise ailleurs, non que CE probleme a cesse -- ce que le
+     *        D6 etablit, et qu'une action corrective seule demontre.
      * @param containmentOnly le dossier ne porte QUE de l'endiguement. Les
      *        écrans qui parlent de correction s'en servent pour l'écarter :
      *        une mesure d'endiguement arrête l'effet et laisse la cause
@@ -163,7 +167,7 @@ public final class CapaDto {
     public record CaseRef(UUID id, String title, CapaStatus status,
                           String effectivenessComment,
                           List<BlockingAction> blockingActions,
-                          boolean containmentOnly) {}
+                          boolean containmentOnly, boolean preventiveOnly) {}
 
     /**
      * Une action qui RETIENT la cloture de son dossier, et ce qu'elle attend.

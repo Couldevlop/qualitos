@@ -356,7 +356,8 @@ public class CapaService {
                 .filter(c -> CapaScope.sees(seulement, c))
                 .map(c -> new CapaDto.CaseRef(c.getId(), c.getTitle(), c.getStatus(),
                         c.getEffectivenessComment(), actionsQuiBloquent(c),
-                        isContainmentOnly(c.getActions())))
+                        isContainmentOnly(c.getActions()),
+                        isPreventiveOnly(c.getActions())))
                 .toList();
     }
 
@@ -2102,5 +2103,23 @@ public class CapaService {
     static boolean isContainmentOnly(List<CapaAction> actions) {
         return !actions.isEmpty()
                 && actions.stream().allMatch(a -> a.getActionType() == CapaActionType.CONTAINMENT);
+    }
+
+    /**
+     * Vrai quand le dossier ne porte QUE du preventif.
+     *
+     * <p>Une disposition preventive evite que le probleme survienne ailleurs :
+     * sa preuve atteste qu'elle a ete prise, et se depose sur sa ligne, au D7.
+     * Le D6, lui, demontre que CE probleme a cesse -- ce qu'une action
+     * corrective seule etablit. Melanger les deux faisait rendre compte, sous
+     * la meme rubrique, d'un effet constate et d'une precaution.
+     *
+     * <p>Un dossier sans action ne releve pas de ce cas, pour la meme raison
+     * que dans {@link #isContainmentOnly} : un {@code allMatch} sur une liste
+     * vide repondrait « oui » a une question qui ne se pose pas.
+     */
+    static boolean isPreventiveOnly(List<CapaAction> actions) {
+        return !actions.isEmpty()
+                && actions.stream().allMatch(a -> a.getActionType() == CapaActionType.PREVENTIVE);
     }
 }

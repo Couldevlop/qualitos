@@ -23083,8 +23083,8 @@ historial de 12 meses</target>
         <target state="translated">Aún no hay ningún expediente abierto en esta no conformidad. Las pruebas se adjuntan al expediente, así que empiece por abrir uno.</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-containment-only" datatype="html">
-        <source>Cet écart n'a que des actions de confinement. Leur preuve se joint sur leur ligne, au D3 : elle atteste que le geste a été fait. Le D6 démontre que le problème a cessé, ce qu'une action corrective ou préventive peut seule établir.</source>
-        <target state="translated">Esta no conformidad solo tiene acciones de contención. Sus pruebas se adjuntan en su fila, en D3: acreditan que la acción se realizó. D6 demuestra que el problema ha cesado, algo que solo puede establecer una acción correctiva o preventiva.</target>
+        <source>Cet écart n'a aucune action corrective. La preuve d'un confinement se joint sur sa ligne, au D3 ; celle d'une action préventive, sur sa ligne, au D7 : elles attestent que le geste a été fait. Le D6 démontre que le problème a cessé, ce qu'une action corrective peut seule établir.</source>
+        <target state="translated">Esta no conformidad no tiene ninguna acción correctiva. La prueba de una contención se adjunta en su fila, en D3; la de una acción preventiva, en su fila, en D7: acreditan que la acción se realizó. D6 demuestra que el problema ha cesado, algo que solo puede establecer una acción correctiva.</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-comment" datatype="html">
         <source>Commentaire sur l'efficacité</source>
@@ -23827,8 +23827,8 @@ historial de 12 meses</target>
         <target state="translated">Pruebas</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-title" datatype="html">
-        <source>Preuves des actions correctives et préventives</source>
-        <target state="translated">Pruebas de las acciones correctivas y preventivas</target>
+        <source>Preuves des actions correctives</source>
+        <target state="translated">Pruebas de las acciones correctivas</target>
       </trans-unit>
       <trans-unit id="nc.8d.d6-sub" datatype="html">
         <source>Photos, mesures, rapports de contrôle qui démontrent l’efficacité.</source>
