@@ -40,6 +40,18 @@ export interface ObjectiveAssessment {
   periodsConsidered: number;
   lastPeriodStart: string | null;
   lastPeriodEnd: string | null;
+  /**
+   * LE RELEVÉ DU MOIS OBSERVÉ, distinct de {@link observedValue}.
+   *
+   * <p>`observedValue` est la valeur de la dernière PÉRIODE de l'objectif —
+   * pour un objectif trimestriel, la moyenne de ses trois mois — et c'est elle
+   * qui fonde le statut et l'écart. `kpiValue` est le relevé du mois choisi
+   * dans le filtre. Nul quand aucun relevé n'y tombe.
+   */
+  kpiValue: number | null;
+  /** Les bornes du mois que `kpiValue` relève, pour que la ligne le nomme. */
+  kpiMonthStart: string | null;
+  kpiMonthEnd: string | null;
 }
 
 export interface QualityObjective {

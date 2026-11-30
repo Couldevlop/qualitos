@@ -19446,6 +19446,38 @@ declared income
         <source>Aucune mesure pour l'instant.</source>
         <target state="translated">No reading yet.</target>
       </trans-unit>
+      <trans-unit id="objectives.column.kpi" datatype="html">
+        <source>KPI</source>
+        <target state="translated">KPI</target>
+      </trans-unit>
+      <trans-unit id="objectives.kpi-title-none" datatype="html">
+        <source>Aucun relevé sur la période observée.</source>
+        <target state="translated">No measurement in the observed period.</target>
+      </trans-unit>
+      <trans-unit id="objectives.kpi-title-month" datatype="html">
+        <source>Relevé de <x id="month"/>.</source>
+        <target state="translated">Measurement for <x id="month"/>.</target>
+      </trans-unit>
+      <trans-unit id="objectives.kpi-title-month-and-period" datatype="html">
+        <source>Relevé de <x id="month"/>. Le statut et l'écart portent sur la période de l'objectif, dont la moyenne est <x id="average"/>.</source>
+        <target state="translated">Measurement for <x id="month"/>. The status and the deviation are based on the objective's period, whose average is <x id="average"/>.</target>
+      </trans-unit>
+      <trans-unit id="pfmea.open-revision" datatype="html">
+        <source>Ouvrir une révision</source>
+        <target state="translated">Open a revision</target>
+      </trans-unit>
+      <trans-unit id="pfmea.revision-failed" datatype="html">
+        <source>Ouverture de révision impossible.</source>
+        <target state="translated">Could not open a revision.</target>
+      </trans-unit>
+      <trans-unit id="pfmea.approve" datatype="html">
+        <source>Approuver</source>
+        <target state="translated">Approve</target>
+      </trans-unit>
+      <trans-unit id="pfmea.approve-failed" datatype="html">
+        <source>Approbation impossible.</source>
+        <target state="translated">Could not approve.</target>
+      </trans-unit>
       <trans-unit id="mail.settings.title" datatype="html">
         <source>Messagerie</source>
         <target state="translated">Email delivery</target>

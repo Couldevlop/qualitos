@@ -210,7 +210,7 @@ public class QualityObjectiveService {
             KpiDefinition kpi = catalogue.get(o.getKpiId());
             if (kpi == null) continue; // KPI disparu : l'objectif ne se compare à rien
             ObjectiveAssessment a = apprecier(o, kpi, asOf);
-            lignes.add(toResponse(o, kpi, a));
+            lignes.add(toResponse(o, kpi, a, asOf));
             switch (a.status()) {
                 case ON_TARGET -> atteints++;
                 case WARNING -> alertes++;
@@ -542,6 +542,36 @@ public class QualityObjectiveService {
     }
 
     private List<ObjectivePeriodSeries.Period> periodes(QualityObjective o, LocalDate asOf) {
+        return ObjectivePeriodSeries.split(relevesBornes(o, asOf),
+                o.getPeriodMonths(), MAX_PERIODS);
+    }
+
+    /**
+     * LE RELEVÉ DU MOIS OBSERVÉ, et non la moyenne de la période de l'objectif.
+     *
+     * <p>La revue affiche les deux, parce qu'elles répondent à deux questions.
+     * La période de l'objectif fonde le statut : pour un objectif trimestriel,
+     * c'est la moyenne de ses trois mois. Le pilote, lui, vient de saisir la
+     * mesure de décembre et cherche son chiffre — il lisait une moyenne
+     * d'octobre à décembre qui ne ressemblait à rien de ce qu'il avait écrit.
+     *
+     * <p>Le découpage est le MÊME ({@code split} sur un mois), et non un calcul
+     * parallèle : plusieurs relevés peuvent tomber dans le même mois, et deux
+     * agrégations distinctes finiraient par ne plus dire la même chose.
+     *
+     * <p>Nul quand aucun relevé ne tombe dans la fenêtre observée. La fenêtre
+     * rendue porte ses bornes : si le dernier relevé est antérieur au mois
+     * demandé, c'est SON mois qui s'affiche, et l'écran le nomme plutôt que de
+     * laisser croire au mois choisi.
+     */
+    private ObjectivePeriodSeries.Period moisObserve(QualityObjective o, LocalDate asOf) {
+        List<ObjectivePeriodSeries.Period> mois =
+                ObjectivePeriodSeries.split(relevesBornes(o, asOf), 1, 1);
+        return mois.isEmpty() ? null : mois.get(mois.size() - 1);
+    }
+
+    /** Les relevés du KPI, bornés à la fin du mois observé, du plus ancien au plus récent. */
+    private List<KpiMeasurement> relevesBornes(QualityObjective o, LocalDate asOf) {
         List<KpiMeasurement> releves = new ArrayList<>(
                 measurements.findTop24ByKpiIdOrderByPeriodStartDesc(o.getKpiId()));
         if (asOf != null) {
@@ -555,7 +585,7 @@ public class QualityObjectiveService {
         }
         releves.sort(Comparator.comparing(KpiMeasurement::getPeriodStart,
                 Comparator.nullsFirst(Comparator.naturalOrder())));
-        return ObjectivePeriodSeries.split(releves, o.getPeriodMonths(), MAX_PERIODS);
+        return releves;
     }
 
     /**
@@ -771,10 +801,23 @@ public class QualityObjectiveService {
 
     private ObjectiveDto.ObjectiveResponse toResponse(QualityObjective o, KpiDefinition kpi,
                                                       ObjectiveAssessment a) {
-        ObjectiveAssessment app = a != null ? a : apprecier(o, kpi, null);
-        List<ObjectivePeriodSeries.Period> periodes = periodes(o, null);
+        return toResponse(o, kpi, a, null);
+    }
+
+    /**
+     * @param asOf la fin du mois observé, ou {@code null} pour l'état courant.
+     *        La revue le transmet : sans lui, les bornes de la dernière période
+     *        et le relevé du mois seraient ceux d'aujourd'hui sur une revue
+     *        qu'on rejoue en arrière, et la ligne ne dirait plus la même chose
+     *        que l'appréciation posée juste à côté.
+     */
+    private ObjectiveDto.ObjectiveResponse toResponse(QualityObjective o, KpiDefinition kpi,
+                                                      ObjectiveAssessment a, LocalDate asOf) {
+        ObjectiveAssessment app = a != null ? a : apprecier(o, kpi, asOf);
+        List<ObjectivePeriodSeries.Period> periodes = periodes(o, asOf);
         ObjectivePeriodSeries.Period derniere = periodes.isEmpty()
                 ? null : periodes.get(periodes.size() - 1);
+        ObjectivePeriodSeries.Period mois = moisObserve(o, asOf);
         return new ObjectiveDto.ObjectiveResponse(
                 o.getId(), o.getTitle(), o.getKpiId(), kpi.getCode(), kpi.getName(),
                 kpi.getUnit(), kpi.getDirection(),
@@ -791,7 +834,10 @@ public class QualityObjectiveService {
                         app.triggeredLevel(), app.recoveryAchieved(), app.heldByOpenCapa(),
                         app.periodsConsidered(),
                         derniere == null ? null : derniere.start(),
-                        derniere == null ? null : derniere.end()),
+                        derniere == null ? null : derniere.end(),
+                        mois == null ? null : mois.value(),
+                        mois == null ? null : mois.start(),
+                        mois == null ? null : mois.end()),
                 o.getCreatedAt(), o.getUpdatedAt());
     }
 

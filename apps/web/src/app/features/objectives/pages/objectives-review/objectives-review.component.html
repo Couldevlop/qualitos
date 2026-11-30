@@ -71,7 +71,7 @@
         <header class="tableau__entete">
           <span class="c-objectif" i18n="@@objectives.column.objective">Objectif</span>
           <span class="c-nombre" i18n="@@objectives.column.target">Cible</span>
-          <span class="c-nombre" i18n="@@objectives.column.actual">Réel</span>
+          <span class="c-nombre" i18n="@@objectives.column.kpi">KPI</span>
           <span class="c-nombre" i18n="@@objectives.column.deviation">Écart</span>
           <span class="c-statut" i18n="@@objectives.column.status">Statut</span>
           <span class="c-capa" i18n="@@objectives.column.action">Action</span>
@@ -90,7 +90,12 @@
             </span>
           </div>
           <span class="c-nombre">{{ targetLabel(o) }}</span>
-          <span class="c-nombre c-nombre--fort">{{ observedLabel(o) }}</span>
+          <!-- LA COLONNE NOMME CE QU'ELLE MONTRE : le relevé du KPI sur le mois
+               observé, et non la moyenne de la période de l'objectif, qui fonde
+               le statut à côté. L'infobulle dit les deux, parce que c'est leur
+               écart qui surprend. -->
+          <span class="c-nombre c-nombre--fort" [title]="kpiTitle(o)"
+                [attr.data-test]="'objectif-kpi-' + o.id">{{ kpiLabel(o) }}</span>
           <span class="c-nombre" [title]="deviationTitle(o)">{{ deviationLabel(o) }}</span>
           <span class="c-statut">
             <qos-status-pill [label]="statusLabel(o.assessment.status)" [tone]="tone(o)">

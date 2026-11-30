@@ -42,7 +42,12 @@ describe('ObjectivesReviewComponent — la revue des objectifs (ADR 0133)', () =
         deviationPercent: 80, warningBreaches: 3, criticalBreaches: 1,
         onTargetPeriods: 0, triggeredLevel: 'CRITICAL', recoveryAchieved: false,
         heldByOpenCapa: false, periodsConsidered: 6,
-        lastPeriodStart: '2026-10-01T00:00:00Z', lastPeriodEnd: '2026-11-01T00:00:00Z'
+        lastPeriodStart: '2026-10-01T00:00:00Z', lastPeriodEnd: '2026-11-01T00:00:00Z',
+        // L'objectif du gabarit est MENSUEL : le relevé du mois et la moyenne
+        // de la période sont alors le même chiffre, et c'est le seul cas où
+        // les deux colonnes ne pouvaient pas se contredire.
+        kpiValue: 900, kpiMonthStart: '2026-10-01T00:00:00Z',
+        kpiMonthEnd: '2026-11-01T00:00:00Z'
       },
       createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-11-01T00:00:00Z',
       ...over
@@ -158,6 +163,59 @@ describe('ObjectivesReviewComponent — la revue des objectifs (ADR 0133)', () =
       assessment: { ...objectif().assessment, observedValue: 92.63333333333333 }
     });
     expect(component.observedLabel(o)).toBe('92.63 ppm');
+  });
+
+  /**
+   * LA COLONNE « KPI » MONTRE LE RELEVE DU MOIS, et non la moyenne de la
+   * periode de l'objectif. Pour un objectif trimestriel, celle-ci melait
+   * octobre a decembre : le pilote qui venait de saisir decembre n'y
+   * retrouvait pas son chiffre, et rien ne le disait.
+   */
+  it('montre le releve du mois observe, meme quand la periode en moyenne trois',
+     async () => {
+    await build();
+    const o = objectif({
+      periodMonths: 3,
+      assessment: {
+        ...objectif().assessment,
+        observedValue: 900, kpiValue: 1200,
+        kpiMonthStart: '2026-12-01T00:00:00Z', kpiMonthEnd: '2027-01-01T00:00:00Z'
+      }
+    });
+
+    expect(component.kpiLabel(o)).toBe('1200 ppm');
+    // La moyenne reste lisible : c'est elle qui fonde le statut a cote.
+    expect(component.kpiTitle(o)).toContain('900 ppm');
+  });
+
+  /**
+   * POUR UN OBJECTIF MENSUEL les deux chiffres sont le meme : c'est le cas ou
+   * la colonne ne pouvait pas changer de sens, et il doit le rester.
+   */
+  it('rend la meme valeur que la periode sur un objectif mensuel', async () => {
+    await build();
+    const o = objectif();
+
+    expect(component.kpiLabel(o)).toBe(component.observedLabel(o));
+    // Rien a opposer : l'infobulle ne cite que le mois releve.
+    expect(component.kpiTitle(o)).not.toContain('900 ppm');
+  });
+
+  /**
+   * SANS RELEVE DANS LA FENETRE, un tiret -- et jamais un repli sur la moyenne
+   * de la periode, qui ferait passer un calcul pour une mesure.
+   */
+  it('affiche un tiret quand aucun releve ne tombe dans le mois observe', async () => {
+    await build();
+    const o = objectif({
+      assessment: {
+        ...objectif().assessment,
+        observedValue: 900, kpiValue: null, kpiMonthStart: null, kpiMonthEnd: null
+      }
+    });
+
+    expect(component.kpiLabel(o)).toBe('—');
+    expect(component.kpiTitle(o)).not.toContain('900');
   });
 
   it('arrondit aussi le report absolu de l infobulle, au centieme', async () => {

@@ -131,7 +131,19 @@ public final class ObjectiveDto {
             Instant updatedAt
     ) {}
 
-    /** Ce que dit la confrontation de l'objectif à ses mesures. */
+    /**
+     * Ce que dit la confrontation de l'objectif à ses mesures.
+     *
+     * <p>{@code observedValue} est la valeur de la DERNIÈRE PÉRIODE de
+     * l'objectif — pour un objectif trimestriel, la moyenne de ses trois mois.
+     * C'est elle qui fonde le statut et l'écart.
+     *
+     * <p>{@code kpiValue} est autre chose, et la revue montre les deux : le
+     * relevé du MOIS observé, avec les bornes de ce mois. Un pilote qui vient
+     * de saisir la mesure de décembre cherche son chiffre, et lisait une
+     * moyenne d'octobre à décembre qui ne lui ressemblait pas. Nul quand aucun
+     * relevé ne tombe dans la fenêtre observée.
+     */
     public record AssessmentResponse(
             ObjectiveStatus status,
             BigDecimal observedValue,
@@ -145,7 +157,10 @@ public final class ObjectiveDto {
             boolean heldByOpenCapa,
             int periodsConsidered,
             Instant lastPeriodStart,
-            Instant lastPeriodEnd
+            Instant lastPeriodEnd,
+            BigDecimal kpiValue,
+            Instant kpiMonthStart,
+            Instant kpiMonthEnd
     ) {}
 
     /**

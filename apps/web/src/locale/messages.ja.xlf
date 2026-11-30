@@ -19445,6 +19445,38 @@ historique 12 mois</source>
         <source>Aucune mesure pour l'instant.</source>
         <target state="translated">まだ実測値がありません。</target>
       </trans-unit>
+      <trans-unit id="objectives.column.kpi" datatype="html">
+        <source>KPI</source>
+        <target state="translated">KPI</target>
+      </trans-unit>
+      <trans-unit id="objectives.kpi-title-none" datatype="html">
+        <source>Aucun relevé sur la période observée.</source>
+        <target state="translated">対象期間に測定値がありません。</target>
+      </trans-unit>
+      <trans-unit id="objectives.kpi-title-month" datatype="html">
+        <source>Relevé de <x id="month"/>.</source>
+        <target state="translated"><x id="month"/> の測定値です。</target>
+      </trans-unit>
+      <trans-unit id="objectives.kpi-title-month-and-period" datatype="html">
+        <source>Relevé de <x id="month"/>. Le statut et l'écart portent sur la période de l'objectif, dont la moyenne est <x id="average"/>.</source>
+        <target state="translated"><x id="month"/> の測定値です。状態と乖離は目標の期間に基づき、その平均は <x id="average"/> です。</target>
+      </trans-unit>
+      <trans-unit id="pfmea.open-revision" datatype="html">
+        <source>Ouvrir une révision</source>
+        <target state="translated">改訂を開く</target>
+      </trans-unit>
+      <trans-unit id="pfmea.revision-failed" datatype="html">
+        <source>Ouverture de révision impossible.</source>
+        <target state="translated">改訂を開けませんでした。</target>
+      </trans-unit>
+      <trans-unit id="pfmea.approve" datatype="html">
+        <source>Approuver</source>
+        <target state="translated">承認</target>
+      </trans-unit>
+      <trans-unit id="pfmea.approve-failed" datatype="html">
+        <source>Approbation impossible.</source>
+        <target state="translated">承認できませんでした。</target>
+      </trans-unit>
       <trans-unit id="mail.settings.title" datatype="html">
         <source>Messagerie</source>
         <target state="translated">メール送信設定</target>

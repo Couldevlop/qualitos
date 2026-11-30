@@ -19446,6 +19446,38 @@ historique 12 mois</source>
         <source>Aucune mesure pour l'instant.</source>
         <target state="translated">暂无实测值。</target>
       </trans-unit>
+      <trans-unit id="objectives.column.kpi" datatype="html">
+        <source>KPI</source>
+        <target state="translated">KPI</target>
+      </trans-unit>
+      <trans-unit id="objectives.kpi-title-none" datatype="html">
+        <source>Aucun relevé sur la période observée.</source>
+        <target state="translated">所观察期间内没有测量值。</target>
+      </trans-unit>
+      <trans-unit id="objectives.kpi-title-month" datatype="html">
+        <source>Relevé de <x id="month"/>.</source>
+        <target state="translated"><x id="month"/> 的测量值。</target>
+      </trans-unit>
+      <trans-unit id="objectives.kpi-title-month-and-period" datatype="html">
+        <source>Relevé de <x id="month"/>. Le statut et l'écart portent sur la période de l'objectif, dont la moyenne est <x id="average"/>.</source>
+        <target state="translated"><x id="month"/> 的测量值。状态与偏差以目标周期为准，该周期的平均值为 <x id="average"/>。</target>
+      </trans-unit>
+      <trans-unit id="pfmea.open-revision" datatype="html">
+        <source>Ouvrir une révision</source>
+        <target state="translated">开启修订</target>
+      </trans-unit>
+      <trans-unit id="pfmea.revision-failed" datatype="html">
+        <source>Ouverture de révision impossible.</source>
+        <target state="translated">无法开启修订。</target>
+      </trans-unit>
+      <trans-unit id="pfmea.approve" datatype="html">
+        <source>Approuver</source>
+        <target state="translated">批准</target>
+      </trans-unit>
+      <trans-unit id="pfmea.approve-failed" datatype="html">
+        <source>Approbation impossible.</source>
+        <target state="translated">无法批准。</target>
+      </trans-unit>
       <trans-unit id="mail.settings.title" datatype="html">
         <source>Messagerie</source>
         <target state="translated">邮件发送</target>
