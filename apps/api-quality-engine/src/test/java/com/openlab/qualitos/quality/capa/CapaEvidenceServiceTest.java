@@ -63,12 +63,20 @@ class CapaEvidenceServiceTest {
     private static final String XLSX =
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
+    /**
+     * L'ECART SE TRAITE-T-IL ENCORE ? Faux par defaut : chaque cas qui en
+     * depend le pose lui-meme, et les autres restent juges sur le seul etat du
+     * dossier -- ce qu'ils mesuraient deja.
+     */
+    private boolean ecartEnCours;
+
     @BeforeEach
     void setUp() {
         TenantContext.setTenantId(TENANT.toString());
+        ecartEnCours = false;
         lenient().when(storageProvider.getIfAvailable()).thenReturn(storage);
         service = new CapaEvidenceService(evidenceRepo, caseRepo, actionRepo, storageProvider, auditEvents,
-                viewAll -> Optional.empty());
+                viewAll -> Optional.empty(), dossier -> ecartEnCours);
     }
 
     @AfterEach
@@ -248,12 +256,30 @@ class CapaEvidenceServiceTest {
     }
 
     /**
+     * LA PREUVE SE DEPOSE TANT QUE L'ECART SE TRAITE, meme sur un dossier clos
+     * qui ne promet aucun verdict.
+     *
+     * <p>C'est le cas ordinaire du D6 : le dossier se ferme des son action
+     * faite (ADR 0147) alors que l'ecart, lui, n'est pas cloture et que son D6
+     * reste a ecrire. Deux correctives du meme ecart n'avaient plus le meme
+     * sort selon l'ordre ou leurs dossiers s'etaient fermes.
+     */
+    @Test
+    void laisse_verserSurUnDossierClosDontLEcartSeTraiteEncore() {
+        ecartEnCours = true;
+        when(caseRepo.findByIdAndTenantId(CAPA, TENANT))
+                .thenReturn(Optional.of(capa(CapaStatus.CLOSED)));
+        savedEvidenceEchoesInput();
+
+        assertThat(service.upload(CAPA, "application/pdf", "releve de tri.pdf", PDF, ACTOR)
+                .contentType()).isEqualTo("application/pdf");
+    }
+
+    /**
      * LA PIECE DU DOSSIER S'ACCEPTE AUSSI tant que le verdict est du
      * (ADR 0147). L'exception ne valait d'abord que pour la piece d'ACTION ;
      * or c'est la preuve DU DOSSIER que le D6 reclame -- celle qui demontre
-     * que le probleme a cesse, et sur laquelle le verdict se prononce. Un
-     * ecart ouvert, dont les dossiers se ferment des leurs actions faites, se
-     * retrouvait sans aucun moyen d'attester sa corrective.
+     * que le probleme a cesse, et sur laquelle le verdict se prononce.
      */
     @Test
     void laisse_verserSurLeDossierClosQuiDoitSonVerdict() {
@@ -280,11 +306,39 @@ class CapaEvidenceServiceTest {
     }
 
     /**
+     * L'ECART CLOTURE N'OUVRE PLUS RIEN : l'affaire est arretee, et le dossier
+     * clos qui ne doit aucun verdict se lit sans plus s'ecrire.
+     */
+    @Test
+    void refuse_deVerserSurUnDossierClosDontLEcartEstCloture() {
+        ecartEnCours = false;
+        when(caseRepo.findByIdAndTenantId(CAPA, TENANT))
+                .thenReturn(Optional.of(capa(CapaStatus.CLOSED)));
+
+        assertThatThrownBy(() -> service.upload(CAPA, "application/pdf", "tardif.pdf", PDF, ACTOR))
+                .isInstanceOf(CapaStateException.class)
+                .hasMessageContaining("CLOSED");
+    }
+
+    /** Un dossier REJETE ne porte aucun travail a attester, ecart ouvert ou non. */
+    @Test
+    void refuse_deVerserSurUnDossierRejeteMemeEcartOuvert() {
+        ecartEnCours = true;
+        when(caseRepo.findByIdAndTenantId(CAPA, TENANT))
+                .thenReturn(Optional.of(capa(CapaStatus.REJECTED)));
+
+        assertThatThrownBy(() -> service.upload(CAPA, "application/pdf", "hors sujet.pdf", PDF, ACTOR))
+                .isInstanceOf(CapaStateException.class)
+                .hasMessageContaining("REJECTED");
+    }
+
+    /**
      * LE RETRAIT, LUI, RESTE FERME. Ce qui s'ouvre est le depot, et rien
      * d'autre : une preuve versee a un dossier clos ne se defait pas.
      */
     @Test
     void refuse_deRetirerUnePieceDUnDossierClosQuiDoitSonVerdict() {
+        ecartEnCours = true;
         CapaCase clos = capa(CapaStatus.CLOSED);
         clos.setVerificationRequired(true);
         when(caseRepo.findByIdAndTenantId(CAPA, TENANT)).thenReturn(Optional.of(clos));
@@ -322,7 +376,7 @@ class CapaEvidenceServiceTest {
     void lesPreuvesDUnDossierHorsDePorteeNExistentPas() {
         // ADR 0081 : sans « voir tous les dossiers », un dossier qui ne nous concerne pas répond 404.
         service = new CapaEvidenceService(evidenceRepo, caseRepo, actionRepo, storageProvider, auditEvents,
-                viewAll -> Optional.of(UUID.randomUUID()));
+                viewAll -> Optional.of(UUID.randomUUID()), dossier -> ecartEnCours);
         when(caseRepo.findByIdAndTenantId(CAPA, TENANT)).thenReturn(Optional.of(capa(CapaStatus.OPEN)));
 
         assertThatThrownBy(() -> service.list(CAPA)).isInstanceOf(CapaNotFoundException.class);

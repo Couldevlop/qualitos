@@ -971,8 +971,7 @@ public class NcService {
                                 .map(a -> new NcDto.BlockingAction(
                                         a.id(), a.title(), a.reason().name()))
                                 .toList(),
-                        c.containmentOnly(), c.preventiveOnly(),
-                        c.effectivenessStillDue()))
+                        c.containmentOnly(), c.preventiveOnly()))
                 .toList();
     }
 

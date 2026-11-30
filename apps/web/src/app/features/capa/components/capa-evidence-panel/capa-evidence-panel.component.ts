@@ -52,17 +52,17 @@ export class CapaEvidencePanelComponent implements OnChanges {
   @Input() sansAide = false;
 
   /**
-   * Le dossier doit encore son verdict d'efficacité (ADR 0147).
+   * L'écart qui porte ce dossier se traite-t-il encore ?
    *
-   * <p>Clos, il n'accepte plus rien — SAUF le dépôt d'une preuve tant que son
-   * verdict est dû : le serveur l'autorise, et le refuser ici réclamait le
-   * verdict en retirant de quoi l'étayer. C'est le cas du D6 d'un écart
-   * ouvert, dont les dossiers se ferment dès leurs actions faites.
+   * <p>Un dossier clos n'accepte plus rien — SAUF le dépôt d'une preuve tant
+   * que l'écart se traite : le dossier se ferme dès ses actions faites
+   * (ADR 0147) alors que le D6, lui, reste à écrire. Le serveur l'autorise, et
+   * le refuser ici privait une corrective de toute attestation.
    *
    * <p>Le RETRAIT reste fermé dans ce cas, comme côté serveur : une preuve
    * versée à un dossier clos ne se défait pas.
    */
-  @Input() verdictDu = false;
+  @Input() ecartOuvert = false;
 
   /**
    * Les pièces se LISENT : ni dépôt, ni retrait. Même raison que le tableau
@@ -145,12 +145,13 @@ export class CapaEvidencePanelComponent implements OnChanges {
   }
 
   /**
-   * Un dossier CLOS qui doit encore son verdict accepte une pièce de plus.
+   * Un dossier CLOS d'un écart qui se traite encore accepte une pièce de plus.
    *
-   * <p>Jamais un dossier rejeté : celui-là ne porte aucun verdict à étayer.
+   * <p>Jamais un dossier rejeté : son travail n'a pas eu lieu, et il n'y a
+   * rien à attester.
    */
   get depotEncoreOuvert(): boolean {
-    return this.statut === 'CLOSED' && this.verdictDu;
+    return this.statut === 'CLOSED' && this.ecartOuvert;
   }
 
   get estTermine(): boolean {

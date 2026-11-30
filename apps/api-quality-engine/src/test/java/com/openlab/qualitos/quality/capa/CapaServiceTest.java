@@ -181,60 +181,6 @@ class CapaServiceTest {
                 .isInstanceOf(CapaStateException.class);
     }
 
-    /**
-     * LE COMMENTAIRE D'EFFICACITE S'ECRIT ENCORE sur un dossier clos qui doit
-     * son verdict (ADR 0147). Il accompagne la preuve que ce meme dossier
-     * accepte : deposer le releve sans pouvoir dire ce qu'il montre laissait
-     * le D6 a moitie utilisable.
-     */
-    @Test
-    void update_closedAwaitingVerdict_acceptsOnlyTheComment() {
-        CapaCase c = capa(TENANT, CapaStatus.CLOSED);
-        c.setVerificationRequired(true);
-        // Une verification exigee a son destinataire : sans lui, la validation
-        // commune refuserait la requete avant d'en venir au verrou d'etat.
-        c.setVerificationAssigneeId(UUID.randomUUID());
-        c.setVerificationAssigneeName("Ahmed El Mouatassim");
-        when(caseRepo.findByIdAndTenantId(c.getId(), TENANT)).thenReturn(Optional.of(c));
-        when(caseRepo.save(c)).thenReturn(c);
-
-        service.updateCase(c.getId(), new CapaDto.UpdateCaseRequest(
-                null, null, null, null, null, null,
-                null, null, null, null, null, "Cpk 1,48 sur la serie suivante"));
-
-        assertThat(c.getEffectivenessComment()).isEqualTo("Cpk 1,48 sur la serie suivante");
-    }
-
-    /** Le verdict rendu, la fiche se fige entierement. */
-    @Test
-    void update_closedAlreadyJudged_throws() {
-        CapaCase c = capa(TENANT, CapaStatus.CLOSED);
-        c.setVerificationRequired(true);
-        c.setEffectivenessVerified(true);
-        when(caseRepo.findByIdAndTenantId(c.getId(), TENANT)).thenReturn(Optional.of(c));
-
-        assertThatThrownBy(() -> service.updateCase(c.getId(), new CapaDto.UpdateCaseRequest(
-                null, null, null, null, null, null,
-                null, null, null, null, null, "trop tard")))
-                .isInstanceOf(CapaStateException.class);
-    }
-
-    /**
-     * UN CHAMP DE PLUS, ET LA REQUETE RETOMBE SOUS LE VERROU : une fiche close
-     * ne se corrige pas a la faveur d'un commentaire.
-     */
-    @Test
-    void update_closedAwaitingVerdict_refusesAnythingElse() {
-        CapaCase c = capa(TENANT, CapaStatus.CLOSED);
-        c.setVerificationRequired(true);
-        when(caseRepo.findByIdAndTenantId(c.getId(), TENANT)).thenReturn(Optional.of(c));
-
-        assertThatThrownBy(() -> service.updateCase(c.getId(), new CapaDto.UpdateCaseRequest(
-                "titre refait", null, null, null, null, null,
-                null, null, null, null, null, "et un commentaire")))
-                .isInstanceOf(CapaStateException.class);
-    }
-
     @Test
     void update_rejected_throws() {
         CapaCase c = capa(TENANT, CapaStatus.REJECTED);
@@ -2574,42 +2520,75 @@ class CapaServiceTest {
      * actions retenaient la cloture.
      */
     /**
-     * LE VERDICT DU VOYAGE AVEC LE DOSSIER.
+     * L'ECART SE TRAITE-T-IL ENCORE ? LES DEUX CHEMINS, PRIS A L'ENVERS.
      *
-     * <p>Depuis l'ADR 0147 un dossier se ferme avec sa verification en
-     * suspens, et il accepte encore une preuve tant qu'elle est due. L'ecran
-     * ne peut pas le deviner du seul statut : sans ce drapeau, le D6 d'un
-     * ecart ouvert fermait le depot sur chaque dossier deja clos.
+     * <p>Un dossier ouvert depuis le 8D n'est designe par aucun lien
+     * d'escalade -- ce lien ne vise que le premier. Ne regarder que lui
+     * revenait a dire « plus aucun ecart » de tous les suivants, et a fermer
+     * leur depot de preuve des que leur action etait faite.
      */
     @Test
-    void casesOf_dit_si_le_dossier_doit_encore_son_verdict() {
-        CapaCase du = capa(TENANT, CapaStatus.CLOSED);
-        du.setTitle("Clos, verdict du");
-        du.setSourceType(CapaSourceType.NON_CONFORMITY);
-        du.setSourceRef("Int-NC-2026-0006");
-        du.setVerificationRequired(true);
+    void ecartEncoreEnCours_voit_l_ecart_cite_en_source() {
+        CapaCase dossier = capa(TENANT, CapaStatus.CLOSED);
+        dossier.setSourceType(CapaSourceType.NON_CONFORMITY);
+        dossier.setSourceRef("Int-NC-2026-0006");
+        when(ncRepo.countByTenantIdAndCapaCaseIdAndStatusNotIn(eq(TENANT), eq(dossier.getId()), anyCollection()))
+                .thenReturn(0L);
+        NonConformity ecart = new NonConformity();
+        ecart.setStatus(NcStatus.ACTION_DEFINED);
+        when(ncRepo.findByTenantIdAndReference(TENANT, "Int-NC-2026-0006"))
+                .thenReturn(Optional.of(ecart));
 
-        CapaCase juge = capa(TENANT, CapaStatus.CLOSED);
-        juge.setTitle("Clos, deja juge");
-        juge.setSourceType(CapaSourceType.NON_CONFORMITY);
-        juge.setSourceRef("Int-NC-2026-0006");
-        juge.setVerificationRequired(true);
-        juge.setEffectivenessVerified(true);
+        assertThat(service.ecartEncoreEnCours(dossier)).isTrue();
+    }
 
-        when(caseRepo.findByTenantIdAndSourceTypeAndSourceRefOrderByCreatedAtAsc(
-                TENANT, CapaSourceType.NON_CONFORMITY, "Int-NC-2026-0006"))
-                .thenReturn(List.of(du, juge));
-        when(caseRepo.findByTenantIdAndSourceTypeAndSourceRefOrderByCreatedAtAsc(
-                eq(TENANT),
-                ArgumentMatchers.argThat(t -> t != CapaSourceType.NON_CONFORMITY),
-                eq("Int-NC-2026-0006")))
-                .thenReturn(List.of());
+    /**
+     * UN ECART RESOLU SE TRAITE ENCORE : son D6 s'ecrit, et il peut repartir.
+     * C'est a la CLOTURE que l'affaire s'arrete -- la distinction que la liste
+     * des etats « regles », qui compte RESOLVED, ne fait pas.
+     */
+    @Test
+    void ecartEncoreEnCours_compte_un_ecart_resolu_comme_en_cours() {
+        CapaCase dossier = capa(TENANT, CapaStatus.CLOSED);
+        dossier.setSourceType(CapaSourceType.NON_CONFORMITY);
+        dossier.setSourceRef("Int-NC-2026-0006");
+        when(ncRepo.countByTenantIdAndCapaCaseIdAndStatusNotIn(eq(TENANT), eq(dossier.getId()), anyCollection()))
+                .thenReturn(0L);
+        NonConformity resolu = new NonConformity();
+        resolu.setStatus(NcStatus.RESOLVED);
+        when(ncRepo.findByTenantIdAndReference(TENANT, "Int-NC-2026-0006"))
+                .thenReturn(Optional.of(resolu));
 
-        assertThat(service.casesOf(null, "Int-NC-2026-0006"))
-                .extracting(CapaDto.CaseRef::title, CapaDto.CaseRef::effectivenessStillDue)
-                .containsExactly(
-                        tuple("Clos, verdict du", true),
-                        tuple("Clos, deja juge", false));
+        assertThat(service.ecartEncoreEnCours(dossier)).isTrue();
+    }
+
+    /** L'ecart cloture arrete l'affaire : plus rien ne s'ajoute au dossier. */
+    @Test
+    void ecartEncoreEnCours_s_arrete_a_la_cloture_de_l_ecart() {
+        CapaCase dossier = capa(TENANT, CapaStatus.CLOSED);
+        dossier.setSourceType(CapaSourceType.NON_CONFORMITY);
+        dossier.setSourceRef("Int-NC-2026-0006");
+        when(ncRepo.countByTenantIdAndCapaCaseIdAndStatusNotIn(eq(TENANT), eq(dossier.getId()), anyCollection()))
+                .thenReturn(0L);
+        NonConformity clos = new NonConformity();
+        clos.setStatus(NcStatus.CLOSED);
+        when(ncRepo.findByTenantIdAndReference(TENANT, "Int-NC-2026-0006"))
+                .thenReturn(Optional.of(clos));
+
+        assertThat(service.ecartEncoreEnCours(dossier)).isFalse();
+    }
+
+    /** Sans reference d'ecart, rien a chercher : un dossier d'objectif qualite. */
+    @Test
+    void ecartEncoreEnCours_ignore_un_dossier_sans_ecart() {
+        CapaCase dossier = capa(TENANT, CapaStatus.CLOSED);
+        dossier.setSourceType(CapaSourceType.QUALITY_OBJECTIVE);
+        dossier.setSourceRef("objective:" + UUID.randomUUID());
+        when(ncRepo.countByTenantIdAndCapaCaseIdAndStatusNotIn(eq(TENANT), eq(dossier.getId()), anyCollection()))
+                .thenReturn(0L);
+
+        assertThat(service.ecartEncoreEnCours(dossier)).isFalse();
+        verify(ncRepo, never()).findByTenantIdAndReference(any(), any());
     }
 
     @Test

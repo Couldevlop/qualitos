@@ -720,9 +720,9 @@ class NcServiceTest {
         when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
         when(capaService.casesOf(premier, n.getReference())).thenReturn(List.of(
                 new CapaDto.CaseRef(premier, "Dossier de la fiche", CapaStatus.IN_PROGRESS,
-                        null, List.of(), false, false, false),
+                        null, List.of(), false, false),
                 new CapaDto.CaseRef(second, "Dossier ouvert depuis la liste", CapaStatus.OPEN,
-                        null, List.of(), false, false, true)));
+                        null, List.of(), false, false)));
 
         List<NcDto.CapaCaseRef> dossiers = service.findById(n.getId()).capaCases();
 
@@ -732,10 +732,6 @@ class NcServiceTest {
         // Le STATUT voyage avec le titre : sans lui l ecran devrait relire
         // chaque dossier pour ecrire l en-tete de son tableau d actions.
         assertThat(dossiers.get(1).status()).isEqualTo("OPEN");
-        // Le VERDICT DU voyage de meme : c'est lui qui decide si le D6 garde
-        // son depot ouvert sur un dossier deja clos (ADR 0147).
-        assertThat(dossiers.get(0).effectivenessStillDue()).isFalse();
-        assertThat(dossiers.get(1).effectivenessStillDue()).isTrue();
     }
 
     /**
