@@ -1158,7 +1158,7 @@ public class CapaService {
     }
 
     /**
-     * Rouvre une ACTION close, tant que le dossier n'est pas clôturé.
+     * Rouvre une ACTION faite ou close, tant que le dossier n'est pas clôturé.
      *
      * <p><b>Le vocabulaire, parce qu'il porte la règle.</b> Le dossier est la
      * non-conformité ; elle porte plusieurs actions ; chaque action EST une
@@ -1187,15 +1187,24 @@ public class CapaService {
      * « jugée efficace le 28, rouverte le 2 », et le journal porte
      * {@code REOPENED} par-dessus {@code CLOSED}.
      *
+     * <p><b>UNE ACTION FAITE SE ROUVRE AUSSI</b>, et pas seulement une action
+     * close. Une action n'est close qu'après un verdict d'efficacité, et une
+     * mesure d'endiguement n'en reçoit jamais : elle passe à « faite » et son
+     * dossier reste {@code RESOLVED} tant que l'écart n'est pas réglé. Le
+     * geste n'existait donc nulle part au D3 — on avait terminé trop vite, le
+     * lot n'était pas entièrement trié, et rien ne permettait d'y revenir.
+     * Ce qui vaut pour l'endiguement vaut pour les trois disciplines : une
+     * action faite est une action faite, quelle que soit sa nature.
+     *
      * <p>Une action {@code REJECTED} reste verrouillée : elle n'a pas été
      * menée à son terme, elle a été écartée. La rouvrir serait revenir sur une
      * décision d'une autre nature, qui a son propre chemin.
      */
     public CapaDto.CaseResponse reopenCase(UUID id) {
         CapaCase c = loadCase(id);
-        if (c.getStatus() != CapaStatus.CLOSED) {
+        if (c.getStatus() != CapaStatus.CLOSED && c.getStatus() != CapaStatus.RESOLVED) {
             throw new CapaStateException(
-                    "Only a closed action can be reopened; this one is " + c.getStatus());
+                    "Only a done or closed action can be reopened; this one is " + c.getStatus());
         }
         exigerUnEcartOuvert(c);
 

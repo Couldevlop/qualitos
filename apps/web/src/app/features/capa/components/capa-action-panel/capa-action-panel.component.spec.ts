@@ -1370,6 +1370,28 @@ describe('CapaActionPanelComponent', () => {
         .toBeNull();
     });
 
+    /**
+     * FAITE SUFFIT, CLOSE N'EST PAS EXIGÉ. Une action n'est close qu'après un
+     * verdict d'efficacité, et une mesure d'endiguement n'en reçoit jamais :
+     * elle passe à « faite » et son dossier reste RÉSOLU tant que l'écart
+     * n'est pas réglé. Le geste n'apparaissait donc jamais au D3 -- on avait
+     * terminé trop vite, le lot n'était pas entièrement trié, et rien ne
+     * permettait d'y revenir.
+     */
+    it('propose la réouverture d’une action faite, sans attendre sa clôture', async () => {
+      await setup({
+        dossier: dossier({
+          id: 'capa-faite', status: 'RESOLVED',
+          actions: [action({ id: 'a-faite', title: 'Trier le lot', status: 'DONE' })]
+        })
+      });
+      hote.reouvertureProposee = true;
+      fixture.detectChanges();
+
+      expect(un('rouvrir-a-faite')).not.toBeNull();
+      expect(panneau().peutRouvrir(panneau().actions[0])).toBeTrue();
+    });
+
     it('se tait quand l’hôte ne propose pas la réouverture', async () => {
       await deuxDossiers();
       hote.reouvertureProposee = false;

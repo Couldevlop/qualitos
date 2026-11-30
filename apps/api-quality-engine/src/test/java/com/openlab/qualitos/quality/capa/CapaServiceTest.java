@@ -1586,10 +1586,57 @@ class CapaServiceTest {
         verify(journal).record(c, CapaTransition.REOPENED);
     }
 
-    /** {@code RESOLVED} ne scelle pas, mais seule une action CLOSE se rouvre. */
+    /**
+     * UNE ACTION FAITE SE ROUVRE AUSSI.
+     *
+     * <p>Une action n'est close qu'apres un verdict d'efficacite, et une mesure
+     * d'endiguement n'en recoit jamais : elle passe a « faite » et son dossier
+     * reste {@code RESOLVED} tant que l'ecart n'est pas regle. Le geste
+     * n'existait donc nulle part au D3 -- on avait termine trop vite, le lot
+     * n'etait pas entierement trie, et rien ne permettait d'y revenir.
+     */
     @Test
-    void reopenCase_notClosed_throws() {
+    void reopenCase_doneActionAndOpenNc_reopensWithItsAction() {
         CapaCase c = capa(TENANT, CapaStatus.RESOLVED);
+        c.setResolvedAt(Instant.now());
+        CapaAction a = action(c, CapaActionStatus.DONE, CapaActionType.CONTAINMENT);
+        a.setCompletedAt(Instant.now());
+        ecartOuvert(c, com.openlab.qualitos.quality.nonconformity.NcStatus.ACTION_DEFINED);
+        when(caseRepo.findByIdAndTenantId(c.getId(), TENANT)).thenReturn(Optional.of(c));
+        when(caseRepo.save(c)).thenReturn(c);
+
+        service.reopenCase(c.getId());
+
+        assertThat(c.getStatus()).isEqualTo(CapaStatus.IN_PROGRESS);
+        assertThat(c.getResolvedAt()).isNull();
+        assertThat(a.getStatus()).isEqualTo(CapaActionStatus.IN_PROGRESS);
+        assertThat(a.getCompletedAt()).isNull();
+        verify(journal).record(c, CapaTransition.REOPENED);
+    }
+
+    /**
+     * NI FAITE NI CLOSE : rien a rouvrir. Une action encore en traitement se
+     * poursuit, et le refus le dit plutot que de la remettre dans l'etat ou
+     * elle se trouve deja.
+     */
+    @Test
+    void reopenCase_neitherDoneNorClosed_throws() {
+        CapaCase c = capa(TENANT, CapaStatus.IN_PROGRESS);
+        when(caseRepo.findByIdAndTenantId(c.getId(), TENANT)).thenReturn(Optional.of(c));
+
+        assertThatThrownBy(() -> service.reopenCase(c.getId()))
+                .isInstanceOf(CapaStateException.class)
+                .hasMessageContaining("done or closed");
+    }
+
+    /**
+     * REJETEE RESTE VERROUILLEE : l'action n'a pas ete menee a son terme, elle
+     * a ete ecartee. Revenir sur cette decision est d'une autre nature, et a
+     * son propre chemin.
+     */
+    @Test
+    void reopenCase_rejected_throws() {
+        CapaCase c = capa(TENANT, CapaStatus.REJECTED);
         when(caseRepo.findByIdAndTenantId(c.getId(), TENANT)).thenReturn(Optional.of(c));
 
         assertThatThrownBy(() -> service.reopenCase(c.getId()))
