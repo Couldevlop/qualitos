@@ -30,7 +30,9 @@ import { NcDetailComponent } from './nc-detail.component';
 import {
   CapaActionPanelStubComponent, CapaActionPanelStubModule
 } from '../../../capa/components/capa-action-panel/testing/capa-action-panel.stub';
-import { CapaEvidencePanelStubModule } from '../../../capa/components/capa-evidence-panel/testing/capa-evidence-panel.stub';
+import {
+  CapaEvidencePanelStubComponent, CapaEvidencePanelStubModule
+} from '../../../capa/components/capa-evidence-panel/testing/capa-evidence-panel.stub';
 
 /**
  * LE TRAITEMENT D'UN ÉCART, dans l'ordre des huit disciplines.
@@ -335,6 +337,39 @@ describe('NcDetailComponent — le traitement 8D', () => {
     expect(un('d8-reprise'))
       .withContext('le D8 remercie l’équipe, et c’est tout ce qu’il fait')
       .toBeNull();
+  });
+
+  /**
+   * LE D6 DIT AU PANNEAU SI LE VERDICT RESTE DÛ (ADR 0147).
+   *
+   * <p>Une action CAPA se ferme dès son geste fait, sa vérification en
+   * suspens — et elle accepte encore la preuve qui étayera ce verdict. Le
+   * panneau ne peut pas le déduire du statut « clos » : sans ce branchement,
+   * le D6 d'un écart ouvert refusait d'attester sa corrective.
+   */
+  it('dit au panneau de preuves si le verdict reste dû', () => {
+    setup(ecart({
+      capaCases: [
+        { id: 'capa-du', title: 'Reprendre le réglage', status: 'CLOSED',
+          effectivenessStillDue: true },
+        { id: 'capa-juge', title: 'Trier le lot', status: 'CLOSED',
+          effectivenessStillDue: false }
+      ]
+    }));
+
+    const panneaux = fixture.debugElement
+      .queryAll(By.directive(CapaEvidencePanelStubComponent))
+      .map(d => d.componentInstance as CapaEvidencePanelStubComponent);
+
+    expect(panneaux.map(p => p.capaCaseId))
+      .withContext('le D6 montre les deux correctives')
+      .toEqual(['capa-du', 'capa-juge']);
+    expect(panneaux[0].verdictDu)
+      .withContext('verdict dû : la preuve se dépose encore')
+      .toBeTrue();
+    expect(panneaux[1].verdictDu)
+      .withContext('plus rien à juger : le panneau se referme')
+      .toBeFalse();
   });
 
   it('n’offre plus de rouvrir quoi que ce soit sur un écart clôturé', () => {
