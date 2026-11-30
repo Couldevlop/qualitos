@@ -1,4 +1,6 @@
-import { CAPA_SOURCES, capaCriticityLabel, capaSourceLabel, capaSourceRegister } from './capa.labels';
+import {
+  CAPA_SOURCES, capaCriticityLabel, capaSourceLabel, capaSourceRefLabel, capaSourceRegister
+} from './capa.labels';
 
 describe('capa.labels', () => {
   it('traduit la criticité au lieu d\'afficher le code de l\'API', () => {
@@ -88,5 +90,57 @@ describe('capa.labels', () => {
     expect(capaSourceRegister('IOT_ALERT')).toBeUndefined();
     expect(capaSourceRegister('OTHER')).toBeUndefined();
     expect(capaSourceRegister(null)).toBeUndefined();
+  });
+  // ---------- la reference d'un dossier ne d'un objectif qualite ----------
+
+  /**
+   * LA PERIODE EST UNE FENETRE, PAS UN MOIS. Celle d'un objectif trimestriel
+   * dont le dernier releve est de decembre court d'octobre a decembre : la
+   * reference n'en portait que le debut, et l'ecran annoncait « periode de
+   * octobre 2026 » a qui venait de saisir decembre.
+   *
+   * <p>La fin est EXCLUSIVE — une fenetre d'octobre a decembre se termine au
+   * 1er janvier —, et le mois suit la langue qu'on passe, non celle du
+   * navigateur : on lisait « period of octobre 2026 », phrase anglaise et mois
+   * francais.
+   */
+  describe("la reference d'un objectif qualite", () => {
+    const ref = (periode: string) => `objective:ec9170fd-d016-42f4-a5f1-7c0730126be5:CRITICAL:${periode}`;
+
+    it('ecrit la fenetre entiere, et non son seul premier mois', () => {
+      expect(capaSourceRefLabel(ref('2026-10-01T00:00:00Z..2027-01-01T00:00:00Z'), 'fr'))
+        .toContain('octobre');
+      expect(capaSourceRefLabel(ref('2026-10-01T00:00:00Z..2027-01-01T00:00:00Z'), 'fr'))
+        .toContain('décembre');
+    });
+
+    it("n'etend pas le trimestre au mois suivant : la fin ne compte pas", () => {
+      expect(capaSourceRefLabel(ref('2026-10-01T00:00:00Z..2027-01-01T00:00:00Z'), 'fr'))
+        .not.toContain('janvier');
+    });
+
+    it('ecrit un seul mois quand la fenetre en couvre un seul', () => {
+      const lu = capaSourceRefLabel(ref('2026-12-01T00:00:00Z..2027-01-01T00:00:00Z'), 'fr');
+      expect(lu).toContain('décembre 2026');
+      expect(lu).not.toContain('–');
+    });
+
+    it("garde son mois seul sur une reference d'avant la fenetre", () => {
+      expect(capaSourceRefLabel(ref('2026-12-01T00:00:00Z'), 'fr')).toContain('décembre 2026');
+    });
+
+    it("suit la langue qu'on lui passe, et non celle du navigateur", () => {
+      expect(capaSourceRefLabel(ref('2026-12-01T00:00:00Z'), 'en-US')).toContain('December');
+    });
+
+    it("dit le niveau atteint, et le dit seul quand aucune periode n'est mesuree", () => {
+      expect(capaSourceRefLabel('objective:abc:CRITICAL', 'fr')).toBe('niveau critique');
+      expect(capaSourceRefLabel('objective:abc:WARNING', 'fr')).toBe('niveau alerte');
+    });
+
+    it('laisse passer telle quelle une reference deja lisible', () => {
+      expect(capaSourceRefLabel('Int-NC-2026-0007', 'fr')).toBe('Int-NC-2026-0007');
+      expect(capaSourceRefLabel(undefined, 'fr')).toBe('');
+    });
   });
 });

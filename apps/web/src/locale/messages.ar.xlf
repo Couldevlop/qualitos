@@ -7791,7 +7791,7 @@ Portail clients</source>
         <target state="translated">مستوى تنبيه</target>
       </trans-unit>
       <trans-unit id="capa.source.objective-ref" datatype="html">
-        <source><x id="level"/>, période de <x id="period"/></source>
+        <source><x id="level"/>, période <x id="period"/></source>
         <target state="translated"><x id="level"/>، فترة <x id="period"/></target>
       </trans-unit>
       <trans-unit id="capa.blocker.objective-recovery-one" datatype="html">

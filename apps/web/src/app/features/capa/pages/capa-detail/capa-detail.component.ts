@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, LOCALE_ID, OnInit, inject } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -111,9 +111,15 @@ export class CapaDetailComponent implements OnInit {
     return capaSourceLabel(c.sourceType);
   }
 
+  /**
+   * La langue de l'ECRAN, pour les mois d'une periode. Laissee a `Intl`, c'est
+   * celle du NAVIGATEUR qui s'appliquait : on lisait « period of octobre 2026 ».
+   */
+  private readonly locale = inject(LOCALE_ID);
+
   /** La reference de source, lisible : voir `capaSourceRefLabel`. */
   sourceRefLabel(ref: string | undefined): string {
-    return capaSourceRefLabel(ref);
+    return capaSourceRefLabel(ref, this.locale);
   }
 
   // --- preuves du dossier ------------------------------------------------------
