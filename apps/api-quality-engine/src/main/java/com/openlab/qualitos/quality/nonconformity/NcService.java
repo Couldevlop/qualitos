@@ -1004,8 +1004,15 @@ public class NcService {
             // ce seul cas plutôt que d'annoncer « 0 action ».
             long ouvertes = capaService.unexecutedActionCountFor(
                     nc.getCapaCaseId(), nc.getReference());
+            // LE MOTIF NOMME CE QU'IL COMPTE, dans la limite de ce que ce
+            // lecteur peut lire. « 1 action est encore ouverte » obligeait à
+            // descendre au D5 pour savoir laquelle, et avec trois actions à
+            // les comparer une à une. Les titres hors portée restent tus : le
+            // décompte les garde, la liste non (ADR 0081).
             return ouvertes == 0 ? List.of()
-                    : List.of(new NcDto.Blocker(NcBlockerCode.CAPA_ACTIONS_TO_CARRY_OUT, ouvertes));
+                    : List.of(new NcDto.Blocker(NcBlockerCode.CAPA_ACTIONS_TO_CARRY_OUT, ouvertes,
+                            capaService.unexecutedActionNamesInScopeFor(
+                                    nc.getCapaCaseId(), nc.getReference())));
         }
         if (nc.getStatus() == NcStatus.RESOLVED) {
             List<NcDto.Blocker> motifs = new ArrayList<>();

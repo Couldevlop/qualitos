@@ -462,7 +462,24 @@ public final class NcDto {
      * lit mieux, et c'est le genre de détail qui fait croire ou non que le
      * logiciel a compris la situation.
      */
-    public record Blocker(NcBlockerCode code, long count) {}
+    public record Blocker(NcBlockerCode code, long count, List<String> names) {
+
+        /**
+         * Un motif qui ne nomme rien : le décompte seul.
+         *
+         * <p>Tous les motifs n'ont pas de quoi nommer — une révision de PFMEA
+         * qui manque n'est pas une liste — et celui qui le peut ne nomme que
+         * ce que le lecteur a le droit de voir : la liste arrive alors vide,
+         * sans que le décompte bouge (ADR 0081).
+         */
+        public Blocker(NcBlockerCode code, long count) {
+            this(code, count, List.of());
+        }
+
+        public Blocker {
+            names = names == null ? List.of() : List.copyOf(names);
+        }
+    }
 
     /**
      * Dénombrements affichés en tuiles au-dessus d'une liste de NC.

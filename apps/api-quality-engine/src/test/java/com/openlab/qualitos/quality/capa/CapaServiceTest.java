@@ -2750,6 +2750,57 @@ class CapaServiceTest {
     }
 
     /**
+     * LES ACTIONS NOMMEES SUIVENT LA MEME REGLE QUE LES DOSSIERS. Le bandeau
+     * cite desormais ce qu il compte ; il ne doit pas citer, au passage, le
+     * titre d une action que la fiche de son dossier refuse a ce lecteur
+     * (ADR 0081). Le decompte, lui, reste entier -- sinon l ecart avancerait
+     * selon qui regarde.
+     */
+    @Test
+    void actionNamesInScope_neNommentPasLActionDUnDossierHorsDePortee() {
+        UUID moi = UUID.randomUUID();
+        CapaCase lemien = capa(TENANT, CapaStatus.IN_PROGRESS);
+        lemien.setOwnerId(moi);
+        action(lemien, CapaActionStatus.IN_PROGRESS).setTitle("Trier le lot");
+        CapaCase dUnAutre = capa(TENANT, CapaStatus.IN_PROGRESS);
+        dUnAutre.setOwnerId(UUID.randomUUID());
+        action(dUnAutre, CapaActionStatus.PENDING).setTitle("Reprendre le reglage");
+
+        when(scope.restrictTo(
+                com.openlab.qualitos.quality.authz.domain.Permission.CAPA_VIEW_ALL))
+                .thenReturn(Optional.of(moi));
+        when(caseRepo.findByTenantIdAndSourceTypeAndSourceRefOrderByCreatedAtAsc(
+                eq(TENANT), any(), eq("NC-2026-0001")))
+                .thenReturn(List.of(lemien, dUnAutre));
+
+        assertThat(service.unexecutedActionNamesInScopeFor(null, "NC-2026-0001"))
+                .containsExactly("Trier le lot");
+        // Le decompte, lui, porte sur les deux dossiers.
+        assertThat(service.unexecutedActionCountFor(null, "NC-2026-0001")).isEqualTo(2);
+    }
+
+    /**
+     * Une action FAITE ne retient rien, donc ne se nomme pas : le bandeau
+     * enumererait un geste accompli comme un obstacle.
+     */
+    @Test
+    void actionNamesInScope_ignorentUneActionDejaFaite() {
+        CapaCase c = capa(TENANT, CapaStatus.IN_PROGRESS);
+        action(c, CapaActionStatus.DONE).setTitle("Deja faite");
+        action(c, CapaActionStatus.PENDING).setTitle("Reste a faire");
+
+        when(scope.restrictTo(
+                com.openlab.qualitos.quality.authz.domain.Permission.CAPA_VIEW_ALL))
+                .thenReturn(Optional.empty());
+        when(caseRepo.findByTenantIdAndSourceTypeAndSourceRefOrderByCreatedAtAsc(
+                eq(TENANT), any(), eq("NC-2026-0001")))
+                .thenReturn(List.of(c));
+
+        assertThat(service.unexecutedActionNamesInScopeFor(null, "NC-2026-0001"))
+                .containsExactly("Reste a faire");
+    }
+
+    /**
      * L invariant, lui, COMPTE TOUT. Un refus de cloture qui dependrait de qui
      * regarde ne serait plus un invariant : l ecart se cloturerait pour l un et
      * pas pour l autre. C est precisement pourquoi un motif de blocage porte un

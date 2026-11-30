@@ -283,6 +283,27 @@ public class CapaService implements OpenNonConformityPort {
     }
 
     /**
+     * Les ACTIONS qu'il reste a mener sur cet ecart, nommees, et seulement
+     * celles que ce lecteur a le droit de lire.
+     *
+     * <p>Le pendant nomme de {@link #unexecutedActionCountFor} : meme regle,
+     * meme ordre, mais les dossiers hors portee sont retires. Le decompte, lui,
+     * les garde — sinon l'avancement de l'ecart dependrait de qui regarde
+     * (ADR 0081). La liste peut donc etre PLUS COURTE que le compte, et c'est
+     * a l'ecran de dire « et N autre(s) » plutot que de laisser croire qu'il
+     * n'en reste que ce qu'il nomme.
+     */
+    @Transactional(readOnly = true)
+    public List<String> unexecutedActionNamesInScopeFor(UUID escaladeId, String ncReference) {
+        Optional<UUID> seulement = CapaScope.restriction(scope);
+        return dossiersDe(escaladeId, ncReference).stream()
+                .filter(c -> CapaScope.sees(seulement, c))
+                .flatMap(c -> actionsNonExecutees(c).stream())
+                .map(CapaAction::getTitle)
+                .toList();
+    }
+
+    /**
      * Parmi les dossiers qui retiennent la RESOLUTION de l'ecart, les seuls que
      * ce lecteur a le droit de nommer.
      *
