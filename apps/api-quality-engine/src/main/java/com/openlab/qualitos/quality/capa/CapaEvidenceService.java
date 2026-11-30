@@ -96,12 +96,17 @@ public class CapaEvidenceService {
     /** Les preuves d'un dossier hors de portée n'existent pas (ADR 0081). */
     private final RecordScope scope;
 
+    /** L'écart de ce dossier se traite-t-il encore ? Voir {@link OpenNonConformityPort}. */
+    private final OpenNonConformityPort ecarts;
+
     public CapaEvidenceService(CapaEvidenceRepository evidenceRepository,
                                CapaCaseRepository caseRepository,
                                CapaActionRepository actionRepository,
                                ObjectProvider<ObjectStorage> storageProvider,
                                AuditEventService auditEvents,
-                               RecordScope scope) {
+                               RecordScope scope,
+                               OpenNonConformityPort ecarts) {
+        this.ecarts = ecarts;
         this.evidenceRepository = evidenceRepository;
         this.caseRepository = caseRepository;
         this.actionRepository = actionRepository;
@@ -135,12 +140,12 @@ public class CapaEvidenceService {
                                            String originalFilename, byte[] content, UUID uploadedBy) {
         UUID tenantId = requireTenantId();
         ObjectStorage storage = requireStorage();
-        // LA PIECE D'UNE ACTION s'accepte encore sur un dossier clos qui doit
-        // son verdict (ADR 0147) ; celle du dossier, non. C'est la preuve de
-        // l'action qui etaye le verdict differe, et c'est elle que la clotûre
-        // gelait : six actions terminees se retrouvaient sans moyen d'attacher
-        // le releve qui les justifiait.
-        CapaCase capa = loadCaseForEvidence(capaId, tenantId, actionId != null);
+        // UNE PIECE S'ACCEPTE ENCORE sur un dossier clos qui doit son verdict
+        // (ADR 0147), qu'elle vise une action ou le dossier. La cloture gelait
+        // le depot : des actions terminees se retrouvaient sans moyen
+        // d'attacher le releve qui les justifiait, et le D6 d'un ecart ouvert
+        // refusait la preuve de l'efficacite qu'on allait justement juger.
+        CapaCase capa = loadCaseForEvidence(capaId, tenantId, true);
         if (actionId != null) {
             requireAction(capaId, actionId);
         }
@@ -351,8 +356,8 @@ public class CapaEvidenceService {
     /**
      * Le dossier, et le droit d'y toucher une pièce.
      *
-     * <p>Un dossier clos ou rejeté ne bouge plus — SAUF pour VERSER la pièce
-     * d'une ACTION sur un dossier clos qui doit encore son verdict (ADR 0147).
+     * <p>Un dossier clos ou rejeté ne bouge plus — SAUF pour VERSER une pièce
+     * sur un dossier clos qui doit encore son verdict (ADR 0147).
      *
      * <p>Depuis que la clôture n'attend plus la vérification, un dossier se
      * ferme avec la sienne en suspens, et elle se constate un à deux mois plus
@@ -360,34 +365,46 @@ public class CapaEvidenceService {
      * tout en retirant de quoi l'étayer : on clôturerait en se privant des
      * moyens de prouver. La porte se referme avec le verdict.
      *
-     * <p>Étroite par choix : seul le VERSEMENT, et seulement pour une action.
-     * Retirer une pièce et toucher aux preuves du dossier restent fermés — le
-     * travail est fini, et ce qui est ouvert est exactement ce que l'écran
-     * offre, pas un cran de plus.
+     * <p>L'exception valait d'abord pour la seule pièce d'ACTION, et laissait
+     * donc fermée celle du DOSSIER — exactement la preuve que le D6 réclame
+     * pour démontrer que le problème a cessé. Les deux pièces étayent le même
+     * travail ; les distinguer ici fermait le D6 du côté où il sert.
      *
-     * @param pourUneAction la pièce vise une action du dossier, et non le
-     *                      dossier lui-même
+     * <p>Et la porte reste ouverte tant que L'ÉCART se traite, pas seulement
+     * tant qu'un verdict est promis : un dossier se ferme dès ses actions
+     * faites (ADR 0147), alors que le D6 de l'écart, lui, reste à écrire. Deux
+     * correctives du même écart n'avaient plus le même sort selon l'ordre où
+     * leurs dossiers s'étaient fermés.
+     *
+     * <p>Étroite par choix : seul le VERSEMENT. Retirer une pièce d'un dossier
+     * clos reste fermé — le travail est fini, et on ne défait pas une preuve
+     * déjà versée.
+     *
+     * @param versement on dépose une pièce, on n'en retire pas
      */
-    private CapaCase loadCaseForEvidence(UUID capaId, UUID tenantId, boolean pourUneAction) {
+    private CapaCase loadCaseForEvidence(UUID capaId, UUID tenantId, boolean versement) {
         CapaCase capa = loadCase(capaId, tenantId);
         if (capa.getStatus() == CapaStatus.REJECTED) {
             throw new CapaStateException("Cannot change evidence on a " + capa.getStatus() + " CAPA");
         }
         if (capa.getStatus() == CapaStatus.CLOSED
-                && !(pourUneAction && verificationEncoreDue(capa))) {
+                && !(versement && depotEncoreOuvert(capa))) {
             throw new CapaStateException("Cannot change evidence on a " + capa.getStatus() + " CAPA");
         }
         return capa;
     }
 
     /**
-     * Un dossier clos attend-il encore son verdict ? Promesse tenue nulle part
-     * ailleurs : {@code effectivenessVerified} nul veut dire « on n'a pas
-     * jugé », ce que la fermeture automatique laisse exprès en l'état.
+     * Ce qui garde le dépôt ouvert sur un dossier CLOS : l'écart qui se traite
+     * encore, ou le verdict qui reste dû.
+     *
+     * <p>Les deux, parce qu'ils ne couvrent pas les mêmes dossiers. L'écart
+     * vaut pour le 8D, où le D6 s'écrit après coup ; le verdict vaut pour tout
+     * dossier, y compris celui né d'un objectif qualité, dont la vérification
+     * se constate un à deux mois plus tard.
      */
-    private static boolean verificationEncoreDue(CapaCase capa) {
-        return !Boolean.TRUE.equals(capa.getEffectivenessVerified())
-                && CapaService.verificationPromise(capa);
+    private boolean depotEncoreOuvert(CapaCase capa) {
+        return ecarts.ecartEncoreEnCours(capa) || CapaService.verdictEncoreDu(capa);
     }
 
     /**

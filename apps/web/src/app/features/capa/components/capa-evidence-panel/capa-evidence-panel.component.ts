@@ -52,6 +52,19 @@ export class CapaEvidencePanelComponent implements OnChanges {
   @Input() sansAide = false;
 
   /**
+   * L'écart qui porte ce dossier se traite-t-il encore ?
+   *
+   * <p>Un dossier clos n'accepte plus rien — SAUF le dépôt d'une preuve tant
+   * que l'écart se traite : le dossier se ferme dès ses actions faites
+   * (ADR 0147) alors que le D6, lui, reste à écrire. Le serveur l'autorise, et
+   * le refuser ici privait une corrective de toute attestation.
+   *
+   * <p>Le RETRAIT reste fermé dans ce cas, comme côté serveur : une preuve
+   * versée à un dossier clos ne se défait pas.
+   */
+  @Input() ecartOuvert = false;
+
+  /**
    * Les pièces se LISENT : ni dépôt, ni retrait. Même raison que le tableau
    * d'actions du rapport — un résumé ne se saisit pas.
    */
@@ -127,8 +140,18 @@ export class CapaEvidencePanelComponent implements OnChanges {
   get peutDeposer(): boolean {
     return !this.lectureSeule
       && !this.stockageCoupe
-      && !this.estTermine
+      && (!this.estTermine || this.depotEncoreOuvert)
       && this.pieces$.value.length < MAX_PIECES;
+  }
+
+  /**
+   * Un dossier CLOS d'un écart qui se traite encore accepte une pièce de plus.
+   *
+   * <p>Jamais un dossier rejeté : son travail n'a pas eu lieu, et il n'y a
+   * rien à attester.
+   */
+  get depotEncoreOuvert(): boolean {
+    return this.statut === 'CLOSED' && this.ecartOuvert;
   }
 
   get estTermine(): boolean {

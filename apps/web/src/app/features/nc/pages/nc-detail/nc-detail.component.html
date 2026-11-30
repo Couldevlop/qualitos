@@ -908,6 +908,7 @@
                   <span class="capa-dossier-titre">{{ d.title }}</span>
                 </div>
                 <qos-capa-evidence-panel [capaCaseId]="d.id" [statut]="$any(d.status)"
+                                         [ecartOuvert]="!isTerminal(n.status)"
                                          (counted)="compterPreuves(d.id, $event)"
                                          data-test="preuves-dossier"></qos-capa-evidence-panel>
 

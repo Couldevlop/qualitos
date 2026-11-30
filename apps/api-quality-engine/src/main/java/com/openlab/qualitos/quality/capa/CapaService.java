@@ -31,7 +31,7 @@ import java.util.UUID;
 
 @Service
 @Transactional
-public class CapaService {
+public class CapaService implements OpenNonConformityPort {
 
     private final CapaCaseRepository caseRepository;
     private final CapaActionRepository actionRepository;
@@ -90,6 +90,19 @@ public class CapaService {
      * Statuts où une non-conformité est refermée. CANCELLED en fait partie : un
      * écart annulé n'attend plus rien, contrairement à un écart en cours.
      */
+    /**
+     * L'AFFAIRE EST ARRÊTÉE — à distinguer de {@link #NC_SETTLED_STATUSES},
+     * qui compte {@code RESOLVED} parmi les états réglés.
+     *
+     * <p>Un écart RÉSOLU se traite encore : son D6 s'écrit, ses preuves se
+     * déposent, et il peut repartir. Ce n'est qu'à la clôture — ou à
+     * l'annulation, ou au rejet — que plus rien ne s'y ajoute. Les deux listes
+     * répondent donc à deux questions : « peut-on clore le dossier ? » et
+     * « l'écart se traite-t-il encore ? ».
+     */
+    private static final List<NcStatus> NC_AFFAIRE_ARRETEE =
+            List.of(NcStatus.CLOSED, NcStatus.CANCELLED, NcStatus.REJECTED);
+
     private static final List<NcStatus> NC_SETTLED_STATUSES =
             List.of(NcStatus.RESOLVED, NcStatus.CLOSED, NcStatus.CANCELLED);
 
@@ -409,6 +422,38 @@ public class CapaService {
             CapaSourceType.NON_CONFORMITY,
             CapaSourceType.EXTERNAL_NON_CONFORMITY,
             CapaSourceType.COMPLAINT);
+
+    /**
+     * L'ÉCART DE CE DOSSIER SE TRAITE-T-IL ENCORE ?
+     *
+     * <p>Les deux chemins de rattachement, pris à l'envers : le lien que
+     * l'écart porte vers le dossier né de son escalade, et la RÉFÉRENCE que le
+     * dossier cite en source. N'en regarder qu'un revenait à ne voir l'écart
+     * que depuis le premier dossier — ceux ouverts ensuite depuis le 8D n'en
+     * avaient aucun.
+     *
+     * <p>Ce que cela autorise : la preuve se dépose tant que l'écart se
+     * traite. Le dossier se ferme dès ses actions faites (ADR 0147) alors que
+     * le D6 reste à écrire, et deux correctives du même écart n'avaient plus
+     * le même sort selon l'ordre où leurs dossiers s'étaient fermés.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public boolean ecartEncoreEnCours(CapaCase dossier) {
+        UUID tenantId = dossier.getTenantId();
+        if (ncRepository.countByTenantIdAndCapaCaseIdAndStatusNotIn(
+                tenantId, dossier.getId(), NC_AFFAIRE_ARRETEE) > 0) {
+            return true;
+        }
+        String reference = dossier.getSourceRef();
+        if (reference == null || reference.isBlank()
+                || !SOURCES_D_UN_ECART.contains(dossier.getSourceType())) {
+            return false;
+        }
+        return ncRepository.findByTenantIdAndReference(tenantId, reference.strip())
+                .filter(nc -> !NC_AFFAIRE_ARRETEE.contains(nc.getStatus()))
+                .isPresent();
+    }
 
     private List<CapaCase> dossiersDe(UUID escaladeId, String ncReference) {
         UUID tenantId = requireTenantId();
@@ -1063,6 +1108,18 @@ public class CapaService {
      * diverger -- et c'est precisement ce que l'avertissement ci-dessus
      * interdit.
      */
+    /**
+     * UN DOSSIER CLOS ATTEND-IL ENCORE SON VERDICT ?
+     *
+     * <p>{@code effectivenessVerified} nul veut dire « on n'a pas jugé », ce
+     * que la fermeture automatique laisse exprès en l'état (ADR 0147). Tant
+     * que le verdict est dû, le dépôt d'une preuve reste ouvert : réclamer le
+     * verdict en gelant de quoi l'étayer le rendrait indéfendable.
+     */
+    public static boolean verdictEncoreDu(CapaCase c) {
+        return !Boolean.TRUE.equals(c.getEffectivenessVerified()) && verificationPromise(c);
+    }
+
     public static boolean verificationPromise(CapaCase c) {
         if (Boolean.TRUE.equals(c.getVerificationRequired())) {
             return true;

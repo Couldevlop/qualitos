@@ -2519,6 +2519,78 @@ class CapaServiceTest {
      * invisible au D3, au D5, au D7 et dans le rapport 8D, alors que ses
      * actions retenaient la cloture.
      */
+    /**
+     * L'ECART SE TRAITE-T-IL ENCORE ? LES DEUX CHEMINS, PRIS A L'ENVERS.
+     *
+     * <p>Un dossier ouvert depuis le 8D n'est designe par aucun lien
+     * d'escalade -- ce lien ne vise que le premier. Ne regarder que lui
+     * revenait a dire « plus aucun ecart » de tous les suivants, et a fermer
+     * leur depot de preuve des que leur action etait faite.
+     */
+    @Test
+    void ecartEncoreEnCours_voit_l_ecart_cite_en_source() {
+        CapaCase dossier = capa(TENANT, CapaStatus.CLOSED);
+        dossier.setSourceType(CapaSourceType.NON_CONFORMITY);
+        dossier.setSourceRef("Int-NC-2026-0006");
+        when(ncRepo.countByTenantIdAndCapaCaseIdAndStatusNotIn(eq(TENANT), eq(dossier.getId()), anyCollection()))
+                .thenReturn(0L);
+        NonConformity ecart = new NonConformity();
+        ecart.setStatus(NcStatus.ACTION_DEFINED);
+        when(ncRepo.findByTenantIdAndReference(TENANT, "Int-NC-2026-0006"))
+                .thenReturn(Optional.of(ecart));
+
+        assertThat(service.ecartEncoreEnCours(dossier)).isTrue();
+    }
+
+    /**
+     * UN ECART RESOLU SE TRAITE ENCORE : son D6 s'ecrit, et il peut repartir.
+     * C'est a la CLOTURE que l'affaire s'arrete -- la distinction que la liste
+     * des etats « regles », qui compte RESOLVED, ne fait pas.
+     */
+    @Test
+    void ecartEncoreEnCours_compte_un_ecart_resolu_comme_en_cours() {
+        CapaCase dossier = capa(TENANT, CapaStatus.CLOSED);
+        dossier.setSourceType(CapaSourceType.NON_CONFORMITY);
+        dossier.setSourceRef("Int-NC-2026-0006");
+        when(ncRepo.countByTenantIdAndCapaCaseIdAndStatusNotIn(eq(TENANT), eq(dossier.getId()), anyCollection()))
+                .thenReturn(0L);
+        NonConformity resolu = new NonConformity();
+        resolu.setStatus(NcStatus.RESOLVED);
+        when(ncRepo.findByTenantIdAndReference(TENANT, "Int-NC-2026-0006"))
+                .thenReturn(Optional.of(resolu));
+
+        assertThat(service.ecartEncoreEnCours(dossier)).isTrue();
+    }
+
+    /** L'ecart cloture arrete l'affaire : plus rien ne s'ajoute au dossier. */
+    @Test
+    void ecartEncoreEnCours_s_arrete_a_la_cloture_de_l_ecart() {
+        CapaCase dossier = capa(TENANT, CapaStatus.CLOSED);
+        dossier.setSourceType(CapaSourceType.NON_CONFORMITY);
+        dossier.setSourceRef("Int-NC-2026-0006");
+        when(ncRepo.countByTenantIdAndCapaCaseIdAndStatusNotIn(eq(TENANT), eq(dossier.getId()), anyCollection()))
+                .thenReturn(0L);
+        NonConformity clos = new NonConformity();
+        clos.setStatus(NcStatus.CLOSED);
+        when(ncRepo.findByTenantIdAndReference(TENANT, "Int-NC-2026-0006"))
+                .thenReturn(Optional.of(clos));
+
+        assertThat(service.ecartEncoreEnCours(dossier)).isFalse();
+    }
+
+    /** Sans reference d'ecart, rien a chercher : un dossier d'objectif qualite. */
+    @Test
+    void ecartEncoreEnCours_ignore_un_dossier_sans_ecart() {
+        CapaCase dossier = capa(TENANT, CapaStatus.CLOSED);
+        dossier.setSourceType(CapaSourceType.QUALITY_OBJECTIVE);
+        dossier.setSourceRef("objective:" + UUID.randomUUID());
+        when(ncRepo.countByTenantIdAndCapaCaseIdAndStatusNotIn(eq(TENANT), eq(dossier.getId()), anyCollection()))
+                .thenReturn(0L);
+
+        assertThat(service.ecartEncoreEnCours(dossier)).isFalse();
+        verify(ncRepo, never()).findByTenantIdAndReference(any(), any());
+    }
+
     @Test
     void casesOf_retrouve_un_dossier_ouvert_sous_la_source_reclamation() {
         CapaCase manuel = capa(TENANT, CapaStatus.OPEN);
