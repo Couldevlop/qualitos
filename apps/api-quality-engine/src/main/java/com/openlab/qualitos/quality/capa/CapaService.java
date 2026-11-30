@@ -31,7 +31,7 @@ import java.util.UUID;
 
 @Service
 @Transactional
-public class CapaService {
+public class CapaService implements OpenNonConformityPort {
 
     private final CapaCaseRepository caseRepository;
     private final CapaActionRepository actionRepository;
@@ -90,6 +90,19 @@ public class CapaService {
      * Statuts où une non-conformité est refermée. CANCELLED en fait partie : un
      * écart annulé n'attend plus rien, contrairement à un écart en cours.
      */
+    /**
+     * L'AFFAIRE EST ARRÊTÉE — à distinguer de {@link #NC_SETTLED_STATUSES},
+     * qui compte {@code RESOLVED} parmi les états réglés.
+     *
+     * <p>Un écart RÉSOLU se traite encore : son D6 s'écrit, ses preuves se
+     * déposent, et il peut repartir. Ce n'est qu'à la clôture — ou à
+     * l'annulation, ou au rejet — que plus rien ne s'y ajoute. Les deux listes
+     * répondent donc à deux questions : « peut-on clore le dossier ? » et
+     * « l'écart se traite-t-il encore ? ».
+     */
+    private static final List<NcStatus> NC_AFFAIRE_ARRETEE =
+            List.of(NcStatus.CLOSED, NcStatus.CANCELLED, NcStatus.REJECTED);
+
     private static final List<NcStatus> NC_SETTLED_STATUSES =
             List.of(NcStatus.RESOLVED, NcStatus.CLOSED, NcStatus.CANCELLED);
 
@@ -357,8 +370,7 @@ public class CapaService {
                 .map(c -> new CapaDto.CaseRef(c.getId(), c.getTitle(), c.getStatus(),
                         c.getEffectivenessComment(), actionsQuiBloquent(c),
                         isContainmentOnly(c.getActions()),
-                        isPreventiveOnly(c.getActions()),
-                        verdictEncoreDu(c)))
+                        isPreventiveOnly(c.getActions())))
                 .toList();
     }
 
@@ -410,6 +422,38 @@ public class CapaService {
             CapaSourceType.NON_CONFORMITY,
             CapaSourceType.EXTERNAL_NON_CONFORMITY,
             CapaSourceType.COMPLAINT);
+
+    /**
+     * L'ÉCART DE CE DOSSIER SE TRAITE-T-IL ENCORE ?
+     *
+     * <p>Les deux chemins de rattachement, pris à l'envers : le lien que
+     * l'écart porte vers le dossier né de son escalade, et la RÉFÉRENCE que le
+     * dossier cite en source. N'en regarder qu'un revenait à ne voir l'écart
+     * que depuis le premier dossier — ceux ouverts ensuite depuis le 8D n'en
+     * avaient aucun.
+     *
+     * <p>Ce que cela autorise : la preuve se dépose tant que l'écart se
+     * traite. Le dossier se ferme dès ses actions faites (ADR 0147) alors que
+     * le D6 reste à écrire, et deux correctives du même écart n'avaient plus
+     * le même sort selon l'ordre où leurs dossiers s'étaient fermés.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public boolean ecartEncoreEnCours(CapaCase dossier) {
+        UUID tenantId = dossier.getTenantId();
+        if (ncRepository.countByTenantIdAndCapaCaseIdAndStatusNotIn(
+                tenantId, dossier.getId(), NC_AFFAIRE_ARRETEE) > 0) {
+            return true;
+        }
+        String reference = dossier.getSourceRef();
+        if (reference == null || reference.isBlank()
+                || !SOURCES_D_UN_ECART.contains(dossier.getSourceType())) {
+            return false;
+        }
+        return ncRepository.findByTenantIdAndReference(tenantId, reference.strip())
+                .filter(nc -> !NC_AFFAIRE_ARRETEE.contains(nc.getStatus()))
+                .isPresent();
+    }
 
     private List<CapaCase> dossiersDe(UUID escaladeId, String ncReference) {
         UUID tenantId = requireTenantId();
@@ -626,17 +670,7 @@ public class CapaService {
 
     public CapaDto.CaseResponse updateCase(UUID id, CapaDto.UpdateCaseRequest request) {
         CapaCase c = loadCase(id);
-        // LE COMMENTAIRE D'EFFICACITE SUIT LA PREUVE (ADR 0147). Un dossier
-        // clos qui doit encore son verdict accepte la piece qui l'etayera ; la
-        // note qui dit ce qu'on a mesure et sur quelle periode fait partie du
-        // meme geste, et le D6 les presente ensemble. La refuser laissait
-        // deposer le releve sans pouvoir ecrire ce qu'il montre.
-        //
-        // Rien d'autre ne s'ouvre : le reste de la fiche -- titre, echeance,
-        // criticite, critere -- reste fige, et un dossier rejete ne bouge pas.
-        boolean clos = c.getStatus() == CapaStatus.CLOSED;
-        if (c.getStatus() == CapaStatus.REJECTED
-                || (clos && !(seulLeCommentaire(request) && verdictEncoreDu(c)))) {
+        if (c.getStatus() == CapaStatus.CLOSED || c.getStatus() == CapaStatus.REJECTED) {
             throw new CapaStateException("Cannot modify a " + c.getStatus() + " CAPA");
         }
         if (request.title() != null) c.setTitle(request.title());
@@ -649,8 +683,8 @@ public class CapaService {
             appliquerCritere(c, request.effectivenessCriterion());
         }
         // Le commentaire n'a pas la garde du critere : il ne fonde aucun verdict,
-        // donc le reecrire ne retire son appui a personne. Sur un dossier clos,
-        // la borne est celle du verdict : tant qu'il est du, la note s'ecrit.
+        // donc le reecrire ne retire son appui a personne. La seule borne est
+        // celle de la methode -- un dossier clos ne bouge plus.
         if (request.effectivenessComment() != null) {
             c.setEffectivenessComment(nettoyer(request.effectivenessComment()));
         }
@@ -659,28 +693,6 @@ public class CapaService {
         CapaCase saved = caseRepository.save(c);
         journal.record(saved, CapaTransition.UPDATED);
         return toResponse(saved);
-    }
-
-    /**
-     * La requête ne porte QUE le commentaire d'efficacité ?
-     *
-     * <p>Ce qui décide si elle passe sur un dossier clos. Tout champ renseigné
-     * à côté la fait retomber sous le verrou commun : une fiche close ne se
-     * corrige pas à la faveur d'un commentaire.
-     */
-    private static boolean seulLeCommentaire(CapaDto.UpdateCaseRequest r) {
-        return r.effectivenessComment() != null
-                && r.title() == null
-                && r.description() == null
-                && r.criticity() == null
-                && r.sourceRef() == null
-                && r.rootCauseId() == null
-                && r.dueDate() == null
-                && r.verificationRequired() == null
-                && r.verificationAssigneeId() == null
-                && r.verificationAssigneeName() == null
-                && r.verificationInstructions() == null
-                && r.effectivenessCriterion() == null;
     }
 
     /**
@@ -1102,11 +1114,7 @@ public class CapaService {
      * <p>{@code effectivenessVerified} nul veut dire « on n'a pas jugé », ce
      * que la fermeture automatique laisse exprès en l'état (ADR 0147). Tant
      * que le verdict est dû, le dépôt d'une preuve reste ouvert : réclamer le
-     * verdict en gelant de quoi l'étayer reviendrait à le rendre indéfendable.
-     *
-     * <p>Ici et pas dans le service des preuves, parce que l'écran le lit
-     * AUSSI — la fiche de l'écart le porte sur chaque dossier du D6, et deux
-     * copies de la règle finiraient par diverger.
+     * verdict en gelant de quoi l'étayer le rendrait indéfendable.
      */
     public static boolean verdictEncoreDu(CapaCase c) {
         return !Boolean.TRUE.equals(c.getEffectivenessVerified()) && verificationPromise(c);

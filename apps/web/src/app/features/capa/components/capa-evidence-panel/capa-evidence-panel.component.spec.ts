@@ -26,12 +26,12 @@ describe('CapaEvidencePanelComponent', () => {
   let capa: jasmine.SpyObj<CapaService>;
   let dialog: jasmine.SpyObj<MatDialog>;
 
-  function monter(statut = 'IN_PROGRESS', verdictDu = false): void {
+  function monter(statut = 'IN_PROGRESS', ecartOuvert = false): void {
     fixture = TestBed.createComponent(CapaEvidencePanelComponent);
     composant = fixture.componentInstance;
     composant.capaCaseId = 'c-1';
     composant.statut = statut as never;
-    composant.verdictDu = verdictDu;
+    composant.ecartOuvert = ecartOuvert;
     composant.ngOnChanges({ capaCaseId: { currentValue: 'c-1' } } as never);
     fixture.detectChanges();
   }
@@ -105,14 +105,14 @@ describe('CapaEvidencePanelComponent', () => {
   });
 
   /**
-   * LE DOSSIER CLOS QUI DOIT SON VERDICT ACCEPTE ENCORE UNE PIECE (ADR 0147).
+   * LA PREUVE SE DEPOSE TANT QUE L'ECART SE TRAITE (ADR 0147).
    *
-   * <p>C'est le cas ordinaire du D6 d'un ecart ouvert : le dossier se ferme
-   * des son action faite, et le depot se refermait avec lui -- on reclamait le
-   * verdict en retirant de quoi l'etayer. Le serveur l'autorise ; l'ecran ne le
+   * <p>C'est le cas ordinaire du D6 : le dossier se ferme des son action
+   * faite, et le depot se refermait avec lui -- l'ecart ouvert se retrouvait
+   * sans moyen d'attester sa corrective. Le serveur l'autorise ; l'ecran ne le
    * proposait pas.
    */
-  it('garde le depot ouvert sur un dossier clos qui doit son verdict', () => {
+  it('garde le depot ouvert sur un dossier clos tant que l ecart se traite', () => {
     monter('CLOSED', true);
 
     expect(composant.estTermine).toBeTrue();
@@ -121,7 +121,7 @@ describe('CapaEvidencePanelComponent', () => {
     expect(fixture.debugElement.query(By.css('[data-test="preuves-dossier-joindre"]'))).toBeTruthy();
   });
 
-  /** Un dossier rejete ne porte aucun verdict a etayer : rien ne s'y verse. */
+  /** Un dossier rejete ne porte aucun travail a attester : rien ne s'y verse. */
   it('ne rouvre pas le depot sur un dossier rejete', () => {
     monter('REJECTED', true);
 

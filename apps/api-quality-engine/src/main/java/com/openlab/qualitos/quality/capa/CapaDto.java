@@ -164,17 +164,10 @@ public final class CapaDto {
      *        ce qu'ils viennent attester. {@code false} sur un dossier sans
      *        action : il n'endigue pas, il ne fait rien encore.
      */
-    /**
-     * @param effectivenessStillDue le dossier doit encore son verdict
-     *        d'efficacité. Un dossier clos ainsi accepte encore une preuve
-     *        (ADR 0147) : l'écran s'en sert pour laisser le dépôt ouvert là où
-     *        le seul statut l'aurait fermé.
-     */
     public record CaseRef(UUID id, String title, CapaStatus status,
                           String effectivenessComment,
                           List<BlockingAction> blockingActions,
-                          boolean containmentOnly, boolean preventiveOnly,
-                          boolean effectivenessStillDue) {}
+                          boolean containmentOnly, boolean preventiveOnly) {}
 
     /**
      * Une action qui RETIENT la cloture de son dossier, et ce qu'elle attend.

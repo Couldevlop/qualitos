@@ -340,20 +340,18 @@ describe('NcDetailComponent — le traitement 8D', () => {
   });
 
   /**
-   * LE D6 DIT AU PANNEAU SI LE VERDICT RESTE DÛ (ADR 0147).
+   * LE D6 DIT AU PANNEAU QUE L'ÉCART SE TRAITE ENCORE (ADR 0147).
    *
-   * <p>Une action CAPA se ferme dès son geste fait, sa vérification en
-   * suspens — et elle accepte encore la preuve qui étayera ce verdict. Le
-   * panneau ne peut pas le déduire du statut « clos » : sans ce branchement,
-   * le D6 d'un écart ouvert refusait d'attester sa corrective.
+   * <p>Une action CAPA se ferme dès son geste fait, et le dépôt de preuve se
+   * refermait avec elle : le D6 d'un écart ouvert ne pouvait plus attester ses
+   * correctives. Tant que l'écart n'est pas clôturé, la preuve se dépose —
+   * quel que soit l'état de l'action.
    */
-  it('dit au panneau de preuves si le verdict reste dû', () => {
+  it('dit au panneau de preuves que l’écart se traite encore', () => {
     setup(ecart({
       capaCases: [
-        { id: 'capa-du', title: 'Reprendre le réglage', status: 'CLOSED',
-          effectivenessStillDue: true },
-        { id: 'capa-juge', title: 'Trier le lot', status: 'CLOSED',
-          effectivenessStillDue: false }
+        { id: 'capa-1', title: 'Reprendre le réglage', status: 'CLOSED' },
+        { id: 'capa-2', title: 'Trier le lot', status: 'RESOLVED' }
       ]
     }));
 
@@ -363,13 +361,25 @@ describe('NcDetailComponent — le traitement 8D', () => {
 
     expect(panneaux.map(p => p.capaCaseId))
       .withContext('le D6 montre les deux correctives')
-      .toEqual(['capa-du', 'capa-juge']);
-    expect(panneaux[0].verdictDu)
-      .withContext('verdict dû : la preuve se dépose encore')
-      .toBeTrue();
-    expect(panneaux[1].verdictDu)
-      .withContext('plus rien à juger : le panneau se referme')
-      .toBeFalse();
+      .toEqual(['capa-1', 'capa-2']);
+    panneaux.forEach(p => expect(p.ecartOuvert)
+      .withContext('l’écart se traite : sa preuve se dépose')
+      .toBeTrue());
+  });
+
+  /** L'écart clôturé arrête l'affaire : le D6 se lit, il ne s'écrit plus. */
+  it('ferme le dépôt de preuve sur un écart clôturé', () => {
+    setup(ecart({
+      status: 'CLOSED',
+      capaCases: [{ id: 'capa-1', title: 'Reprendre le réglage', status: 'CLOSED' }]
+    }));
+
+    fixture.debugElement
+      .queryAll(By.directive(CapaEvidencePanelStubComponent))
+      .map(d => d.componentInstance as CapaEvidencePanelStubComponent)
+      .forEach(p => expect(p.ecartOuvert)
+        .withContext('l’affaire est arrêtée')
+        .toBeFalse());
   });
 
   it('n’offre plus de rouvrir quoi que ce soit sur un écart clôturé', () => {

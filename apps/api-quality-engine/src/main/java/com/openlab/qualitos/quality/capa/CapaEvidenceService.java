@@ -96,12 +96,17 @@ public class CapaEvidenceService {
     /** Les preuves d'un dossier hors de portée n'existent pas (ADR 0081). */
     private final RecordScope scope;
 
+    /** L'écart de ce dossier se traite-t-il encore ? Voir {@link OpenNonConformityPort}. */
+    private final OpenNonConformityPort ecarts;
+
     public CapaEvidenceService(CapaEvidenceRepository evidenceRepository,
                                CapaCaseRepository caseRepository,
                                CapaActionRepository actionRepository,
                                ObjectProvider<ObjectStorage> storageProvider,
                                AuditEventService auditEvents,
-                               RecordScope scope) {
+                               RecordScope scope,
+                               OpenNonConformityPort ecarts) {
+        this.ecarts = ecarts;
         this.evidenceRepository = evidenceRepository;
         this.caseRepository = caseRepository;
         this.actionRepository = actionRepository;
@@ -362,13 +367,18 @@ public class CapaEvidenceService {
      *
      * <p>L'exception valait d'abord pour la seule pièce d'ACTION, et laissait
      * donc fermée celle du DOSSIER — exactement la preuve que le D6 réclame
-     * pour démontrer que le problème a cessé, et celle sur laquelle le verdict
-     * se prononce. Les deux pièces étayent le même verdict différé ; les
-     * distinguer ici rouvrait la porte du côté où l'on n'en avait pas besoin.
+     * pour démontrer que le problème a cessé. Les deux pièces étayent le même
+     * travail ; les distinguer ici fermait le D6 du côté où il sert.
+     *
+     * <p>Et la porte reste ouverte tant que L'ÉCART se traite, pas seulement
+     * tant qu'un verdict est promis : un dossier se ferme dès ses actions
+     * faites (ADR 0147), alors que le D6 de l'écart, lui, reste à écrire. Deux
+     * correctives du même écart n'avaient plus le même sort selon l'ordre où
+     * leurs dossiers s'étaient fermés.
      *
      * <p>Étroite par choix : seul le VERSEMENT. Retirer une pièce d'un dossier
      * clos reste fermé — le travail est fini, et on ne défait pas une preuve
-     * déjà versée au dossier.
+     * déjà versée.
      *
      * @param versement on dépose une pièce, on n'en retire pas
      */
@@ -378,10 +388,23 @@ public class CapaEvidenceService {
             throw new CapaStateException("Cannot change evidence on a " + capa.getStatus() + " CAPA");
         }
         if (capa.getStatus() == CapaStatus.CLOSED
-                && !(versement && CapaService.verdictEncoreDu(capa))) {
+                && !(versement && depotEncoreOuvert(capa))) {
             throw new CapaStateException("Cannot change evidence on a " + capa.getStatus() + " CAPA");
         }
         return capa;
+    }
+
+    /**
+     * Ce qui garde le dépôt ouvert sur un dossier CLOS : l'écart qui se traite
+     * encore, ou le verdict qui reste dû.
+     *
+     * <p>Les deux, parce qu'ils ne couvrent pas les mêmes dossiers. L'écart
+     * vaut pour le 8D, où le D6 s'écrit après coup ; le verdict vaut pour tout
+     * dossier, y compris celui né d'un objectif qualité, dont la vérification
+     * se constate un à deux mois plus tard.
+     */
+    private boolean depotEncoreOuvert(CapaCase capa) {
+        return ecarts.ecartEncoreEnCours(capa) || CapaService.verdictEncoreDu(capa);
     }
 
     /**
