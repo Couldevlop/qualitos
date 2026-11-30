@@ -164,7 +164,7 @@ export function unnamedOwners(cases: ReadonlyArray<{ ownerId?: string; ownerName
  * être lue.
  *
  * <p>Un dossier né d'un objectif qualité porte une référence composite —
- * `objective:<id>:<niveau>:<début de période>` — dont le rôle est de RELIER le
+ * `objective:<id>:<niveau>:<début>..<fin>` — dont le rôle est de RELIER le
  * dossier à l'objectif, pas de s'afficher. Elle se lisait pourtant telle
  * quelle sur la fiche : « Quality objective · objective:ec9170fd-d016-42f4-
  * a5f1-7c0730126be5:CRITICAL:2026-12-01T00:00:00Z ». Un identifiant technique
@@ -175,19 +175,32 @@ export function unnamedOwners(cases: ReadonlyArray<{ ownerId?: string; ownerName
  * juste au-dessus. La clé elle-même ne bouge pas en base : c'est l'AFFICHAGE
  * qui change, et le lien reste.
  *
+ * <p><b>La période est une FENÊTRE, pas un mois.</b> Celle d'un objectif
+ * trimestriel dont le dernier relevé est de décembre court d'octobre à
+ * décembre. N'afficher que son premier mois donnait à lire « période de
+ * octobre 2026 » à qui venait de saisir décembre, et laissait chercher d'où
+ * sortait ce mois-là. Une référence d'avant ce changement n'a qu'une date :
+ * elle garde alors son mois seul, faute de savoir où la fenêtre s'arrête.
+ *
+ * <p>Le mois suit la LANGUE DE L'ÉCRAN, que l'appelant passe. Laissé à
+ * `undefined`, `Intl` prend celle du navigateur : on lisait « period of
+ * octobre 2026 » — une phrase anglaise et un mois français.
+ *
  * <p>Toute autre référence — `Int-NC-2026-0007`, `AUD-2026-Q2`, `R-014` — est
  * déjà lisible et ressort telle quelle.
  */
-export function capaSourceRefLabel(sourceRef: string | undefined | null): string {
+export function capaSourceRefLabel(sourceRef: string | undefined | null,
+                                   locale: string): string {
   if (!sourceRef) return '';
   if (!sourceRef.startsWith('objective:')) return sourceRef;
 
-  // `objective`, id, niveau, puis la date — qui porte elle-même des deux-points
-  // (2026-12-01T00:00:00Z) et ne se découpe donc qu'en limitant le nombre de
-  // morceaux. Sans cette limite, l'heure se retrouvait en cinquième champ.
+  // `objective`, id, niveau, puis la fenêtre — dont les horodatages portent
+  // eux-mêmes des deux-points (2026-12-01T00:00:00Z) et qui ne se découpe donc
+  // qu'en limitant le nombre de morceaux. Sans cette limite, l'heure se
+  // retrouvait en cinquième champ.
   const morceaux = sourceRef.split(':');
   const niveau = morceaux[2];
-  const debut = morceaux.slice(3).join(':');
+  const [debut, fin] = morceaux.slice(3).join(':').split('..');
 
   const niveauLu = niveau === 'CRITICAL'
     ? $localize`:@@capa.source.objective-level-critical:niveau critique`
@@ -195,12 +208,47 @@ export function capaSourceRefLabel(sourceRef: string | undefined | null): string
       ? $localize`:@@capa.source.objective-level-warning:niveau alerte`
       : niveau;
 
-  const date = debut ? new Date(debut) : null;
-  if (!date || Number.isNaN(date.getTime())) {
+  const periode = periodeLue(debut, fin, locale);
+  if (!periode) {
     // Sans période datée — l'objectif n'a pas encore été mesuré —, la référence
     // reste unique par son niveau, et c'est tout ce qu'on peut en dire.
     return niveauLu ?? sourceRef;
   }
-  const periode = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'long' }).format(date);
-  return $localize`:@@capa.source.objective-ref:${niveauLu}:level:, période de ${periode}:period:`;
+  return $localize`:@@capa.source.objective-ref:${niveauLu}:level:, période ${periode}:period:`;
+}
+
+/**
+ * La fenêtre en toutes lettres : « octobre 2026 », ou « octobre – décembre
+ * 2026 » quand elle couvre plusieurs mois.
+ *
+ * <p>La fin est EXCLUSIVE — une fenêtre d'octobre à décembre se termine au
+ * 1er janvier. Le dernier mois affiché est donc celui de la veille, sans quoi
+ * un trimestre s'annoncerait sur quatre mois.
+ *
+ * <p>`formatRange` écrit la plage selon la langue, et n'y répète pas l'année
+ * quand elle est la même. À défaut — un moteur qui ne l'a pas —, les deux mois
+ * sont rendus l'un après l'autre : moins soigné, jamais faux.
+ */
+function periodeLue(debut: string, fin: string | undefined, locale: string): string | null {
+  const depuis = debut ? new Date(debut) : null;
+  if (!depuis || Number.isNaN(depuis.getTime())) return null;
+
+  // EN UTC, parce que les bornes le sont : le serveur les pose au 1er du mois
+  // a 00:00Z. Lues dans le fuseau du lecteur, le dernier instant d'un trimestre
+  // — 31 decembre 23:59:59,999Z — bascule en janvier des qu'on est a l'est de
+  // Greenwich, et le trimestre s'annoncait sur quatre mois.
+  const format = new Intl.DateTimeFormat(locale,
+    { year: 'numeric', month: 'long', timeZone: 'UTC' });
+  const borne = fin ? new Date(fin) : null;
+  if (!borne || Number.isNaN(borne.getTime())) return format.format(depuis);
+
+  const dernier = new Date(borne.getTime() - 1);
+  if (dernier <= depuis
+      || (dernier.getFullYear() === depuis.getFullYear()
+          && dernier.getMonth() === depuis.getMonth())) {
+    return format.format(depuis);
+  }
+  return typeof format.formatRange === 'function'
+    ? format.formatRange(depuis, dernier)
+    : `${format.format(depuis)} – ${format.format(dernier)}`;
 }

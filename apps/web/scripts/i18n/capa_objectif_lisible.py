@@ -27,10 +27,14 @@ TRANSLATIONS = {
     'capa.source.objective-level-warning': (
         'niveau alerte', 'warning level', 'nivel de alerta',
         'مستوى تنبيه', '警告レベル', '预警级别'),
+    # « période » sans préposition : la fenêtre peut s'écrire « octobre 2026 »
+    # comme « octobre – décembre 2026 », et aucune élision française ne tient
+    # devant les deux (« de octobre » est fautif, « d'octobre – décembre » l'est
+    # tout autant).
     'capa.source.objective-ref': (
-        '{$level}, période de {$period}',
-        '{$level}, period of {$period}',
-        '{$level}, período de {$period}',
+        '{$level}, période {$period}',
+        '{$level}, period {$period}',
+        '{$level}, período {$period}',
         '{$level}، فترة {$period}',
         '{$level}、対象期間 {$period}',
         '{$level}，{$period} 期间'),

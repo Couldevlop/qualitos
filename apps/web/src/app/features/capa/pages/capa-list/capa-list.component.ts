@@ -1,4 +1,4 @@
-import { Component, OnInit, Optional } from '@angular/core';
+import { Component, LOCALE_ID, OnInit, Optional, inject } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { PageEvent } from '@angular/material/paginator';
@@ -235,6 +235,14 @@ export class CapaListComponent implements OnInit {
   criticityBadge(c: CapaCriticity): string { return 'crit crit-' + c.toLowerCase(); }
   readonly criticityLabel = capaCriticityLabel;
   readonly sourceLabel = capaSourceLabel;
+  /**
+   * La langue de l'ECRAN, pour les mois d'une periode. Laissee a `Intl`, c'est
+   * celle du NAVIGATEUR qui s'appliquait : on lisait « period of octobre 2026 ».
+   */
+  private readonly locale = inject(LOCALE_ID);
+
   /** La reference de source, lisible : voir `capaSourceRefLabel`. */
-  readonly sourceRefLabel = capaSourceRefLabel;
+  sourceRefLabel(ref: string | undefined): string {
+    return capaSourceRefLabel(ref, this.locale);
+  }
 }

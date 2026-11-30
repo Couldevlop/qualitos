@@ -7791,8 +7791,8 @@ Customer portal</target>
         <target state="translated">warning level</target>
       </trans-unit>
       <trans-unit id="capa.source.objective-ref" datatype="html">
-        <source><x id="level"/>, période de <x id="period"/></source>
-        <target state="translated"><x id="level"/>, period of <x id="period"/></target>
+        <source><x id="level"/>, période <x id="period"/></source>
+        <target state="translated"><x id="level"/>, period <x id="period"/></target>
       </trans-unit>
       <trans-unit id="capa.blocker.objective-recovery-one" datatype="html">
         <source>Dossier né d'un objectif qualité : son efficacité est le retour du KPI sous la cible. Il reste 1 période à tenir.</source>

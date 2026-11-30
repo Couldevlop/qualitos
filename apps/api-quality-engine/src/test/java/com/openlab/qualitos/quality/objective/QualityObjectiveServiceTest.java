@@ -732,6 +732,26 @@ class QualityObjectiveServiceTest {
         }
 
         @Test
+        void laReferencePorteLaFenetreEntiere_etNonSonSeulDebut() {
+            // Un objectif trimestriel dont le dernier relevé est de décembre a
+            // pour fenêtre octobre-décembre. N'en inscrire que le début faisait
+            // lire « période de octobre 2026 » à qui venait de saisir décembre,
+            // et laissait chercher d'où sortait un mois jamais saisi. La fin est
+            // EXCLUSIVE — la fenêtre de ce cas est mensuelle, et se ferme donc
+            // au 1er novembre —, et le séparateur « .. » distingue les deux
+            // dates de l'horodatage ISO, qui porte lui-même des deux-points.
+            service.openCapa(OBJ, ACTION);
+            ArgumentCaptor<CapaDto.OpenCaseRequest> c =
+                    ArgumentCaptor.forClass(CapaDto.OpenCaseRequest.class);
+            verify(capaService).openCase(c.capture(),
+                    eq(CapaSourceType.QUALITY_OBJECTIVE), any());
+
+            assertThat(c.getValue().sourceRef())
+                    .isEqualTo("objective:" + OBJ + ":CRITICAL:"
+                            + "2026-10-01T00:00:00Z..2026-11-01T00:00:00Z");
+        }
+
+        @Test
         void laVerificationDEfficaciteEstOBLIGATOIRE_sansQuestionPosee() {
             // Contrairement aux autres dossiers, où elle se décide à l'ouverture :
             // un écart d'objectif ne se referme pas sur une déclaration.

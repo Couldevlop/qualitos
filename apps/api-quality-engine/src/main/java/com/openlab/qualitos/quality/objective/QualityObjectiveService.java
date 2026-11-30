@@ -417,7 +417,7 @@ public class QualityObjectiveService {
                 .orElseGet(() -> traceDeLEcart(tenantId, o, kpi, a, niveau, derniere,
                         req.title().trim()));
 
-        String source = referenceSource(o, niveau, derniere.start());
+        String source = referenceSource(o, niveau, derniere.start(), derniere.end());
 
         CapaDto.CaseResponse dossier = capaService.openCase(
                 new CapaDto.OpenCaseRequest(
@@ -671,18 +671,32 @@ public class QualityObjectiveService {
     }
 
     /**
-     * {@code objective:<id>:<niveau>:<début de période>} — ce qui relie le dossier
+     * {@code objective:<id>:<niveau>:<début>..<fin>} — ce qui relie le dossier
      * à l'écart.
      *
      * <p>La période est celle de la dernière appréciation, et non celle d'une
      * proposition : on peut ouvrir un dossier sans qu'aucune proposition n'ait
-     * été rédigée. Sans mesure, la date est omise — la référence reste unique
-     * par le niveau.
+     * été rédigée. Sans mesure, les dates sont omises — la référence reste
+     * unique par le niveau.
+     *
+     * <p><b>La FENÊTRE ENTIÈRE, et non son seul début.</b> Un objectif
+     * trimestriel dont le dernier relevé est de décembre a pour fenêtre
+     * octobre-décembre : n'en inscrire que le début faisait lire « période de
+     * octobre 2026 » à qui venait de saisir un relevé de décembre, et laissait
+     * chercher d'où sortait un mois jamais saisi. La fin est EXCLUSIVE, comme
+     * celle de {@link ObjectivePeriodSeries.Period} dont elle est recopiée.
+     *
+     * <p>Le séparateur est {@code ..} et non {@code :}, que les horodatages ISO
+     * portent déjà : une référence d'avant cette ligne n'a qu'une date, et se
+     * relit sans changer de format.
      */
     private String referenceSource(QualityObjective o, ObjectiveLevel niveau,
-                                   Instant debutDeLaPeriode) {
-        return "objective:" + o.getId() + ":" + niveau
-                + (debutDeLaPeriode == null ? "" : ":" + debutDeLaPeriode);
+                                   Instant debutDeLaPeriode, Instant finDeLaPeriode) {
+        if (debutDeLaPeriode == null) {
+            return "objective:" + o.getId() + ":" + niveau;
+        }
+        return "objective:" + o.getId() + ":" + niveau + ":" + debutDeLaPeriode
+                + (finDeLaPeriode == null ? "" : ".." + finDeLaPeriode);
     }
 
     // ---------- helpers ----------
