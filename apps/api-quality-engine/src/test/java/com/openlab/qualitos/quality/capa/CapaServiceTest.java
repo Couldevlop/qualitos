@@ -181,6 +181,60 @@ class CapaServiceTest {
                 .isInstanceOf(CapaStateException.class);
     }
 
+    /**
+     * LE COMMENTAIRE D'EFFICACITE S'ECRIT ENCORE sur un dossier clos qui doit
+     * son verdict (ADR 0147). Il accompagne la preuve que ce meme dossier
+     * accepte : deposer le releve sans pouvoir dire ce qu'il montre laissait
+     * le D6 a moitie utilisable.
+     */
+    @Test
+    void update_closedAwaitingVerdict_acceptsOnlyTheComment() {
+        CapaCase c = capa(TENANT, CapaStatus.CLOSED);
+        c.setVerificationRequired(true);
+        // Une verification exigee a son destinataire : sans lui, la validation
+        // commune refuserait la requete avant d'en venir au verrou d'etat.
+        c.setVerificationAssigneeId(UUID.randomUUID());
+        c.setVerificationAssigneeName("Ahmed El Mouatassim");
+        when(caseRepo.findByIdAndTenantId(c.getId(), TENANT)).thenReturn(Optional.of(c));
+        when(caseRepo.save(c)).thenReturn(c);
+
+        service.updateCase(c.getId(), new CapaDto.UpdateCaseRequest(
+                null, null, null, null, null, null,
+                null, null, null, null, null, "Cpk 1,48 sur la serie suivante"));
+
+        assertThat(c.getEffectivenessComment()).isEqualTo("Cpk 1,48 sur la serie suivante");
+    }
+
+    /** Le verdict rendu, la fiche se fige entierement. */
+    @Test
+    void update_closedAlreadyJudged_throws() {
+        CapaCase c = capa(TENANT, CapaStatus.CLOSED);
+        c.setVerificationRequired(true);
+        c.setEffectivenessVerified(true);
+        when(caseRepo.findByIdAndTenantId(c.getId(), TENANT)).thenReturn(Optional.of(c));
+
+        assertThatThrownBy(() -> service.updateCase(c.getId(), new CapaDto.UpdateCaseRequest(
+                null, null, null, null, null, null,
+                null, null, null, null, null, "trop tard")))
+                .isInstanceOf(CapaStateException.class);
+    }
+
+    /**
+     * UN CHAMP DE PLUS, ET LA REQUETE RETOMBE SOUS LE VERROU : une fiche close
+     * ne se corrige pas a la faveur d'un commentaire.
+     */
+    @Test
+    void update_closedAwaitingVerdict_refusesAnythingElse() {
+        CapaCase c = capa(TENANT, CapaStatus.CLOSED);
+        c.setVerificationRequired(true);
+        when(caseRepo.findByIdAndTenantId(c.getId(), TENANT)).thenReturn(Optional.of(c));
+
+        assertThatThrownBy(() -> service.updateCase(c.getId(), new CapaDto.UpdateCaseRequest(
+                "titre refait", null, null, null, null, null,
+                null, null, null, null, null, "et un commentaire")))
+                .isInstanceOf(CapaStateException.class);
+    }
+
     @Test
     void update_rejected_throws() {
         CapaCase c = capa(TENANT, CapaStatus.REJECTED);

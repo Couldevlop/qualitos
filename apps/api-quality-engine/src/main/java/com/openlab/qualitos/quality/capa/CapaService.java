@@ -626,7 +626,17 @@ public class CapaService {
 
     public CapaDto.CaseResponse updateCase(UUID id, CapaDto.UpdateCaseRequest request) {
         CapaCase c = loadCase(id);
-        if (c.getStatus() == CapaStatus.CLOSED || c.getStatus() == CapaStatus.REJECTED) {
+        // LE COMMENTAIRE D'EFFICACITE SUIT LA PREUVE (ADR 0147). Un dossier
+        // clos qui doit encore son verdict accepte la piece qui l'etayera ; la
+        // note qui dit ce qu'on a mesure et sur quelle periode fait partie du
+        // meme geste, et le D6 les presente ensemble. La refuser laissait
+        // deposer le releve sans pouvoir ecrire ce qu'il montre.
+        //
+        // Rien d'autre ne s'ouvre : le reste de la fiche -- titre, echeance,
+        // criticite, critere -- reste fige, et un dossier rejete ne bouge pas.
+        boolean clos = c.getStatus() == CapaStatus.CLOSED;
+        if (c.getStatus() == CapaStatus.REJECTED
+                || (clos && !(seulLeCommentaire(request) && verdictEncoreDu(c)))) {
             throw new CapaStateException("Cannot modify a " + c.getStatus() + " CAPA");
         }
         if (request.title() != null) c.setTitle(request.title());
@@ -639,8 +649,8 @@ public class CapaService {
             appliquerCritere(c, request.effectivenessCriterion());
         }
         // Le commentaire n'a pas la garde du critere : il ne fonde aucun verdict,
-        // donc le reecrire ne retire son appui a personne. La seule borne est
-        // celle de la methode -- un dossier clos ne bouge plus.
+        // donc le reecrire ne retire son appui a personne. Sur un dossier clos,
+        // la borne est celle du verdict : tant qu'il est du, la note s'ecrit.
         if (request.effectivenessComment() != null) {
             c.setEffectivenessComment(nettoyer(request.effectivenessComment()));
         }
@@ -649,6 +659,28 @@ public class CapaService {
         CapaCase saved = caseRepository.save(c);
         journal.record(saved, CapaTransition.UPDATED);
         return toResponse(saved);
+    }
+
+    /**
+     * La requête ne porte QUE le commentaire d'efficacité ?
+     *
+     * <p>Ce qui décide si elle passe sur un dossier clos. Tout champ renseigné
+     * à côté la fait retomber sous le verrou commun : une fiche close ne se
+     * corrige pas à la faveur d'un commentaire.
+     */
+    private static boolean seulLeCommentaire(CapaDto.UpdateCaseRequest r) {
+        return r.effectivenessComment() != null
+                && r.title() == null
+                && r.description() == null
+                && r.criticity() == null
+                && r.sourceRef() == null
+                && r.rootCauseId() == null
+                && r.dueDate() == null
+                && r.verificationRequired() == null
+                && r.verificationAssigneeId() == null
+                && r.verificationAssigneeName() == null
+                && r.verificationInstructions() == null
+                && r.effectivenessCriterion() == null;
     }
 
     /**
