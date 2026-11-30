@@ -5,6 +5,7 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { RouterTestingModule } from '@angular/router/testing';
 import { of, throwError } from 'rxjs';
 
+import { AuthService } from '../../../../core/auth/auth.service';
 import { ConfirmDialogComponent } from '../../../../shared/ui/confirm-dialog/confirm-dialog.component';
 import { SharedModule } from '../../../../shared/shared.module';
 import { UiModule } from '../../../../shared/ui/ui.module';
@@ -43,6 +44,7 @@ describe('ProductPfmeaTabComponent', () => {
   let fmea: jasmine.SpyObj<FmeaService>;
   let products: jasmine.SpyObj<ProductsService>;
   let dialog: jasmine.SpyObj<MatDialog>;
+  let auth: jasmine.SpyObj<AuthService>;
   let snack: { open: jasmine.Spy };
 
   /** Fait répondre au prochain `dialog.open` ce que l'utilisateur aurait rendu. */
@@ -51,7 +53,10 @@ describe('ProductPfmeaTabComponent', () => {
   }
 
   beforeEach(async () => {
-    fmea = jasmine.createSpyObj<FmeaService>('FmeaService', ['list', 'listItems', 'deleteItem']);
+    fmea = jasmine.createSpyObj<FmeaService>(
+      'FmeaService', ['list', 'listItems', 'deleteItem', 'reopen', 'activate']);
+    auth = jasmine.createSpyObj<AuthService>('AuthService', ['hasAnyRole']);
+    auth.hasAnyRole.and.returnValue(true);
     products = jasmine.createSpyObj<ProductsService>('ProductsService', ['revisionRequests']);
     dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
     snack = { open: jasmine.createSpy('open') };
@@ -63,6 +68,7 @@ describe('ProductPfmeaTabComponent', () => {
         { provide: FmeaService, useValue: fmea },
         { provide: ProductsService, useValue: products },
         { provide: MatDialog, useValue: dialog },
+        { provide: AuthService, useValue: auth },
         { provide: MatSnackBar, useValue: snack }
       ]
     }).compileComponents();
@@ -286,4 +292,103 @@ describe('ProductPfmeaTabComponent', () => {
     expect(component.isCritical(component.items[0])).toBeTrue();
     expect(fixture.nativeElement.querySelector('[data-test="pfmea-creer-risque"]')).toBeTruthy();
   }));
+
+  /**
+   * LES MEMES GESTES QUE LE PLAN DE SURVEILLANCE. La cloture d'un ecart pose la
+   * meme question des deux cotes -- « le PFMEA a-t-il ete impacte ? » -- et
+   * seul le plan de surveillance offrait de quoi y repondre : rouvrir pour
+   * reviser, puis remettre en vigueur. Cote PFMEA il fallait quitter la fiche
+   * produit pour le module FMEA, et y revenir.
+   */
+  describe('rouvrir et remettre en vigueur', () => {
+
+    const bouton = (test: string): HTMLButtonElement | null =>
+      fixture.nativeElement.querySelector(`[data-test="${test}"]`);
+
+    it('n offre la reouverture que sur un PFMEA en vigueur', fakeAsync(() => {
+      charge({ ...project, status: 'ACTIVE' });
+
+      expect(bouton('pfmea-ouvrir-revision')).toBeTruthy();
+      expect(bouton('pfmea-approuver'))
+        .withContext('rien a remettre en vigueur : il y est deja')
+        .toBeNull();
+    }));
+
+    it('n offre la remise en vigueur que sur un brouillon, et au signataire',
+       fakeAsync(() => {
+      charge({ ...project, status: 'DRAFT' });
+
+      expect(bouton('pfmea-approuver')).toBeTruthy();
+      expect(bouton('pfmea-ouvrir-revision'))
+        .withContext('un brouillon est deja la revision ouverte')
+        .toBeNull();
+    }));
+
+    it('cache la remise en vigueur a qui ne peut pas signer', fakeAsync(() => {
+      auth.hasAnyRole.and.returnValue(false);
+      charge({ ...project, status: 'DRAFT' });
+
+      expect(bouton('pfmea-approuver')).toBeNull();
+    }));
+
+    it('rouvre par le service, puis relit le projet', fakeAsync(() => {
+      charge({ ...project, status: 'ACTIVE' });
+      fmea.reopen.and.returnValue(of({ ...project, status: 'DRAFT', revision: 3 }));
+
+      bouton('pfmea-ouvrir-revision')!.click();
+      tick();
+      fixture.detectChanges();
+
+      expect(fmea.reopen).toHaveBeenCalledWith('pf-1');
+      // Relire et non recopier la reponse : la revision a change, et les lignes
+      // avec elle.
+      expect(fmea.list).toHaveBeenCalledTimes(2);
+    }));
+
+    it('remet en vigueur par le service, puis relit le projet', fakeAsync(() => {
+      charge({ ...project, status: 'DRAFT' });
+      fmea.activate.and.returnValue(of({ ...project, status: 'ACTIVE' }));
+
+      bouton('pfmea-approuver')!.click();
+      tick();
+      fixture.detectChanges();
+
+      expect(fmea.activate).toHaveBeenCalledWith('pf-1');
+      expect(fmea.list).toHaveBeenCalledTimes(2);
+    }));
+
+    /**
+     * LE REFUS SE LIT, par le CANAL DECLARE et lui seul : `userMessage`, que le
+     * serveur ne pose que lorsqu'il a redige une phrase POUR l'utilisateur.
+     * `detail` ne s'affiche jamais -- il peut porter un nom de classe ou une
+     * contrainte.
+     */
+    it('rend la phrase que le serveur a redigee pour l utilisateur', fakeAsync(() => {
+      charge({ ...project, status: 'DRAFT' });
+      fmea.activate.and.returnValue(throwError(() => ({
+        status: 409,
+        error: { userMessage: 'Le produit porte deja un PFMEA en vigueur' }
+      })));
+
+      bouton('pfmea-approuver')!.click();
+      tick();
+
+      expect(snack.open.calls.mostRecent().args[0])
+        .toContain('Le produit porte deja un PFMEA en vigueur');
+    }));
+
+    /** Sans phrase redigee, le repli -- et non un `detail` technique. */
+    it('retombe sur son propre message quand le serveur n en redige aucune',
+       fakeAsync(() => {
+      charge({ ...project, status: 'DRAFT' });
+      fmea.activate.and.returnValue(throwError(() => ({
+        status: 409, error: { detail: 'FmeaStateException: ACTIVE' }
+      })));
+
+      bouton('pfmea-approuver')!.click();
+      tick();
+
+      expect(snack.open.calls.mostRecent().args[0]).not.toContain('FmeaStateException');
+    }));
+  });
 });

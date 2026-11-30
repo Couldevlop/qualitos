@@ -4,6 +4,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { forkJoin, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 
+import { AuthService } from '../../../../core/auth/auth.service';
 import { safeErrorMessage } from '../../../../core/http/error-message';
 import { ConfirmDialogComponent } from '../../../../shared/ui/confirm-dialog/confirm-dialog.component';
 import { FmeaService } from '../../../fmea/fmea.service';
@@ -62,9 +63,63 @@ export class ProductPfmeaTabComponent implements OnInit {
   constructor(
     private readonly fmea: FmeaService,
     private readonly products: ProductsService,
+    private readonly auth: AuthService,
     private readonly dialog: MatDialog,
     private readonly snack: MatSnackBar
   ) {}
+
+  /**
+   * Approuver une analyse de risque est une SIGNATURE, pas une saisie.
+   *
+   * <p>Les mêmes rôles que pour le plan de surveillance, et pour la même
+   * raison : les deux documents sont les deux faces d'une même décision, et
+   * demander deux autorités différentes pour les mettre en vigueur laisserait
+   * le PFMEA en vigueur signé par quelqu'un qui ne peut pas signer le plan
+   * qui en découle.
+   */
+  get canApprove(): boolean {
+    return this.auth.hasAnyRole(['DIRECTOR_QUALITY', 'ADMIN_TENANT', 'SUPER_ADMIN']);
+  }
+
+  /**
+   * ROUVRIR LE PFMEA POUR RÉVISION, et le remettre en vigueur ensuite.
+   *
+   * <p>Les deux gestes existaient pour le plan de surveillance et nulle part
+   * pour le PFMEA, alors que la clôture d'un écart pose la même question des
+   * deux côtés : « le PFMEA du produit a-t-il été impacté ? ». Répondre « oui »
+   * engage sa révision, et il fallait quitter la fiche produit pour le module
+   * FMEA, y retrouver le projet, le rouvrir, revenir corriger les lignes, puis
+   * repartir le remettre en vigueur.
+   *
+   * <p>Le serveur tient les règles : la réouverture incrémente la révision et
+   * n'accepte qu'un projet en vigueur ; la remise en vigueur refuse un projet
+   * archivé et refuse d'en mettre deux du même type sur un produit. L'écran
+   * n'offre donc le geste que là où il aboutit.
+   */
+  openRevision(): void {
+    const projet = this.project;
+    if (!projet) return;
+    this.fmea.reopen(projet.id).subscribe({
+      next: () => this.load(),
+      error: () => this.fail(
+        $localize`:@@pfmea.revision-failed:Ouverture de révision impossible.`)
+    });
+  }
+
+  approve(): void {
+    const projet = this.project;
+    if (!projet) return;
+    this.fmea.activate(projet.id).subscribe({
+      next: () => this.load(),
+      error: err => this.fail(safeErrorMessage(
+        err, $localize`:@@pfmea.approve-failed:Approbation impossible.`))
+    });
+  }
+
+  private fail(message: string): void {
+    this.loading = false;
+    this.snack.open(message, $localize`:@@common.ok:OK`, { duration: 4000 });
+  }
 
   /**
    * Ouvre le référentiel de cotation : les barèmes S/O/D du tenant et l'exemple
