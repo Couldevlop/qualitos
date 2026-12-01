@@ -23198,6 +23198,30 @@ historial de 12 meses</target>
         <source>Vous n'avez pas le droit de clôturer un écart. Demandez à un responsable qualité de porter ce geste.</source>
         <target state="translated">No tiene permiso para cerrar una no conformidad. Pida a un responsable de calidad que lo haga.</target>
       </trans-unit>
+      <trans-unit id="nc.blocker.actions-one-named" datatype="html">
+        <source>1 action est encore ouverte : <x id="names"/>. Terminez-la avant de résoudre cet écart.</source>
+        <target state="translated">1 acción sigue abierta: <x id="names"/>. Termínela antes de resolver esta no conformidad.</target>
+      </trans-unit>
+      <trans-unit id="nc.blocker.actions-many-named" datatype="html">
+        <source><x id="count"/> actions sont encore ouvertes : <x id="names"/>. Terminez-les avant de résoudre cet écart.</source>
+        <target state="translated"><x id="count"/> acciones siguen abiertas: <x id="names"/>. Termínelas antes de resolver esta no conformidad.</target>
+      </trans-unit>
+      <trans-unit id="nc.blocker.action-quoted" datatype="html">
+        <source>« <x id="title"/> »</source>
+        <target state="translated">«<x id="title"/>»</target>
+      </trans-unit>
+      <trans-unit id="nc.blocker.actions-other-one" datatype="html">
+        <source>1 autre</source>
+        <target state="translated">1 más</target>
+      </trans-unit>
+      <trans-unit id="nc.blocker.actions-others" datatype="html">
+        <source><x id="count"/> autres</source>
+        <target state="translated"><x id="count"/> más</target>
+      </trans-unit>
+      <trans-unit id="nc.blocker.list-and" datatype="html">
+        <source><x id="head"/> et <x id="last"/></source>
+        <target state="translated"><x id="head"/> y <x id="last"/></target>
+      </trans-unit>
       <trans-unit id="nc.detail.blockers-resolve" datatype="html">
         <source>Cet écart ne peut pas encore être résolu</source>
         <target state="translated">Esta no conformidad aún no puede resolverse</target>
@@ -23533,6 +23557,10 @@ historial de 12 meses</target>
       <trans-unit id="nc.detail.d5-actions-count" datatype="html">
         <source><x id="count"/> actions correctives traitent cet écart</source>
         <target state="translated"><x id="count"/> acciones correctivas tratan esta no conformidad</target>
+      </trans-unit>
+      <trans-unit id="nc.detail.resolve-needs-analysis-only" datatype="html">
+        <source>Cet écart porte déjà une action, mais il n'est pas encore instruit. Lancez « Analyser » : son dossier d'actions étant ouvert, l'écart passe du même geste à l'étape où il se résout.</source>
+        <target state="translated">Esta no conformidad ya tiene una acción, pero aún no se ha analizado. Inicie «Analizar»: al estar abierto su expediente de acciones, la no conformidad pasa con el mismo gesto a la etapa en la que se resuelve.</target>
       </trans-unit>
       <trans-unit id="nc.detail.resolve-needs-analysis-title" datatype="html">
         <source>Analysez l'écart d'abord</source>

@@ -334,6 +334,17 @@ export type NcBlockerCode =
 export interface NcBlocker {
   code: NcBlockerCode | string;
   count: number;
+  /**
+   * Ce que le motif nomme, quand il a de quoi : les intitulés des actions qui
+   * retiennent l'écart.
+   *
+   * <p>Peut être PLUS COURTE que `count`, et c'est voulu : le décompte porte
+   * sur tous les dossiers, les noms seulement sur ceux que ce lecteur a le
+   * droit de lire (ADR 0081). L'écart se lit donc entre les deux, et l'écran
+   * le dit — « et 2 autres » — au lieu de laisser croire que la liste est
+   * complète. Absente sur les motifs qui n'ont rien à nommer.
+   */
+  names?: string[];
 }
 
 export type NcPage = SpringPage<NcResponse>;

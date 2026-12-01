@@ -570,6 +570,77 @@ class NcServiceTest {
     }
 
     /**
+     * LE MOTIF NOMME CE QU IL COMPTE. Compter sans nommer obligeait a descendre
+     * au D5 pour savoir laquelle des actions retenait l ecart.
+     */
+    @Test
+    void motifDesActionsAMener_nomme_lesActionsSousPortee() {
+        NonConformity n = nc(TENANT, NcStatus.ACTION_DEFINED);
+        UUID capaId = UUID.randomUUID();
+        n.setCapaCaseId(capaId);
+        when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
+        when(capaService.unexecutedActionCountFor(capaId, n.getReference())).thenReturn(2);
+        when(capaService.unexecutedActionNamesInScopeFor(capaId, n.getReference()))
+                .thenReturn(List.of("Trier le lot", "Reprendre le reglage"));
+        when(capaService.hasAnyCaseFor(any(), any())).thenReturn(true);
+
+        NcDto.Response fiche = service.findById(n.getId());
+
+        assertThat(fiche.blockers()).containsExactly(new NcDto.Blocker(
+                NcBlockerCode.CAPA_ACTIONS_TO_CARRY_OUT, 2,
+                List.of("Trier le lot", "Reprendre le reglage")));
+    }
+
+    /**
+     * LE DECOMPTE GARDE CE QUE LA LISTE TAIT. Les titres hors portee ne
+     * descendent pas jusqu a l ecran (ADR 0081), mais l avancement de l ecart
+     * ne peut pas dependre de qui regarde : le motif compte deux actions et n en
+     * nomme qu une, et c est a l ecran de dire « et 1 autre ».
+     */
+    @Test
+    void motifDesActionsAMener_compte_plusLargeQueCeQuIlNomme() {
+        NonConformity n = nc(TENANT, NcStatus.ACTION_DEFINED);
+        UUID capaId = UUID.randomUUID();
+        n.setCapaCaseId(capaId);
+        when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
+        when(capaService.unexecutedActionCountFor(capaId, n.getReference())).thenReturn(2);
+        when(capaService.unexecutedActionNamesInScopeFor(capaId, n.getReference()))
+                .thenReturn(List.of("Trier le lot"));
+        when(capaService.hasAnyCaseFor(any(), any())).thenReturn(true);
+
+        NcDto.Response fiche = service.findById(n.getId());
+
+        assertThat(fiche.blockers()).singleElement().satisfies(motif -> {
+            assertThat(motif.count()).isEqualTo(2);
+            assertThat(motif.names()).containsExactly("Trier le lot");
+        });
+    }
+
+    /**
+     * Rien a nommer -- tout est hors portee -- et le motif reste du : il porte
+     * son decompte et une liste vide, jamais {@code null}, pour que l ecran
+     * n ait pas a s en garder.
+     */
+    @Test
+    void motifDesActionsAMener_sansRienANommer_porteUneListeVide() {
+        NonConformity n = nc(TENANT, NcStatus.ACTION_DEFINED);
+        UUID capaId = UUID.randomUUID();
+        n.setCapaCaseId(capaId);
+        when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
+        when(capaService.unexecutedActionCountFor(capaId, n.getReference())).thenReturn(3);
+        when(capaService.unexecutedActionNamesInScopeFor(capaId, n.getReference()))
+                .thenReturn(List.of());
+        when(capaService.hasAnyCaseFor(any(), any())).thenReturn(true);
+
+        NcDto.Response fiche = service.findById(n.getId());
+
+        assertThat(fiche.blockers()).singleElement().satisfies(motif -> {
+            assertThat(motif.count()).isEqualTo(3);
+            assertThat(motif.names()).isEmpty();
+        });
+    }
+
+    /**
      * Un ecart qu AUCUN dossier ne traite porte son propre motif.
      *
      * <p>Le bouton etait eteint sans un mot : l ecart disait « action definie »

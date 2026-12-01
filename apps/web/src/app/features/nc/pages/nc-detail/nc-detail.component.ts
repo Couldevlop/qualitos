@@ -1393,11 +1393,21 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
    */
   private expliquerEtapeAvantResolution(n: NcResponse): void {
     const instruire = n.status === 'OPEN';
+    // L'ÉCART QUI PORTE DÉJÀ UNE ACTION N'A PLUS QU'À ÊTRE INSTRUIT. Le cas
+    // naît de l'endiguement : on consigne le lot avant de savoir pourquoi,
+    // donc le dossier d'actions existe et la cause, non. « Puis inscrivez au
+    // moins une action » réclamait alors un geste déjà fait, visible sur la
+    // même page au D3. Ouvrir l'analyse suffit : le serveur porte d'un coup
+    // l'écart à l'étape où il se résout, puisque son dossier est déjà là
+    // (`startAnalysis`, NcService).
+    const actionDejaInscrite = instruire && !!n.capaCaseId;
     const data: ConfirmDialogData = {
       title: instruire
         ? $localize`:@@nc.detail.resolve-needs-analysis-title:Analysez l'écart d'abord`
         : $localize`:@@nc.detail.resolve-needs-action-title:Inscrivez une action d'abord`,
-      message: instruire
+      message: actionDejaInscrite
+        ? $localize`:@@nc.detail.resolve-needs-analysis-only:Cet écart porte déjà une action, mais il n'est pas encore instruit. Lancez « Analyser » : son dossier d'actions étant ouvert, l'écart passe du même geste à l'étape où il se résout.`
+        : instruire
         ? $localize`:@@nc.detail.resolve-needs-analysis:Cet écart n'est pas encore instruit. Lancez « Analyser », puis inscrivez au moins une action : c'est l'ouverture du dossier d'actions qui porte l'écart à l'étape où il se résout.`
         : $localize`:@@nc.detail.resolve-needs-action:Aucune action n'est encore inscrite sur cet écart. « Nouvelle action » ouvre son dossier et le porte à l'étape où il se résout.`,
       confirmLabel: instruire
@@ -1830,10 +1840,22 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
    */
   blockerLabel(b: NcBlocker): string {
     switch (b.code) {
-      case 'CAPA_ACTIONS_TO_CARRY_OUT':
+      case 'CAPA_ACTIONS_TO_CARRY_OUT': {
+        // LE MOTIF NOMME CE QU'IL COMPTE. Compter sans nommer obligeait à
+        // descendre au D5 pour savoir laquelle des actions retenait l'écart,
+        // et à les comparer une à une dès qu'il y en avait plusieurs.
+        const noms = this.listerLesActions(b);
+        if (!noms) {
+          // Rien à nommer : tout est hors de la portée de ce lecteur
+          // (ADR 0081). La phrase se tait plutôt que d'ouvrir une liste vide.
+          return b.count === 1
+            ? $localize`:@@nc.blocker.actions-one:1 action est encore ouverte : terminez-la avant de résoudre cet écart.`
+            : $localize`:@@nc.blocker.actions-many:${b.count}:count: actions sont encore ouvertes : terminez-les avant de résoudre cet écart.`;
+        }
         return b.count === 1
-          ? $localize`:@@nc.blocker.actions-one:1 action est encore ouverte : terminez-la avant de résoudre cet écart.`
-          : $localize`:@@nc.blocker.actions-many:${b.count}:count: actions sont encore ouvertes : terminez-les avant de résoudre cet écart.`;
+          ? $localize`:@@nc.blocker.actions-one-named:1 action est encore ouverte : ${noms}:names:. Terminez-la avant de résoudre cet écart.`
+          : $localize`:@@nc.blocker.actions-many-named:${b.count}:count: actions sont encore ouvertes : ${noms}:names:. Terminez-les avant de résoudre cet écart.`;
+      }
       // LE BANDEAU N'ORDONNE PLUS UN GESTE QUE LE SERVEUR REFUSE. Il disait
       // « Clôturez-la », et le clic répondait « 1 non-conformité liée est
       // encore ouverte » : une action dont le geste est fait ne se clôture pas
@@ -1862,6 +1884,51 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
         // générique qu'un bouton éteint sans explication.
         return $localize`:@@nc.blocker.unknown:Un prérequis n'est pas satisfait sur cet écart.`;
     }
+  }
+
+  /** Au-delà, le bandeau cesse d'être lisible : les suivantes se comptent. */
+  private static readonly ACTIONS_NOMMEES_MAX = 3;
+
+  /**
+   * Les actions du motif, citées, et ce qui reste au-delà.
+   *
+   * <p>Rend une chaîne vide quand il n'y a rien à nommer, pour que l'appelant
+   * garde sa phrase sans liste : une énumération vide après deux points se lit
+   * comme un défaut d'affichage.
+   *
+   * <p>DEUX RAISONS DE NE PAS TOUT CITER, et elles ne se confondent pas. Les
+   * titres que ce lecteur n'a pas le droit de lire n'arrivent jamais — le
+   * serveur les retire (ADR 0081) —, tandis que les suivantes au-delà de trois
+   * sont tues ici, pour la longueur. Dans les deux cas le compte, lui, reste
+   * entier : « et N autre(s) » dit la différence au lieu de la masquer.
+   */
+  private listerLesActions(b: NcBlocker): string {
+    const noms = (b.names ?? []).filter(t => !!t && t.trim().length > 0);
+    if (noms.length === 0) {
+      return '';
+    }
+    const cites = noms.slice(0, NcDetailComponent.ACTIONS_NOMMEES_MAX)
+      .map(t => $localize`:@@nc.blocker.action-quoted:« ${t}:title: »`);
+    const reste = b.count - cites.length;
+    if (reste > 0) {
+      // LE RESTE EST LE DERNIER ÉLÉMENT DE L'ÉNUMÉRATION, et non une suite
+      // collée après elle : « A », « B » et 2 autres — jamais « A » et « B »
+      // et 2 autres.
+      cites.push(reste === 1
+        ? $localize`:@@nc.blocker.actions-other-one:1 autre`
+        : $localize`:@@nc.blocker.actions-others:${reste}:count: autres`);
+    }
+    return this.enumerer(cites);
+  }
+
+  /** « A », « B » et « C » — la conjonction tient la place du dernier séparateur. */
+  private enumerer(elements: string[]): string {
+    if (elements.length <= 1) {
+      return elements[0] ?? '';
+    }
+    const debut = elements.slice(0, -1).join(', ');
+    const dernier = elements[elements.length - 1];
+    return $localize`:@@nc.blocker.list-and:${debut}:head: et ${dernier}:last:`;
   }
 
   /**

@@ -159,6 +159,71 @@ describe('NcDetailComponent — ce qui bloque l’avancement', () => {
     expect(texte('nc-blockers')).toContain('terminez-la');
   });
 
+  // ---------- le motif nomme ce qu'il compte ----------
+
+  /**
+   * Compter sans nommer obligeait a descendre au D5 pour savoir LAQUELLE des
+   * actions retenait l'ecart -- et a les comparer une a une des qu'il y en
+   * avait plusieurs.
+   */
+  it('nomme l’action qui retient l’écart', () => {
+    setup('ACTION_DEFINED', [{
+      code: 'CAPA_ACTIONS_TO_CARRY_OUT', count: 1, names: ['Trier le lot 24-118']
+    }]);
+
+    expect(texte('nc-blockers')).toContain('1 action est encore ouverte');
+    expect(texte('nc-blockers')).toContain('Trier le lot 24-118');
+    expect(texte('nc-blockers')).toContain('Terminez-la');
+  });
+
+  it('énumère les actions, la dernière amenée par « et »', () => {
+    setup('ACTION_DEFINED', [{
+      code: 'CAPA_ACTIONS_TO_CARRY_OUT', count: 2,
+      names: ['Trier le lot', 'Reprendre le réglage']
+    }]);
+
+    expect(texte('nc-blockers')).toContain('2 actions sont encore ouvertes');
+    expect(texte('nc-blockers')).toContain('« Trier le lot » et « Reprendre le réglage »');
+  });
+
+  /**
+   * AU-DELA DE TROIS, le bandeau cesse d'etre lisible : les suivantes se
+   * comptent, et le reste est le DERNIER ELEMENT de l'enumeration -- jamais
+   * une suite collee apres elle.
+   */
+  it('cite trois actions au plus et compte les suivantes', () => {
+    setup('ACTION_DEFINED', [{
+      code: 'CAPA_ACTIONS_TO_CARRY_OUT', count: 5,
+      names: ['Une', 'Deux', 'Trois', 'Quatre', 'Cinq']
+    }]);
+
+    expect(texte('nc-blockers')).toContain('« Une », « Deux », « Trois » et 2 autres');
+    expect(texte('nc-blockers')).not.toContain('Quatre');
+  });
+
+  /**
+   * LE DECOMPTE GARDE CE QUE LA LISTE TAIT. Les titres hors de la portee du
+   * lecteur ne descendent pas jusqu'ici (ADR 0081) : le bandeau en nomme un,
+   * en compte deux, et dit la difference au lieu de la masquer.
+   */
+  it('dit le reste que la liste ne nomme pas', () => {
+    setup('ACTION_DEFINED', [{
+      code: 'CAPA_ACTIONS_TO_CARRY_OUT', count: 2, names: ['Trier le lot']
+    }]);
+
+    expect(texte('nc-blockers')).toContain('2 actions sont encore ouvertes');
+    expect(texte('nc-blockers')).toContain('« Trier le lot » et 1 autre');
+  });
+
+  /** Rien a nommer : la phrase d'origine, sans enumeration vide. */
+  it('garde la phrase sans liste quand il n’y a rien à nommer', () => {
+    setup('ACTION_DEFINED', [{
+      code: 'CAPA_ACTIONS_TO_CARRY_OUT', count: 2, names: []
+    }]);
+
+    expect(texte('nc-blockers')).toContain('2 actions sont encore ouvertes : terminez-les');
+  });
+
   /**
    * Un ecart qu'AUCUNE action ne traite dit le geste qui manque.
    *

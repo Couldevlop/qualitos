@@ -23198,6 +23198,30 @@ historique 12 mois</source>
         <source>Vous n'avez pas le droit de clôturer un écart. Demandez à un responsable qualité de porter ce geste.</source>
         <target state="translated">您没有关闭不合格项的权限，请让质量负责人执行该操作。</target>
       </trans-unit>
+      <trans-unit id="nc.blocker.actions-one-named" datatype="html">
+        <source>1 action est encore ouverte : <x id="names"/>. Terminez-la avant de résoudre cet écart.</source>
+        <target state="translated">仍有 1 项措施未完成：<x id="names"/>。请先完成后再解决该不合格项。</target>
+      </trans-unit>
+      <trans-unit id="nc.blocker.actions-many-named" datatype="html">
+        <source><x id="count"/> actions sont encore ouvertes : <x id="names"/>. Terminez-les avant de résoudre cet écart.</source>
+        <target state="translated">仍有 <x id="count"/> 项措施未完成：<x id="names"/>。请先完成后再解决该不合格项。</target>
+      </trans-unit>
+      <trans-unit id="nc.blocker.action-quoted" datatype="html">
+        <source>« <x id="title"/> »</source>
+        <target state="translated">“<x id="title"/>”</target>
+      </trans-unit>
+      <trans-unit id="nc.blocker.actions-other-one" datatype="html">
+        <source>1 autre</source>
+        <target state="translated">另 1 项</target>
+      </trans-unit>
+      <trans-unit id="nc.blocker.actions-others" datatype="html">
+        <source><x id="count"/> autres</source>
+        <target state="translated">另 <x id="count"/> 项</target>
+      </trans-unit>
+      <trans-unit id="nc.blocker.list-and" datatype="html">
+        <source><x id="head"/> et <x id="last"/></source>
+        <target state="translated"><x id="head"/>和<x id="last"/></target>
+      </trans-unit>
       <trans-unit id="nc.detail.blockers-resolve" datatype="html">
         <source>Cet écart ne peut pas encore être résolu</source>
         <target state="translated">该不合格项尚不能解决</target>
@@ -23533,6 +23557,10 @@ historique 12 mois</source>
       <trans-unit id="nc.detail.d5-actions-count" datatype="html">
         <source><x id="count"/> actions correctives traitent cet écart</source>
         <target state="translated">有 <x id="count"/> 项纠正措施在处理该不合格项</target>
+      </trans-unit>
+      <trans-unit id="nc.detail.resolve-needs-analysis-only" datatype="html">
+        <source>Cet écart porte déjà une action, mais il n'est pas encore instruit. Lancez « Analyser » : son dossier d'actions étant ouvert, l'écart passe du même geste à l'étape où il se résout.</source>
+        <target state="translated">该不合格项已有措施，但尚未进行分析。请点击“分析”：由于其措施档案已打开，不合格项将同时进入可解决的阶段。</target>
       </trans-unit>
       <trans-unit id="nc.detail.resolve-needs-analysis-title" datatype="html">
         <source>Analysez l'écart d'abord</source>
