@@ -418,12 +418,17 @@ describe('DmaicResolutionComponent', () => {
   it('« Ajouter une action » ouvre la fenêtre CAPA ; la ligne reprend ce qui y est saisi', async () => {
     await setup();
     voir('IMPROVE');
+    // L'échéance SE CALCULE, elle ne se fige pas : la ligne porte la date du
+    // jour en création, et la fiche refuse d'enregistrer une action prévue
+    // avant d'exister. Une échéance écrite en dur devient un passé le jour
+    // où on la dépasse, et le banc tombe sans qu'une ligne de code ait bouge.
+    const echeance = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
     // Le serveur renvoie la fiche telle qu'enregistrée : la ligne ajoutée y figure.
     svc.save.and.callFake((_id, content) => of(fiche({ saved: true }, content)));
     const open = spyOn(TestBed.inject(MatDialog), 'open').and.returnValue({
       afterClosed: () => of({
         capaId: 'capa-1',
-        action: { title: 'Changer le gabarit', ownerId: 'kc-1', ownerName: 'Alice', dueDate: '2026-11-30' }
+        action: { title: 'Changer le gabarit', ownerId: 'kc-1', ownerName: 'Alice', dueDate: echeance }
       })
     } as MatDialogRef<unknown>);
     un('action-ajout')!.click();
@@ -431,7 +436,7 @@ describe('DmaicResolutionComponent', () => {
     const data = open.calls.mostRecent().args[1]!.data as CapaCreateDialogData;
     expect(data.prefill?.type).toBe('CORRECTIVE');
     expect(component.draft.actions).toEqual([jasmine.objectContaining({
-      action: 'Changer le gabarit', responsible: { accountId: 'kc-1', name: 'Alice' }, plannedOn: '2026-11-30',
+      action: 'Changer le gabarit', responsible: { accountId: 'kc-1', name: 'Alice' }, plannedOn: echeance,
       capaId: 'capa-1', containment: false, status: 'OPEN', percent: 0, createdOn: new Date().toISOString().slice(0, 10)
     })]);
     expect(svc.save).toHaveBeenCalled();
