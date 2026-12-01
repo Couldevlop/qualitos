@@ -209,7 +209,7 @@ export class NcEightDComponent implements OnInit {
     private readonly dialog: MatDialog,
     private readonly fiveWhys: FiveWhysService,
     private readonly ishikawa: IshikawaService,
-    auth: AuthService
+    private readonly auth: AuthService
   ) {
     this.editable = auth.hasAnyRole(ROLES_ECRITURE);
   }
@@ -516,8 +516,50 @@ export class NcEightDComponent implements OnInit {
           this.acting$.next(false);
           this.telecharger();
         },
-        error: err => this.echec(err, $localize`:@@nc.8d.issue-failed:Émission impossible.`)
+        error: err => {
+          if (this.secondFacteurExige(err)) { this.demanderLeSecondFacteur(); return; }
+          this.echec(err, $localize`:@@nc.8d.issue-failed:Émission impossible.`);
+        }
       });
+  }
+
+  /**
+   * Le serveur a refusé faute de second facteur.
+   *
+   * <p>Le refus se reconnaît à son TYPE, pas au seul code 403 : un manque de
+   * droit répond lui aussi 403, et proposer un code à usage unique à qui n'a
+   * pas le droit d'émettre l'enverrait recommencer pour rien.
+   */
+  private secondFacteurExige(err: unknown): boolean {
+    const refus = err as { status?: number; error?: { type?: string } };
+    return refus?.status === 403
+      && refus?.error?.type === 'https://qualitos.io/errors/step-up-required';
+  }
+
+  /**
+   * REDEMANDE LE PALIER, SANS DÉCONNECTER.
+   *
+   * <p>Une connexion ordinaire vaut le palier simple, MÊME si un code a été
+   * saisi à l'ouverture de session : le palier fort ne s'obtient qu'en le
+   * DEMANDANT. Sans ce chemin, la version finale restait hors d'atteinte depuis
+   * cet écran quoi que l'on fasse à la connexion, et le message générique
+   * « Émission impossible » ne disait pas le geste qui débloque.
+   *
+   * <p>Le retour pointe le rapport lui-même : on revient là où l'on a cliqué,
+   * pas sur un écran d'accueil qu'il faudrait reparcourir.
+   */
+  private demanderLeSecondFacteur(): void {
+    const ref = this.snack.open(
+      $localize`:@@nc.8d.step-up:L'émission du rapport exige votre code à usage unique.`,
+      $localize`:@@stepup.reauthenticate:Se réauthentifier`,
+      { duration: 10000 });
+    ref.onAction().subscribe(() => {
+      if (!this.auth.stepUp(`/nc/${this.ncId}/8d`)) {
+        this.snack.open(
+          $localize`:@@stepup.unavailable:Second facteur indisponible sur cet environnement.`,
+          $localize`:@@common.ok:OK`, { duration: 4000 });
+      }
+    });
   }
 
   /**

@@ -23226,6 +23226,10 @@ historique 12 mois</source>
         <source>L'action n'a pas pu être rouverte.</source>
         <target state="translated">无法重新打开该措施。</target>
       </trans-unit>
+      <trans-unit id="nc.8d.step-up" datatype="html">
+        <source>L'émission du rapport exige votre code à usage unique.</source>
+        <target state="translated">签发报告需要您的一次性验证码。</target>
+      </trans-unit>
       <trans-unit id="nc.blocker.no-right-resolve" datatype="html">
         <source>Vous n'avez pas le droit de résoudre un écart. Demandez à un responsable qualité de porter ce geste.</source>
         <target state="translated">您没有解决不合格项的权限，请让质量负责人执行该操作。</target>

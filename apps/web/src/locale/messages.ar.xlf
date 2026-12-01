@@ -23226,6 +23226,10 @@ historique 12 mois</source>
         <source>L'action n'a pas pu être rouverte.</source>
         <target state="translated">تعذرت إعادة فتح الإجراء.</target>
       </trans-unit>
+      <trans-unit id="nc.8d.step-up" datatype="html">
+        <source>L'émission du rapport exige votre code à usage unique.</source>
+        <target state="translated">يتطلب إصدار التقرير رمزك لمرة واحدة.</target>
+      </trans-unit>
       <trans-unit id="nc.blocker.no-right-resolve" datatype="html">
         <source>Vous n'avez pas le droit de résoudre un écart. Demandez à un responsable qualité de porter ce geste.</source>
         <target state="translated">ليست لديك صلاحية حل حالة عدم مطابقة. اطلب من مسؤول الجودة القيام بذلك.</target>
