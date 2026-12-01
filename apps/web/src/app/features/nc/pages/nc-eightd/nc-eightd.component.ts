@@ -507,6 +507,13 @@ export class NcEightDComponent implements OnInit {
           // était un geste à part, et sortir le PDF demandait un second clic
           // sur un bouton qui venait de changer de sens. Elle est désormais la
           // VERSION FINALE de l'export : le document scellé suit le sceau.
+          //
+          // LE VERROU SE LÈVE AVANT, et c'est la condition pour que le
+          // document parte : `remettre` a le sien, et deux verrous en série ne
+          // laissent jamais passer le second — `finalize` ne libère celui-ci
+          // qu'au démontage du flux, donc après cette ligne. L'émission
+          // réussissait alors sans qu'aucun fichier n'arrive.
+          this.acting$.next(false);
           this.telecharger();
         },
         error: err => this.echec(err, $localize`:@@nc.8d.issue-failed:Émission impossible.`)

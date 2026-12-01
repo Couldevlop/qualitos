@@ -379,11 +379,26 @@ describe('NcEightDComponent', () => {
     await monter(['DIRECTOR_QUALITY']);
     dialog.open.and.returnValue({ afterClosed: () => of('FINALE') } as MatDialogRef<unknown>);
     svc.issueEightDReport.and.returnValue(of(rapport({ status: 'ISSUED', issuable: false })));
+    // LE FICHIER DOIT ARRIVER, et c'est le clic sur le lien qui le prouve :
+    // `toHaveBeenCalledWith` est satisfait dès que l'argument est évalué, donc
+    // bien avant que le document ne parte. Le verrou de l'émission était
+    // encore posé quand le téléchargement démarrait, et celui-ci renonçait en
+    // silence : l'émission réussissait sans qu'aucun fichier n'arrive.
+    const lien = document.createElement('a');
+    spyOn(lien, 'click');
+    spyOn(document, 'createElement').and.returnValue(lien);
+    spyOn(URL, 'createObjectURL').and.returnValue('blob:final');
+    spyOn(URL, 'revokeObjectURL');
+    svc.downloadEightDPdf.and.returnValue(of(new HttpResponse({
+      body: new Blob(['%PDF']),
+      headers: new HttpHeaders({ 'Content-Disposition': 'attachment; filename="8d-scelle.pdf"' })
+    })));
 
     component.exporter(rapport({ issuable: true }));
 
     expect(svc.issueEightDReport).toHaveBeenCalledWith(NC_ID);
-    expect(svc.downloadEightDPdf).toHaveBeenCalledWith(NC_ID);
+    expect(lien.download).toBe('8d-scelle.pdf');
+    expect(lien.click).toHaveBeenCalled();
   });
 
   /**
@@ -395,6 +410,12 @@ describe('NcEightDComponent', () => {
     await monter(['QUALITY_MANAGER']);
     dialog.open.and.returnValue({ afterClosed: () => of('FINALE') } as MatDialogRef<unknown>);
     svc.issueEightDReport.and.returnValue(of(rapport({ status: 'ISSUED', issuable: false })));
+    // L'émission remet le document dans la foulée : sans cette réponse, le
+    // téléchargement partirait sur un flux absent.
+    svc.downloadEightDPdf.and.returnValue(of(new HttpResponse({
+      body: new Blob(['%PDF']),
+      headers: new HttpHeaders({ 'Content-Disposition': 'attachment; filename="8d.pdf"' })
+    })));
 
     component.exporter(rapport({ issuable: true }));
 
@@ -404,10 +425,23 @@ describe('NcEightDComponent', () => {
   it('remet le brouillon quand on le choisit', async () => {
     await monter(['QUALITY_MANAGER']);
     dialog.open.and.returnValue({ afterClosed: () => of('BROUILLON') } as MatDialogRef<unknown>);
+    const lien = document.createElement('a');
+    spyOn(lien, 'click');
+    spyOn(document, 'createElement').and.returnValue(lien);
+    spyOn(URL, 'createObjectURL').and.returnValue('blob:brouillon');
+    spyOn(URL, 'revokeObjectURL');
+    svc.downloadEightDDraftPdf.and.returnValue(of(new HttpResponse({
+      body: new Blob(['%PDF']),
+      headers: new HttpHeaders({
+        'Content-Disposition': 'attachment; filename="8d-brouillon.pdf"'
+      })
+    })));
 
     component.exporter(rapport({ issuable: true }));
 
-    expect(svc.downloadEightDDraftPdf).toHaveBeenCalledWith(NC_ID);
+    expect(lien.download).toBe('8d-brouillon.pdf');
+    expect(lien.click).toHaveBeenCalled();
+    // RIEN N'EST FIGÉ pour obtenir ce document : ni signature, ni ancrage.
     expect(svc.issueEightDReport).not.toHaveBeenCalled();
   });
 
