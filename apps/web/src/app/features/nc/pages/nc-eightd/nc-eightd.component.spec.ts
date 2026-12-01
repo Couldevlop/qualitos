@@ -312,25 +312,38 @@ describe('NcEightDComponent', () => {
     await monter([]);
 
     expect(hote().querySelector('[data-test="enregistrer"]')).toBeNull();
-    expect(hote().querySelector('[data-test="emettre"]')).toBeNull();
     expect(component.form.disabled).toBeTrue();
   });
 
-  it('propose l\'émission au manager qualité quand la NC est clôturée', async () => {
-    await monter(['QUALITY_MANAGER']);
+  /**
+   * UN SEUL BOUTON SORT LE RAPPORT, et il est offert à tous : lire son 8D en
+   * brouillon ne demande aucun droit d'écriture. C'est la VERSION FINALE qui
+   * en demande un, et la fenêtre la refuse à qui ne peut pas écrire.
+   */
+  it('offre l’export à qui n’a pas le rôle, mais pas la version finale', async () => {
+    await monter([]);
+    dialog.open.and.returnValue({ afterClosed: () => of(undefined) } as MatDialogRef<unknown>);
 
-    expect(hote().querySelector('[data-test="emettre"]')).toBeTruthy();
+    expect(hote().querySelector('[data-test="exporter"]')).toBeTruthy();
+
+    component.exporter(rapport({ issuable: true }));
+
+    const donnees = dialog.open.calls.mostRecent().args[1]?.data as { finaleDisponible: boolean };
+    expect(donnees.finaleDisponible).toBeFalse();
   });
 
-  it('ne propose pas l\'émission quand la NC n\'est pas clôturée', async () => {
-    svc = jasmine.createSpyObj<NcService>('NcService',
-      ['getEightDReport', 'saveEightDReport', 'issueEightDReport', 'downloadEightDPdf']);
+  it('ouvre la version finale au manager qualité quand la NC est clôturée', async () => {
     await monter(['QUALITY_MANAGER']);
-    svc.getEightDReport.and.returnValue(of(rapport({ issuable: false })));
-    (component as unknown as { reload$: { next(v: void): void } }).reload$.next();
-    fixture.detectChanges();
+    dialog.open.and.returnValue({ afterClosed: () => of(undefined) } as MatDialogRef<unknown>);
 
-    expect(hote().querySelector('[data-test="emettre"]')).toBeNull();
+    component.exporter(rapport({ issuable: true }));
+
+    const donnees = dialog.open.calls.mostRecent().args[1]?.data as {
+      finaleDisponible: boolean; partiel: boolean; reference: string;
+    };
+    expect(donnees.finaleDisponible).toBeTrue();
+    expect(donnees.partiel).toBeTrue();
+    expect(donnees.reference).toBe('NC-2026-0007');
   });
 
   // ---------- écriture ----------
@@ -347,25 +360,55 @@ describe('NcEightDComponent', () => {
     });
   });
 
-  it('n\'émet rien si la confirmation est refusée', async () => {
+  it('n\'émet rien si l\'on renonce devant la fenêtre d\'export', async () => {
     await monter(['QUALITY_MANAGER']);
-    dialog.open.and.returnValue({ afterClosed: () => of(false) } as MatDialogRef<unknown>);
+    dialog.open.and.returnValue({ afterClosed: () => of(undefined) } as MatDialogRef<unknown>);
 
-    component.emettre(rapport());
+    component.exporter(rapport({ issuable: true }));
 
     expect(svc.issueEightDReport).not.toHaveBeenCalled();
+    expect(svc.downloadEightDDraftPdf).not.toHaveBeenCalled();
   });
 
-  it('émet après confirmation, et prévient que le contenu sera figé', async () => {
+  /**
+   * ON A DEMANDÉ UN DOCUMENT, PAS UN CHANGEMENT D'ÉTAT. L'émission était un
+   * geste à part, et sortir le PDF demandait un second clic sur un bouton qui
+   * venait de changer de sens.
+   */
+  it('émet et remet le document quand on choisit la version finale', async () => {
     await monter(['DIRECTOR_QUALITY']);
-    dialog.open.and.returnValue({ afterClosed: () => of(true) } as MatDialogRef<unknown>);
+    dialog.open.and.returnValue({ afterClosed: () => of('FINALE') } as MatDialogRef<unknown>);
     svc.issueEightDReport.and.returnValue(of(rapport({ status: 'ISSUED', issuable: false })));
 
-    component.emettre(rapport());
+    component.exporter(rapport({ issuable: true }));
 
     expect(svc.issueEightDReport).toHaveBeenCalledWith(NC_ID);
-    const donnees = dialog.open.calls.mostRecent().args[1]?.data as { message: string };
-    expect(donnees.message).toContain('partiel');
+    expect(svc.downloadEightDPdf).toHaveBeenCalledWith(NC_ID);
+  });
+
+  /**
+   * UNE SEULE MISE EN GARDE. La fenêtre d'export dit déjà ce qu'engage la
+   * version finale ; une confirmation derrière en ferait une seconde, sur un
+   * geste que l'on vient d'énoncer.
+   */
+  it('n\'ouvre pas de seconde fenêtre avant d\'émettre', async () => {
+    await monter(['QUALITY_MANAGER']);
+    dialog.open.and.returnValue({ afterClosed: () => of('FINALE') } as MatDialogRef<unknown>);
+    svc.issueEightDReport.and.returnValue(of(rapport({ status: 'ISSUED', issuable: false })));
+
+    component.exporter(rapport({ issuable: true }));
+
+    expect(dialog.open).toHaveBeenCalledTimes(1);
+  });
+
+  it('remet le brouillon quand on le choisit', async () => {
+    await monter(['QUALITY_MANAGER']);
+    dialog.open.and.returnValue({ afterClosed: () => of('BROUILLON') } as MatDialogRef<unknown>);
+
+    component.exporter(rapport({ issuable: true }));
+
+    expect(svc.downloadEightDDraftPdf).toHaveBeenCalledWith(NC_ID);
+    expect(svc.issueEightDReport).not.toHaveBeenCalled();
   });
 
   /**
@@ -374,32 +417,38 @@ describe('NcEightDComponent', () => {
    * fenetre « Emettre avant d'exporter ? », l'appel partait, le serveur
    * refusait, et l'ecran restait en brouillon sans un mot.
    */
-  it('dit de clôturer l’écart quand le rapport n’est pas encore émissible', async () => {
+  it('éteint la version finale tant que l’écart n’est pas clos', async () => {
     await monter(['QUALITY_MANAGER']);
-    dialog.open.and.returnValue({ afterClosed: () => of(true) } as MatDialogRef<unknown>);
+    dialog.open.and.returnValue({ afterClosed: () => of(undefined) } as MatDialogRef<unknown>);
 
     component.exporter(rapport({ issuable: false }));
 
     const donnees = dialog.open.calls.mostRecent().args[1]?.data as {
-      title: string; message: string;
+      finaleDisponible: boolean;
     };
-    expect(donnees.title).toContain('Clôturez');
-    expect(donnees.message).toContain('clos');
-    // Ni emission, ni telechargement : il n'y a rien a emettre ni a telecharger.
+    // LE BROUILLON RESTE OFFERT : relire son 8D ne demande pas d'avoir clos
+    // l'ecart. C'est la version finale, et elle seule, qui attend la cloture.
+    expect(donnees.finaleDisponible).toBeFalse();
     expect(svc.issueEightDReport).not.toHaveBeenCalled();
     expect(svc.downloadEightDPdf).not.toHaveBeenCalled();
-    // Et la fiche de l'ecart s'ouvre : c'est la que la cloture se porte.
-    expect(router.navigate).toHaveBeenCalled();
   });
 
-  it('propose l’émission quand l’écart est clos et le rapport émissible', async () => {
+  /**
+   * LE RAPPORT ÉMIS N'A PLUS QU'UNE SORTIE : son contenu est figé, et le
+   * brouillon n'aurait rien d'autre à montrer que le document scellé. Poser la
+   * question ferait croire qu'il reste un choix.
+   */
+  it('remet directement le document d’un rapport déjà émis', async () => {
     await monter(['QUALITY_MANAGER']);
-    dialog.open.and.returnValue({ afterClosed: () => of(false) } as MatDialogRef<unknown>);
+    svc.downloadEightDPdf.and.returnValue(of(new HttpResponse({
+      body: new Blob(['%PDF-'], { type: 'application/pdf' }),
+      headers: new HttpHeaders({ 'Content-Disposition': 'attachment; filename="8d.pdf"' })
+    })));
 
-    component.exporter(rapport({ issuable: true }));
+    component.exporter(rapport({ status: 'ISSUED', issuable: false }));
 
-    const donnees = dialog.open.calls.mostRecent().args[1]?.data as { title: string };
-    expect(donnees.title).toContain('Émettre');
+    expect(dialog.open).not.toHaveBeenCalled();
+    expect(svc.downloadEightDPdf).toHaveBeenCalledWith(NC_ID);
   });
 
   it('affiche le sceau et propose le PDF quand le rapport est émis', async () => {
@@ -768,8 +817,11 @@ describe('NcEightDComponent', () => {
         'Content-Disposition': 'attachment; filename="8d-nc-2026-0007-brouillon.pdf"'
       })
     })));
+    // LE BROUILLON PASSE PAR LA MEME PORTE QUE LE RESTE : un seul bouton sort
+    // le rapport, et la fenetre demande laquelle des deux sorties on veut.
+    dialog.open.and.returnValue({ afterClosed: () => of('BROUILLON') } as MatDialogRef<unknown>);
 
-    (hote().querySelector('[data-test="enregistrer-pdf"]') as HTMLButtonElement).click();
+    (hote().querySelector('[data-test="exporter"]') as HTMLButtonElement).click();
 
     expect(svc.downloadEightDDraftPdf).toHaveBeenCalledWith(NC_ID);
     // AUCUNE EMISSION : rien n'est fige, signe ni ancre pour obtenir ce document.
@@ -786,7 +838,6 @@ describe('NcEightDComponent', () => {
     component.ngOnInit();
     fixture.detectChanges();
 
-    expect(hote().querySelector('[data-test="enregistrer-pdf"]')).toBeNull();
     expect(hote().querySelector('[data-test="exporter"]')).not.toBeNull();
   });
 

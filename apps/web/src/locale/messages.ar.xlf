@@ -23110,6 +23110,42 @@ historique 12 mois</source>
         <source>2000 caractères maximum.</source>
         <target state="translated">٢٠٠٠ حرف كحد أقصى.</target>
       </trans-unit>
+      <trans-unit id="nc.8d.export-dialog-title" datatype="html">
+        <source>Exporter le rapport 8D</source>
+        <target state="translated">تصدير تقرير 8D</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-dialog-intro" datatype="html">
+        <source>Le rapport de l'écart &lt;strong&gt;<x id="NCREF"/>&lt;/strong&gt; peut sortir de deux façons. Le choix n'est pas qu'une question de fichier : l'un se refait, l'autre engage.</source>
+        <target state="translated">يمكن إخراج تقرير حالة عدم المطابقة &lt;strong&gt;<x id="NCREF"/>&lt;/strong&gt; بطريقتين. الاختيار ليس مسألة ملف فحسب: أحدهما يمكن إعادته، والآخر يُلزم.</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-draft" datatype="html">
+        <source>Brouillon</source>
+        <target state="translated">مسودة</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-draft-help" datatype="html">
+        <source>Le rapport en l'état, marqué brouillon : ni signé, ni ancré. Pour relire, ou faire relire. Il peut encore changer.</source>
+        <target state="translated">التقرير كما هو، موسوم كمسودة: غير موقّع وغير مُثبّت. للمراجعة أو لعرضه على غيرك. ولا يزال قابلاً للتغيير.</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-final" datatype="html">
+        <source>Version finale</source>
+        <target state="translated">النسخة النهائية</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-final-help" datatype="html">
+        <source>Le contenu est figé, son empreinte signée et ancrée. Le document devient opposable et ne pourra plus être modifié.</source>
+        <target state="translated">يُجمَّد المحتوى، وتُوقَّع بصمته وتُثبَّت. تصبح الوثيقة ملزمة ولا يمكن تعديلها بعد ذلك.</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-final-partial" datatype="html">
+        <source>Des disciplines n'ont aucun contenu : le document portera la mention « partiel ». Son contenu sera figé, signé et ancré, et ne pourra plus être modifié.</source>
+        <target state="translated">بعض المراحل بلا محتوى: ستحمل الوثيقة إشارة «جزئي». وسيُجمَّد محتواها ويُوقَّع ويُثبَّت، ولن يمكن تعديله بعد ذلك.</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-final-blocked" datatype="html">
+        <source>Impossible tant que l'écart n'est pas clos : c'est la clôture qui arrête le contenu. Clôturez l'écart sur sa fiche, puis revenez ici.</source>
+        <target state="translated">غير ممكن ما دامت حالة عدم المطابقة غير مغلقة: فالإغلاق هو ما يثبّت المحتوى. أغلقها من بطاقتها ثم عُد إلى هنا.</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-tooltip-choice" datatype="html">
+        <source>Le rapport en brouillon, ou sa version finale signée et ancrée</source>
+        <target state="translated">التقرير كمسودة، أو نسخته النهائية الموقّعة والمثبّتة</target>
+      </trans-unit>
       <trans-unit id="nc.8d.d6-no-case" datatype="html">
         <source>Aucun dossier n'est encore ouvert sur cet écart : les preuves s'attachent au dossier, il faut donc commencer par en ouvrir un.</source>
         <target state="translated">لا يوجد أي ملف مفتوح على عدم المطابقة هذا بعد. تُرفَق الأدلة بالملف، فابدأ بفتح ملف.</target>

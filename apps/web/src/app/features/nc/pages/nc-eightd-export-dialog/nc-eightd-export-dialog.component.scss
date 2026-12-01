@@ -1,0 +1,82 @@
+.intro {
+  margin: 0 0 var(--qos-space-4, 16px);
+  color: var(--qos-fg-secondary, #6b7280);
+  font-size: var(--qos-fs-sm, 13px);
+  line-height: 1.5;
+}
+
+/* CHAQUE SORTIE EST UNE CIBLE PLEINE, et non une ligne suivie d'un bouton :
+   le choix se fait sur ce qu'on lit, donc la zone cliquable porte le titre ET
+   son explication. Deux blocs de même poids — aucun n'est mis en avant, parce
+   que le bon dépend de l'intention, pas d'un défaut raisonnable. */
+.sortie {
+  display: flex;
+  gap: var(--qos-space-3, 12px);
+  align-items: flex-start;
+  width: 100%;
+  padding: var(--qos-space-3, 12px);
+  margin-bottom: var(--qos-space-3, 12px);
+  text-align: left;
+  background: var(--qos-surface, #fff);
+  border: 1px solid var(--qos-border, rgba(0, 0, 0, 0.12));
+  border-radius: var(--qos-radius-md, 8px);
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+
+  &:last-of-type {
+    margin-bottom: 0;
+  }
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--qos-primary, #2563eb);
+    background: var(--qos-surface-hover, rgba(37, 99, 235, 0.04));
+  }
+
+  mat-icon {
+    flex: none;
+    color: var(--qos-primary, #2563eb);
+  }
+}
+
+.sortie-texte {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sortie-titre {
+  font-size: var(--qos-fs-md, 14px);
+  font-weight: 600;
+  color: var(--qos-fg, #111827);
+}
+
+.sortie-aide {
+  font-size: var(--qos-fs-sm, 13px);
+  line-height: 1.45;
+  color: var(--qos-fg-secondary, #6b7280);
+}
+
+/* INDISPONIBLE, MAIS LISIBLE. Une sortie éteinte garde son explication : c'est
+   elle qui dit le geste à faire pour l'allumer, et la masquer laisserait un
+   bloc gris sans raison. Le contraste du motif reste celui d'un texte lu, pas
+   d'un élément désactivé. */
+.sortie.indisponible {
+  cursor: not-allowed;
+  background: var(--qos-surface-muted, rgba(0, 0, 0, 0.02));
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--qos-border, rgba(0, 0, 0, 0.12));
+    background: var(--qos-surface-muted, rgba(0, 0, 0, 0.02));
+  }
+
+  mat-icon,
+  .sortie-titre {
+    color: var(--qos-fg-disabled, #9ca3af);
+  }
+}
+
+.motif {
+  color: var(--qos-warn-fg, #b45309);
+}

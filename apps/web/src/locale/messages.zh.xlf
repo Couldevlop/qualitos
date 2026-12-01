@@ -23110,6 +23110,42 @@ historique 12 mois</source>
         <source>2000 caractères maximum.</source>
         <target state="translated">最多 2000 个字符。</target>
       </trans-unit>
+      <trans-unit id="nc.8d.export-dialog-title" datatype="html">
+        <source>Exporter le rapport 8D</source>
+        <target state="translated">导出 8D 报告</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-dialog-intro" datatype="html">
+        <source>Le rapport de l'écart &lt;strong&gt;<x id="NCREF"/>&lt;/strong&gt; peut sortir de deux façons. Le choix n'est pas qu'une question de fichier : l'un se refait, l'autre engage.</source>
+        <target state="translated">不合格项 &lt;strong&gt;<x id="NCREF"/>&lt;/strong&gt; 的报告有两种输出方式。这不只是文件格式的问题：一种可以重做，另一种具有约束力。</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-draft" datatype="html">
+        <source>Brouillon</source>
+        <target state="translated">草稿</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-draft-help" datatype="html">
+        <source>Le rapport en l'état, marqué brouillon : ni signé, ni ancré. Pour relire, ou faire relire. Il peut encore changer.</source>
+        <target state="translated">当前状态的报告，标注为草稿：未签名、未存证。供自己复核或交他人复核，仍可修改。</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-final" datatype="html">
+        <source>Version finale</source>
+        <target state="translated">最终版</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-final-help" datatype="html">
+        <source>Le contenu est figé, son empreinte signée et ancrée. Le document devient opposable et ne pourra plus être modifié.</source>
+        <target state="translated">内容将被冻结，其指纹经签名并存证。该文件具备对外效力，之后不可再修改。</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-final-partial" datatype="html">
+        <source>Des disciplines n'ont aucun contenu : le document portera la mention « partiel ». Son contenu sera figé, signé et ancré, et ne pourra plus être modifié.</source>
+        <target state="translated">部分环节没有内容：文件将标注“不完整”。其内容将被冻结、签名并存证，之后不可再修改。</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-final-blocked" datatype="html">
+        <source>Impossible tant que l'écart n'est pas clos : c'est la clôture qui arrête le contenu. Clôturez l'écart sur sa fiche, puis revenez ici.</source>
+        <target state="translated">在不合格项关闭前无法执行：内容由关闭环节定稿。请先在其页面关闭该不合格项，再回到此处。</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-tooltip-choice" datatype="html">
+        <source>Le rapport en brouillon, ou sa version finale signée et ancrée</source>
+        <target state="translated">报告的草稿，或经签名存证的最终版</target>
+      </trans-unit>
       <trans-unit id="nc.8d.d6-no-case" datatype="html">
         <source>Aucun dossier n'est encore ouvert sur cet écart : les preuves s'attachent au dossier, il faut donc commencer par en ouvrir un.</source>
         <target state="translated">该不合格项尚无任何案件。证据附在案件上，请先开立一个案件。</target>

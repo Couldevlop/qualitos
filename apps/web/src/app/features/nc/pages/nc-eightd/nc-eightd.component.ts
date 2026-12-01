@@ -16,9 +16,9 @@ import { IshikawaDiagramResponse } from '../../../ishikawa/ishikawa.types';
 import { safeErrorMessage } from '../../../../core/http/error-message';
 import { deferredView } from '../../../../core/rx/deferred-view';
 import {
-  ConfirmDialogComponent,
-  ConfirmDialogData
-} from '../../../../shared/ui/confirm-dialog/confirm-dialog.component';
+  NcEightDExportDialogComponent,
+  NcEightDExportDialogData
+} from '../nc-eightd-export-dialog/nc-eightd-export-dialog.component';
 import { NcService } from '../../nc.service';
 import { EightDDiscipline, EightDReport, EightDTable, NcCapaCaseRef, NcResponse } from '../../nc.types';
 
@@ -480,39 +480,37 @@ export class NcEightDComponent implements OnInit {
   }
 
   /**
-   * Émet le rapport, après confirmation.
+   * Émet le rapport, puis remet le document scellé.
    *
-   * <p>Le geste est à sens unique — le contenu est figé, signé et ancré — et la
-   * confirmation le dit. Le serveur le refusera de toute façon une seconde fois,
-   * mais un document opposable ne se produit pas par inadvertance.
+   * <p>Le geste est à sens unique — le contenu est figé, signé et ancré — et
+   * c'est la fenêtre d'export qui le dit, avant le choix. UNE SEULE MISE EN
+   * GARDE : la confirmation posée ici en faisait une seconde, sur un geste que
+   * l'utilisateur venait d'énoncer, et deux fenêtres d'affilée se répondent au
+   * lieu de se lire. Le serveur, lui, garde l'autorité : il refuse une
+   * deuxième émission.
+   *
+   * <p>N'est atteint que par la version finale de l'export, qui n'est proposée
+   * qu'à qui peut écrire et sur un rapport émissible.
    */
   emettre(rapport: EightDReport): void {
     if (this.acting$.value) { return; }
-    const donnees: ConfirmDialogData = {
-      title: $localize`:@@nc.8d.issue-confirm-title:Émettre le rapport 8D ?`,
-      message: rapport.partial
-        ? $localize`:@@nc.8d.issue-confirm-partial:Des disciplines n'ont aucun contenu : le rapport sera marqué « partiel ». Son contenu sera figé, signé et ancré — il ne pourra plus être modifié.`
-        : $localize`:@@nc.8d.issue-confirm:Le contenu sera figé, signé et ancré. Il ne pourra plus être modifié.`,
-      confirmLabel: $localize`:@@nc.8d.issue:Émettre`,
-      destructive: true
-    };
-    this.dialog.open(ConfirmDialogComponent, {
-      data: donnees, panelClass: 'qos-dialog-panel', autoFocus: false, restoreFocus: true
-    }).afterClosed().subscribe(ok => {
-      if (!ok) { return; }
-      this.acting$.next(true);
-      this.svc.issueEightDReport(this.ncId)
-        .pipe(finalize(() => this.acting$.next(false)))
-        .subscribe({
-          next: () => {
-            this.snack.open(
-              $localize`:@@nc.8d.issued:Rapport 8D émis, signé et ancré.`,
-              $localize`:@@common.ok:OK`, { duration: 4000 });
-            this.reload$.next();
-          },
-          error: err => this.echec(err, $localize`:@@nc.8d.issue-failed:Émission impossible.`)
-        });
-    });
+    this.acting$.next(true);
+    this.svc.issueEightDReport(this.ncId)
+      .pipe(finalize(() => this.acting$.next(false)))
+      .subscribe({
+        next: () => {
+          this.snack.open(
+            $localize`:@@nc.8d.issued:Rapport 8D émis, signé et ancré.`,
+            $localize`:@@common.ok:OK`, { duration: 4000 });
+          this.reload$.next();
+          // ON A DEMANDÉ UN DOCUMENT, PAS UN CHANGEMENT D'ÉTAT. L'émission
+          // était un geste à part, et sortir le PDF demandait un second clic
+          // sur un bouton qui venait de changer de sens. Elle est désormais la
+          // VERSION FINALE de l'export : le document scellé suit le sceau.
+          this.telecharger();
+        },
+        error: err => this.echec(err, $localize`:@@nc.8d.issue-failed:Émission impossible.`)
+      });
   }
 
   /**
@@ -532,32 +530,30 @@ export class NcEightDComponent implements OnInit {
    */
   exporter(rapport: EightDReport): void {
     if (this.acting$.value) { return; }
+    // LE RAPPORT ÉMIS N'A PLUS QU'UNE SORTIE. Son contenu est figé : le
+    // brouillon n'aurait rien d'autre à montrer que le document scellé, et
+    // poser la question ferait croire qu'il reste un choix.
     if (rapport.status === 'ISSUED') {
       this.telecharger();
       return;
     }
-    if (!rapport.issuable) {
-      this.dialog.open(ConfirmDialogComponent, {
-        data: {
-          title: $localize`:@@nc.8d.export-needs-closure-title:Clôturez l'écart d'abord`,
-          message: $localize`:@@nc.8d.export-needs-closure:Le PDF n'existe qu'une fois le rapport émis, et le rapport ne s'émet qu'une fois l'écart clos : c'est la clôture qui arrête le contenu. Clôturez l'écart sur sa fiche, puis revenez émettre ce rapport.`,
-          confirmLabel: $localize`:@@nc.8d.go-to-nc:Ouvrir la fiche de l'écart`
-        } as ConfirmDialogData,
-        panelClass: 'qos-dialog-panel', autoFocus: false, restoreFocus: true
-      }).afterClosed().subscribe(ok => {
-        if (ok) { this.retour(); }
-      });
-      return;
-    }
-    const donnees: ConfirmDialogData = {
-      title: $localize`:@@nc.8d.export-needs-issue-title:Émettre avant d'exporter ?`,
-      message: $localize`:@@nc.8d.export-needs-issue:Le PDF n'existe qu'une fois le rapport émis : l'émission fige le contenu, signe son empreinte et l'ancre. Sans cela, deux exports du même rapport pourraient différer.`,
-      confirmLabel: $localize`:@@nc.8d.issue:Émettre`
+    const donnees: NcEightDExportDialogData = {
+      reference: rapport.ncReference,
+      // La version finale porte l'émission, et le serveur ne l'accorde qu'une
+      // fois l'écart clos : c'est la clôture qui arrête le contenu. La sortie
+      // reste VISIBLE et éteinte, avec son motif — la masquer laisserait
+      // croire qu'elle n'existe pas, et la proposer enverrait dans le mur.
+      finaleDisponible: this.editable && rapport.issuable === true,
+      partiel: rapport.partial === true
     };
-    this.dialog.open(ConfirmDialogComponent, {
+    this.dialog.open(NcEightDExportDialogComponent, {
       data: donnees, panelClass: 'qos-dialog-panel', autoFocus: false, restoreFocus: true
-    }).afterClosed().subscribe(ok => {
-      if (ok) { this.emettre(rapport); }
+    }).afterClosed().subscribe(choix => {
+      if (choix === 'BROUILLON') {
+        this.enregistrerEnPdf();
+      } else if (choix === 'FINALE') {
+        this.emettre(rapport);
+      }
     });
   }
 
