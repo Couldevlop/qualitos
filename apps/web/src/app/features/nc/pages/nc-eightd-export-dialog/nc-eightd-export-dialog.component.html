@@ -1,0 +1,57 @@
+<h2 mat-dialog-title i18n="@@nc.8d.export-dialog-title">Exporter le rapport 8D</h2>
+
+<mat-dialog-content>
+  <p class="intro" i18n="@@nc.8d.export-dialog-intro">
+    Le rapport de l'écart <strong>{{ data.reference // i18n(ph="ncRef") }}</strong>
+    peut sortir de deux façons. Le choix n'est pas qu'une question de fichier :
+    l'un se refait, l'autre engage.
+  </p>
+
+  <!-- LE BROUILLON. Relire son 8D sur papier, ou le faire relire, ne doit pas
+       demander de s'engager avant d'avoir lu : ce document-ci s'annonce
+       brouillon, en tête comme en pied, et se refait autant qu'on veut. -->
+  <button type="button" class="sortie" (click)="brouillon()"
+          data-test="export-brouillon">
+    <mat-icon>download</mat-icon>
+    <span class="sortie-texte">
+      <span class="sortie-titre" i18n="@@nc.8d.export-draft">Brouillon</span>
+      <span class="sortie-aide" i18n="@@nc.8d.export-draft-help">
+        Le rapport en l'état, marqué brouillon : ni signé, ni ancré. Pour
+        relire, ou faire relire. Il peut encore changer.
+      </span>
+    </span>
+  </button>
+
+  <!-- LA VERSION FINALE. Elle porte l'émission : figer, signer, ancrer. Le
+       geste est a sens unique, et la fenêtre le dit AVANT le clic. -->
+  <button type="button" class="sortie" (click)="finale()"
+          [class.indisponible]="!data.finaleDisponible"
+          [attr.aria-disabled]="!data.finaleDisponible"
+          data-test="export-finale">
+    <mat-icon>verified</mat-icon>
+    <span class="sortie-texte">
+      <span class="sortie-titre" i18n="@@nc.8d.export-final">Version finale</span>
+      <span class="sortie-aide" *ngIf="data.finaleDisponible && !data.partiel"
+            i18n="@@nc.8d.export-final-help">
+        Le contenu est figé, son empreinte signée et ancrée. Le document devient
+        opposable et ne pourra plus être modifié.
+      </span>
+      <span class="sortie-aide" *ngIf="data.finaleDisponible && data.partiel"
+            data-test="export-finale-partiel" i18n="@@nc.8d.export-final-partial">
+        Des disciplines n'ont aucun contenu : le document portera la mention
+        « partiel ». Son contenu sera figé, signé et ancré, et ne pourra plus
+        être modifié.
+      </span>
+      <span class="sortie-aide motif" *ngIf="!data.finaleDisponible"
+            data-test="export-finale-motif" i18n="@@nc.8d.export-final-blocked">
+        Impossible tant que l'écart n'est pas clos : c'est la clôture qui arrête
+        le contenu. Clôturez l'écart sur sa fiche, puis revenez ici.
+      </span>
+    </span>
+  </button>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" (click)="renoncer()" data-test="export-renoncer"
+          i18n="@@common.cancel">Annuler</button>
+</mat-dialog-actions>

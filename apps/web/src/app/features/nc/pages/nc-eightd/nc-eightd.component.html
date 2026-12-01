@@ -18,29 +18,19 @@
                 data-test="enregistrer" [disabled]="acting$ | async">
           <mat-icon>save</mat-icon> <span i18n="@@common.save">Enregistrer</span>
         </button>
-        <button mat-flat-button color="primary" *ngIf="editable && rapport.issuable"
-                (click)="emettre(rapport)" data-test="emettre" [disabled]="acting$ | async"
-                i18n-matTooltip="@@nc.8d.issue-tooltip"
-                matTooltip="Figer le contenu, signer son empreinte et l'ancrer">
-          <mat-icon>verified</mat-icon> <span i18n="@@nc.8d.issue">Émettre</span>
-        </button>
-        <!-- ENREGISTRER SANS EMETTRE. Le PDF n'existait qu'apres l'emission,
-             qui fige, signe et ancre : relire son 8D sur papier, ou le faire
-             relire, demandait de s'engager avant d'avoir lu. Une fois le
-             rapport emis, le document scelle est le seul qui vaille, et ce
-             bouton s'efface devant « Exporter ». -->
-        <button mat-stroked-button *ngIf="rapport.status !== 'ISSUED'"
-                (click)="enregistrerEnPdf()"
-                data-test="enregistrer-pdf" [disabled]="acting$ | async"
-                i18n-matTooltip="@@nc.8d.save-pdf-tooltip"
-                matTooltip="Le rapport en l'état, marqué brouillon : ni signé, ni ancré">
-          <mat-icon>download</mat-icon>
-          <span i18n="@@nc.8d.save-pdf">Enregistrer en PDF</span>
-        </button>
-        <button mat-stroked-button (click)="exporter(rapport)"
+        <!-- UN SEUL BOUTON POUR SORTIR LE RAPPORT. La barre en portait trois
+             voisins — « Émettre », « Enregistrer en PDF », « Exporter » — dont
+             deux produisaient un document et un le figeait : il fallait
+             connaître le modèle pour savoir lequel prendre, et le plus
+             engageant des trois, celui qui signe et ancre, était offert au
+             même rang que les autres. « Exporter » pose désormais la question
+             que l'utilisateur se pose vraiment : pour relire, ou pour
+             opposer ? L'émission n'a pas disparu — elle est devenue la version
+             finale, et ne s'atteint plus qu'en sachant ce qu'elle engage. -->
+        <button mat-flat-button color="primary" (click)="exporter(rapport)"
                 data-test="exporter" [disabled]="acting$ | async"
-                i18n-matTooltip="@@nc.8d.export-tooltip"
-                matTooltip="Le PDF signé et ancré du rapport">
+                i18n-matTooltip="@@nc.8d.export-tooltip-choice"
+                matTooltip="Le rapport en brouillon, ou sa version finale signée et ancrée">
           <mat-icon>picture_as_pdf</mat-icon> <span i18n="@@nc.8d.export">Exporter</span>
         </button>
       </div>

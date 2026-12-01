@@ -23109,6 +23109,42 @@ historique 12 mois</source>
         <source>2000 caractères maximum.</source>
         <target state="translated">最大2000文字です。</target>
       </trans-unit>
+      <trans-unit id="nc.8d.export-dialog-title" datatype="html">
+        <source>Exporter le rapport 8D</source>
+        <target state="translated">8Dレポートを書き出す</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-dialog-intro" datatype="html">
+        <source>Le rapport de l'écart &lt;strong&gt;<x id="NCREF"/>&lt;/strong&gt; peut sortir de deux façons. Le choix n'est pas qu'une question de fichier : l'un se refait, l'autre engage.</source>
+        <target state="translated">不適合 &lt;strong&gt;<x id="NCREF"/>&lt;/strong&gt; のレポートは2通りの形で出力できます。単なるファイルの違いではありません。一方はやり直せ、他方は確定します。</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-draft" datatype="html">
+        <source>Brouillon</source>
+        <target state="translated">下書き</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-draft-help" datatype="html">
+        <source>Le rapport en l'état, marqué brouillon : ni signé, ni ancré. Pour relire, ou faire relire. Il peut encore changer.</source>
+        <target state="translated">現状のレポート。下書きと明記され、署名も記録もされません。自分で読み返す、あるいは他者に読んでもらうためのもので、まだ変更できます。</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-final" datatype="html">
+        <source>Version finale</source>
+        <target state="translated">最終版</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-final-help" datatype="html">
+        <source>Le contenu est figé, son empreinte signée et ancrée. Le document devient opposable et ne pourra plus être modifié.</source>
+        <target state="translated">内容は確定し、そのハッシュが署名・記録されます。文書は対抗力を持ち、 以後は変更できません。</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-final-partial" datatype="html">
+        <source>Des disciplines n'ont aucun contenu : le document portera la mention « partiel ». Son contenu sera figé, signé et ancré, et ne pourra plus être modifié.</source>
+        <target state="translated">内容のない工程があります。文書には「部分的」と表示されます。内容は確定し、署名・記録され、以後は変更できません。</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-final-blocked" datatype="html">
+        <source>Impossible tant que l'écart n'est pas clos : c'est la clôture qui arrête le contenu. Clôturez l'écart sur sa fiche, puis revenez ici.</source>
+        <target state="translated">不適合が閉じられるまでは実行できません。内容を確定させるのは終結です。不適合のページで終結させてから、ここに戻ってください。</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-tooltip-choice" datatype="html">
+        <source>Le rapport en brouillon, ou sa version finale signée et ancrée</source>
+        <target state="translated">レポートの下書き、または署名・記録された最終版</target>
+      </trans-unit>
       <trans-unit id="nc.8d.d6-no-case" datatype="html">
         <source>Aucun dossier n'est encore ouvert sur cet écart : les preuves s'attachent au dossier, il faut donc commencer par en ouvrir un.</source>
         <target state="translated">この不適合にはまだ案件がありません。証拠は案件に添付するため、まず案件を一つ開いてください。</target>

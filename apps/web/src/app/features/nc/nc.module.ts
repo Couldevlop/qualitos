@@ -26,6 +26,9 @@ import { NcRejectDialogComponent } from './pages/nc-reject-dialog/nc-reject-dial
 import { NcReopenDialogComponent } from './pages/nc-reopen-dialog/nc-reopen-dialog.component';
 import { NcSendBackDialogComponent } from './pages/nc-send-back-dialog/nc-send-back-dialog.component';
 import { NcCloseDialogComponent } from './pages/nc-close-dialog/nc-close-dialog.component';
+import {
+  NcEightDExportDialogComponent
+} from './pages/nc-eightd-export-dialog/nc-eightd-export-dialog.component';
 
 // Deux entrées de navigation, un seul écran : l'origine est portée par la ROUTE
 // (§4.3). Un filtre d'écran ferait converger les deux entrées au premier clic sur
@@ -56,7 +59,8 @@ const routes: Routes = [
     NcReopenDialogComponent,
     NcSendBackDialogComponent,
     NcCloseDialogComponent,
-    NcEightDComponent
+    NcEightDComponent,
+    NcEightDExportDialogComponent
   ],
   // MatRadioModule n'est pas réexporté par SharedModule : le choix du mode de
   // défaillance a besoin de boutons radio, un pour chaque suggestion et un pour

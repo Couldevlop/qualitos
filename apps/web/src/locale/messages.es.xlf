@@ -23110,6 +23110,42 @@ historial de 12 meses</target>
         <source>2000 caractères maximum.</source>
         <target state="translated">2000 caracteres como máximo.</target>
       </trans-unit>
+      <trans-unit id="nc.8d.export-dialog-title" datatype="html">
+        <source>Exporter le rapport 8D</source>
+        <target state="translated">Exportar el informe 8D</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-dialog-intro" datatype="html">
+        <source>Le rapport de l'écart &lt;strong&gt;<x id="NCREF"/>&lt;/strong&gt; peut sortir de deux façons. Le choix n'est pas qu'une question de fichier : l'un se refait, l'autre engage.</source>
+        <target state="translated">El informe de la no conformidad &lt;strong&gt;<x id="NCREF"/>&lt;/strong&gt; puede salir de dos formas. La elección no es solo cuestión de archivo: uno se rehace, el otro compromete.</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-draft" datatype="html">
+        <source>Brouillon</source>
+        <target state="translated">Borrador</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-draft-help" datatype="html">
+        <source>Le rapport en l'état, marqué brouillon : ni signé, ni ancré. Pour relire, ou faire relire. Il peut encore changer.</source>
+        <target state="translated">El informe tal cual, marcado como borrador: ni firmado ni anclado. Para releer o hacer releer. Todavía puede cambiar.</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-final" datatype="html">
+        <source>Version finale</source>
+        <target state="translated">Versión final</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-final-help" datatype="html">
+        <source>Le contenu est figé, son empreinte signée et ancrée. Le document devient opposable et ne pourra plus être modifié.</source>
+        <target state="translated">El contenido queda congelado, su huella firmada y anclada. El documento pasa a ser oponible y ya no podrá modificarse.</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-final-partial" datatype="html">
+        <source>Des disciplines n'ont aucun contenu : le document portera la mention « partiel ». Son contenu sera figé, signé et ancré, et ne pourra plus être modifié.</source>
+        <target state="translated">Algunas disciplinas no tienen contenido: el documento llevará la mención «parcial». Su contenido quedará congelado, firmado y anclado, y ya no podrá modificarse.</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-final-blocked" datatype="html">
+        <source>Impossible tant que l'écart n'est pas clos : c'est la clôture qui arrête le contenu. Clôturez l'écart sur sa fiche, puis revenez ici.</source>
+        <target state="translated">Imposible mientras la no conformidad no esté cerrada: es el cierre el que fija el contenido. Ciérrela en su ficha y vuelva aquí.</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.export-tooltip-choice" datatype="html">
+        <source>Le rapport en brouillon, ou sa version finale signée et ancrée</source>
+        <target state="translated">El informe en borrador, o su versión final firmada y anclada</target>
+      </trans-unit>
       <trans-unit id="nc.8d.d6-no-case" datatype="html">
         <source>Aucun dossier n'est encore ouvert sur cet écart : les preuves s'attachent au dossier, il faut donc commencer par en ouvrir un.</source>
         <target state="translated">Aún no hay ningún expediente abierto en esta no conformidad. Las pruebas se adjuntan al expediente, así que empiece por abrir uno.</target>
