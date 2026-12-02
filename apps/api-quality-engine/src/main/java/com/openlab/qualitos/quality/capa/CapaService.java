@@ -909,6 +909,34 @@ public class CapaService implements OpenNonConformityPort {
      * l'un des deux doit toucher l'autre, sinon la fermeture automatique
      * fermerait ce que la clôture directe refuse.
      */
+    /**
+     * LE GESTE REPART AVEC LE DOSSIER. Une CAPA EST une action (ADR 0135) :
+     * rendre le dossier au traitement en laissant sa ligne « faite » lui rend
+     * un etat que sa propre ligne contredit.
+     *
+     * <p>Et cet etat-la n'est pas seulement incoherent a lire : il est SANS
+     * ISSUE. {@code deduireStatut} ne le produit jamais — toutes les actions
+     * faites donnent {@code RESOLVED} — et {@code refleterAvancement}, seul a
+     * pouvoir le defaire, ne s'execute qu'a la modification d'une action. Un
+     * dossier « en cours » sans rien a mener ne pouvait donc ni avancer, ni se
+     * clore ; et l'ecart, qui attend que ses dossiers soient executes, ne
+     * pouvait plus se resoudre. Le refus nommait une action deja terminee
+     * pendant que l'ecran des actions affirmait qu'il n'y en avait aucune.
+     *
+     * <p>La regle valait deja pour la reouverture manuelle. Elle vaut pour les
+     * deux verdicts d'inefficacite, qui rendent le dossier au traitement par un
+     * autre chemin (ADR 0147 §6) : c'est le MEME retour en arriere, il doit
+     * laisser le MEME etat.
+     */
+    private void remettreEnTraitementLesActionsFaites(CapaCase c) {
+        for (CapaAction a : c.getActions()) {
+            if (a.getStatus() == CapaActionStatus.DONE) {
+                a.setStatus(CapaActionStatus.IN_PROGRESS);
+                a.setCompletedAt(null);
+            }
+        }
+    }
+
     private boolean obstacleALaFermeture(CapaCase c) {
         long ecartsOuverts = ncRepository.countByTenantIdAndCapaCaseIdAndStatusNotIn(
                 c.getTenantId(), c.getId(), NC_SETTLED_STATUSES);
@@ -1101,6 +1129,8 @@ public class CapaService implements OpenNonConformityPort {
             // rouvert gardait sa date de clôture — il se lisait « en cours,
             // clos le 12 » dans tous les états et tous les exports.
             c.setClosedAt(null);
+            // Le dossier revient au traitement : ses actions aussi.
+            remettreEnTraitementLesActionsFaites(c);
             if (verdict == EffectivenessVerdict.INEFFECTIVE) {
                 rouvrirLEcartDe(c);
             }
@@ -1292,16 +1322,7 @@ public class CapaService implements OpenNonConformityPort {
         // en traitement qui afficherait « résolue le 12 mars » dirait deux
         // choses à la fois. Le verdict, lui, RESTE — il a eu lieu.
         c.setResolvedAt(null);
-        // LE GESTE REPART AVEC ELLE. Une CAPA EST une action (ADR 0135) :
-        // la rouvrir en laissant sa ligne « faite » lui rendrait un état que
-        // sa propre ligne contredit, et le recalcul automatique la
-        // refermerait aussitôt.
-        for (CapaAction a : c.getActions()) {
-            if (a.getStatus() == CapaActionStatus.DONE) {
-                a.setStatus(CapaActionStatus.IN_PROGRESS);
-                a.setCompletedAt(null);
-            }
-        }
+        remettreEnTraitementLesActionsFaites(c);
         CapaCase saved = caseRepository.save(c);
         journal.record(saved, CapaTransition.REOPENED);
         return toResponse(saved);
@@ -1688,6 +1709,8 @@ public class CapaService implements OpenNonConformityPort {
                 c.setResolvedAt(null);
                 c.setEffectivenessVerified(false);
                 c.setEffectivenessVerifiedAt(now);
+                // Le dossier revient au traitement : ses actions aussi.
+                remettreEnTraitementLesActionsFaites(c);
                 journal.record(caseRepository.save(c), CapaTransition.EFFECTIVENESS_REJECTED);
             }
             rouvrirLEcartDe(c);
