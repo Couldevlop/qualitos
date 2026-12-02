@@ -9906,6 +9906,14 @@ Portail clients</source>
         <source>Compte de service</source>
         <target state="translated">サービスアカウント</target>
       </trans-unit>
+      <trans-unit id="controlplan.operation-create" datatype="html">
+        <source>Créer une opération</source>
+        <target state="translated">工程を作成</target>
+      </trans-unit>
+      <trans-unit id="controlplan.operation-create-tooltip" datatype="html">
+        <source>Créer une opération et l'ajouter à la gamme du produit</source>
+        <target state="translated">工程を作成し、製品の工程表に追加します</target>
+      </trans-unit>
       <trans-unit id="locale.switch.aria" datatype="html">
         <source>Changer de langue</source>
         <target state="translated">言語を変更</target>

@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 
 import { SharedModule } from '../../../../shared/shared.module';
 import { UiModule } from '../../../../shared/ui/ui.module';
@@ -52,6 +52,7 @@ describe('ControlPlanLineDialogComponent', () => {
   let fmea: jasmine.SpyObj<FmeaService>;
   let dialogRef: jasmine.SpyObj<MatDialogRef<ControlPlanLineDialogComponent>>;
   let snack: jasmine.SpyObj<MatSnackBar>;
+  let dialog: jasmine.SpyObj<MatDialog>;
 
   async function setup(data: Partial<ControlPlanLineDialogData> = {}): Promise<void> {
     service = jasmine.createSpyObj<ProductsService>('ProductsService',
@@ -60,6 +61,7 @@ describe('ControlPlanLineDialogComponent', () => {
     dialogRef = jasmine.createSpyObj<MatDialogRef<ControlPlanLineDialogComponent>>(
       'MatDialogRef', ['close']);
     snack = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
+    dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
 
     service.operations.and.returnValue(of([operation()]));
     fmea.list.and.returnValue(of({
@@ -77,6 +79,7 @@ describe('ControlPlanLineDialogComponent', () => {
         { provide: FmeaService, useValue: fmea },
         { provide: MatDialogRef, useValue: dialogRef },
         { provide: MatSnackBar, useValue: snack },
+        { provide: MatDialog, useValue: dialog },
         { provide: MAT_DIALOG_DATA, useValue: { productId: 'p-1', planId: 'cp-1', ...data } }
       ]
     }).compileComponents();
@@ -280,4 +283,53 @@ describe('ControlPlanLineDialogComponent', () => {
     expect(titres[0]).toContain('gamme');
     expect(titres[titres.length - 1]).toContain('Pourquoi');
   });
+  /**
+   * ON BÂTIT SOUVENT LE PLAN AVANT LA GAMME. L'opération manquante obligeait à
+   * abandonner la saisie en cours, à aller la créer dans l'onglet Gamme, puis à
+   * tout reprendre ; sur un produit sans gamme, la liste n'offrait que
+   * « Aucune », ce qui était une impasse.
+   */
+  it('crée une opération depuis la ligne, l’insère à son rang et la sélectionne', async () => {
+    await setup();
+    const creee = operation({ id: 'op-2', sequenceNo: 5, code: 'OP05', label: 'Ébavurage' });
+    dialog.open.and.returnValue({ afterClosed: () => of(creee) } as MatDialogRef<unknown>);
+
+    component.creerUneOperation();
+
+    // LA MÊME FENÊTRE que l'onglet Gamme : une opération créée ici appartient à
+    // la GAMME du produit, pas à la ligne. Deux saisies divergeraient, et le
+    // plan ne se recouperait plus avec le PFMEA.
+    expect(dialog.open.calls.mostRecent().args[1]?.data).toEqual({ productId: 'p-1' });
+    // INSÉRÉE À SON RANG : la liste se lit dans l'ordre de la gamme, et une
+    // opération de rang 5 en queue de liste se chercherait.
+    expect(component.operations.map(o => o.code)).toEqual(['OP05', 'OP10']);
+    expect(component.form.controls['operationId'].value).toBe('op-2');
+  });
+
+  /** Renoncer ne touche ni la liste ni le choix en cours. */
+  it('ne change rien si l’on renonce à créer l’opération', async () => {
+    await setup();
+    component.form.controls['operationId'].setValue('op-1');
+    dialog.open.and.returnValue({ afterClosed: () => of(undefined) } as MatDialogRef<unknown>);
+
+    component.creerUneOperation();
+
+    expect(component.operations.map(o => o.code)).toEqual(['OP10']);
+    expect(component.form.controls['operationId'].value).toBe('op-1');
+    expect(component.creationOperation).toBeFalse();
+  });
+
+  /** Deux clics n'ouvrent pas deux fenêtres. */
+  it('n’ouvre qu’une fenêtre de création à la fois', async () => {
+    await setup();
+    const jamais = new Subject<ProductOperationResponse>();
+    dialog.open.and.returnValue({ afterClosed: () => jamais.asObservable() } as MatDialogRef<unknown>);
+
+    component.creerUneOperation();
+    component.creerUneOperation();
+
+    expect(dialog.open).toHaveBeenCalledTimes(1);
+  });
+
+
 });

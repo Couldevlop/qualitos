@@ -9906,6 +9906,14 @@ Portail clients</source>
         <source>Compte de service</source>
         <target state="translated">服务账号</target>
       </trans-unit>
+      <trans-unit id="controlplan.operation-create" datatype="html">
+        <source>Créer une opération</source>
+        <target state="translated">创建工序</target>
+      </trans-unit>
+      <trans-unit id="controlplan.operation-create-tooltip" datatype="html">
+        <source>Créer une opération et l'ajouter à la gamme du produit</source>
+        <target state="translated">创建工序并将其添加到产品工艺路线</target>
+      </trans-unit>
       <trans-unit id="locale.switch.aria" datatype="html">
         <source>Changer de langue</source>
         <target state="translated">切换语言</target>

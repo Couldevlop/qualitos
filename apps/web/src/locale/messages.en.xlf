@@ -9906,6 +9906,14 @@ Customer portal</target>
         <source>Compte de service</source>
         <target state="translated">Service account</target>
       </trans-unit>
+      <trans-unit id="controlplan.operation-create" datatype="html">
+        <source>Créer une opération</source>
+        <target state="translated">Create an operation</target>
+      </trans-unit>
+      <trans-unit id="controlplan.operation-create-tooltip" datatype="html">
+        <source>Créer une opération et l'ajouter à la gamme du produit</source>
+        <target state="translated">Create an operation and add it to the product's routing</target>
+      </trans-unit>
       <trans-unit id="locale.switch.aria" datatype="html">
         <source>Changer de langue</source>
         <target state="translated">Change language</target>
