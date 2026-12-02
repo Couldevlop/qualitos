@@ -34,7 +34,12 @@
            saisie, a aller creer l'operation dans l'onglet Gamme, puis a tout
            reprendre. Sur un produit sans gamme, la liste n'offrait que
            « Aucune » -- une impasse. -->
-      <button mat-icon-button matSuffix type="button" (click)="creerUneOperation()"
+      <!-- LE CLIC S'ARRETE ICI. Le suffixe est rendu DANS le conteneur du champ,
+           dont Material relaie le clic vers `MatSelect.onContainerClick()` :
+           sans cette coupure, « + » ouvrait aussi la liste deroulante, qui
+           restait ouverte derriere la fenetre de saisie. -->
+      <button mat-icon-button matSuffix type="button"
+              (click)="$event.stopPropagation(); creerUneOperation()"
               data-test="operation-creer" [disabled]="creationOperation"
               i18n-matTooltip="@@controlplan.operation-create-tooltip"
               matTooltip="Créer une opération et l'ajouter à la gamme du produit"

@@ -2,7 +2,7 @@ import { Component, Inject, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 
 import { FmeaService } from '../../../fmea/fmea.service';
@@ -47,6 +47,19 @@ export class ControlPlanLineDialogComponent implements OnInit {
   operations: ProductOperationResponse[] = [];
   /** Une opération est en cours de création : le geste ne se relance pas. */
   creationOperation = false;
+
+  /**
+   * LA GAMME A CHANGÉ — émis dès la création, pas à la fermeture.
+   *
+   * <p>L'onglet Gamme lit une liste chargée une fois par la fiche produit :
+   * sans ce signal, l'opération créée ici n'y apparaîtrait qu'au rechargement
+   * de la page, ce qui démentirait le fait qu'elle appartient bien à la gamme.
+   *
+   * <p>Le signal ne passe PAS par le résultat de fermeture : « Échap » et le
+   * clic sur le fond ferment la fenêtre sans résultat, et c'est justement la
+   * façon la plus courante d'abandonner la ligne après avoir créé l'opération.
+   */
+  readonly gammeModifiee = new Subject<void>();
   fmeaItems: FmeaItemResponse[] = [];
   saving = false;
 
@@ -99,6 +112,7 @@ export class ControlPlanLineDialogComponent implements OnInit {
       this.operations = [...this.operations, creee]
         .sort((a, b) => a.sequenceNo - b.sequenceNo);
       this.form.controls['operationId'].setValue(creee.id);
+      this.gammeModifiee.next();
     });
   }
 

@@ -199,7 +199,8 @@ export class ProductDetailComponent implements OnInit {
     });
   }
 
-  private loadOperations(): void {
+  /** Publique : l'onglet Control Plan la rappelle quand il complète la gamme. */
+  loadOperations(): void {
     this.service.operations(this.productId).subscribe({
       next: operations => (this.operations = operations),
       error: () => this.fail($localize`:@@product.routing-failed:Gamme indisponible.`)

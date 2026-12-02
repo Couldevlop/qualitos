@@ -322,4 +322,45 @@ describe('ProductControlPlanTabComponent', () => {
     expect(fixture.nativeElement.querySelector('.empty')).toBeTruthy();
     expect(service.controlPlan).not.toHaveBeenCalled();
   }));
+
+  /**
+   * LA GAMME COMPLÉTÉE DEPUIS LA LIGNE REMONTE À LA FICHE, qui seule détient la
+   * liste affichée par l'onglet Gamme — chargée une seule fois. Le signal part
+   * de la création et non de la fermeture : « Échap » ferme la saisie sans
+   * résultat, et c'est la façon la plus courante d'abandonner la ligne après
+   * avoir créé l'opération.
+   */
+  it('remonte à la fiche produit que la gamme a changé, sans attendre la fermeture',
+    fakeAsync(async () => {
+      await setup(['QUALITY_MANAGER']);
+      service.controlPlans.and.returnValue(of([plan()]));
+      service.controlPlan.and.returnValue(of({ plan: plan(), lines: [line()] }));
+      fixture.detectChanges();
+      tick();
+
+      const creation = new Subject<void>();
+      const fermeture = new Subject<unknown>();
+      spyOn(TestBed.inject(MatDialog), 'open').and.returnValue({
+        componentInstance: { gammeModifiee: creation },
+        afterClosed: () => fermeture.asObservable()
+      } as never);
+      let remonte = 0;
+      component.gammeModifiee.subscribe(() => remonte++);
+
+      component.addLine();
+      creation.next();
+
+      expect(remonte).toBe(1);
+    }));
+
+  /** Une fenêtre sans instance exposée ne fait pas tomber la saisie de ligne. */
+  it('ouvre la saisie de ligne même sans instance exposée', fakeAsync(async () => {
+    await setup(['QUALITY_MANAGER']);
+    service.controlPlans.and.returnValue(of([plan()]));
+    service.controlPlan.and.returnValue(of({ plan: plan(), lines: [line()] }));
+    fixture.detectChanges();
+    tick();
+
+    expect(() => component.addLine()).not.toThrow();
+  }));
 });

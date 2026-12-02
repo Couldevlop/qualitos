@@ -331,5 +331,61 @@ describe('ControlPlanLineDialogComponent', () => {
     expect(dialog.open).toHaveBeenCalledTimes(1);
   });
 
+  /**
+   * LE CLIC NE REMONTE PAS AU CHAMP. Le suffixe est rendu DANS le conteneur du
+   * champ, dont Material relaie le clic vers `MatSelect.onContainerClick()` :
+   * sans la coupure, « + » ouvrait aussi la liste déroulante, qui restait
+   * ouverte derrière la fenêtre de saisie.
+   *
+   * <p>Le banc clique POUR DE VRAI et écoute un ancêtre : appeler la méthode
+   * directement passerait avec ou sans le correctif.
+   */
+  it('n’ouvre pas la liste déroulante en cliquant sur « + »', async () => {
+    await setup();
+    dialog.open.and.returnValue({ afterClosed: () => of(undefined) } as MatDialogRef<unknown>);
+
+    const bouton: HTMLButtonElement =
+      fixture.nativeElement.querySelector('[data-test="operation-creer"]');
+    const champ = bouton.closest('mat-form-field') as HTMLElement;
+    const ancetre = jasmine.createSpy('clic remonté');
+    champ.addEventListener('click', ancetre);
+
+    bouton.click();
+    fixture.detectChanges();
+
+    expect(dialog.open).toHaveBeenCalledTimes(1);
+    expect(ancetre).not.toHaveBeenCalled();
+  });
+
+  /**
+   * LA GAMME A CHANGÉ, et la fiche produit doit la relire : l'onglet Gamme lit
+   * une liste chargée une seule fois. Le signal part de la CRÉATION et non de
+   * la fermeture, car « Échap » ferme sans résultat — et c'est la façon la plus
+   * courante d'abandonner la ligne après avoir créé l'opération.
+   */
+  it('signale que la gamme a changé dès la création, sans attendre la fermeture', async () => {
+    await setup();
+    const creee = operation({ id: 'op-2', sequenceNo: 5, code: 'OP05', label: 'Ébavurage' });
+    dialog.open.and.returnValue({ afterClosed: () => of(creee) } as MatDialogRef<unknown>);
+    let signale = 0;
+    component.gammeModifiee.subscribe(() => signale++);
+
+    component.creerUneOperation();
+
+    expect(signale).toBe(1);
+    expect(dialogRef.close).not.toHaveBeenCalled();
+  });
+
+  /** Renoncer ne fait pas relire la gamme : rien n'y a été ajouté. */
+  it('ne signale rien si l’on renonce à créer l’opération', async () => {
+    await setup();
+    dialog.open.and.returnValue({ afterClosed: () => of(undefined) } as MatDialogRef<unknown>);
+    let signale = 0;
+    component.gammeModifiee.subscribe(() => signale++);
+
+    component.creerUneOperation();
+
+    expect(signale).toBe(0);
+  });
 
 });
