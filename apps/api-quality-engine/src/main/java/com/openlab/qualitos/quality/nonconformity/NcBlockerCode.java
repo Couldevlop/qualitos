@@ -78,5 +78,20 @@ public enum NcBlockerCode {
      * par des gestes distincts, et un motif unique laisserait chercher lequel
      * des deux retient la clôture.
      */
-    CONTROL_PLAN_REVISION_REQUIRED
+    CONTROL_PLAN_REVISION_REQUIRED,
+
+    /**
+     * Le PFMEA a été déclaré impacté, et déclaré NON mis à jour.
+     *
+     * <p>Distinct de {@link #PFMEA_REVISION_REQUIRED}, qui attend qu'une
+     * proposition de révision posée sur la table soit tranchée. Ici, rien n'est
+     * sur la table : c'est le déclarant lui-même qui dit que le document n'a
+     * pas bougé. Le geste qui débloque n'est donc pas le même — mettre le
+     * document à jour, puis le dire — et deux motifs qui se lèvent par deux
+     * gestes différents ne peuvent pas partager un code (ADR 0148).
+     */
+    PFMEA_UPDATE_REQUIRED,
+
+    /** Le plan de surveillance a été déclaré impacté, et déclaré NON mis à jour. */
+    CONTROL_PLAN_UPDATE_REQUIRED
 }

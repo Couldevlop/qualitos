@@ -242,6 +242,27 @@ public class NonConformity {
     private Boolean controlPlanImpacted;
 
     /**
+     * LE DOCUMENT DÉCLARÉ IMPACTÉ A-T-IL ÉTÉ MIS À JOUR ?
+     *
+     * <p>La question n'est posée que si l'impact est déclaré, et c'est elle qui
+     * retient la clôture. Déclarer l'impact n'engageait rien : le verrou de
+     * l'ADR 0148 ne tient que sur une proposition de révision EN ATTENTE, or
+     * répondre « oui » n'en crée aucune — elles naissent d'événements, et
+     * seulement pour un écart rattaché à un produit. Un écart de service se
+     * clôturait donc en déclarant un impact qu'il n'avait pas traité.
+     *
+     * <p>{@code null} se lit « question non posée » : l'impact n'est pas
+     * déclaré, ou l'écart est antérieur à la règle. Il ne retient rien — leur
+     * prêter « non mis à jour » serait leur prêter une réponse que personne
+     * n'a donnée, et le rapport 8D la lirait comme un aveu.
+     */
+    @Column(name = "pfmea_updated")
+    private Boolean pfmeaUpdated;
+
+    @Column(name = "control_plan_updated")
+    private Boolean controlPlanUpdated;
+
+    /**
      * La personne DESIGNEE pour porter le second regard sur cet ecart.
      *
      * <p>Facultative. Sans elle, le second regard revient aux roles de pilotage
