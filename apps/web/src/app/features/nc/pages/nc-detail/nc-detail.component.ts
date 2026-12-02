@@ -2273,8 +2273,28 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
    * évite seulement de proposer un geste qu'on sait repoussé.
    */
   blocked(n: NcResponse): boolean {
-    return (n.blockers?.length ?? 0) > 0;
+    return (n.blockers ?? []).some(
+      b => !NcDetailComponent.MOTIFS_REPONDUS_A_LA_CLOTURE.has(String(b.code)));
   }
+
+  /**
+   * LES MOTIFS DONT LA CLE EST DANS LA FENETRE DE CLOTURE ELLE-MEME.
+   *
+   * <p>Un motif qui se leve AILLEURS -- trancher une revision en attente,
+   * solder une action -- doit eteindre le bouton : le proposer serait proposer
+   * un geste qu'on sait repousse.
+   *
+   * <p>Mais la mise a jour d'un document se declare DANS cette fenetre, et
+   * nulle part ailleurs. L'eteindre sur ce motif enfermerait l'ecart : on ne
+   * pourrait plus ni le clore, ni corriger la reponse qui le retient -- alors
+   * que l'encart conseille justement de la corriger. C'est le verrou sans cle
+   * que l'ADR 0148 avait supprime, et qu'on rouvrirait ici.
+   *
+   * <p>Le serveur, lui, refuse de toute facon : c'est lui qui garantit la
+   * regle, et le bouton ne fait que la rendre atteignable.
+   */
+  private static readonly MOTIFS_REPONDUS_A_LA_CLOTURE: ReadonlySet<string> =
+    new Set<string>(['PFMEA_UPDATE_REQUIRED', 'CONTROL_PLAN_UPDATE_REQUIRED']);
 
   /**
    * Les motifs en une phrase, pour l'infobulle du bouton éteint.

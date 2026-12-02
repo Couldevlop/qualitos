@@ -1579,3 +1579,105 @@ describe('NcDetailComponent — les pièces du constat', () => {
     expect(c.iconeDuType(undefined)).toBe('insert_drive_file');
   });
 });
+
+/**
+ * UN MOTIF NE DOIT PAS ETEINDRE LA FENETRE OU IL SE REPOND.
+ *
+ * <p>La mise a jour d'un document se declare DANS la fenetre de cloture, et
+ * nulle part ailleurs. Si ce motif eteint le bouton, l'ecart est enferme : on
+ * ne peut plus ni le clore, ni corriger la reponse qui le retient -- alors que
+ * l'encart conseille justement de la corriger. C'est le verrou sans cle que
+ * l'ADR 0148 avait supprime, et qu'on rouvrirait la.
+ *
+ * <p>Les motifs qui se levent AILLEURS, eux, doivent bien l'eteindre.
+ */
+describe('NcDetailComponent — le bouton de cloture reste atteignable', () => {
+  let fixture: ComponentFixture<NcDetailComponent>;
+  let component: NcDetailComponent;
+  let svc: jasmine.SpyObj<NcService>;
+
+  const UUID = '66666666-6666-6666-6666-666666666666';
+
+  function setup(nc: NcResponse): void {
+    svc.getNc.and.returnValue(of(nc));
+    fixture = TestBed.createComponent(NcDetailComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  }
+
+  function avecMotifs(...codes: string[]): NcResponse {
+    return buildNc({
+      id: UUID,
+      blockers: codes.map(code => ({ code, count: 1 })) as never
+    });
+  }
+
+  beforeEach(async () => {
+    svc = jasmine.createSpyObj<NcService>('NcService',
+      ['getEightDReport', 'getNc', 'listPhotos', 'subcategories', 'convert']);
+    svc.subcategories.and.returnValue(of({ entries: [], defaults: true }));
+    svc.getEightDReport.and.returnValue(of({} as any));
+    svc.listPhotos.and.returnValue(of([]));
+
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      declarations: [NcDetailComponent],
+      imports: [SharedModule, UiModule, UserPickerModule, FiveWhysSharedModule,
+                IshikawaSharedModule, NoopAnimationsModule, MatDatepickerModule, MatNativeDateModule,
+                CapaActionPanelStubModule, CapaEvidencePanelStubModule, NcCauseAnalysisStubModule],
+      providers: [
+        { provide: DirectoryService, useValue: ANNUAIRE_MUET },
+        { provide: AuthzService, useValue: { can: () => of(true) } },
+        { provide: NcService, useValue: svc },
+        { provide: ConnectivityService, useValue: new FakeConnectivity() },
+        { provide: AuthService, useValue: { snapshot: () => ({ userId: 'u1' }) } },
+        { provide: FiveWhysService, useValue: fiveWhysSpy() },
+        { provide: IshikawaService, useValue: ishikawaSpy() },
+        { provide: CapaService, useValue: { updateCase: () => of({}) } },
+        { provide: ProductsService, useValue: { list: () => of([]) } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => UUID } } } }
+      ]
+    }).compileComponents();
+  });
+
+  it('laisse le bouton atteignable quand seule la mise a jour du PFMEA manque', () => {
+    const nc = avecMotifs('PFMEA_UPDATE_REQUIRED');
+    setup(nc);
+
+    expect(component.blocked(nc)).toBeFalse();
+  });
+
+  it('laisse le bouton atteignable quand seule la mise a jour du plan manque', () => {
+    const nc = avecMotifs('CONTROL_PLAN_UPDATE_REQUIRED');
+    setup(nc);
+
+    expect(component.blocked(nc)).toBeFalse();
+  });
+
+  /**
+   * Une revision EN ATTENTE se tranche dans l'onglet des revisions : proposer
+   * la cloture serait proposer un geste qu'on sait repousse.
+   */
+  it('eteint le bouton sur un motif qui se leve ailleurs', () => {
+    const nc = avecMotifs('PFMEA_REVISION_REQUIRED');
+    setup(nc);
+
+    expect(component.blocked(nc)).toBeTrue();
+  });
+
+  /** Un motif qui se leve ailleurs l'emporte, meme accompagne. */
+  it('eteint le bouton des qu’un motif se leve ailleurs, meme melange', () => {
+    const nc = avecMotifs('PFMEA_UPDATE_REQUIRED', 'OPEN_ACTIONS');
+    setup(nc);
+
+    expect(component.blocked(nc)).toBeTrue();
+  });
+
+  /** Les deux motifs restent annonces : ce n'est pas l'encart qu'on allege. */
+  it('nomme quand meme les motifs dans l’infobulle', () => {
+    const nc = avecMotifs('PFMEA_UPDATE_REQUIRED');
+    setup(nc);
+
+    expect(component.blockersHint(nc)).toContain('PFMEA');
+  });
+});
