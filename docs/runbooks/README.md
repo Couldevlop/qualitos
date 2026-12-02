@@ -1,7 +1,7 @@
 # Runbooks — index
 
-> Quatorze procédures d'exploitation. Ce fichier existe pour une raison simple :
-> quand on en a besoin, on n'a pas le temps de lire les quatorze titres pour deviner
+> Quinze procédures d'exploitation. Ce fichier existe pour une raison simple :
+> quand on en a besoin, on n'a pas le temps de lire les quinze titres pour deviner
 > lequel s'applique. Chacun est rangé sous la **question à laquelle il répond**.
 
 ## Avant tout : où l'on opère
@@ -41,6 +41,7 @@ navigateur qui sert l'ancien code (voir `PASSATION.md` §6.3, le piège PWA).
 | [`retour-arriere-production.md`](./retour-arriere-production.md) | Une version vient d'être déployée et se révèle mauvaise. **Contient le piège central : un `helm rollback` seul ne suffit pas.** |
 | [`sauvegarde-et-restauration.md`](./sauvegarde-et-restauration.md) | Restaurer une base, ou vérifier qu'une sauvegarde existe vraiment. À lire **avant** d'en avoir besoin. |
 | [`chaos-engineering.md`](./chaos-engineering.md) | Éprouver la résistance aux pannes, plutôt que de la découvrir en vrai. |
+| [`acces-perdu-keycloak.md`](./acces-perdu-keycloak.md) | Quelqu'un ne peut plus se connecter. **Diagnostiquer avant d'agir** : quatre causes très différentes donnent le même écran, et retenter au hasard verrouille le compte. |
 
 ## Exploiter — quand tout marche et qu'il faut le surveiller
 
