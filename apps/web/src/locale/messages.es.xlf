@@ -23306,6 +23306,26 @@ historial de 12 meses</target>
         <source>Ouvrir la fiche de l'écart</source>
         <target state="translated">Abrir la ficha de la desviación</target>
       </trans-unit>
+      <trans-unit id="nc.close.pfmea-updated-legend" datatype="html">
+        <source>Le PFMEA a-t-il été mis à jour ?</source>
+        <target state="translated">¿Se ha actualizado el AMFE?</target>
+      </trans-unit>
+      <trans-unit id="nc.close.control-plan-updated-legend" datatype="html">
+        <source>Le plan de surveillance a-t-il été mis à jour ?</source>
+        <target state="translated">¿Se ha actualizado el plan de control?</target>
+      </trans-unit>
+      <trans-unit id="nc.close.requires-update" datatype="html">
+        <source>La mise à jour du document désigné devient exigible : l'écart ne se clôra pas tant qu'elle n'aura pas été faite, puis déclarée ici.</source>
+        <target state="translated">La actualización del documento indicado pasa a ser obligatoria: la desviación no se cerrará mientras no se haya hecho y declarado aquí.</target>
+      </trans-unit>
+      <trans-unit id="nc.blocker.pfmea-update" datatype="html">
+        <source>Cet écart a été déclaré impactant le PFMEA du produit, sans que celui-ci ait été mis à jour. Mettez le PFMEA à jour, puis déclarez-le à la clôture — ou corrigez la réponse si le PFMEA n'était pas en cause.</source>
+        <target state="translated">Esta desviación se declaró con impacto en el AMFE del producto, sin que este se haya actualizado. Actualice el AMFE y declárelo al cierre, o corrija la respuesta si el AMFE no estaba implicado.</target>
+      </trans-unit>
+      <trans-unit id="nc.blocker.control-plan-update" datatype="html">
+        <source>Cet écart a été déclaré impactant le plan de surveillance, sans que celui-ci ait été mis à jour. Mettez le plan à jour, puis déclarez-le à la clôture — ou corrigez la réponse si le plan n'était pas en cause.</source>
+        <target state="translated">Esta desviación se declaró con impacto en el plan de control, sin que este se haya actualizado. Actualice el plan y declárelo al cierre, o corrija la respuesta si el plan no estaba implicado.</target>
+      </trans-unit>
       <trans-unit id="nc.close.title" datatype="html">
         <source>Clôturer l'écart</source>
         <target state="translated">Cerrar la desviación</target>

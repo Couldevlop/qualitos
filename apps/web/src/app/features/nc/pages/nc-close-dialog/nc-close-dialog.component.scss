@@ -28,6 +28,24 @@
   }
 }
 
+/* LA SECONDE QUESTION EST EN RETRAIT, sous celle dont elle découle : alignée
+   sur la première, elle se lirait comme une question indépendante, alors
+   qu'elle ne se pose que si l'impact est déclaré. Le filet vertical porte ce
+   rattachement à l'œil. */
+.sous-question {
+  margin: var(--qos-space-3, 12px) 0 0 var(--qos-space-3, 12px);
+  padding-left: var(--qos-space-3, 12px);
+  border-left: 2px solid var(--qos-border, rgba(0, 0, 0, 0.12));
+}
+
+.sous-question__libelle {
+  display: block;
+  margin-bottom: var(--qos-space-2, 8px);
+  font-size: var(--qos-fs-sm, 13px);
+  font-weight: 600;
+  color: var(--qos-fg, inherit);
+}
+
 /* Les deux réponses côte à côte : elles sont exclusives, et les empiler
    laissait croire à une liste où l'on pourrait cocher les deux. */
 mat-radio-group {

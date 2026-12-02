@@ -82,23 +82,33 @@ describe('NcCloseDialogComponent', () => {
    */
   it('rend « non, non » comme une décision', async () => {
     await monter(ECART);
-    component.form.setValue({ pfmeaImpacted: false, controlPlanImpacted: false });
+    component.form.setValue({
+      pfmeaImpacted: false, controlPlanImpacted: false,
+      pfmeaUpdated: null, controlPlanUpdated: null
+    });
 
     component.valider();
 
+    // La mise à jour est OMISE, et non « non » : la question n'a pas été
+    // posée, et un `false` se lirait comme un document non mis à jour.
     expect(ref.close).toHaveBeenCalledWith({
-      pfmeaImpacted: false, controlPlanImpacted: false
+      pfmeaImpacted: false, controlPlanImpacted: false,
+      pfmeaUpdated: undefined, controlPlanUpdated: undefined
     });
   });
 
   it('rend les deux « oui »', async () => {
     await monter(ECART);
-    component.form.setValue({ pfmeaImpacted: true, controlPlanImpacted: true });
+    component.form.setValue({
+      pfmeaImpacted: true, controlPlanImpacted: true,
+      pfmeaUpdated: true, controlPlanUpdated: true
+    });
 
     component.valider();
 
     expect(ref.close).toHaveBeenCalledWith({
-      pfmeaImpacted: true, controlPlanImpacted: true
+      pfmeaImpacted: true, controlPlanImpacted: true,
+      pfmeaUpdated: true, controlPlanUpdated: true
     });
   });
 
@@ -176,5 +186,89 @@ describe('NcCloseDialogComponent', () => {
     expect(hote().querySelector('[data-test="nc-close-pfmea"]')).not.toBeNull();
     expect(hote().querySelector('[data-test="nc-close-control-plan"]')).not.toBeNull();
     expect(hote().querySelectorAll('fieldset.question').length).toBe(2);
+  });
+
+  // ---- La seconde question : le document a-t-il ete mis a jour ? -------------
+
+  /**
+   * ELLE NE SE POSE QUE SI L'IMPACT EST DECLARE : une question qu'on ne pose
+   * pas n'a pas de reponse a donner, et l'afficher d'emblee ferait repondre
+   * sur un document que l'ecart ne touche pas.
+   */
+  it('ne pose la question de la mise à jour qu’après un « oui »', async () => {
+    await monter(ECART);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-test="nc-close-pfmea-maj"]')).toBeNull();
+
+    component.form.controls.pfmeaImpacted.setValue(true);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-test="nc-close-pfmea-maj"]')).toBeTruthy();
+  });
+
+  /**
+   * LE BOUTON RESTE ETEINT tant que la seconde question n'est pas tranchee :
+   * clore sur un impact declare sans dire si le document a bouge est
+   * exactement ce qu'on ferme.
+   */
+  it('n’autorise pas la clôture tant que la mise à jour n’est pas tranchée', async () => {
+    await monter(ECART);
+    component.form.setValue({
+      pfmeaImpacted: true, controlPlanImpacted: false,
+      pfmeaUpdated: null, controlPlanUpdated: null
+    });
+
+    expect(component.incomplet).toBeTrue();
+    component.valider();
+    expect(ref.close).not.toHaveBeenCalled();
+  });
+
+  /**
+   * LE MESSAGE EN GRIS NE PARAIT QUE S'IL EST VRAI. Il s'affichait sur un
+   * simple « oui » et annoncait une exigence qui ne s'appliquait pas : la
+   * cloture passait quand meme.
+   */
+  it('n’annonce le verrou que sur un document déclaré non mis à jour', async () => {
+    await monter(ECART);
+    component.form.controls.pfmeaImpacted.setValue(true);
+    component.form.controls.pfmeaUpdated.setValue(true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-test="nc-close-consequence"]')).toBeNull();
+
+    component.form.controls.pfmeaUpdated.setValue(false);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-test="nc-close-consequence"]')).toBeTruthy();
+  });
+
+  /** « Non mis a jour » part bien au serveur : c'est lui qui retient. */
+  it('rend « impacté, non mis à jour »', async () => {
+    await monter(ECART);
+    component.form.setValue({
+      pfmeaImpacted: true, controlPlanImpacted: false,
+      pfmeaUpdated: false, controlPlanUpdated: null
+    });
+
+    component.valider();
+
+    expect(ref.close).toHaveBeenCalledWith({
+      pfmeaImpacted: true, controlPlanImpacted: false,
+      pfmeaUpdated: false, controlPlanUpdated: undefined
+    });
+  });
+
+  /**
+   * REVENIR A « NON » EFFACE LA REPONSE : un « oui » reste en memoire partirait
+   * sinon au serveur sur une question que l'ecart ne pose plus, et le rapport
+   * 8D le lirait.
+   */
+  it('oublie la mise à jour quand on revient à « non impacté »', async () => {
+    await monter(ECART);
+    component.form.controls.pfmeaImpacted.setValue(true);
+    component.form.controls.pfmeaUpdated.setValue(true);
+
+    component.surImpact('pfmeaUpdated', false);
+
+    expect(component.form.controls.pfmeaUpdated.value).toBeNull();
   });
 });

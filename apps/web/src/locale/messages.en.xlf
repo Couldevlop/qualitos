@@ -23306,6 +23306,26 @@ declared income
         <source>Ouvrir la fiche de l'écart</source>
         <target state="translated">Open the deviation record</target>
       </trans-unit>
+      <trans-unit id="nc.close.pfmea-updated-legend" datatype="html">
+        <source>Le PFMEA a-t-il été mis à jour ?</source>
+        <target state="translated">Has the PFMEA been updated?</target>
+      </trans-unit>
+      <trans-unit id="nc.close.control-plan-updated-legend" datatype="html">
+        <source>Le plan de surveillance a-t-il été mis à jour ?</source>
+        <target state="translated">Has the control plan been updated?</target>
+      </trans-unit>
+      <trans-unit id="nc.close.requires-update" datatype="html">
+        <source>La mise à jour du document désigné devient exigible : l'écart ne se clôra pas tant qu'elle n'aura pas été faite, puis déclarée ici.</source>
+        <target state="translated">Updating the named document becomes mandatory: the non-conformity will not close until it has been done, then declared here.</target>
+      </trans-unit>
+      <trans-unit id="nc.blocker.pfmea-update" datatype="html">
+        <source>Cet écart a été déclaré impactant le PFMEA du produit, sans que celui-ci ait été mis à jour. Mettez le PFMEA à jour, puis déclarez-le à la clôture — ou corrigez la réponse si le PFMEA n'était pas en cause.</source>
+        <target state="translated">This non-conformity was declared as affecting the product PFMEA, which has not been updated. Update the PFMEA, then declare it at closure — or correct the answer if the PFMEA was not involved.</target>
+      </trans-unit>
+      <trans-unit id="nc.blocker.control-plan-update" datatype="html">
+        <source>Cet écart a été déclaré impactant le plan de surveillance, sans que celui-ci ait été mis à jour. Mettez le plan à jour, puis déclarez-le à la clôture — ou corrigez la réponse si le plan n'était pas en cause.</source>
+        <target state="translated">This non-conformity was declared as affecting the control plan, which has not been updated. Update the plan, then declare it at closure — or correct the answer if the plan was not involved.</target>
+      </trans-unit>
       <trans-unit id="nc.close.title" datatype="html">
         <source>Clôturer l'écart</source>
         <target state="translated">Close the non-conformity</target>

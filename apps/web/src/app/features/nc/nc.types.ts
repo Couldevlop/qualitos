@@ -201,6 +201,12 @@ export interface NcResponse {
    */
   pfmeaImpacted?: boolean;
   controlPlanImpacted?: boolean;
+  /**
+   * La mise à jour déclarée du document impacté. Absente quand la question n'a
+   * pas été posée — impact non déclaré, ou écart antérieur à la règle.
+   */
+  pfmeaUpdated?: boolean;
+  controlPlanUpdated?: boolean;
   createdAt: string;
   updatedAt: string;
   /**
@@ -299,6 +305,15 @@ export interface NcBlockingAction {
 export interface CloseNcRequest {
   pfmeaImpacted: boolean;
   controlPlanImpacted: boolean;
+  /**
+   * LE DOCUMENT DÉCLARÉ IMPACTÉ A-T-IL ÉTÉ MIS À JOUR ?
+   *
+   * <p>Posée seulement si l'impact est déclaré, et c'est « non » qui retient la
+   * clôture. Omise sinon : une question qu'on ne pose pas n'a pas de réponse à
+   * donner. Le serveur l'exige dès que l'impact vaut `true`.
+   */
+  pfmeaUpdated?: boolean;
+  controlPlanUpdated?: boolean;
 }
 
 /** Les motifs que le serveur énumère ; l'écran les rédige. */
@@ -322,7 +337,17 @@ export type NcBlockerCode =
    */
   | 'PFMEA_REVISION_REQUIRED'
   /** Meme chose pour le plan de surveillance : les deux documents se revisent a part. */
-  | 'CONTROL_PLAN_REVISION_REQUIRED';
+  | 'CONTROL_PLAN_REVISION_REQUIRED'
+  /**
+   * Le document a ete declare impacte, et declare NON mis a jour.
+   *
+   * <p>Distinct de la revision EN ATTENTE : la, une proposition est sur la
+   * table et se leve en la tranchant ; ici, rien n'est sur la table, et c'est
+   * le declarant lui-meme qui dit que le document n'a pas bouge. Le geste qui
+   * debloque n'est pas le meme, donc le code non plus.
+   */
+  | 'PFMEA_UPDATE_REQUIRED'
+  | 'CONTROL_PLAN_UPDATE_REQUIRED';
 
 /**
  * Un motif de blocage et son décompte.
