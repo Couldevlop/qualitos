@@ -33,9 +33,17 @@ class RecurrenceDeclarationTest {
     @Test
     @DisplayName("des qu'un lien est coche, la date de fabrication devient obligatoire")
     void avecUnLien_laDateEstObligatoire() {
+        // Un refus ADRESSE AU DECLARANT, pas le signalement d'un appelant casse :
+        // c'est le type de l'exception qui autorise l'affichage, et sa raison
+        // nomme le geste qui le leve (ADR 0148).
         assertThatThrownBy(() -> RecurrenceDeclaration.of(List.of(PRECEDENT), null, null))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("date de fabrication");
+                .isInstanceOf(RecurrenceDeclarationException.class)
+                .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories
+                        .throwable(RecurrenceDeclarationException.class))
+                .extracting(RecurrenceDeclarationException::reasons)
+                .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.list(String.class))
+                .singleElement(org.assertj.core.api.InstanceOfAssertFactories.STRING)
+                .contains("Indiquez quand le produit");
     }
 
     @Test
@@ -94,5 +102,29 @@ class RecurrenceDeclarationTest {
         RecurrenceDeclaration d = RecurrenceDeclaration.of(List.of(PRECEDENT), FABRIQUE_LE, lot);
 
         assertThat(d.productionReference()).isEqualTo(lot);
+    }
+
+    @Test
+    @DisplayName("au-dela de la borne, la declaration est refusee : l'ecran n'en propose jamais tant")
+    void auDelaDeLaBorne_refus() {
+        List<UUID> trop = new java.util.ArrayList<>();
+        for (int i = 0; i <= RecurrenceDeclaration.MAX_LINKS; i++) {
+            trop.add(UUID.randomUUID());
+        }
+
+        assertThatThrownBy(() -> RecurrenceDeclaration.of(trop, FABRIQUE_LE, null))
+                .isInstanceOf(RecurrenceDeclarationException.class);
+    }
+
+    @Test
+    @DisplayName("la borne exacte passe : elle borne, elle n'ampute pas")
+    void laBorneExactePasse() {
+        List<UUID> pile = new java.util.ArrayList<>();
+        for (int i = 0; i < RecurrenceDeclaration.MAX_LINKS; i++) {
+            pile.add(UUID.randomUUID());
+        }
+
+        assertThat(RecurrenceDeclaration.of(pile, FABRIQUE_LE, null).previousNcIds())
+                .hasSize(RecurrenceDeclaration.MAX_LINKS);
     }
 }

@@ -33,6 +33,24 @@ public interface SimilarNcPort {
                                 UUID excludeNcId, int limit);
 
     /**
+     * Parmi {@code candidates}, ceux que ce client voit vraiment -- memes
+     * conditions que la liste proposee : son client, des ecarts EXTERNES, et la
+     * portee de lecture du demandeur.
+     *
+     * <p><b>Pourquoi cette verification existe :</b> les ecarts coches arrivent
+     * du corps de la requete. Sans elle, il suffisait de connaitre l'identifiant
+     * d'un ecart d'un AUTRE client pour s'y lier, puis de le relire sur sa
+     * propre fiche -- une reference transverse que la seule cle etrangere ne
+     * bloque pas, puisqu'elle ignore le client. L'invariant multi-client ne se
+     * delegue pas a la base (CLAUDE.md §22 #2).
+     *
+     * <p>Ce qui manque n'est pas distingue de ce qui est invisible : repondre
+     * « existe mais pas pour vous » renseignerait sur le contenu d'un autre
+     * client.
+     */
+    List<UUID> existingExternalIds(UUID tenantId, List<UUID> candidates);
+
+    /**
      * Un ecart passe, tel que la liste doit le montrer.
      *
      * <p>La specification impose le TITRE a cote de la reference, « en petit en

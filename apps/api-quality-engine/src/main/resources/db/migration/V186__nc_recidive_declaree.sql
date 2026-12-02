@@ -35,6 +35,16 @@ ALTER TABLE non_conformities ADD COLUMN manufactured_on DATE;
 -- son outil de gestion, et imposer les deux serait inventer une donnee.
 ALTER TABLE non_conformities ADD COLUMN work_order VARCHAR(100);
 
+-- DE QUOI REFERENCER UN ECART *AVEC* SON CLIENT.
+--
+-- `id` est deja unique, donc `(tenant_id, id)` l'est aussi : cette contrainte
+-- n'interdit rien de nouveau. Elle existe uniquement parce qu'une cle etrangere
+-- composite exige une unicite declaree sur les colonnes visees -- c'est ce qui
+-- rend impossible, plus bas, un lien dont les deux bouts n'appartiennent pas au
+-- meme client.
+ALTER TABLE non_conformities
+    ADD CONSTRAINT uk_non_conformities_tenant_id UNIQUE (tenant_id, id);
+
 -- LE REGISTRE DES LIENS DE RECIDIVE.
 --
 -- POURQUOI UNE TABLE et non une colonne sur l'ecart : la specification dit
@@ -59,8 +69,8 @@ CREATE TABLE nc_recurrence_links (
     id              UUID        NOT NULL DEFAULT gen_random_uuid(),
     tenant_id       UUID        NOT NULL,
 
-    nc_id           UUID        NOT NULL REFERENCES non_conformities (id) ON DELETE CASCADE,
-    previous_nc_id  UUID        NOT NULL REFERENCES non_conformities (id) ON DELETE CASCADE,
+    nc_id           UUID        NOT NULL,
+    previous_nc_id  UUID        NOT NULL,
 
     -- L'identite du COMPTE, comme partout ailleurs dans le moteur : le nom
     -- s'affiche en le resolvant dans l'annuaire, il ne se recopie pas ici ou
@@ -77,7 +87,23 @@ CREATE TABLE nc_recurrence_links (
     -- UN ECART N'EST PAS SA PROPRE RECIDIVE. Garde-fou de base, parce que la
     -- liste proposee a l'ecran exclut deja l'ecart en cours : si cette ligne
     -- apparaissait, c'est qu'un appelant aurait contourne l'ecran.
-    CONSTRAINT ck_nc_recurrence_links_distincts CHECK (nc_id <> previous_nc_id)
+    CONSTRAINT ck_nc_recurrence_links_distincts CHECK (nc_id <> previous_nc_id),
+
+    -- DES CLES ETRANGERES QUI PORTENT LE CLIENT, et c'est tout l'interet de
+    -- cette forme composite : une cle vers `non_conformities (id)` seule accepte
+    -- un ecart de N'IMPORTE QUEL client. Il suffisait alors de connaitre un
+    -- identifiant d'ailleurs pour s'y lier, puis de le relire sur sa propre
+    -- fiche. Ici, les deux bouts du lien doivent appartenir au client du lien.
+    --
+    -- Le service refuse deja ce cas, en verifiant la visibilite des ecarts cites
+    -- avant d'ecrire. Les deux defenses sont voulues : « les violations sont
+    -- impossibles cote code (interceptor) ET cote base » (CLAUDE.md §10.3).
+    CONSTRAINT fk_nc_recurrence_links_nc
+        FOREIGN KEY (tenant_id, nc_id)
+        REFERENCES non_conformities (tenant_id, id) ON DELETE CASCADE,
+    CONSTRAINT fk_nc_recurrence_links_previous
+        FOREIGN KEY (tenant_id, previous_nc_id)
+        REFERENCES non_conformities (tenant_id, id) ON DELETE CASCADE
 );
 
 -- L'ACCES NATUREL : « de quels ecarts celui-ci est-il la recidive ? », pose a

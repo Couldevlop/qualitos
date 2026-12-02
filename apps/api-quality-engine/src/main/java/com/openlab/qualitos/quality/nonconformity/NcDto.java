@@ -120,6 +120,8 @@ public final class NcDto {
              * défauts sans rapport s'y retrouvent ensemble. Ici c'est un humain
              * qui l'affirme, après avoir relu les écarts proposés.
              */
+            @Size(max = com.openlab.qualitos.quality.nonconformity.recurrence.domain
+                    .RecurrenceDeclaration.MAX_LINKS)
             List<UUID> previousNcIds,
             /**
              * Quand le produit en cause a été fabriqué. <b>Obligatoire dès

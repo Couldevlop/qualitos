@@ -51,6 +51,10 @@ class RecurrenceServiceTest {
         similaires = mock(SimilarNcPort.class);
         liens = mock(RecurrenceLinkRepository.class);
         fabrication = mock(NcManufacturingPort.class);
+        // Par defaut, les ecarts vises existent et sont visibles du client :
+        // chaque banc qui veut l'inverse le dit explicitement.
+        when(similaires.existingExternalIds(org.mockito.ArgumentMatchers.eq(TENANT), any()))
+                .thenAnswer(appel -> appel.getArgument(1));
         service = new RecurrenceService(similaires, liens, fabrication,
                 () -> TENANT, () -> DECLARANT,
                 Clock.fixed(MAINTENANT, ZoneOffset.UTC));
@@ -154,5 +158,46 @@ class RecurrenceServiceTest {
         when(liens.findDeclaredBy(TENANT, NC)).thenReturn(List.of(pose));
 
         assertThat(service.declaredBy(NC)).containsExactly(pose);
+    }
+
+    @Test
+    @DisplayName("un ecart anterieur hors du perimetre du client est refuse, et rien n'est pose")
+    void unEcartHorsDuClient_estRefuse() {
+        // Le port ne le rend pas : il appartient a un autre client, ou n'existe
+        // pas. Les deux cas se traitent pareil -- on ne dit pas lequel.
+        when(similaires.existingExternalIds(TENANT, List.of(PRECEDENT))).thenReturn(List.of());
+
+        assertThatThrownBy(() -> service.declare(NC,
+                RecurrenceDeclaration.of(List.of(PRECEDENT), FABRIQUE_LE, null)))
+                .isInstanceOf(com.openlab.qualitos.quality.nonconformity.recurrence.domain
+                        .RecurrenceDeclarationException.class);
+
+        verify(liens, never()).saveNew(any(), any());
+        // LA DATE NON PLUS ne s'ecrit pas : la verification precede toute
+        // ecriture, sinon un appel refuse laisserait une trace sur la fiche.
+        verifyNoInteractions(fabrication);
+    }
+
+    @Test
+    @DisplayName("un seul ecart invisible parmi plusieurs suffit a tout refuser")
+    void unSeulEcartInvisibleRefuseTout() {
+        UUID second = UUID.randomUUID();
+        when(similaires.existingExternalIds(TENANT, List.of(PRECEDENT, second)))
+                .thenReturn(List.of(PRECEDENT));
+
+        assertThatThrownBy(() -> service.declare(NC,
+                RecurrenceDeclaration.of(List.of(PRECEDENT, second), FABRIQUE_LE, null)))
+                .isInstanceOf(com.openlab.qualitos.quality.nonconformity.recurrence.domain
+                        .RecurrenceDeclarationException.class);
+
+        verify(liens, never()).saveNew(any(), any());
+    }
+
+    @Test
+    @DisplayName("sans lien a poser, aucune verification n'est demandee")
+    void sansLien_aucuneVerification() {
+        service.declare(NC, RecurrenceDeclaration.of(List.of(), FABRIQUE_LE, null));
+
+        verify(similaires, never()).existingExternalIds(any(), any());
     }
 }

@@ -29,6 +29,16 @@ import java.util.UUID;
  */
 public final class RecurrenceDeclaration {
 
+    /**
+     * Le nombre maximal d'ecarts qu'une declaration peut citer.
+     *
+     * <p>L'ecran n'en propose jamais plus : la liste soumise a relecture est
+     * elle-meme plafonnee. La borne est donc sans effet sur l'usage, et elle
+     * ferme un chemin d'ECRITURE non borne -- une requete forgee pouvait
+     * demander des milliers de liens d'un coup.
+     */
+    public static final int MAX_LINKS = 50;
+
     private final List<UUID> previousNcIds;
     private final LocalDate manufacturedOn;
     private final ProductionReference productionReference;
@@ -55,6 +65,12 @@ public final class RecurrenceDeclaration {
     public static RecurrenceDeclaration of(List<UUID> previousNcIds, LocalDate manufacturedOn,
                                            ProductionReference productionReference) {
         List<UUID> liens = distincts(previousNcIds);
+        if (liens.size() > MAX_LINKS) {
+            throw new RecurrenceDeclarationException(
+                    "Trop d'ecarts cites.",
+                    List.of("Un ecart ne peut pas en repeter plus de " + MAX_LINKS
+                            + " a la fois : ne cochez que ceux qui sont le meme probleme."));
+        }
 
         if (!liens.isEmpty() && manufacturedOn == null) {
             // Le refus NOMME LE GESTE qui le leve (ADR 0148), et il sort par le

@@ -32,6 +32,27 @@ public interface NonConformityRepository
             UUID tenantId, NcOrigin origin, NcCategory category, String subcategoryCode,
             UUID productId, Pageable pageable);
 
+    /**
+     * La meme recherche, RESTREINTE AUX ECARTS DU DEMANDEUR, pour un lecteur
+     * dont la portee ne depasse pas ses propres declarations (ADR 0081).
+     *
+     * <p>Une requete distincte plutot qu'un filtrage apres coup : filtrer en
+     * memoire une page deja plafonnee masquerait des ecarts que le lecteur a le
+     * droit de voir, simplement parce que d'autres occupaient les premieres
+     * places.
+     */
+    java.util.List<NonConformity> findByTenantIdAndOriginAndCategoryAndSubcategoryCodeAndProductIdAndReporterId(
+            UUID tenantId, NcOrigin origin, NcCategory category, String subcategoryCode,
+            UUID productId, UUID reporterId, Pageable pageable);
+
+    /**
+     * Les ecarts EXTERNES de ce client parmi une liste d'identifiants : de quoi
+     * verifier que les ecarts cites par une declaration de recidive sont bien
+     * ceux que le demandeur peut voir.
+     */
+    java.util.List<NonConformity> findByTenantIdAndOriginAndIdIn(
+            UUID tenantId, NcOrigin origin, Collection<UUID> ids);
+
     Page<NonConformity> findByTenantIdAndStatus(UUID tenantId, NcStatus status, Pageable pageable);
 
     Page<NonConformity> findByTenantIdAndSeverity(UUID tenantId, NcSeverity severity, Pageable pageable);

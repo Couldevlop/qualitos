@@ -1,6 +1,7 @@
 package com.openlab.qualitos.quality.nonconformity.recurrence.application;
 
 import com.openlab.qualitos.quality.nonconformity.recurrence.domain.RecurrenceDeclaration;
+import com.openlab.qualitos.quality.nonconformity.recurrence.domain.RecurrenceDeclarationException;
 import com.openlab.qualitos.quality.nonconformity.recurrence.domain.RecurrenceLink;
 import com.openlab.qualitos.quality.nonconformity.recurrence.domain.RecurrenceLinkRepository;
 import com.openlab.qualitos.quality.nonconformity.recurrence.domain.SimilarityCriteria;
@@ -84,12 +85,35 @@ public class RecurrenceService {
         Instant now = clock.instant();
         UUID actor = actors.requireAccountId();
 
-        // LES LIENS SE CONSTRUISENT D'ABORD, avant toute ecriture : c'est la
-        // construction qui refuse qu'un ecart soit sa propre recidive. Le faire
-        // apres aurait laisse la date s'ecrire pour une declaration qu'on
-        // s'apprete a rejeter.
+        // TOUT SE VERIFIE AVANT LA MOINDRE ECRITURE. Deux controles, dans cet
+        // ordre, et aucun n'est facultatif :
+        //
+        //   1. LES ECARTS CITES SONT-ILS VISIBLES DE CE CLIENT. Ils arrivent du
+        //      corps de la requete. Sans ce controle, connaitre l'identifiant
+        //      d'un ecart d'un AUTRE client suffisait pour s'y lier, puis le
+        //      relire sur sa propre fiche. La cle etrangere ne l'arrete pas :
+        //      elle ignore le client.
+        //   2. UN ECART N'EST PAS SA PROPRE RECIDIVE -- c'est la construction du
+        //      lien qui le refuse.
+        //
+        // Les faire apres aurait laisse la date de fabrication s'ecrire pour une
+        // declaration qu'on s'apprete a rejeter.
+        List<UUID> cites = declaration.previousNcIds();
+        if (!cites.isEmpty()) {
+            List<UUID> visibles = similarNcs.existingExternalIds(tenantId, cites);
+            if (visibles.size() != cites.size()) {
+                // Ce qui manque n'est pas distingue de ce qui est invisible :
+                // repondre « existe, mais pas pour vous » renseignerait sur le
+                // contenu d'un autre client.
+                throw new RecurrenceDeclarationException(
+                        "Ecart anterieur introuvable.",
+                        List.of("Un des ecarts coches n'existe plus ou ne vous est pas "
+                                + "accessible : rechargez la fenetre et cochez a nouveau."));
+            }
+        }
+
         List<RecurrenceLink> aPoser = new ArrayList<>();
-        for (UUID previous : declaration.previousNcIds()) {
+        for (UUID previous : cites) {
             aPoser.add(RecurrenceLink.declare(ncId, previous, actor, now));
         }
 
