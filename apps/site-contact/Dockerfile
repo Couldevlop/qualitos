@@ -29,9 +29,16 @@
 # `latest-dev` ; l'épinglage par empreinte est donc le seul moyen de figer une
 # version, et le job « Formulaire de contact (pytest) » de la CI exécute les
 # tests dans la même image — l'interpréteur testé est celui qui est livré.
+#
+# RELEVE DU 2026-12-03 — CVE-2026-107494 et CVE-2026-124709 (openssl, HIGH, deux
+# denis de service via QUIC). Les empreintes precedentes livraient openssl
+# 4.0.3-r8 ; le correctif amont est en 4.0.4-r0. Le scan Trivy de la CD a bloque
+# la publication de site-contact, et c'est le comportement voulu : on releve la
+# base, on n'ajoute pas d'exception (§18.2.1). Les deux images sont relevees
+# ENSEMBLE, comme l'exige la ligne ci-dessus.
 
 # -------- étage de construction --------
-FROM cgr.dev/chainguard/python:latest-dev@sha256:29ab100be9f9be1ec5e31d7b7c384134171ee8f052e24e2285e697538c199aa6 AS builder
+FROM cgr.dev/chainguard/python:latest-dev@sha256:79cf63d11b9c9b0858e6b73eeff5a80d258ee590b99407cb4dd4690a90b257fc AS builder
 # Les images Chainguard démarrent en nonroot ; cet étage doit écrire dans /deps.
 # Cela ne concerne QUE le builder — l'étage d'exécution ci-dessous garde son
 # utilisateur nonroot.
@@ -47,7 +54,7 @@ RUN python -m pip install --no-cache-dir --upgrade pip \
       -r requirements.txt
 
 # -------- étage d'exécution (sans pip, sans shell, nonroot) --------
-FROM cgr.dev/chainguard/python:latest@sha256:31dd69d84fe5235fe18f8ceb5b76620e6f44a0ce1f9b0d3a46c491576f8b453b
+FROM cgr.dev/chainguard/python:latest@sha256:54479ac01996bc9a46d6766cbc7986d7f33f53cd57b1d50fba7b288ee7f06a2d
 WORKDIR /app
 
 COPY --from=builder /deps /deps

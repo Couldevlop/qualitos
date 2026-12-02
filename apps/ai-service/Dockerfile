@@ -35,9 +35,13 @@
 # d'OpenSSL 4.0 s'en sert pour décompresser les certificats TLS reçus, AVANT leur
 # vérification) et ca-certificates-bundle r3 (CVE-2026-111943). Même empreinte
 # `latest-dev` dans le job pytest de la CI : à relever ensemble.
+#
+# RELEVE DU 2026-12-03 — CVE-2026-107494 et CVE-2026-124709 (openssl, HIGH).
+# Les empreintes precedentes livraient openssl 4.0.3-r8, corrige en 4.0.4-r0.
+# Relevees en meme temps que apps/site-contact, qui partage cet interpreteur.
 # ai-vision-5s et l'inférence edge restent en 3.14 : onnxruntime n'a pas de roue
 # 3.15. Elles ne sont ni scannées ni livrées par la CD.
-FROM cgr.dev/chainguard/python:latest-dev@sha256:29ab100be9f9be1ec5e31d7b7c384134171ee8f052e24e2285e697538c199aa6 AS builder
+FROM cgr.dev/chainguard/python:latest-dev@sha256:79cf63d11b9c9b0858e6b73eeff5a80d258ee590b99407cb4dd4690a90b257fc AS builder
 # Les images Chainguard démarrent en nonroot ; l'étage de construction a besoin
 # d'écrire dans /deps. Cela ne concerne QUE le builder — le runtime plus bas
 # conserve l'utilisateur nonroot par défaut.
@@ -81,7 +85,7 @@ RUN python -m pip install --no-cache-dir --upgrade pip \
     "psycopg[binary]>=3.2"
 
 # -------- runtime stage (Chainguard — surface minimale, nonroot, sans shell) ----
-FROM cgr.dev/chainguard/python:latest@sha256:31dd69d84fe5235fe18f8ceb5b76620e6f44a0ce1f9b0d3a46c491576f8b453b
+FROM cgr.dev/chainguard/python:latest@sha256:54479ac01996bc9a46d6766cbc7986d7f33f53cd57b1d50fba7b288ee7f06a2d
 WORKDIR /app
 
 # site-packages tiers + code applicatif.
