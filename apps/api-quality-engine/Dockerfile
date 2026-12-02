@@ -39,7 +39,16 @@ COPY libs/security-commons-crypto/src libs/security-commons-crypto/src
 COPY libs/licensing/src libs/licensing/src
 COPY libs/mail-commons/src libs/mail-commons/src
 COPY apps/api-quality-engine/src apps/api-quality-engine/src
-RUN mvn -B -ntp -pl apps/api-quality-engine -am package -DskipTests
+# `-U` FORCE LA RETENTATIVE D'UNE RESOLUTION DEJA ECHOUEE.
+# Le pre-telechargement ci-dessus est TOLERANT (`|| true`) : s'il ne joint pas
+# Central, l'image se construit quand meme. Mais son echec laisse dans ~/.m2 un
+# marqueur « absent de central », et Maven refuse alors de redemander l'artefact
+# -- « resolution is not reattempted until the update interval of central has
+# elapsed or updates are forced ». La patience du resolveur (.mvn/maven.config)
+# n'y change rien : la seconde invocation n'emet aucune requete. Le 02/12/2026,
+# c'est ainsi que le POM parent est devenu introuvable alors qu'il est bien
+# publie, et que l'image n'a pas ete poussee.
+RUN mvn -B -ntp -U -pl apps/api-quality-engine -am package -DskipTests
 
 # -----------------------------------------------------------------------------
 # Stage 2 : runtime (Chainguard JRE)
