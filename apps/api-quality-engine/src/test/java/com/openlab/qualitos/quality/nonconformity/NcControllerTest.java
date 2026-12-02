@@ -421,7 +421,7 @@ class NcControllerTest {
 
     @Test @WithMockUser(roles = "QUALITY_MANAGER")
     void close_success() throws Exception {
-        when(service.close(NC, new NcDto.CloseRequest(false, false))).thenReturn(resp(NcStatus.CLOSED));
+        when(service.close(NC, new NcDto.CloseRequest(false, false, null, null))).thenReturn(resp(NcStatus.CLOSED));
         mockMvc.perform(post("/api/v1/nc/{id}/close", NC).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(SANS_IMPACT_JSON))
@@ -440,7 +440,7 @@ class NcControllerTest {
      */
     @Test @WithMockUser(roles = "USER")
     void close_sansDroit_rendLeRefusDuService() throws Exception {
-        when(service.close(NC, new NcDto.CloseRequest(false, false))).thenThrow(
+        when(service.close(NC, new NcDto.CloseRequest(false, false, null, null))).thenThrow(
                 new org.springframework.security.access.AccessDeniedException("Access denied"));
         mockMvc.perform(post("/api/v1/nc/{id}/close", NC).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -451,7 +451,7 @@ class NcControllerTest {
     /** Le second regard refusé : un 409 qui dit quoi faire, pas un 403 muet. */
     @Test @WithMockUser(roles = "QUALITY_MANAGER")
     void close_parLAuteurDeLaResolution_rend409() throws Exception {
-        when(service.close(NC, new NcDto.CloseRequest(false, false))).thenThrow(new NcStateException(
+        when(service.close(NC, new NcDto.CloseRequest(false, false, null, null))).thenThrow(new NcStateException(
                 "A second pair of eyes is required: the person who resolved this"
                 + " non-conformity cannot close it."));
         mockMvc.perform(post("/api/v1/nc/{id}/close", NC).with(csrf())
@@ -722,7 +722,7 @@ class NcControllerTest {
                 NcCategory.PRODUCT, null, NcSeverity.MAJOR, s, NcOrigin.INTERNAL, Instant.now(),
                 null, null, null, null, REPORTER, "Ada Lovelace", null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, Instant.now(), Instant.now(), EQUIPE,
+                null, null, null, null, null, null, Instant.now(), Instant.now(), EQUIPE,
                 java.util.List.of(), java.util.List.of(), null);
     }
 

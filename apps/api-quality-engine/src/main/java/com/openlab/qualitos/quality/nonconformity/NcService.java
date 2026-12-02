@@ -452,6 +452,21 @@ public class NcService {
      * écarté, c'est une fin. Un dossier disparu du client ne bloque pas non
      * plus — on ne retient pas un écart pour un dossier qui n'existe plus.
      */
+    /**
+     * LE REFUS NE DOIT PAS EFFACER LA RÉPONSE QUI LE PROVOQUE.
+     *
+     * <p>{@code NcGateException} est une {@code RuntimeException} : sans cette
+     * exception au rollback, le {@code save} qui précède le verrou était annulé
+     * avec la transaction. La réponse d'impact n'était donc jamais écrite quand
+     * elle retenait — le commentaire qui l'affirmait depuis l'ADR 0148 décrivait
+     * une intention, pas le comportement.
+     *
+     * <p>Sans cela, la mise à jour déclarée « non » ne serait jamais relue :
+     * le bandeau de la fiche n'afficherait aucun des deux motifs, et la fenêtre
+     * redemanderait une réponse déjà donnée. Le verrou tiendrait — il se calcule
+     * dans l'appel — mais plus rien n'expliquerait pourquoi.
+     */
+    @Transactional(noRollbackFor = NcGateException.class)
     public NcDto.Response close(UUID id, NcDto.CloseRequest request) {
         NonConformity nc = load(id);
         exigerLeDroitDeClore(nc);
@@ -487,8 +502,17 @@ public class NcService {
         // propre verrou : un second essai n'a pas à la redonner, et « non » est
         // une décision comme « oui » -- datée, imputable, et c'est elle que
         // l'auditeur vient lire quand le PFMEA n'a pas bougé.
+        exigeLaReponseSurLaMiseAJour(request);
         nc.setPfmeaImpacted(request.pfmeaImpacted());
         nc.setControlPlanImpacted(request.controlPlanImpacted());
+        // LA RÉPONSE N'EST GARDÉE QUE SI LA QUESTION EST POSÉE : revenir à un
+        // impact « non » efface la mise à jour répondue lors d'un essai
+        // précédent, sans quoi la fiche garderait un « oui » sur une question
+        // que l'écart ne pose plus -- et le rapport 8D le lirait.
+        nc.setPfmeaUpdated(Boolean.TRUE.equals(request.pfmeaImpacted())
+                ? request.pfmeaUpdated() : null);
+        nc.setControlPlanUpdated(Boolean.TRUE.equals(request.controlPlanImpacted())
+                ? request.controlPlanUpdated() : null);
         List<String> risque = retientLaCloture(nc);
         if (!risque.isEmpty()) {
             repository.save(nc);
@@ -1051,11 +1075,45 @@ public class NcService {
      * puissent pas diverger.
      */
     /** Le méme verrou, rédigé : un motif se compte, un refus se lit. */
+    /**
+     * LA SECONDE QUESTION SE POSE DÈS QUE L'IMPACT EST DÉCLARÉ.
+     *
+     * <p>Exigée au serveur et pas seulement à l'écran : un appel direct à l'API
+     * contournerait sinon la question, et c'est précisément le trou qu'on
+     * ferme — on pouvait clore un écart en déclarant un impact sans jamais dire
+     * si le document avait bougé.
+     *
+     * <p>Rien n'est exigé quand l'impact est « non » : une question qu'on ne
+     * pose pas n'a pas de réponse à donner. Une réponse envoyée malgré tout
+     * n'est pas refusée, elle est ignorée à l'enregistrement — refuser ferait
+     * échouer un écran qui garde un ancien choix en mémoire sans que l'utilisateur
+     * y puisse rien.
+     */
+    private void exigeLaReponseSurLaMiseAJour(NcDto.CloseRequest request) {
+        if (Boolean.TRUE.equals(request.pfmeaImpacted()) && request.pfmeaUpdated() == null) {
+            throw new NcValidationException(
+                    "pfmeaUpdated is required when pfmeaImpacted is true");
+        }
+        if (Boolean.TRUE.equals(request.controlPlanImpacted())
+                && request.controlPlanUpdated() == null) {
+            throw new NcValidationException(
+                    "controlPlanUpdated is required when controlPlanImpacted is true");
+        }
+    }
+
     private List<String> retientLaCloture(NonConformity nc) {
         return blocagesDeRisque(nc).stream()
-                .map(b -> b.code() == NcBlockerCode.PFMEA_REVISION_REQUIRED
-                        ? "Le PFMEA du produit attend sa révision pour cet écart."
-                        : "Le plan de surveillance attend sa révision pour cet écart.")
+                .map(b -> switch (b.code()) {
+                    case PFMEA_REVISION_REQUIRED ->
+                            "Le PFMEA du produit attend sa révision pour cet écart.";
+                    case CONTROL_PLAN_REVISION_REQUIRED ->
+                            "Le plan de surveillance attend sa révision pour cet écart.";
+                    case PFMEA_UPDATE_REQUIRED ->
+                            "Le PFMEA du produit a été déclaré impacté et non mis à jour.";
+                    case CONTROL_PLAN_UPDATE_REQUIRED ->
+                            "Le plan de surveillance a été déclaré impacté et non mis à jour.";
+                    default -> "Un prérequis d'analyse de risque n'est pas satisfait.";
+                })
                 .toList();
     }
 
@@ -1076,6 +1134,20 @@ public class NcService {
         // ne retient rien, une proposition rejetee non plus -- la decision est
         // prise --, et l'absence de proposition ne retient rien car il n'y a
         // rien a trancher. La reponse d'impact reste ecrite et part au rapport.
+        //
+        // S'AJOUTE DEPUIS : le document declare impacte et declare NON mis a
+        // jour. L'ADR 0148 fermait un verrou sans cle ; il laissait en echange
+        // la cloture passer sur un PFMEA qui n'avait pas bouge, puisque
+        // repondre « oui » ne cree aucune proposition. La cle manquante n'est
+        // pas une proposition a accepter : c'est le declarant qui met le
+        // document a jour, puis le dit. Les deux motifs coexistent -- ils se
+        // levent par deux gestes differents.
+        if (Boolean.FALSE.equals(nc.getPfmeaUpdated())) {
+            motifs.add(new NcDto.Blocker(NcBlockerCode.PFMEA_UPDATE_REQUIRED, 1));
+        }
+        if (Boolean.FALSE.equals(nc.getControlPlanUpdated())) {
+            motifs.add(new NcDto.Blocker(NcBlockerCode.CONTROL_PLAN_UPDATE_REQUIRED, 1));
+        }
         if (Boolean.TRUE.equals(nc.getPfmeaImpacted())
                 && riskRevisions.pfmeaRevisionPendingFor(tenant, nc.getId())) {
             motifs.add(new NcDto.Blocker(NcBlockerCode.PFMEA_REVISION_REQUIRED, 1));
@@ -1127,6 +1199,7 @@ public class NcService {
                 nc.getClosedById(), nc.getClosedByName(),
                 nc.getValidatorId(), nc.getValidatorName(),
                 nc.getPfmeaImpacted(), nc.getControlPlanImpacted(),
+                nc.getPfmeaUpdated(), nc.getControlPlanUpdated(),
                 nc.getCreatedAt(), nc.getUpdatedAt(),
                 equipe, blocages, dossiers, nc.getCauseAnalysisComment());
     }

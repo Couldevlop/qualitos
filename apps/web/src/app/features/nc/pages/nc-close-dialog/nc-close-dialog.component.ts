@@ -8,12 +8,17 @@ export interface NcCloseDialogData {
   /** La réponse déjà donnée, si la clôture a déjà été tentée. */
   pfmeaImpacted?: boolean;
   controlPlanImpacted?: boolean;
+  pfmeaUpdated?: boolean;
+  controlPlanUpdated?: boolean;
 }
 
-/** Ce qu'elle rend : les deux décisions, ou rien si on renonce. */
+/** Ce qu'elle rend : les décisions, ou rien si on renonce. */
 export interface NcCloseDialogResult {
   pfmeaImpacted: boolean;
   controlPlanImpacted: boolean;
+  /** Omis quand l'impact est « non » : la question n'a pas été posée. */
+  pfmeaUpdated?: boolean;
+  controlPlanUpdated?: boolean;
 }
 
 /**
@@ -55,7 +60,12 @@ export class NcCloseDialogComponent {
     pfmeaImpacted: this.fb.control<boolean | null>(
       this.data.pfmeaImpacted ?? null, Validators.required),
     controlPlanImpacted: this.fb.control<boolean | null>(
-      this.data.controlPlanImpacted ?? null, Validators.required)
+      this.data.controlPlanImpacted ?? null, Validators.required),
+    // LA SECONDE QUESTION, posée seulement si l'impact est déclaré. Elle n'est
+    // donc exigée que dans ce cas : un `Validators.required` fixe éteindrait le
+    // bouton sur un écart sans impact, pour une question qu'on ne pose pas.
+    pfmeaUpdated: this.fb.control<boolean | null>(this.data.pfmeaUpdated ?? null),
+    controlPlanUpdated: this.fb.control<boolean | null>(this.data.controlPlanUpdated ?? null)
   });
 
   constructor(
@@ -64,15 +74,43 @@ export class NcCloseDialogComponent {
     @Inject(MAT_DIALOG_DATA) readonly data: NcCloseDialogData
   ) {}
 
+  /**
+   * LA RÉPONSE SUIT LA QUESTION : revenir à « non » efface la mise à jour
+   * répondue avant, sinon un « oui » resté en mémoire partirait au serveur sur
+   * une question que l'écart ne pose plus.
+   */
+  surImpact(champ: 'pfmeaUpdated' | 'controlPlanUpdated', impacte: boolean | null): void {
+    if (impacte !== true) {
+      this.form.controls[champ].setValue(null);
+    }
+  }
+
+  /** Les deux réponses manquantes éteignent le bouton, comme les deux impacts. */
+  private manqueUneReponse(): boolean {
+    const v = this.form.getRawValue();
+    return (v.pfmeaImpacted === true && v.pfmeaUpdated === null)
+        || (v.controlPlanImpacted === true && v.controlPlanUpdated === null);
+  }
+
+  get incomplet(): boolean {
+    return this.form.invalid || this.manqueUneReponse();
+  }
+
   valider(): void {
-    if (this.form.invalid) {
+    if (this.incomplet) {
       this.form.markAllAsTouched();
       return;
     }
     const v = this.form.getRawValue();
     this.ref.close({
       pfmeaImpacted: v.pfmeaImpacted === true,
-      controlPlanImpacted: v.controlPlanImpacted === true
+      controlPlanImpacted: v.controlPlanImpacted === true,
+      // Omis plutôt que `false` quand l'impact est « non » : le serveur lit
+      // l'absence comme « question non posée », et un `false` s'y lirait comme
+      // un aveu de document non mis à jour.
+      pfmeaUpdated: v.pfmeaImpacted === true ? v.pfmeaUpdated === true : undefined,
+      controlPlanUpdated: v.controlPlanImpacted === true
+        ? v.controlPlanUpdated === true : undefined
     });
   }
 
@@ -84,5 +122,17 @@ export class NcCloseDialogComponent {
   exigeUneRevision(): boolean {
     const v = this.form.getRawValue();
     return v.pfmeaImpacted === true || v.controlPlanImpacted === true;
+  }
+
+  /**
+   * LE MESSAGE EN GRIS NE S'AFFICHE QUE S'IL EST VRAI : un document déclaré
+   * NON mis à jour retient vraiment la clôture. Affiché sur un simple « oui »,
+   * il annonçait une exigence qui ne s'appliquait pas — et c'est ce décalage
+   * qui faisait clore des écarts sans que rien ait bougé.
+   */
+  retientLaCloture(): boolean {
+    const v = this.form.getRawValue();
+    return (v.pfmeaImpacted === true && v.pfmeaUpdated === false)
+        || (v.controlPlanImpacted === true && v.controlPlanUpdated === false);
   }
 }

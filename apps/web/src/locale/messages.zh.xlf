@@ -23342,6 +23342,26 @@ historique 12 mois</source>
         <source>Ouvrir la fiche de l'écart</source>
         <target state="translated">打开偏差记录</target>
       </trans-unit>
+      <trans-unit id="nc.close.pfmea-updated-legend" datatype="html">
+        <source>Le PFMEA a-t-il été mis à jour ?</source>
+        <target state="translated">PFMEA 是否已更新？</target>
+      </trans-unit>
+      <trans-unit id="nc.close.control-plan-updated-legend" datatype="html">
+        <source>Le plan de surveillance a-t-il été mis à jour ?</source>
+        <target state="translated">控制计划是否已更新？</target>
+      </trans-unit>
+      <trans-unit id="nc.close.requires-update" datatype="html">
+        <source>La mise à jour du document désigné devient exigible : l'écart ne se clôra pas tant qu'elle n'aura pas été faite, puis déclarée ici.</source>
+        <target state="translated">指定文件的更新成为强制项：在完成更新并在此声明之前，不符合项不会关闭。</target>
+      </trans-unit>
+      <trans-unit id="nc.blocker.pfmea-update" datatype="html">
+        <source>Cet écart a été déclaré impactant le PFMEA du produit, sans que celui-ci ait été mis à jour. Mettez le PFMEA à jour, puis déclarez-le à la clôture — ou corrigez la réponse si le PFMEA n'était pas en cause.</source>
+        <target state="translated">此不符合项被声明影响产品 PFMEA，但 PFMEA 尚未更新。请更新 PFMEA 并在关闭时声明；若 PFMEA 并不涉及，请更正答案。</target>
+      </trans-unit>
+      <trans-unit id="nc.blocker.control-plan-update" datatype="html">
+        <source>Cet écart a été déclaré impactant le plan de surveillance, sans que celui-ci ait été mis à jour. Mettez le plan à jour, puis déclarez-le à la clôture — ou corrigez la réponse si le plan n'était pas en cause.</source>
+        <target state="translated">此不符合项被声明影响控制计划，但控制计划尚未更新。请更新控制计划并在关闭时声明；若控制计划并不涉及，请更正答案。</target>
+      </trans-unit>
       <trans-unit id="nc.close.title" datatype="html">
         <source>Clôturer l'écart</source>
         <target state="translated">关闭不合格</target>

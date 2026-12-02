@@ -53,7 +53,7 @@ class NcSecondRegardTest {
      * et c'est bien celle qu'ils veulent : rien ne doit retenir leur clôture.
      */
     private static final NcDto.CloseRequest SANS_IMPACT =
-            new NcDto.CloseRequest(false, false);
+            new NcDto.CloseRequest(false, false, null, null);
 
     private static final UUID TENANT = UUID.randomUUID();
     private static final UUID MARIE = UUID.randomUUID();

@@ -239,10 +239,19 @@ public final class NcDto {
      * refermerait sur une décision que personne n'a prise. La réponse est
      * exigée ; une fois donnée, elle est datée et imputable — c'est elle que
      * l'auditeur vient lire, y compris quand elle est « non ».
+     *
+     * <p>À chaque « oui » répond une SECONDE question — le document a-t-il été
+     * mis à jour ? — et c'est elle qui retient la clôture. Déclarer l'impact
+     * n'engageait rien : l'écart se refermait sur un PFMEA qui n'avait pas
+     * bougé. Elle n'est pas exigée quand l'impact est « non » : une question
+     * qu'on ne pose pas n'a pas de réponse à donner, et {@code null} se lit
+     * « non posée ».
      */
     public record CloseRequest(
             @NotNull(message = "pfmeaImpacted is required") Boolean pfmeaImpacted,
-            @NotNull(message = "controlPlanImpacted is required") Boolean controlPlanImpacted
+            @NotNull(message = "controlPlanImpacted is required") Boolean controlPlanImpacted,
+            Boolean pfmeaUpdated,
+            Boolean controlPlanUpdated
     ) {}
 
     /**
@@ -387,6 +396,14 @@ public final class NcDto {
              */
             Boolean pfmeaImpacted,
             Boolean controlPlanImpacted,
+            /**
+             * La mise à jour déclarée du document impacté, ou {@code null} quand
+             * la question n'a pas été posée — impact non déclaré, ou écart
+             * antérieur à la règle. C'est elle qui retient la clôture, et c'est
+             * elle que le rapport 8D oppose à l'impact déclaré.
+             */
+            Boolean pfmeaUpdated,
+            Boolean controlPlanUpdated,
             Instant createdAt,
             Instant updatedAt,
             /** L'équipe en charge, dans son ordre de saisie. */

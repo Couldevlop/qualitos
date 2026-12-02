@@ -23341,6 +23341,26 @@ historique 12 mois</source>
         <source>Ouvrir la fiche de l'écart</source>
         <target state="translated">逸脱の記録を開く</target>
       </trans-unit>
+      <trans-unit id="nc.close.pfmea-updated-legend" datatype="html">
+        <source>Le PFMEA a-t-il été mis à jour ?</source>
+        <target state="translated">PFMEA は更新されましたか？</target>
+      </trans-unit>
+      <trans-unit id="nc.close.control-plan-updated-legend" datatype="html">
+        <source>Le plan de surveillance a-t-il été mis à jour ?</source>
+        <target state="translated">コントロールプランは更新されましたか？</target>
+      </trans-unit>
+      <trans-unit id="nc.close.requires-update" datatype="html">
+        <source>La mise à jour du document désigné devient exigible : l'écart ne se clôra pas tant qu'elle n'aura pas été faite, puis déclarée ici.</source>
+        <target state="translated">指定された文書の更新が必須になります。更新し、ここで申告するまで不適合は閉じられません。</target>
+      </trans-unit>
+      <trans-unit id="nc.blocker.pfmea-update" datatype="html">
+        <source>Cet écart a été déclaré impactant le PFMEA du produit, sans que celui-ci ait été mis à jour. Mettez le PFMEA à jour, puis déclarez-le à la clôture — ou corrigez la réponse si le PFMEA n'était pas en cause.</source>
+        <target state="translated">この不適合は製品 PFMEA に影響すると申告されましたが、PFMEA は更新されていません。PFMEA を更新し、クローズ時に申告してください。該当しない場合は回答を訂正してください。</target>
+      </trans-unit>
+      <trans-unit id="nc.blocker.control-plan-update" datatype="html">
+        <source>Cet écart a été déclaré impactant le plan de surveillance, sans que celui-ci ait été mis à jour. Mettez le plan à jour, puis déclarez-le à la clôture — ou corrigez la réponse si le plan n'était pas en cause.</source>
+        <target state="translated">この不適合はコントロールプランに影響すると申告されましたが、更新されていません。プランを更新し、クローズ時に申告してください。該当しない場合は回答を訂正してください。</target>
+      </trans-unit>
       <trans-unit id="nc.close.title" datatype="html">
         <source>Clôturer l'écart</source>
         <target state="translated">不適合をクローズする</target>

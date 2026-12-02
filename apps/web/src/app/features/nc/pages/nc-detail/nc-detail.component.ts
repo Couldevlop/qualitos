@@ -1274,7 +1274,11 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
       data: {
         reference: nc.reference,
         pfmeaImpacted: nc.pfmeaImpacted,
-        controlPlanImpacted: nc.controlPlanImpacted
+        controlPlanImpacted: nc.controlPlanImpacted,
+        // La mise à jour déjà déclarée revient elle aussi : une clôture retenue
+        // par le verrou qu'elle a posé n'a pas à redemander la réponse.
+        pfmeaUpdated: nc.pfmeaUpdated,
+        controlPlanUpdated: nc.controlPlanUpdated
       } as NcCloseDialogData
     }).afterClosed().subscribe((reponse: NcCloseDialogResult | undefined) => {
       if (reponse) this.transition('close', reponse);
@@ -1878,6 +1882,15 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
 
       case 'CONTROL_PLAN_REVISION_REQUIRED':
         return $localize`:@@nc.blocker.control-plan-revision:Cet écart a été déclaré impactant le plan de surveillance. Acceptez la révision du plan qui le concerne pour pouvoir le clôturer — ou corrigez la réponse si le plan n'était pas en cause.`;
+
+      // LE GESTE N'EST PAS LE MEME que pour une revision en attente : rien
+      // n'est sur la table a trancher, c'est le document qui n'a pas bouge.
+      // La phrase dit donc de le mettre a jour, PUIS de le declarer ici.
+      case 'PFMEA_UPDATE_REQUIRED':
+        return $localize`:@@nc.blocker.pfmea-update:Cet écart a été déclaré impactant le PFMEA du produit, sans que celui-ci ait été mis à jour. Mettez le PFMEA à jour, puis déclarez-le à la clôture — ou corrigez la réponse si le PFMEA n'était pas en cause.`;
+
+      case 'CONTROL_PLAN_UPDATE_REQUIRED':
+        return $localize`:@@nc.blocker.control-plan-update:Cet écart a été déclaré impactant le plan de surveillance, sans que celui-ci ait été mis à jour. Mettez le plan à jour, puis déclarez-le à la clôture — ou corrigez la réponse si le plan n'était pas en cause.`;
 
       default:
         // Code inconnu (serveur plus récent que l'écran) : mieux vaut une phrase

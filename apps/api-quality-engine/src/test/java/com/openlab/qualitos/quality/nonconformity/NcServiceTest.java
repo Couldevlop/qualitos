@@ -44,7 +44,7 @@ class NcServiceTest {
      * et c'est bien celle qu'ils veulent : rien ne doit retenir leur clôture.
      */
     private static final NcDto.CloseRequest SANS_IMPACT =
-            new NcDto.CloseRequest(false, false);
+            new NcDto.CloseRequest(false, false, null, null);
 
     @Mock NonConformityRepository repo;
     @Mock NcTeamMemberRepository teamMembers;
@@ -930,7 +930,7 @@ class NcServiceTest {
         when(riskRevisions.pfmeaRevisionPendingFor(TENANT, n.getId())).thenReturn(true);
 
         assertThatThrownBy(() -> service.close(n.getId(),
-                new NcDto.CloseRequest(true, false)))
+                new NcDto.CloseRequest(true, false, true, null)))
                 .isInstanceOf(NcGateException.class)
                 .satisfies(ex -> assertThat(((NcGateException) ex).reasons())
                         .singleElement().asString().contains("PFMEA"));
@@ -946,7 +946,7 @@ class NcServiceTest {
         when(riskRevisions.controlPlanRevisionPendingFor(TENANT, n.getId())).thenReturn(true);
 
         assertThatThrownBy(() -> service.close(n.getId(),
-                new NcDto.CloseRequest(false, true)))
+                new NcDto.CloseRequest(false, true, null, true)))
                 .isInstanceOf(NcGateException.class)
                 .satisfies(ex -> assertThat(((NcGateException) ex).reasons())
                         .singleElement().asString().contains("plan de surveillance"));
@@ -962,7 +962,7 @@ class NcServiceTest {
         when(riskRevisions.controlPlanRevisionPendingFor(TENANT, n.getId())).thenReturn(true);
 
         assertThatThrownBy(() -> service.close(n.getId(),
-                new NcDto.CloseRequest(true, true)))
+                new NcDto.CloseRequest(true, true, true, true)))
                 .isInstanceOf(NcGateException.class)
                 .satisfies(ex -> assertThat(((NcGateException) ex).reasons()).hasSize(2));
     }
@@ -978,7 +978,7 @@ class NcServiceTest {
         // cela seul qui retenait (ADR 0148).
         when(riskRevisions.pfmeaRevisionPendingFor(TENANT, n.getId())).thenReturn(false);
 
-        service.close(n.getId(), new NcDto.CloseRequest(true, false));
+        service.close(n.getId(), new NcDto.CloseRequest(true, false, true, null));
 
         assertThat(n.getStatus()).isEqualTo(NcStatus.CLOSED);
         assertThat(n.getPfmeaImpacted()).isTrue();
@@ -1018,7 +1018,7 @@ class NcServiceTest {
         when(riskRevisions.pfmeaRevisionPendingFor(TENANT, n.getId())).thenReturn(true);
 
         assertThatThrownBy(() -> service.close(n.getId(),
-                new NcDto.CloseRequest(true, false)))
+                new NcDto.CloseRequest(true, false, true, null)))
                 .isInstanceOf(NcGateException.class);
 
         verify(repo).save(n);
@@ -1062,7 +1062,7 @@ class NcServiceTest {
         when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
         when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        service.close(n.getId(), new NcDto.CloseRequest(true, true));
+        service.close(n.getId(), new NcDto.CloseRequest(true, true, true, true));
 
         assertThat(n.getStatus()).isEqualTo(NcStatus.CLOSED);
         assertThat(n.getPfmeaImpacted()).isTrue();
@@ -1673,5 +1673,108 @@ class NcServiceTest {
         n.setCreatedAt(Instant.now());
         n.setUpdatedAt(Instant.now());
         return n;
+    }
+
+    // ---- La seconde question : le document a-t-il ete mis a jour ? -------------
+
+    /**
+     * LE TROU QUE CECI FERME : on pouvait clore en declarant un impact sans
+     * jamais mettre le document a jour.
+     *
+     * <p>Le verrou de l'ADR 0148 ne tient que sur une proposition de revision EN
+     * ATTENTE, or repondre « oui » n'en cree aucune -- elles naissent
+     * d'evenements, et seulement pour un ecart rattache a un produit. Un ecart
+     * de service se refermait donc sur un PFMEA qui n'avait pas bouge.
+     */
+    @Test
+    void close_impactDeclareEtDocumentNonMisAJour_retientLaCloture() {
+        jePeuxClore();
+        NonConformity n = nc(TENANT, NcStatus.RESOLVED);
+        when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
+        when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
+        // AUCUNE proposition en attente : c'est bien la reponse « non mis a
+        // jour », et elle seule, qui retient.
+        when(riskRevisions.pfmeaRevisionPendingFor(TENANT, n.getId())).thenReturn(false);
+
+        assertThatThrownBy(() -> service.close(n.getId(),
+                new NcDto.CloseRequest(true, false, false, null)))
+                .isInstanceOf(NcGateException.class);
+
+        assertThat(n.getStatus()).isEqualTo(NcStatus.RESOLVED);
+        // La reponse est ECRITE malgre le refus : un second essai n'a pas a la
+        // redonner, et c'est elle que l'auditeur vient lire.
+        assertThat(n.getPfmeaUpdated()).isFalse();
+    }
+
+    /** Le plan de surveillance repond de la meme regle, par son propre geste. */
+    @Test
+    void close_planDeclareNonMisAJour_retientLaCloture() {
+        jePeuxClore();
+        NonConformity n = nc(TENANT, NcStatus.RESOLVED);
+        when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
+        when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
+        when(riskRevisions.controlPlanRevisionPendingFor(TENANT, n.getId())).thenReturn(false);
+
+        assertThatThrownBy(() -> service.close(n.getId(),
+                new NcDto.CloseRequest(false, true, null, false)))
+                .isInstanceOf(NcGateException.class);
+
+        assertThat(n.getStatus()).isEqualTo(NcStatus.RESOLVED);
+        assertThat(n.getControlPlanUpdated()).isFalse();
+    }
+
+    /** Mis a jour : plus rien ne retient, et la mise a jour reste inscrite. */
+    @Test
+    void close_documentDeclareMisAJour_passeEtInscritLaReponse() {
+        jePeuxClore();
+        NonConformity n = nc(TENANT, NcStatus.RESOLVED);
+        when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
+        when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
+        when(riskRevisions.pfmeaRevisionPendingFor(TENANT, n.getId())).thenReturn(false);
+        when(riskRevisions.controlPlanRevisionPendingFor(TENANT, n.getId())).thenReturn(false);
+
+        service.close(n.getId(), new NcDto.CloseRequest(true, true, true, true));
+
+        assertThat(n.getStatus()).isEqualTo(NcStatus.CLOSED);
+        assertThat(n.getPfmeaUpdated()).isTrue();
+        assertThat(n.getControlPlanUpdated()).isTrue();
+    }
+
+    /**
+     * LA QUESTION SE POSE AU SERVEUR, et pas seulement a l'ecran : un appel
+     * direct a l'API contournerait sinon exactement ce qu'on ferme.
+     */
+    @Test
+    void close_impactDeclareSansReponseSurLaMiseAJour_estRefuse() {
+        jePeuxClore();
+        NonConformity n = nc(TENANT, NcStatus.RESOLVED);
+        when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
+
+        assertThatThrownBy(() -> service.close(n.getId(),
+                new NcDto.CloseRequest(true, false, null, null)))
+                .isInstanceOf(NcValidationException.class);
+
+        assertThat(n.getStatus()).isEqualTo(NcStatus.RESOLVED);
+    }
+
+    /**
+     * SANS IMPACT, PAS DE QUESTION -- ni de reponse gardee. Revenir a « non »
+     * efface la mise a jour repondue lors d'un essai precedent : la fiche
+     * garderait sinon un « oui » sur une question que l'ecart ne pose plus, et
+     * le rapport 8D le lirait.
+     */
+    @Test
+    void close_sansImpact_nExigeRienEtOublieLaReponse() {
+        jePeuxClore();
+        NonConformity n = nc(TENANT, NcStatus.RESOLVED);
+        n.setPfmeaUpdated(Boolean.TRUE);
+        when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
+        when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        service.close(n.getId(), new NcDto.CloseRequest(false, false, true, true));
+
+        assertThat(n.getStatus()).isEqualTo(NcStatus.CLOSED);
+        assertThat(n.getPfmeaUpdated()).isNull();
+        assertThat(n.getControlPlanUpdated()).isNull();
     }
 }
