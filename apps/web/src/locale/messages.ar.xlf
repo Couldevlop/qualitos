@@ -19446,6 +19446,10 @@ historique 12 mois</source>
         <source>Aucune mesure pour l'instant.</source>
         <target state="translated">لا توجد قراءة حتى الآن.</target>
       </trans-unit>
+      <trans-unit id="kpis.dialog.frequency-monthly" datatype="html">
+        <source>Mensuelle</source>
+        <target state="translated">شهري</target>
+      </trans-unit>
       <trans-unit id="objectives.column.kpi" datatype="html">
         <source>KPI</source>
         <target state="translated">المؤشر</target>

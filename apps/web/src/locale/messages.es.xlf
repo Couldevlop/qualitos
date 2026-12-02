@@ -19446,6 +19446,10 @@ historial de 12 meses</target>
         <source>Aucune mesure pour l'instant.</source>
         <target state="translated">Ninguna medición por ahora.</target>
       </trans-unit>
+      <trans-unit id="kpis.dialog.frequency-monthly" datatype="html">
+        <source>Mensuelle</source>
+        <target state="translated">Mensual</target>
+      </trans-unit>
       <trans-unit id="objectives.column.kpi" datatype="html">
         <source>KPI</source>
         <target state="translated">KPI</target>

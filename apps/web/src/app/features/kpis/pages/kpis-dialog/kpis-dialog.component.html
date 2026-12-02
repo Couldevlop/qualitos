@@ -44,11 +44,14 @@
         <mat-option *ngFor="let d of directions" [value]="d.value">{{ d.label }}</mat-option>
       </mat-select>
     </mat-form-field>
+    <!-- LA FRÉQUENCE NE SE CHOISIT PLUS : elle est le mois. Les objectifs et la
+         revue se tiennent au mois, et un relevé d'une autre cadence ne tombait
+         dans aucune de leurs fenêtres. Le champ reste affiché, en lecture
+         seule, pour que l'écran dise la cadence au lieu de la taire. -->
     <mat-form-field appearance="outline" class="col col-small">
       <mat-label i18n="@@kpis.dialog.frequency">Fréquence</mat-label>
-      <mat-select formControlName="frequency">
-        <mat-option *ngFor="let f of frequencies" [value]="f">{{ f }}</mat-option>
-      </mat-select>
+      <input matInput readonly data-test="kpi-frequence"
+             i18n-value="@@kpis.dialog.frequency-monthly" value="Mensuelle">
     </mat-form-field>
   </div>
 

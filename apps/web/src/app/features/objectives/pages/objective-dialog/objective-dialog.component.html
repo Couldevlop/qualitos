@@ -112,14 +112,10 @@
     Ces seuils diffèrent de ceux du KPI. À l'enregistrement, la fenêtre proposera de les y reporter.
   </p>
 
-  <mat-form-field appearance="outline" class="col">
-    <mat-label i18n="@@objectives.field.period">Période</mat-label>
-    <mat-select formControlName="periodMonths" required data-test="objectif-periode">
-      <mat-option *ngFor="let p of periodes" [value]="p.months">{{ p.label }}</mat-option>
-    </mat-select>
-    <mat-hint i18n="@@objectives.field.period-hint">L'unité dans laquelle se comptent les
-      dépassements consécutifs.</mat-hint>
-  </mat-form-field>
+  <!-- LA PÉRIODE NE SE CHOISIT PLUS : elle est le mois. Le trimestre et l'année
+       faisaient compter les dépassements consécutifs dans une unité qui n'était
+       pas celle du relevé, et la revue se tient au mois. Le champ reste au
+       modèle — un objectif déjà enregistré garde la période qu'il porte. -->
 
   <!-- 3. La règle de déclenchement. Les deux niveaux PROPOSENT : c'est le pilote
        qui décide d'ouvrir le dossier (CLAUDE.md §12, ISO 9001 §10.2). -->
