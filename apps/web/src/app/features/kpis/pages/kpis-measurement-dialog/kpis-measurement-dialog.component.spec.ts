@@ -81,11 +81,19 @@ describe('KpisMeasurementDialogComponent', () => {
   });
 
   /**
-   * Le jour saisi vaut minuit LOCAL, et non minuit UTC : une à deux heures
-   * d'écart suffisent à faire basculer un relevé dans le mois précédent pour
-   * qui travaille à l'est de Greenwich.
+   * LE JOUR SAISI VAUT MINUIT UTC, et non minuit local.
+   *
+   * <p>Minuit local faisait basculer le relevé dans le mois précédent pour qui
+   * travaille à l'est de Greenwich : en heure d'été française, le 1er juillet
+   * partait à `2026-06-30T22:00Z`, le serveur le rangeait dans le seau de juin
+   * (découpage en UTC), et la revue d'objectifs affichait « la valeur du mois
+   * d'avant ».
+   *
+   * <p>L'attendu est une valeur LITTÉRALE, et non la formule du code : le
+   * recalculer avec l'expression testée ferait passer le banc dans tous les
+   * fuseaux, y compris celui qui portait le défaut.
    */
-  it('envoie le jour saisi à minuit local, pas à minuit UTC', async () => {
+  it('envoie le jour saisi à minuit UTC, quel que soit le fuseau', async () => {
     await setup({ kpiId: 'kpi-1' });
     component.form.patchValue({
       periodStart: '2026-07-01', periodEnd: '2026-07-31', value: 96.2
@@ -93,8 +101,8 @@ describe('KpisMeasurementDialogComponent', () => {
     component.submit();
 
     const body = svc.record.calls.mostRecent().args[1];
-    expect(body.periodStart).toBe(new Date('2026-07-01T00:00').toISOString());
-    expect(body.periodEnd).toBe(new Date('2026-07-31T00:00').toISOString());
+    expect(body.periodStart).toBe('2026-07-01T00:00:00.000Z');
+    expect(body.periodEnd).toBe('2026-07-31T00:00:00.000Z');
   });
 
   it('laisse l’unité vide quand le KPI n’en définit aucune', async () => {
@@ -149,8 +157,8 @@ describe('KpisMeasurementDialogComponent', () => {
 
     const [kpiId, body] = svc.record.calls.mostRecent().args;
     expect(kpiId).toBe('kpi-1');
-    expect(body.periodStart).toBe(new Date('2026-07-01T00:00').toISOString());
-    expect(body.periodEnd).toBe(new Date('2026-07-31T00:00').toISOString());
+    expect(body.periodStart).toBe('2026-07-01T00:00:00.000Z');
+    expect(body.periodEnd).toBe('2026-07-31T00:00:00.000Z');
     expect(body.value).toBe(96.2);
     expect(body.unit).toBe('%');
     expect(body.source).toBe('IOT_AGGREGATED');
