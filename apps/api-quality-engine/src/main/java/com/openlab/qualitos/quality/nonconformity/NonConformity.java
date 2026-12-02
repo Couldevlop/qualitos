@@ -124,6 +124,31 @@ public class NonConformity {
     private String batchNumber;
 
     /**
+     * L'ordre de fabrication, à côté du numéro de lot : un atelier identifie sa
+     * production par l'un OU par l'autre selon son outil de gestion, et exiger
+     * les deux inventerait une donnée que le déclarant n'a pas.
+     */
+    @Column(name = "work_order", length = 100)
+    private String workOrder;
+
+    /**
+     * QUAND LE PRODUIT EN CAUSE A ÉTÉ FABRIQUÉ — la date qui décide si une
+     * récidive compte contre l'action corrective.
+     *
+     * <p>Une pièce fabriquée AVANT que l'action ne prenne effet peut revenir en
+     * réclamation des mois plus tard : cela ne dit rien contre la CAPA, qui
+     * n'avait pas encore agi sur cette pièce. Une pièce fabriquée APRÈS, si.
+     * C'est pourquoi la mesure par récidive se fonde sur cette date et non sur
+     * celle de la détection.
+     *
+     * <p>Une DATE et non un horodatage : un atelier date une fabrication au
+     * jour, et se prononcer à la seconde donnerait une précision que personne ne
+     * détient.
+     */
+    @Column(name = "manufactured_on")
+    private java.time.LocalDate manufacturedOn;
+
+    /**
      * Mode de défaillance du PFMEA que ce défaut illustre. Son absence est une
      * information en soi : un défaut que l'analyse n'avait pas prévu.
      */

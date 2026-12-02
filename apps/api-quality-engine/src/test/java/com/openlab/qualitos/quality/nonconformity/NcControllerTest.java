@@ -38,6 +38,11 @@ class NcControllerTest {
 
     @Autowired MockMvc mockMvc;
     @MockitoBean NcService service;
+    /**
+     * La creation enregistre du meme coup la recidive declaree : le controleur
+     * depend donc du service de recidive, et ce banc doit le lui fournir.
+     */
+    @MockitoBean com.openlab.qualitos.quality.nonconformity.recurrence.application.RecurrenceService recurrence;
     ObjectMapper om;
 
     static final UUID NC = UUID.randomUUID();
@@ -121,7 +126,7 @@ class NcControllerTest {
         when(service.create(any())).thenReturn(resp(NcStatus.OPEN));
         NcDto.CreateRequest req = new NcDto.CreateRequest(
                 "t", "Bavure constatee au poste 20", NcCategory.PRODUCT, null, NcSeverity.MAJOR,
-                Instant.now(), null, null, null, null, REPORTER, null, null, null, null, null, null, null, EQUIPE);
+                Instant.now(), null, null, null, null, REPORTER, null, null, null, null, null, null, null, EQUIPE, null, null, null);
         mockMvc.perform(post("/api/v1/nc").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(om.writeValueAsString(req)))
@@ -552,7 +557,7 @@ class NcControllerTest {
         when(service.create(any())).thenThrow(new MissingTenantContextException());
         NcDto.CreateRequest req = new NcDto.CreateRequest(
                 "t", "Bavure constatee au poste 20", NcCategory.PRODUCT, null, NcSeverity.MAJOR,
-                Instant.now(), null, null, null, null, REPORTER, null, null, null, null, null, null, null, EQUIPE);
+                Instant.now(), null, null, null, null, REPORTER, null, null, null, null, null, null, null, EQUIPE, null, null, null);
         mockMvc.perform(post("/api/v1/nc").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(om.writeValueAsString(req)))
@@ -775,5 +780,32 @@ class NcControllerTest {
         mockMvc.perform(get("/api/v1/nc/statistics")).andExpect(status().isOk());
 
         verify(service, never()).findById(any());
+    }
+
+    @Test @WithMockUser(roles = "QUALITY_MANAGER")
+    void create_recidiveCocheeSansDateDeFabrication_refuseEtNeCreeRien() throws Exception {
+        String corps = """
+                {"title":"Rayures sur capot","description":"Constat client sur la face avant",
+                 "category":"PRODUCT","severity":"MINOR","detectedAt":"2026-12-02T09:00:00Z",
+                 "teamMembers":[{"accountId":"%s","displayName":"Ahmed"}],
+                 "previousNcIds":["%s"]}
+                """.formatted(OWNER, UUID.randomUUID());
+
+        mockMvc.perform(post("/api/v1/nc").contentType(MediaType.APPLICATION_JSON).content(corps)
+                        .with(csrf()))
+                .andExpect(status().isBadRequest())
+                // Le canal declare, le seul que l'ecran affiche : le refus nomme
+                // le geste qui le leve (ADR 0148).
+                .andExpect(jsonPath("$.userMessage").value("Date de fabrication manquante."))
+                // La raison NOMME LE GESTE qui leve le refus (ADR 0148) : sans
+                // cela, le declarant lit qu'on refuse sans lire quoi faire.
+                .andExpect(jsonPath("$.reasons[0]").value(
+                        org.hamcrest.Matchers.containsString("Indiquez quand le produit")));
+
+        // RIEN N'EST CREE : la declaration se construit avant l'ecart, donc le
+        // refus ne laisse pas de fiche derriere lui.
+        verify(service, org.mockito.Mockito.never()).create(org.mockito.ArgumentMatchers.any());
+        verify(recurrence, org.mockito.Mockito.never())
+                .declare(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
     }
 }

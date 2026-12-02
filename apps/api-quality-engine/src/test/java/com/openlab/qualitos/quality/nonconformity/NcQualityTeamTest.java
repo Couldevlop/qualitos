@@ -224,7 +224,7 @@ class NcQualityTeamTest {
         return new NcDto.CreateRequest(
                 "Joint hors tolérance", "Relevé au poste 12", NcCategory.PRODUCT, null,
                 NcSeverity.MAJOR, Instant.now(), "Atelier 3", null, null, null, null, null, null, null, null, null, null,
-                null, equipe);
+                null, equipe, null, null, null);
     }
 
     private NcDto.UpdateRequest majEquipe(List<NcDto.TeamMemberRef> equipe) {

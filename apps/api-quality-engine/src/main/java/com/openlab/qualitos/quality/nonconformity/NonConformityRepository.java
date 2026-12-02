@@ -17,6 +17,21 @@ public interface NonConformityRepository
 
     Page<NonConformity> findByTenantId(UUID tenantId, Pageable pageable);
 
+    /**
+     * Les ecarts EXTERNES qui partagent les trois criteres d'une recherche de
+     * recidive : categorie, nature du constat, produit.
+     *
+     * <p>La severite n'en fait volontairement pas partie : le meme defaut est
+     * mineur une fois et critique la suivante, et filtrer sur elle masquerait
+     * la recidive la plus interessante, celle qui s'aggrave.
+     *
+     * <p>Lecture seule, bornee par son {@code Pageable} : c'est la liste que la
+     * fenetre de creation propose a la relecture.
+     */
+    java.util.List<NonConformity> findByTenantIdAndOriginAndCategoryAndSubcategoryCodeAndProductId(
+            UUID tenantId, NcOrigin origin, NcCategory category, String subcategoryCode,
+            UUID productId, Pageable pageable);
+
     Page<NonConformity> findByTenantIdAndStatus(UUID tenantId, NcStatus status, Pageable pageable);
 
     Page<NonConformity> findByTenantIdAndSeverity(UUID tenantId, NcSeverity severity, Pageable pageable);

@@ -88,7 +88,7 @@ class NcReporterNameTest {
         return new NcDto.CreateRequest(
                 "Joint torique défectueux", "détail", NcCategory.PRODUCT, null, NcSeverity.MAJOR,
                 Instant.now(), "Atelier 3", 48.85, 2.35, null, BODY_REPORTER, null, null, null, null, null, null, null,
-                java.util.List.of(new NcDto.TeamMemberRef("kc-marie", "Marie Durand")));
+                java.util.List.of(new NcDto.TeamMemberRef("kc-marie", "Marie Durand")), null, null, null);
     }
 
     private NonConformity saved() {

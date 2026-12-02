@@ -130,7 +130,14 @@ public class AuditFindingNcService {
                 // l'écran qui la déduit d'un constat — inventer des noms ici
                 // mettrait dans le D1 du 8D des gens qui n'ont rien accepté. La
                 // fiche se complète ensuite, et D1 dit « à saisir » entre-temps.
-                List.of()));
+                List.of(),
+                // Aucune recidive declaree : la mecanique de recidive repose sur
+                // un humain qui RELIT les ecarts passes et coche ceux qui sont le
+                // meme probleme. Un import ne relit rien, et deviner le
+                // rapprochement est precisement ce que ce dispositif remplace.
+                null,   // previousNcIds
+                null,   // manufacturedOn
+                null));
 
         finding.setNcId(nc.id());
         findingRepository.save(finding);

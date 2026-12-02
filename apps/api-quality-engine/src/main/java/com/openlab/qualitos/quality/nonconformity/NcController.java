@@ -13,6 +13,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import com.openlab.qualitos.quality.nonconformity.recurrence.application.RecurrenceService;
+import com.openlab.qualitos.quality.nonconformity.recurrence.domain.ProductionReference;
+import com.openlab.qualitos.quality.nonconformity.recurrence.domain.RecurrenceDeclaration;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.util.List;
 import java.util.UUID;
 
@@ -22,9 +27,11 @@ import java.util.UUID;
 public class NcController {
 
     private final NcService service;
+    private final RecurrenceService recurrence;
 
-    public NcController(NcService service) {
+    public NcController(NcService service, RecurrenceService recurrence) {
         this.service = service;
+        this.recurrence = recurrence;
     }
 
     @GetMapping
@@ -86,11 +93,51 @@ public class NcController {
         return service.findAll(status, severity, category, subcategoryCode, origin, productId, q, pageable);
     }
 
+    /**
+     * Cree l'ecart, et enregistre du meme coup la recidive que son declarant a
+     * declaree.
+     *
+     * <p><b>Pourquoi {@code @Transactional} ICI</b> et pas sur les deux services
+     * appeles : chacun ouvrirait sinon la sienne, et une panne entre les deux
+     * laisserait un ecart cree sans sa date de fabrication -- donc une recidive
+     * que plus rien ne permettrait de situer. Poser la transaction au
+     * controleur est d'ailleurs la convention du depot (CLAUDE.md §18.3 #5).
+     *
+     * <p><b>Pourquoi la declaration se CONSTRUIT avant la creation :</b> c'est
+     * sa construction qui refuse une case cochee sans date de fabrication. La
+     * batir d'abord fait buter la demande avant qu'aucun ecart n'existe, plutot
+     * que d'en laisser un derriere soi.
+     */
     @PostMapping
     @RequiresPermission(Permission.NC_CREATE)
     @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
     public NcDto.Response create(@Valid @RequestBody NcDto.CreateRequest request) {
-        return service.create(request);
+        RecurrenceDeclaration declaration = RecurrenceDeclaration.of(
+                request.previousNcIds(), request.manufacturedOn(),
+                referenceDeProduction(request));
+
+        NcDto.Response cree = service.create(request);
+        recurrence.declare(cree.id(), declaration);
+        return cree;
+    }
+
+    /**
+     * Le lot OU l'ordre de fabrication, jamais les deux : un atelier identifie
+     * sa production par l'un ou par l'autre selon son outil de gestion.
+     *
+     * <p>Le lot l'emporte quand les deux arrivent, parce que c'est lui que la
+     * fiche portait avant ce lot de travail (V171) et qu'il se saisit aussi
+     * ailleurs : le prendre en second l'aurait silencieusement remplace.
+     */
+    private ProductionReference referenceDeProduction(NcDto.CreateRequest request) {
+        if (request.batchNumber() != null && !request.batchNumber().isBlank()) {
+            return ProductionReference.batch(request.batchNumber());
+        }
+        if (request.workOrder() != null && !request.workOrder().isBlank()) {
+            return ProductionReference.workOrder(request.workOrder());
+        }
+        return null;
     }
 
     @GetMapping("/{id}")

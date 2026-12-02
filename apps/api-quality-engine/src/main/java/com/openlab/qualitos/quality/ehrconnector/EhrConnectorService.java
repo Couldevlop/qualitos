@@ -249,7 +249,13 @@ public class EhrConnectorService {
                 // Aucune equipe : un import systeme ne designe personne. Nommer
                 // une equipe est le geste de l'humain qui prend l'ecart en
                 // charge ; D1 du 8D dit « a saisir » jusque-la.
-                java.util.List.of());
+                java.util.List.of(),
+                // Aucune recidive declaree : le rapprochement repose sur un
+                // humain qui relit les ecarts passes et coche ceux qui sont le
+                // meme probleme. Un import ne relit rien.
+                null,   // previousNcIds
+                null,   // manufacturedOn
+                null);  // workOrder
         return ncService.create(req).id();
     }
 

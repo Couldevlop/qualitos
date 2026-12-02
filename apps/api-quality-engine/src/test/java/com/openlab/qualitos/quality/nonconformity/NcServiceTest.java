@@ -167,7 +167,7 @@ class NcServiceTest {
 
         NcDto.Response r = service.create(new NcDto.CreateRequest(
                 "Joint", "détail", NcCategory.PRODUCT, "prd-dim", NcSeverity.MAJOR,
-                Instant.now(), null, null, null, null, REPORTER, null, null, null, null, null, null, null, EQUIPE));
+                Instant.now(), null, null, null, null, REPORTER, null, null, null, null, null, null, null, EQUIPE, null, null, null));
 
         // Le code enregistré est celui que le catalogue rend, pas celui saisi :
         // la casse se normalise une fois pour toutes.
@@ -181,7 +181,7 @@ class NcServiceTest {
 
         assertThatThrownBy(() -> service.create(new NcDto.CreateRequest(
                 "Joint", "détail", NcCategory.PRODUCT, "PAS-UN-CODE", NcSeverity.MAJOR,
-                Instant.now(), null, null, null, null, REPORTER, null, null, null, null, null, null, null, EQUIPE)))
+                Instant.now(), null, null, null, null, REPORTER, null, null, null, null, null, null, null, EQUIPE, null, null, null)))
                 .isInstanceOf(NcValidationException.class);
         verify(repo, never()).saveAndFlush(any());
     }
@@ -1408,7 +1408,7 @@ class NcServiceTest {
         return new NcDto.CreateRequest(
                 "Joint torique défectueux", "détail", NcCategory.PRODUCT, null, NcSeverity.MAJOR,
                 Instant.now(), "Atelier 3", 48.85, 2.35, "https://s/p1.jpg", REPORTER, null, null, null, null, null, null, null,
-                EQUIPE);
+                EQUIPE, null, null, null);
     }
 
     /** La meme requete, mais signalee du dehors : une reclamation client. */
@@ -1416,7 +1416,7 @@ class NcServiceTest {
         return new NcDto.CreateRequest(
                 "Colis livre endommage", "detail", NcCategory.PRODUCT, null, NcSeverity.MAJOR,
                 Instant.now(), "Expedition", null, null, null, REPORTER, NcOrigin.EXTERNAL, null, null, null, null, null, null,
-                EQUIPE);
+                EQUIPE, null, null, null);
     }
 
     // ====================== Le client et le lot (D2 du 8D) ==================
@@ -1438,7 +1438,7 @@ class NcServiceTest {
         NcDto.Response r = service.create(new NcDto.CreateRequest(
                 "Joint", "detail", NcCategory.PRODUCT, null, NcSeverity.MAJOR,
                 Instant.now(), null, null, null, null, REPORTER, null, null,
-                "Acme Industrie", "L2611-08", null, null, null, EQUIPE));
+                "Acme Industrie", "L2611-08", null, null, null, EQUIPE, null, null, null));
 
         assertThat(r.customerName()).isEqualTo("Acme Industrie");
         assertThat(r.batchNumber()).isEqualTo("L2611-08");
@@ -1460,7 +1460,7 @@ class NcServiceTest {
         NcDto.Response r = service.create(new NcDto.CreateRequest(
                 "Joint", "detail", NcCategory.PRODUCT, null, NcSeverity.MAJOR,
                 Instant.now(), null, null, null, null, REPORTER, null, null,
-                "   ", "\t", null, null, null, EQUIPE));
+                "   ", "\t", null, null, null, EQUIPE, null, null, null));
 
         assertThat(r.customerName()).isNull();
         assertThat(r.batchNumber()).isNull();

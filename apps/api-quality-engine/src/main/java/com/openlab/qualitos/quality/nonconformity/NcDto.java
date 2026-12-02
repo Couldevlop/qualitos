@@ -110,7 +110,31 @@ public final class NcDto {
              */
             @NotEmpty(message = "teamMembers must not be empty")
             @Size(max = MAX_TEAM_MEMBERS)
-            List<@Valid TeamMemberRef> teamMembers
+            List<@Valid TeamMemberRef> teamMembers,
+            /**
+             * Les écarts passés que celui-ci RÉPÈTE, cochés par le déclarant
+             * dans la liste que la fenêtre lui a proposée.
+             *
+             * <p>La récidive se DÉCLARE, elle ne se devine pas : un
+             * rapprochement automatique par catégorie est si large que deux
+             * défauts sans rapport s'y retrouvent ensemble. Ici c'est un humain
+             * qui l'affirme, après avoir relu les écarts proposés.
+             */
+            List<UUID> previousNcIds,
+            /**
+             * Quand le produit en cause a été fabriqué. <b>Obligatoire dès
+             * qu'un écart passé est coché</b>, et c'est tout l'objet de la
+             * mécanique : une pièce fabriquée avant que l'action corrective ne
+             * prenne effet peut revenir en réclamation des mois plus tard sans
+             * rien dire contre cette action ; une pièce fabriquée après, si.
+             *
+             * <p>Exigée dans le DOMAINE et pas seulement dans le formulaire :
+             * l'API est publique (§13.1) et la file hors-ligne du mobile rejoue
+             * par le même chemin.
+             */
+            LocalDate manufacturedOn,
+            /** L'ordre de fabrication, au choix du lot ci-dessus. Facultatif. */
+            @Size(max = 100) String workOrder
     ) {}
 
     public record UpdateRequest(

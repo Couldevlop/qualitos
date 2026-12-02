@@ -119,7 +119,7 @@ class NcCreatedEventPublicationTest {
 
         service.create(new NcDto.CreateRequest("Retard de livraison", null, NcCategory.PROCESS, null,
                 NcSeverity.MINOR, DETECTED, null, null, null, null, REPORTER, null, null, null, null, null, null, null,
-                java.util.List.of(new NcDto.TeamMemberRef("kc-marie", "Marie Durand"))));
+                java.util.List.of(new NcDto.TeamMemberRef("kc-marie", "Marie Durand")), null, null, null));
 
         ArgumentCaptor<NcCreatedEvent> captor = ArgumentCaptor.forClass(NcCreatedEvent.class);
         verify(events).publishEvent(captor.capture());
@@ -157,6 +157,6 @@ class NcCreatedEventPublicationTest {
     private NcDto.CreateRequest createRequest() {
         return new NcDto.CreateRequest("Bavure sur alésage", "constatée au poste 20",
                 NcCategory.PRODUCT, null, NcSeverity.MAJOR, DETECTED, "Atelier 3", null, null, null,
-                REPORTER, null, PRODUCT, null, null, null, null, FMEA_ITEM, java.util.List.of(new NcDto.TeamMemberRef("kc-marie", "Marie Durand")));
+                REPORTER, null, PRODUCT, null, null, null, null, FMEA_ITEM, java.util.List.of(new NcDto.TeamMemberRef("kc-marie", "Marie Durand")), null, null, null);
     }
 }
