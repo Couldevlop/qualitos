@@ -1,10 +1,10 @@
 import { HttpHeaders, HttpResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatSnackBar, MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { SharedModule } from '../../../../shared/shared.module';
@@ -38,6 +38,10 @@ import { NcEightDComponent } from './nc-eightd.component';
 describe('NcEightDComponent', () => {
 
   let svc: jasmine.SpyObj<NcService>;
+  /** Les retours demandés à la montée de palier, dans l'ordre. */
+  let montees: string[];
+  /** L'environnement sait-il monter le palier (non en mode hors OIDC). */
+  let monteePossible: boolean;
   let router: jasmine.SpyObj<Router>;
   let dialog: jasmine.SpyObj<MatDialog>;
   let snack: jasmine.SpyObj<MatSnackBar>;
@@ -115,6 +119,8 @@ describe('NcEightDComponent', () => {
                           containmentOnly?: boolean;
                         }[],
                         statut: NcResponse['status'] = 'ACTION_DEFINED'): Promise<void> {
+    montees = [];
+    monteePossible = true;
     svc = jasmine.createSpyObj<NcService>('NcService',
       ['getEightDReport', 'saveEightDReport', 'issueEightDReport', 'downloadEightDPdf', 'downloadEightDDraftPdf', 'getNc']);
     const ecart: NcResponse = {
@@ -145,7 +151,13 @@ describe('NcEightDComponent', () => {
         { provide: Router, useValue: router },
         { provide: MatDialog, useValue: dialog },
         { provide: MatSnackBar, useValue: snack },
-        { provide: AuthService, useValue: { hasAnyRole: () => roles.length > 0 } },
+        {
+          provide: AuthService,
+          useValue: {
+            hasAnyRole: () => roles.length > 0,
+            stepUp: (retour: string) => { montees.push(retour); return monteePossible; }
+          }
+        },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { paramMap: convertToParamMap({ id: NC_ID }) } }
@@ -358,6 +370,70 @@ describe('NcEightDComponent', () => {
     expect(svc.saveEightDReport).toHaveBeenCalledWith(NC_ID, {
       team: 'Ada', containment: 'Tri à 100 %', recognition: 'Merci'
     });
+  });
+
+  /**
+   * LE PALIER NE S'OBTIENT QU'EN LE DEMANDANT. Une connexion ordinaire vaut le
+   * palier simple MEME si un code a ete saisi a l'ouverture de session : sans
+   * ce chemin, la version finale restait hors d'atteinte depuis cet ecran quoi
+   * que l'on fasse a la connexion, et « Emission impossible » ne disait pas le
+   * geste qui debloque.
+   */
+  it('propose de se réauthentifier quand le serveur réclame le second facteur', async () => {
+    await monter(['QUALITY_MANAGER']);
+    const action = new Subject<void>();
+    snack.open.and.returnValue({ onAction: () => action.asObservable() } as MatSnackBarRef<TextOnlySnackBar>);
+    dialog.open.and.returnValue({ afterClosed: () => of('FINALE') } as MatDialogRef<unknown>);
+    svc.issueEightDReport.and.returnValue(throwError(() => ({
+      status: 403, error: { type: 'https://qualitos.io/errors/step-up-required' }
+    })));
+
+    component.exporter(rapport({ issuable: true }));
+    action.next();
+
+    // ON REVIENT SUR LE RAPPORT, pas sur un ecran d'accueil qu'il faudrait
+    // reparcourir pour retrouver le geste qu'on venait de faire.
+    expect(montees).toEqual([`/nc/${NC_ID}/8d`]);
+    // RIEN N'EST FIGE : le refus n'a remis aucun document.
+    expect(svc.downloadEightDPdf).not.toHaveBeenCalled();
+  });
+
+  /**
+   * UN MANQUE DE DROIT REPOND LUI AUSSI 403 : proposer un code a usage unique a
+   * qui n'a pas le droit d'emettre l'enverrait recommencer pour rien. Le refus
+   * se reconnait a son TYPE.
+   */
+  it('n’offre pas le second facteur quand le 403 n’est pas un refus de palier', async () => {
+    await monter(['QUALITY_MANAGER']);
+    const action = new Subject<void>();
+    snack.open.and.returnValue({ onAction: () => action.asObservable() } as MatSnackBarRef<TextOnlySnackBar>);
+    dialog.open.and.returnValue({ afterClosed: () => of('FINALE') } as MatDialogRef<unknown>);
+    svc.issueEightDReport.and.returnValue(throwError(() => ({
+      status: 403, error: { type: 'https://qualitos.io/errors/forbidden', detail: 'Droit manquant' }
+    })));
+
+    component.exporter(rapport({ issuable: true }));
+    action.next();
+
+    expect(montees).toEqual([]);
+  });
+
+  /** Le palier n'existe pas partout : on le dit, au lieu de ne rien faire. */
+  it('dit que le second facteur est indisponible quand l’environnement ne le sait pas', async () => {
+    await monter(['QUALITY_MANAGER']);
+    monteePossible = false;
+    const action = new Subject<void>();
+    snack.open.and.returnValue({ onAction: () => action.asObservable() } as MatSnackBarRef<TextOnlySnackBar>);
+    dialog.open.and.returnValue({ afterClosed: () => of('FINALE') } as MatDialogRef<unknown>);
+    svc.issueEightDReport.and.returnValue(throwError(() => ({
+      status: 403, error: { type: 'https://qualitos.io/errors/step-up-required' }
+    })));
+
+    component.exporter(rapport({ issuable: true }));
+    action.next();
+
+    expect(montees).toEqual([`/nc/${NC_ID}/8d`]);
+    expect(snack.open.calls.mostRecent().args[0]).toContain('indisponible');
   });
 
   it('n\'émet rien si l\'on renonce devant la fenêtre d\'export', async () => {

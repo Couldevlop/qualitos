@@ -23226,6 +23226,10 @@ historial de 12 meses</target>
         <source>L'action n'a pas pu être rouverte.</source>
         <target state="translated">No se ha podido reabrir la acción.</target>
       </trans-unit>
+      <trans-unit id="nc.8d.step-up" datatype="html">
+        <source>L'émission du rapport exige votre code à usage unique.</source>
+        <target state="translated">La emisión del informe requiere su código de un solo uso.</target>
+      </trans-unit>
       <trans-unit id="nc.blocker.no-right-resolve" datatype="html">
         <source>Vous n'avez pas le droit de résoudre un écart. Demandez à un responsable qualité de porter ce geste.</source>
         <target state="translated">No tiene permiso para resolver una no conformidad. Pida a un responsable de calidad que lo haga.</target>

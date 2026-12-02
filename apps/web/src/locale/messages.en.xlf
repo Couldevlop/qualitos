@@ -23226,6 +23226,10 @@ declared income
         <source>L'action n'a pas pu être rouverte.</source>
         <target state="translated">The action could not be reopened.</target>
       </trans-unit>
+      <trans-unit id="nc.8d.step-up" datatype="html">
+        <source>L'émission du rapport exige votre code à usage unique.</source>
+        <target state="translated">Issuing the report requires your one-time code.</target>
+      </trans-unit>
       <trans-unit id="nc.blocker.no-right-resolve" datatype="html">
         <source>Vous n'avez pas le droit de résoudre un écart. Demandez à un responsable qualité de porter ce geste.</source>
         <target state="translated">You are not allowed to resolve a non-conformity. Ask a quality manager to carry out this step.</target>

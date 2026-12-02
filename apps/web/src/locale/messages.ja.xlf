@@ -23225,6 +23225,10 @@ historique 12 mois</source>
         <source>L'action n'a pas pu être rouverte.</source>
         <target state="translated">処置を再開できませんでした。</target>
       </trans-unit>
+      <trans-unit id="nc.8d.step-up" datatype="html">
+        <source>L'émission du rapport exige votre code à usage unique.</source>
+        <target state="translated">レポートの発行にはワンタイムコードが必要です。</target>
+      </trans-unit>
       <trans-unit id="nc.blocker.no-right-resolve" datatype="html">
         <source>Vous n'avez pas le droit de résoudre un écart. Demandez à un responsable qualité de porter ce geste.</source>
         <target state="translated">不適合を解決する権限がありません。品質責任者に依頼してください。</target>
