@@ -19454,6 +19454,34 @@ historique 12 mois</source>
         <source>Aucune mesure pour l'instant.</source>
         <target state="translated">暂无实测值。</target>
       </trans-unit>
+      <trans-unit id="kpis.frequency.realtime" datatype="html">
+        <source>Temps réel</source>
+        <target state="translated">实时</target>
+      </trans-unit>
+      <trans-unit id="kpis.frequency.daily" datatype="html">
+        <source>Quotidienne</source>
+        <target state="translated">每日</target>
+      </trans-unit>
+      <trans-unit id="kpis.frequency.weekly" datatype="html">
+        <source>Hebdomadaire</source>
+        <target state="translated">每周</target>
+      </trans-unit>
+      <trans-unit id="kpis.frequency.monthly" datatype="html">
+        <source>Mensuelle</source>
+        <target state="translated">每月</target>
+      </trans-unit>
+      <trans-unit id="kpis.frequency.quarterly" datatype="html">
+        <source>Trimestrielle</source>
+        <target state="translated">每季度</target>
+      </trans-unit>
+      <trans-unit id="kpis.frequency.yearly" datatype="html">
+        <source>Annuelle</source>
+        <target state="translated">每年</target>
+      </trans-unit>
+      <trans-unit id="kpis.frequency.on-demand" datatype="html">
+        <source>À la demande</source>
+        <target state="translated">按需</target>
+      </trans-unit>
       <trans-unit id="objectives.column.kpi" datatype="html">
         <source>KPI</source>
         <target state="translated">KPI</target>
