@@ -387,9 +387,18 @@ public class NcService {
         // abandonné. Le registre le déclarait traité sans qu'une seule action
         // soit inscrite nulle part — ni sur la fiche, ni dans le rapport remis
         // au client, ni dans les indicateurs (ISO 9001 §10.2).
+        // LE REFUS SE LIT (ADR 0148). Ces motifs-ci sont rédigés pour un
+        // responsable qualité : ils nomment le geste qui manque. Levés en
+        // `NcStateException`, ils ne sortaient que par le `detail`, que l'écran
+        // n'affiche jamais — il rendait donc un 409 nu par « État incompatible,
+        // rechargez la page », un conseil faux : recharger ne mène aucune
+        // action à son terme. Seul le refus de machine à états, en tête de
+        // méthode, reste écrit pour le développeur.
         if (sansDossier(nc)) {
-            throw new NcStateException(
-                    "Non-conformity cannot be resolved without a single CAPA case: add at least one action");
+            throw new NcGateException(
+                    "Aucune action n'a été décidée sur cet écart.",
+                    List.of("Aucune action n'est inscrite sur cet écart : "
+                            + "ajoutez-en une au moins avant de le résoudre."));
         }
         List<String> aFaire = capaService.unexecutedCasesFor(
                 nc.getCapaCaseId(), nc.getReference());
@@ -407,12 +416,35 @@ public class NcService {
             // porte aucune. Le cas vient des dossiers ouverts avant que
             // l'ouverture n'en crée une d'office ; le compter « 0 actions
             // ouvertes » dirait le contraire de ce qui bloque.
-            throw new NcStateException(ouvertes > 0
-                    ? ouvertes + " actions are still open, please close them before resolving the NC"
-                    : "Non-conformity cannot be resolved while " + aFaire.size()
-                      + " CAPA case(s) still have actions to carry out"
-                      + nommes(capaService.unexecutedCaseNamesInScopeFor(
-                              nc.getCapaCaseId(), nc.getReference())));
+            if (ouvertes > 0) {
+                throw new NcGateException(
+                        ouvertes + " action(s) restent à mener.",
+                        List.of(ouvertes == 1
+                                ? "1 action reste à mener : terminez-la avant de résoudre l'écart."
+                                : ouvertes + " actions restent à mener : "
+                                  + "terminez-les avant de résoudre l'écart."));
+            }
+            // ZÉRO ACTION ET POURTANT UN DOSSIER QUI RÉSISTE : il n'en porte
+            // aucune. Le dossier dont les actions étaient faites mais jugées
+            // inefficaces passait aussi par ici, et le motif lui demandait de
+            // terminer un geste déjà terminé ; depuis que l'inefficacité rend
+            // l'action au traitement avec son dossier, ce cas-là se compte
+            // au-dessus, et se dit juste.
+            // Les noms ne sortent que SOUS PORTÉE (ADR 0081) : le décompte, lui,
+            // porte sur tous les dossiers, car la résolution ne peut pas
+            // dépendre de qui la demande. La phrase se passe donc des noms
+            // quand le lecteur n'y a pas droit.
+            List<String> vus = capaService.unexecutedCaseNamesInScopeFor(
+                    nc.getCapaCaseId(), nc.getReference());
+            String lesquels = vus.isEmpty() ? "" : " (" + String.join(", ", vus) + ")";
+            throw new NcGateException(
+                    aFaire.size() + " dossier(s) sans action à mener.",
+                    List.of(aFaire.size() == 1
+                            ? "Un dossier de traitement" + lesquels + " ne porte aucune action à "
+                              + "mener : ajoutez-y l'action attendue, ou écartez le dossier."
+                            : aFaire.size() + " dossiers de traitement" + lesquels + " ne portent "
+                              + "aucune action à mener : ajoutez-y les actions attendues, ou "
+                              + "écartez ces dossiers."));
         }
         nc.setStatus(NcStatus.RESOLVED);
         // Facultative : une note vide ne s'ecrit pas, pour ne pas remplacer par

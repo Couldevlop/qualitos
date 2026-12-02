@@ -504,9 +504,59 @@ class NcServiceTest {
         assertThatThrownBy(() -> service.resolve(n.getId(), new NcDto.ResolveRequest("fait")))
                 .isInstanceOf(NcStateException.class)
                 // Le refus NOMME le dossier : sinon il faut aller le chercher.
-                .hasMessageContaining("Remplacer le roulement de broche");
+                .satisfies(e -> assertThat(((NcGateException) e).reasons())
+                        .singleElement(org.assertj.core.api.InstanceOfAssertFactories.STRING)
+                        .contains("Remplacer le roulement de broche"));
         assertThat(n.getStatus()).isEqualTo(NcStatus.ACTION_DEFINED);
         verify(repo, never()).save(any());
+    }
+
+    /**
+     * LE REFUS DE RESOLUTION SE LIT, comme celui de la cloture.
+     *
+     * <p>Ces motifs sont rediges pour un responsable qualite : ils disent le
+     * geste qui manque. Leves en {@link NcStateException}, ils sortaient par le
+     * seul {@code detail}, que l'ecran n'affiche jamais (OWASP A09) -- il
+     * traduisait donc un 409 nu par « Etat incompatible, rechargez la page », un
+     * conseil faux puisque recharger ne mene aucune action a son terme.
+     *
+     * <p>Le canal declare existe depuis l'ADR 0148 : {@link NcGateException} et
+     * ses {@code reasons}. C'est le TYPE qui autorise l'affichage, pas une
+     * inspection de la chaine.
+     */
+    @Test
+    void resolve_leRefusSortParLeCanalLisible_etEnFrancais() {
+        NonConformity n = nc(TENANT, NcStatus.ACTION_DEFINED);
+        UUID capaId = UUID.randomUUID();
+        n.setCapaCaseId(capaId);
+        when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
+        when(capaService.unexecutedCasesFor(capaId, n.getReference()))
+                .thenReturn(List.of("Remplacer le roulement de broche"));
+        when(capaService.unexecutedActionCountFor(capaId, n.getReference())).thenReturn(2);
+        when(capaService.hasAnyCaseFor(any(), any())).thenReturn(true);
+
+        assertThatThrownBy(() -> service.resolve(n.getId(), new NcDto.ResolveRequest("fait")))
+                .isInstanceOf(NcGateException.class)
+                .satisfies(e -> assertThat(((NcGateException) e).reasons())
+                        .singleElement(org.assertj.core.api.InstanceOfAssertFactories.STRING)
+                        .contains("2")
+                        .contains("action"));
+        assertThat(n.getStatus()).isEqualTo(NcStatus.ACTION_DEFINED);
+    }
+
+    /**
+     * MEME CANAL QUAND AUCUNE ACTION N'EST DECIDEE. Le motif annonce avant le
+     * clic et le refus du clic doivent se lire pareillement.
+     */
+    @Test
+    void resolve_sansAucunDossier_leRefusSeLit() {
+        NonConformity n = nc(TENANT, NcStatus.ACTION_DEFINED);
+        when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
+        when(capaService.hasAnyCaseFor(any(), any())).thenReturn(false);
+
+        assertThatThrownBy(() -> service.resolve(n.getId(), new NcDto.ResolveRequest("fait")))
+                .isInstanceOf(NcGateException.class)
+                .satisfies(e -> assertThat(((NcGateException) e).reasons()).isNotEmpty());
     }
 
     /**
@@ -673,7 +723,9 @@ class NcServiceTest {
 
         assertThatThrownBy(() -> service.resolve(n.getId(), new NcDto.ResolveRequest("fait")))
                 .isInstanceOf(NcStateException.class)
-                .hasMessageContaining("add at least one action");
+                .satisfies(e -> assertThat(((NcGateException) e).reasons())
+                        .singleElement(org.assertj.core.api.InstanceOfAssertFactories.STRING)
+                        .contains("ajoutez-en une au moins"));
         assertThat(n.getStatus()).isEqualTo(NcStatus.ACTION_DEFINED);
         verify(repo, never()).save(any());
     }
@@ -1135,10 +1187,14 @@ class NcServiceTest {
         when(capaService.hasAnyCaseFor(any(), any())).thenReturn(true);
 
         assertThatThrownBy(() -> service.resolve(n.getId(), new NcDto.ResolveRequest("fait")))
-                .isInstanceOf(NcStateException.class)
-                .hasMessageContaining("1 CAPA case(s)")
-                .hasMessageNotContaining("Remplacer le roulement")
-                .hasMessageNotContaining("carry out:");
+                .isInstanceOf(NcGateException.class)
+                .satisfies(e -> assertThat(((NcGateException) e).reasons())
+                        .singleElement(org.assertj.core.api.InstanceOfAssertFactories.STRING)
+                        .contains("Un dossier")
+                        // Le nom ne sort pas : il est hors de portee (ADR 0081).
+                        .doesNotContain("Remplacer le roulement")
+                        // Ni la parenthese vide que laisserait une liste vide.
+                        .doesNotContain("()"));
     }
 
     /**

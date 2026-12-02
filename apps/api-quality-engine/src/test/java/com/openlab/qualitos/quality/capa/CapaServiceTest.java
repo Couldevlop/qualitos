@@ -3810,6 +3810,66 @@ class CapaServiceTest {
     }
 
     /**
+     * LE GESTE REPART AVEC LE DOSSIER, ici comme a la reouverture manuelle.
+     *
+     * <p>Le dossier repassait « en cours » en laissant sa ligne « faite » : un
+     * etat que {@code deduireStatut} ne produit jamais, et que plus rien ne
+     * pouvait defaire. L'ecart refusait alors de se resoudre — son dossier
+     * n'est pas execute — pendant que l'ecran des actions affirmait qu'aucune
+     * n'etait ouverte, et que le refus nommait une action deja terminee.
+     *
+     * <p>C'est la regle de {@code reopenCase}, mot pour mot (ADR 0135) : une
+     * CAPA EST une action, et rouvrir l'une sans l'autre lui rend un etat que
+     * sa propre ligne contredit.
+     */
+    @Test
+    void verifyActionEffectiveness_inefficaceRemetLActionEnTraitement() {
+        CapaCase c = capa(TENANT, CapaStatus.CLOSED);
+        c.setClosedAt(Instant.now());
+        c.setSourceRef("NC-2026-0042");
+        CapaAction a = actionPromise(c);
+        a.setCompletedAt(Instant.now());
+        when(caseRepo.findByIdAndTenantId(c.getId(), TENANT)).thenReturn(Optional.of(c));
+        when(actionRepo.findByIdAndCapaId(a.getId(), c.getId())).thenReturn(Optional.of(a));
+        when(caseRepo.save(c)).thenReturn(c);
+        when(ncRepo.findByTenantIdAndReference(TENANT, "NC-2026-0042"))
+                .thenReturn(Optional.empty());
+
+        service.verifyActionEffectiveness(c.getId(), a.getId(),
+                new CapaDto.EffectivenessRequest(null, EffectivenessVerdict.INEFFECTIVE,
+                        "4,2 %", "< 1 %", "7 rebuts le mois suivant", null));
+
+        assertThat(a.getStatus()).isEqualTo(CapaActionStatus.IN_PROGRESS);
+        assertThat(a.getCompletedAt()).isNull();
+        // L'etat ecrit est desormais celui que le dossier deduirait de ses
+        // actions : une action a mener, donc un dossier en cours.
+        assertThat(c.getStatus()).isEqualTo(CapaStatus.IN_PROGRESS);
+    }
+
+    /**
+     * MEME REGLE AU NIVEAU DU DOSSIER. Le verdict porte sur le dossier entier
+     * (ADR 0108) : ses actions faites repartent toutes, sans quoi le dossier
+     * « en cours » n'aurait aucune action a mener — l'etat meme qui enfermait
+     * l'ecart.
+     */
+    @Test
+    void verifyEffectiveness_inefficaceRemetLesActionsFaitesEnTraitement() {
+        CapaCase c = aJuger("Moins de 500 ppm sur 2 mois");
+        CapaAction a = action(c, CapaActionStatus.DONE);
+        a.setCompletedAt(Instant.now());
+        when(caseRepo.save(c)).thenReturn(c);
+        retourSousLaCible(false, 0, 2);
+
+        service.verifyEffectiveness(c.getId(),
+                verdict(com.openlab.qualitos.quality.capa.effectiveness.domain.EffectivenessVerdict.INEFFECTIVE,
+                        "900 ppm"));
+
+        assertThat(a.getStatus()).isEqualTo(CapaActionStatus.IN_PROGRESS);
+        assertThat(a.getCompletedAt()).isNull();
+        assertThat(c.getStatus()).isEqualTo(CapaStatus.IN_PROGRESS);
+    }
+
+    /**
      * LA RESOLUTION DE L'ECART REPREND LA FERMETURE. L'ordre reel est presque
      * toujours : terminer les actions, PUIS resoudre l'ecart. A la premiere
      * etape le dossier ne pouvait pas se fermer, et rien ensuite ne revenait
