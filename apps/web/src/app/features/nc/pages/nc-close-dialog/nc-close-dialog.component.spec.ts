@@ -125,24 +125,36 @@ describe('NcCloseDialogComponent', () => {
   });
 
   /**
-   * CE QUE LE « OUI » ENGAGE SE DIT AVANT LE CLIC : découvrir au refus qu'une
-   * révision est exigée fait passer une règle pour une panne.
+   * CE QUE LA RÉPONSE ENGAGE SE DIT AVANT LE CLIC : découvrir au refus qu'une
+   * mise à jour est exigée fait passer une règle pour une panne.
+   *
+   * <p>Mais le message ne paraît que s'il est VRAI. Il s'affichait sur le
+   * simple « oui » de l'impact et annonçait un verrou qui ne se refermait pas :
+   * répondre « oui » ne crée aucune proposition de révision, et la clôture
+   * passait quand même (ADR 0149). C'est « non mis à jour » qui retient.
    */
-  it('annonce le verrou dès qu’un « oui » est coché', async () => {
+  it('annonce le verrou quand le document est déclaré non mis à jour', async () => {
     await monter(ECART);
     expect(hote().querySelector('[data-test="nc-close-consequence"]')).toBeNull();
 
     component.form.controls.pfmeaImpacted.setValue(true);
     fixture.detectChanges();
-
+    // L'impact seul n'annonce plus rien : rien ne retient encore.
     expect(component.exigeUneRevision()).toBeTrue();
+    expect(hote().querySelector('[data-test="nc-close-consequence"]')).toBeNull();
+
+    component.form.controls.pfmeaUpdated.setValue(false);
+    fixture.detectChanges();
+
+    expect(component.retientLaCloture()).toBeTrue();
     expect(hote().querySelector('[data-test="nc-close-consequence"]')).not.toBeNull();
   });
 
-  /** Le plan de surveillance seul annonce le même verrou. */
+  /** Le plan de surveillance seul annonce le même verrou, par son propre geste. */
   it('annonce le verrou pour le plan de surveillance seul', async () => {
     await monter(ECART);
     component.form.controls.controlPlanImpacted.setValue(true);
+    component.form.controls.controlPlanUpdated.setValue(false);
     fixture.detectChanges();
 
     expect(hote().querySelector('[data-test="nc-close-consequence"]')).not.toBeNull();

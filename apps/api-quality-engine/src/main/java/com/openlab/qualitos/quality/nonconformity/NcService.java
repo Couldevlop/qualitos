@@ -452,6 +452,21 @@ public class NcService {
      * écarté, c'est une fin. Un dossier disparu du client ne bloque pas non
      * plus — on ne retient pas un écart pour un dossier qui n'existe plus.
      */
+    /**
+     * LE REFUS NE DOIT PAS EFFACER LA RÉPONSE QUI LE PROVOQUE.
+     *
+     * <p>{@code NcGateException} est une {@code RuntimeException} : sans cette
+     * exception au rollback, le {@code save} qui précède le verrou était annulé
+     * avec la transaction. La réponse d'impact n'était donc jamais écrite quand
+     * elle retenait — le commentaire qui l'affirmait depuis l'ADR 0148 décrivait
+     * une intention, pas le comportement.
+     *
+     * <p>Sans cela, la mise à jour déclarée « non » ne serait jamais relue :
+     * le bandeau de la fiche n'afficherait aucun des deux motifs, et la fenêtre
+     * redemanderait une réponse déjà donnée. Le verrou tiendrait — il se calcule
+     * dans l'appel — mais plus rien n'expliquerait pourquoi.
+     */
+    @Transactional(noRollbackFor = NcGateException.class)
     public NcDto.Response close(UUID id, NcDto.CloseRequest request) {
         NonConformity nc = load(id);
         exigerLeDroitDeClore(nc);
