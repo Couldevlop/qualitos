@@ -50,8 +50,7 @@
          seule, pour que l'écran dise la cadence au lieu de la taire. -->
     <mat-form-field appearance="outline" class="col col-small">
       <mat-label i18n="@@kpis.dialog.frequency">Fréquence</mat-label>
-      <input matInput readonly data-test="kpi-frequence"
-             i18n-value="@@kpis.dialog.frequency-monthly" value="Mensuelle">
+      <input matInput readonly data-test="kpi-frequence" [value]="frequenceLue">
     </mat-form-field>
   </div>
 

@@ -19446,9 +19446,33 @@ declared income
         <source>Aucune mesure pour l'instant.</source>
         <target state="translated">No reading yet.</target>
       </trans-unit>
-      <trans-unit id="kpis.dialog.frequency-monthly" datatype="html">
+      <trans-unit id="kpis.frequency.realtime" datatype="html">
+        <source>Temps réel</source>
+        <target state="translated">Real time</target>
+      </trans-unit>
+      <trans-unit id="kpis.frequency.daily" datatype="html">
+        <source>Quotidienne</source>
+        <target state="translated">Daily</target>
+      </trans-unit>
+      <trans-unit id="kpis.frequency.weekly" datatype="html">
+        <source>Hebdomadaire</source>
+        <target state="translated">Weekly</target>
+      </trans-unit>
+      <trans-unit id="kpis.frequency.monthly" datatype="html">
         <source>Mensuelle</source>
         <target state="translated">Monthly</target>
+      </trans-unit>
+      <trans-unit id="kpis.frequency.quarterly" datatype="html">
+        <source>Trimestrielle</source>
+        <target state="translated">Quarterly</target>
+      </trans-unit>
+      <trans-unit id="kpis.frequency.yearly" datatype="html">
+        <source>Annuelle</source>
+        <target state="translated">Yearly</target>
+      </trans-unit>
+      <trans-unit id="kpis.frequency.on-demand" datatype="html">
+        <source>À la demande</source>
+        <target state="translated">On demand</target>
       </trans-unit>
       <trans-unit id="objectives.column.kpi" datatype="html">
         <source>KPI</source>

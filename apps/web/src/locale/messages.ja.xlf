@@ -19445,9 +19445,33 @@ historique 12 mois</source>
         <source>Aucune mesure pour l'instant.</source>
         <target state="translated">まだ実測値がありません。</target>
       </trans-unit>
-      <trans-unit id="kpis.dialog.frequency-monthly" datatype="html">
+      <trans-unit id="kpis.frequency.realtime" datatype="html">
+        <source>Temps réel</source>
+        <target state="translated">リアルタイム</target>
+      </trans-unit>
+      <trans-unit id="kpis.frequency.daily" datatype="html">
+        <source>Quotidienne</source>
+        <target state="translated">日次</target>
+      </trans-unit>
+      <trans-unit id="kpis.frequency.weekly" datatype="html">
+        <source>Hebdomadaire</source>
+        <target state="translated">週次</target>
+      </trans-unit>
+      <trans-unit id="kpis.frequency.monthly" datatype="html">
         <source>Mensuelle</source>
         <target state="translated">月次</target>
+      </trans-unit>
+      <trans-unit id="kpis.frequency.quarterly" datatype="html">
+        <source>Trimestrielle</source>
+        <target state="translated">四半期</target>
+      </trans-unit>
+      <trans-unit id="kpis.frequency.yearly" datatype="html">
+        <source>Annuelle</source>
+        <target state="translated">年次</target>
+      </trans-unit>
+      <trans-unit id="kpis.frequency.on-demand" datatype="html">
+        <source>À la demande</source>
+        <target state="translated">随時</target>
       </trans-unit>
       <trans-unit id="objectives.column.kpi" datatype="html">
         <source>KPI</source>
