@@ -10,16 +10,25 @@ import { KpisService } from '../../kpis.service';
 import { MeasurementResponse, MeasurementSource } from '../../kpis.types';
 
 /**
- * Le jour saisi, à minuit, dans le fuseau de celui qui saisit.
+ * LE JOUR SAISI, À MINUIT UTC — et non à minuit local.
  *
- * <p>`new Date('2026-07-01')` est minuit UTC, `new Date('2026-07-01T00:00')`
- * minuit local : la différence est d'une à deux heures, et elle suffit à faire
- * basculer un relevé dans le mois précédent pour qui travaille à l'est de
- * Greenwich. Le champ portait l'heure, la convention était donc locale ; elle
- * le reste maintenant qu'il ne porte plus que le jour.
+ * <p>La période d'un relevé est une date de CALENDRIER, pas un instant vécu
+ * quelque part : « juillet » désigne le même mois à Brest et à Tokyo. Elle doit
+ * donc s'ancrer dans le fuseau où elle sera relue, et le serveur découpe les
+ * périodes en UTC ({@code ObjectivePeriodSeries.split}, {@code atZone(UTC)}).
+ *
+ * <p>Minuit LOCAL faisait exactement ce que l'ancien commentaire disait vouloir
+ * éviter : à l'est de Greenwich, `new Date('2026-07-01T00:00')` vaut
+ * `2026-06-30T22:00Z` en heure d'été française. Le relevé du 1er juillet
+ * tombait dans le seau de JUIN, et la revue d'objectifs affichait « la valeur
+ * du mois d'avant » — le symptôme même que le raisonnement prêtait à l'autre
+ * option.
+ *
+ * <p>Minuit UTC garde le jour saisi intact : la date n'y est plus déplacée par
+ * aucun décalage.
  */
-function minuitLocal(jour: string): Date {
-  return new Date(jour + 'T00:00');
+function minuitUtc(jour: string): Date {
+  return new Date(jour + 'T00:00:00Z');
 }
 
 export interface KpisMeasurementDialogData {
@@ -65,14 +74,14 @@ export class KpisMeasurementDialogComponent {
       return;
     }
     // OWASP A03 — refuse swapped period bounds at the form layer
-    if (minuitLocal(v.periodEnd) < minuitLocal(v.periodStart)) {
+    if (minuitUtc(v.periodEnd) < minuitUtc(v.periodStart)) {
       this.snack.open($localize`:@@kpis.measurement.period-order:La fin de période doit être ≥ au début.`, $localize`:@@common.ok:OK`, { duration: 4000 });
       return;
     }
     this.submitting = true;
     this.svc.record(this.data.kpiId, {
-      periodStart: minuitLocal(v.periodStart).toISOString(),
-      periodEnd:   minuitLocal(v.periodEnd).toISOString(),
+      periodStart: minuitUtc(v.periodStart).toISOString(),
+      periodEnd:   minuitUtc(v.periodEnd).toISOString(),
       value: v.value,
       unit:   v.unit?.trim() || undefined,
       source: v.source,
