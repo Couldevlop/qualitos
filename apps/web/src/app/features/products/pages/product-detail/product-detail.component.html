@@ -167,7 +167,8 @@
     <mat-tab label="Control Plan" i18n-label="@@product.tab-control-plan">
       <ng-template matTabContent>
         <div class="tab-body">
-          <qos-product-control-plan-tab [productId]="productId"></qos-product-control-plan-tab>
+          <qos-product-control-plan-tab [productId]="productId"
+                                        (gammeModifiee)="loadOperations()"></qos-product-control-plan-tab>
         </div>
       </ng-template>
     </mat-tab>

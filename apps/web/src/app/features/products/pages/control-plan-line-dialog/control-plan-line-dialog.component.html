@@ -29,6 +29,24 @@
           {{ op.code }} — {{ op.label }}
         </mat-option>
       </mat-select>
+      <!-- LA GAMME SE COMPLETE SANS QUITTER LA LIGNE. On batit souvent le plan
+           avant la gamme : l'operation manquante obligeait a abandonner la
+           saisie, a aller creer l'operation dans l'onglet Gamme, puis a tout
+           reprendre. Sur un produit sans gamme, la liste n'offrait que
+           « Aucune » -- une impasse. -->
+      <!-- LE CLIC S'ARRETE ICI. Le suffixe est rendu DANS le conteneur du champ,
+           dont Material relaie le clic vers `MatSelect.onContainerClick()` :
+           sans cette coupure, « + » ouvrait aussi la liste deroulante, qui
+           restait ouverte derriere la fenetre de saisie. -->
+      <button mat-icon-button matSuffix type="button"
+              (click)="$event.stopPropagation(); creerUneOperation()"
+              data-test="operation-creer" [disabled]="creationOperation"
+              i18n-matTooltip="@@controlplan.operation-create-tooltip"
+              matTooltip="Créer une opération et l'ajouter à la gamme du produit"
+              i18n-aria-label="@@controlplan.operation-create"
+              aria-label="Créer une opération">
+        <mat-icon>add</mat-icon>
+      </button>
     </mat-form-field>
 
     <h3 class="qfd-section span-2" i18n="@@controlplan.section-what">Ce qui est contrôlé</h3>

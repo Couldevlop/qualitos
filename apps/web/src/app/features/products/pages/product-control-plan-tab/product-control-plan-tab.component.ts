@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
@@ -34,6 +34,12 @@ import {
 export class ProductControlPlanTabComponent implements OnInit {
 
   @Input() productId = '';
+
+  /**
+   * LA GAMME A CHANGÉ depuis la saisie d'une ligne, et la fiche produit doit
+   * la relire : l'onglet Gamme affiche une liste chargée une seule fois.
+   */
+  @Output() gammeModifiee = new EventEmitter<void>();
 
   /**
    * TOUTES les colonnes de la trame, dans l'ordre où elle les lit, une par
@@ -204,12 +210,18 @@ export class ProductControlPlanTabComponent implements OnInit {
   private openLineDialog(line?: ControlPlanLineView): void {
     if (!this.selected) return;
     const plan = this.selected.plan;
-    this.dialog.open(ControlPlanLineDialogComponent, {
+    const ouverte = this.dialog.open(ControlPlanLineDialogComponent, {
       // Vingt champs sur deux colonnes : 680 px les comprimaient. La largeur se
       // déclare à l'ouverture, pas dans le contenu.
       panelClass: ['qos-dialog-panel', 'qos-dialog-panel--wide'],
       data: { productId: this.productId, planId: plan.id, line }
-    }).afterClosed().subscribe(saved => { if (saved) this.select(plan); });
+    });
+    // La gamme se relit dès la création, et non à la fermeture : « Échap » et le
+    // clic sur le fond ferment sans résultat, et c'est la façon la plus
+    // courante d'abandonner la ligne après avoir créé l'opération.
+    ouverte.componentInstance?.gammeModifiee
+      .subscribe(() => this.gammeModifiee.emit());
+    ouverte.afterClosed().subscribe(saved => { if (saved) this.select(plan); });
   }
 
   private fail(message: string): void {
