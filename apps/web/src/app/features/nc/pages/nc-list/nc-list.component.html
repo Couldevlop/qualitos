@@ -5,7 +5,8 @@
     <!-- L'EXTRACTION, sur la liste externe seulement : c'est le registre qu'on
          remet a un client ou a un auditeur. Avant le bouton « Declarer », parce
          qu'il engage moins -- l'un ouvre un dossier, l'autre lit. -->
-    <button qosActions mat-stroked-button type="button" *ngIf="origin === 'EXTERNAL'"
+    <button qosActions mat-stroked-button type="button"
+            *ngIf="origin === 'EXTERNAL' && (peutToutVoir$ | async)"
             [disabled]="extraction" (click)="extraireEnXls()" data-test="nc-extraire-xls">
       <mat-icon>table_view</mat-icon>
       <span i18n="@@nc.export.open">Extraire en XLS</span>

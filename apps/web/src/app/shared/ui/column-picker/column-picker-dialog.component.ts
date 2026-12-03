@@ -15,6 +15,15 @@ export interface ColumnChoice {
 export interface ColumnPickerDialogData {
   /** Le titre : il dit ce qu'on extrait, pas seulement qu'on extrait. */
   title: string;
+  /**
+   * Ce que l'extraction couvre, dit AVANT le clic.
+   *
+   * <p>Il vient de l'appelant parce que seul lui le sait : un bouton pose
+   * au-dessus d'une liste filtree laisse croire qu'il sort tout le registre, et
+   * la phrase qui le dementit n'est pas la meme pour des ecarts et pour des
+   * fournisseurs.
+   */
+  hint?: string;
   /** Les colonnes, dans l'ordre où on les propose. */
   columns: ColumnChoice[];
 }

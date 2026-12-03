@@ -12,9 +12,10 @@ import { NcCategory, NcSeverity, NcStatus } from '../../nc.types';
  * libellés qu'on lui envoie. C'est donc ce fichier qui décide de ce qu'on
  * relira dans le classeur.
  *
- * <p>À PART, et non dans le composant de la liste : la liste des fournisseurs
- * extrait aussi, et un second jeu de libellés aurait fini par diverger du
- * premier.
+ * <p>À PART, et non dans le composant de la liste : les mots se lisent d'un
+ * coup d'œil, et une colonne oubliée se voit. Les écarts fournisseurs ont
+ * leurs propres colonnes, donc leur propre table — ce qu'ils partagent avec
+ * celle-ci, c'est la fenêtre et le socle serveur, pas ces libellés.
  */
 
 /** Les codes dont le classeur a besoin, et rien de plus. */

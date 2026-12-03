@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { Subject, firstValueFrom } from 'rxjs';
@@ -639,6 +639,70 @@ describe('NcService (offline-first, API réelle)', () => {
     const req = httpMock.expectOne(visionEndpoint);
     req.flush({ type: 'https://qualitos.io/errors/vision-image-too-large' },
       { status: 413, statusText: 'Payload Too Large' });
+  });
+
+  it('exportNcsXlsx poste la demande, en blob, filtres aux memes noms que la liste', (done) => {
+    service.exportNcsXlsx({
+      columns: ['REFERENCE'], headers: { REFERENCE: 'Référence' }, values: { OPEN: 'Ouverte' },
+      sheetName: 'Réclamations', fileName: 'reclamations-2026-12-03.xlsx'
+    }, { origin: 'EXTERNAL', severity: 'MAJOR', q: 'capot' }).subscribe(reponse => {
+      expect(reponse.status).toBe(200);
+      done();
+    });
+
+    const req = httpMock.expectOne(r => r.url === `${endpoint}/export.xlsx`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.responseType).toBe('blob');
+    expect(req.request.body.columns).toEqual(['REFERENCE']);
+    expect(req.request.params.get('origin')).toBe('EXTERNAL');
+    expect(req.request.params.get('severity')).toBe('MAJOR');
+    expect(req.request.params.get('q')).toBe('capot');
+    req.flush(new Blob([new Uint8Array([80, 75])]));
+  });
+
+  /**
+   * LE REFUS ARRIVE EN BLOB, et doit quand même se lire.
+   *
+   * <p>Avec `responseType: 'blob'`, Angular enveloppe AUSSI le corps d'erreur :
+   * sans dé-emballage, `userMessage` reste invisible et « Trop d'écarts à
+   * extraire » s'affichait « Champs invalides — vérifiez le formulaire », un
+   * conseil faux puisqu'il n'y a pas de formulaire.
+   */
+  it('UN REFUS RECU EN BLOB EST RELU : userMessage et reasons ressortent', (done) => {
+    service.exportNcsXlsx({
+      columns: ['REFERENCE'], headers: {}, values: {}, sheetName: 'S', fileName: 'f.xlsx'
+    }).subscribe({
+      next: () => done.fail('le refus devait remonter'),
+      error: (err: HttpErrorResponse) => {
+        expect(err.status).toBe(400);
+        expect(err.error.userMessage).toBe('Trop d\'écarts à extraire.');
+        expect(err.error.reasons[0]).toContain('Affinez les filtres');
+        done();
+      }
+    });
+
+    const req = httpMock.expectOne(r => r.url === `${endpoint}/export.xlsx`);
+    req.flush(new Blob([JSON.stringify({
+      userMessage: 'Trop d\'écarts à extraire.',
+      reasons: ['Affinez les filtres de la liste avant d\'extraire.']
+    })], { type: 'application/json' }), { status: 400, statusText: 'Bad Request' });
+  });
+
+  it('un refus qui n est pas du JSON ne fait pas tomber l ecran', (done) => {
+    service.exportNcsXlsx({
+      columns: ['REFERENCE'], headers: {}, values: {}, sheetName: 'S', fileName: 'f.xlsx'
+    }).subscribe({
+      next: () => done.fail('le refus devait remonter'),
+      error: (err: HttpErrorResponse) => {
+        expect(err.status).toBe(502);
+        expect(err.error).toBeNull();
+        done();
+      }
+    });
+
+    const req = httpMock.expectOne(r => r.url === `${endpoint}/export.xlsx`);
+    req.flush(new Blob(['<html>passerelle</html>'], { type: 'text/html' }),
+      { status: 502, statusText: 'Bad Gateway' });
   });
 
 });

@@ -101,22 +101,27 @@ public class NcExportRowsAdapter implements NcExportRowsPort {
             if (id == null || libelles.containsKey(id)) {
                 continue;
             }
-            // Le code ET la désignation : le code seul ne dit pas de quelle
-            // pièce il s'agit, la désignation seule ne se retrouve pas au
-            // magasin. Un produit supprimé depuis laisse la cellule vide
-            // plutôt qu'un identifiant.
+            // Un produit supprimé depuis laisse la cellule VIDE plutôt qu'un
+            // identifiant technique : un UUID dans un classeur remis à un
+            // client ne lui apprend rien.
             products.findById(id).map(NcExportRowsAdapter::libelle)
                     .ifPresent(label -> libelles.put(id, label));
         }
         return libelles;
     }
 
+    /**
+     * Le code ET la désignation.
+     *
+     * <p>Le code seul ne dit pas de quelle pièce il s'agit, la désignation
+     * seule ne se retrouve pas au magasin.
+     *
+     * <p>Aucune garde sur le vide : l'agrégat {@code Product} refuse à la
+     * construction un code hors motif et une désignation vide. Un repli écrit
+     * ici serait du code qu'aucun appel ne peut atteindre — donc ni exécuté, ni
+     * vérifié, et faussement rassurant.
+     */
     private static String libelle(Product produit) {
-        String code = produit.getCode();
-        String designation = produit.getDesignation();
-        if (designation == null || designation.isBlank()) {
-            return code;
-        }
-        return code == null || code.isBlank() ? designation : code + " — " + designation;
+        return produit.getCode() + " — " + produit.getDesignation();
     }
 }

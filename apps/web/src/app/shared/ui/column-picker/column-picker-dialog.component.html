@@ -3,11 +3,9 @@
 <mat-dialog-content>
   <!-- CE QUE L'EXTRACTION COUVRE, dit avant le clic : le bouton est posé
        au-dessus d'une liste filtrée, et on pourrait croire qu'il sort tout le
-       registre. -->
-  <p class="intro" i18n="@@nc.export.hint">
-    L'extraction porte sur les écarts que la liste montre en ce moment, filtres
-    compris — et non sur tout le registre.
-  </p>
+       registre. La phrase vient de l'appelant : la fenêtre sert plusieurs
+       listes, et aucune formulation ne vaut pour toutes. -->
+  <p class="intro" *ngIf="data.hint">{{ data.hint }}</p>
 
   <div class="barre">
     <span class="compte" data-test="colonnes-compte"

@@ -9,6 +9,8 @@ import {
   catchError, debounceTime, distinctUntilChanged, finalize, map, shareReplay, startWith, switchMap, tap
 } from 'rxjs/operators';
 
+import { AuthzService } from '../../../../core/authz/authz.service';
+import { filenameFromResponse, saveBlobAs } from '../../../../core/http/file-download';
 import { deferredView } from '../../../../core/rx/deferred-view';
 import { safeErrorMessage } from '../../../../core/http/error-message';
 import { NcService } from '../../nc.service';
@@ -143,6 +145,9 @@ export class NcListComponent implements OnInit {
     const colonnes = colonnesDExtraction();
     const data: ColumnPickerDialogData = {
       title: $localize`:@@nc.export.title:Colonnes à extraire`,
+      // L'INDICE VIENT D'ICI : la fenetre sert aussi les ecarts fournisseurs,
+      // et une phrase sur « le registre des ecarts » y serait fausse.
+      hint: $localize`:@@nc.export.hint:L'extraction porte sur les écarts que la liste montre en ce moment, filtres compris — et non sur tout le registre.`,
       columns: colonnes
     };
     this.dialog.open(ColumnPickerDialogComponent, { data, width: '560px' })
@@ -158,6 +163,9 @@ export class NcListComponent implements OnInit {
     if (this.extraction) { return; }
     this.extraction = true;
     const externe = this.origin === 'EXTERNAL';
+    const nom = nomDuFichier(externe
+      ? $localize`:@@nc.export.file-external:reclamations`
+      : $localize`:@@nc.export.file-internal:non-conformites`);
     this.svc.exportNcsXlsx({
       columns: choisies,
       // TOUS les en-tetes, pas seulement ceux des colonnes cochees : la table
@@ -169,9 +177,7 @@ export class NcListComponent implements OnInit {
       sheetName: externe
         ? $localize`:@@nc.export.sheet-external:Réclamations`
         : $localize`:@@nc.export.sheet-internal:Non-conformités`,
-      fileName: nomDuFichier(externe
-        ? $localize`:@@nc.export.file-external:reclamations`
-        : $localize`:@@nc.export.file-internal:non-conformites`)
+      fileName: nom
     }, {
       // LES MEMES FILTRES QUE LA LISTE : le bouton est pose au-dessus d'elle.
       status: this.statutsDemandes(this.statusFilter.value),
@@ -182,35 +188,17 @@ export class NcListComponent implements OnInit {
       q: (this.search.value ?? '').trim() || undefined
     }).pipe(finalize(() => { this.extraction = false; }))
       .subscribe({
-        next: reponse => this.enregistrerSous(reponse),
+        next: reponse => {
+          // L'utilitaire PARTAGE, et non un second telechargement maison : le
+          // nom fait foi par `Content-Disposition`, et l'URL temporaire est
+          // liberee aussitot. A defaut d'en-tete, on retombe sur le nom qu'on
+          // a nous-meme propose -- jamais sur un « export.xlsx » anonyme.
+          saveBlobAs(reponse.body ?? new Blob(), filenameFromResponse(reponse) ?? nom);
+        },
         error: err => this.snack.open(
           safeErrorMessage(err, $localize`:@@nc.export.failed:Extraction impossible.`),
           $localize`:@@common.ok:OK`, { duration: 6000 })
       });
-  }
-
-  /** Remet le classeur au navigateur, sous le nom que le serveur a retenu. */
-  private enregistrerSous(reponse: HttpResponse<Blob>): void {
-    const blob = reponse.body;
-    if (!blob) {
-      this.snack.open($localize`:@@nc.export.failed:Extraction impossible.`,
-        $localize`:@@common.ok:OK`, { duration: 6000 });
-      return;
-    }
-    const url = URL.createObjectURL(blob);
-    const lien = document.createElement('a');
-    lien.href = url;
-    lien.download = this.nomPropose(reponse) ?? 'export.xlsx';
-    lien.click();
-    URL.revokeObjectURL(url);
-  }
-
-  /** Le nom propose par le serveur, lu dans `Content-Disposition`. */
-  private nomPropose(reponse: HttpResponse<Blob>): string | null {
-    const entete = reponse.headers.get('Content-Disposition');
-    if (!entete) { return null; }
-    const trouve = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(entete);
-    return trouve ? decodeURIComponent(trouve[1]) : null;
   }
 
   private statutsDemandes(choix: NcStatus | '' | null): NcStatus | readonly NcStatus[] | undefined {
@@ -226,6 +214,16 @@ export class NcListComponent implements OnInit {
    * registre filtre -- et le navigateur enregistrerait deux fichiers.
    */
   extraction = false;
+
+  /**
+   * Le droit de lire TOUT le registre -- celui que le serveur exige pour
+   * extraire.
+   *
+   * <p>Sans ce garde-fou, qui ne voit que ses propres declarations se voyait
+   * offrir un bouton qui rend 403 : une porte peinte sur un mur. La portee
+   * reduite est deja annoncee juste en dessous par l'encart de portee.
+   */
+  readonly peutToutVoir$ = this.authz.can('nc.view.all');
 
   readonly severities: NcSeverity[] = ['MINOR', 'MAJOR', 'CRITICAL'];
   readonly categories: NcCategory[] = ['PRODUCT', 'PROCESS', 'DOCUMENTATION', 'SUPPLIER', 'SAFETY', 'ENVIRONMENT', 'OTHER'];
@@ -316,6 +314,7 @@ export class NcListComponent implements OnInit {
     private readonly dialog: MatDialog,
     private readonly router: Router,
     private readonly snack: MatSnackBar,
+    private readonly authz: AuthzService,
     route: ActivatedRoute
   ) {
     const declared = route.snapshot.data['origin'];

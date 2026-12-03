@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, of, throwError } from 'rxjs';
-import { catchError, delay, map } from 'rxjs/operators';
+import { Observable, from, of, throwError } from 'rxjs';
+import { catchError, delay, map, switchMap } from 'rxjs/operators';
 
 import { environment } from '../../../environments/environment';
 import { ConnectivityService } from '../../core/offline/connectivity.service';
@@ -124,7 +124,41 @@ export class NcService {
     if (filters.q?.trim()) params = params.set('q', filters.q.trim());
     return this.http.post(`${this.endpoint}/export.xlsx`, demande, {
       params, observe: 'response', responseType: 'blob'
-    });
+    }).pipe(catchError(err => NcService.refusLisible(err)));
+  }
+
+  /**
+   * RENDRE UN REFUS LISIBLE quand la reponse attendue est un binaire.
+   *
+   * <p>Avec `responseType: 'blob'`, Angular enveloppe AUSSI le corps d'erreur
+   * dans un Blob : `err.error.userMessage` est alors invisible, et un refus
+   * redige pour l'utilisateur -- « Trop d'ecarts a extraire », « Colonne
+   * inconnue » -- se serait affiche « Champs invalides, verifiez le
+   * formulaire », conseil faux puisqu'il n'y a pas de formulaire.
+   *
+   * <p>On relit donc le Blob en texte, et on rend une erreur de la MEME forme
+   * que les autres, pour que `safeErrorMessage` retrouve son canal declare.
+   */
+  private static refusLisible(err: HttpErrorResponse): Observable<never> {
+    if (!(err.error instanceof Blob)) {
+      return throwError(() => err);
+    }
+    return from(err.error.text()).pipe(switchMap(texte => {
+      let corps: unknown = null;
+      try {
+        corps = JSON.parse(texte);
+      } catch {
+        // Un corps qui n'est pas du JSON n'a rien a dire a l'utilisateur :
+        // `safeErrorMessage` retombera sur le message du code HTTP.
+        corps = null;
+      }
+      return throwError(() => new HttpErrorResponse({
+        error: corps,
+        status: err.status,
+        statusText: err.statusText,
+        url: err.url ?? undefined
+      }));
+    }));
   }
 
   listNcs(page = 0, size = 50, filters: NcListFilters = {}): Observable<NcPage> {
