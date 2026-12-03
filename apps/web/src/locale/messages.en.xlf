@@ -27559,8 +27559,12 @@ declared income
         <target state="translated">PFMEA unavailable.</target>
       </trans-unit>
       <trans-unit id="pfmea.no-project" datatype="html">
-        <source>Aucun PFMEA rattaché à ce produit. Créez-en un depuis le module FMEA, puis rattachez-le.</source>
-        <target state="translated">No PFMEA linked to this product. Create one in the FMEA module, then link it.</target>
+        <source>Aucun PFMEA rattaché à ce produit.</source>
+        <target state="translated">No PFMEA linked to this product.</target>
+      </trans-unit>
+      <trans-unit id="pfmea.new" datatype="html">
+        <source>Nouveau brouillon</source>
+        <target state="translated">New draft</target>
       </trans-unit>
       <trans-unit id="pfmea.no-item" datatype="html">
         <source>Ce PFMEA ne contient encore aucune ligne d'analyse.</source>

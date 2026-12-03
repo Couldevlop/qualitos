@@ -18,6 +18,20 @@
        Chaque bouton ne paraît que là où son geste aboutit, parce que le serveur
        le borne : on ne rouvre qu'un projet en vigueur, on ne remet en vigueur
        qu'un brouillon. -->
+  <!-- OUVRIR LE PREMIER BROUILLON, comme le plan de surveillance le permet.
+       Sans lui, cet onglet constatait l'absence de PFMEA et renvoyait au
+       module FMEA pour le creer, puis au produit pour le rattacher : trois
+       ecrans pour un document qui ne concerne que ce produit.
+
+       Il ne parait que lorsqu'il n'y a RIEN a rattacher : un second projet de
+       processus sur le meme produit serait refuse par le serveur, et un bouton
+       qui n'aboutit pas est une porte peinte. -->
+  <button mat-stroked-button color="primary" type="button" data-test="pfmea-nouveau-brouillon"
+          *ngIf="!loading && !project" (click)="createDraft()">
+    <mat-icon aria-hidden="true">note_add</mat-icon>
+    <span i18n="@@pfmea.new">Nouveau brouillon</span>
+  </button>
+
   <button mat-stroked-button type="button" data-test="pfmea-ouvrir-revision"
           *ngIf="project?.status === 'ACTIVE'" (click)="openRevision()">
     <mat-icon aria-hidden="true">history_edu</mat-icon>
@@ -37,7 +51,7 @@
 </div>
 
 <p class="empty" *ngIf="!loading && !project" i18n="@@pfmea.no-project">
-  Aucun PFMEA rattaché à ce produit. Créez-en un depuis le module FMEA, puis rattachez-le.
+  Aucun PFMEA rattaché à ce produit.
 </p>
 
 <div *ngIf="project as p">

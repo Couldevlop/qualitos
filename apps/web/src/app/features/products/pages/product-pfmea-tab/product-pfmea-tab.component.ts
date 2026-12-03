@@ -8,6 +8,10 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { safeErrorMessage } from '../../../../core/http/error-message';
 import { ConfirmDialogComponent } from '../../../../shared/ui/confirm-dialog/confirm-dialog.component';
 import { FmeaService } from '../../../fmea/fmea.service';
+import {
+  FmeaCreateDialogComponent,
+  FmeaCreateDialogData
+} from '../../../fmea/pages/fmea-create-dialog/fmea-create-dialog.component';
 import { FmeaItemDialogComponent } from '../../../fmea/pages/fmea-item-dialog/fmea-item-dialog.component';
 import {
   FmeaReferenceDialogComponent
@@ -96,6 +100,38 @@ export class ProductPfmeaTabComponent implements OnInit {
    * archivé et refuse d'en mettre deux du même type sur un produit. L'écran
    * n'offre donc le geste que là où il aboutit.
    */
+  /**
+   * OUVRIR LE PREMIER BROUILLON DE PFMEA, depuis la fiche du produit.
+   *
+   * <p>Le plan de surveillance l'offrait, le PFMEA non : l'onglet constatait
+   * l'absence et renvoyait au module FMEA, où il fallait créer le projet, puis
+   * revenir le rattacher au produit. Trois écrans pour un document qui ne
+   * concerne que ce produit.
+   *
+   * <p>LE CODE VIENT DE L'AUTEUR, et non d'une règle d'ici. Le code d'un
+   * projet FMEA est unique PAR CLIENT : un code fabriqué sur l'année — tel que
+   * le plan de surveillance se le permet par phase — collisionnerait entre deux
+   * produits du même client, et le second se verrait refuser son brouillon sans
+   * comprendre pourquoi.
+   *
+   * <p>Le type, lui, est imposé : cet onglet ne lit que les projets de
+   * processus, et laisser choisir permettrait de créer ici un DFMEA qui n'y
+   * apparaîtrait jamais.
+   */
+  createDraft(): void {
+    this.dialog.open(FmeaCreateDialogComponent, {
+      data: { productId: this.productId, lockedType: 'PROCESS_FMEA' } as FmeaCreateDialogData,
+      autoFocus: 'first-tabbable', restoreFocus: true,
+      panelClass: ['qos-dialog-panel']
+    }).afterClosed().subscribe((cree?: FmeaProjectResponse) => {
+      // Le dialogue porte sa propre erreur : ici on ne recharge que ce qui a
+      // abouti. Recharger sur un renoncement rallumerait le voyant pour rien.
+      if (cree) {
+        this.load();
+      }
+    });
+  }
+
   openRevision(): void {
     const projet = this.project;
     if (!projet) return;

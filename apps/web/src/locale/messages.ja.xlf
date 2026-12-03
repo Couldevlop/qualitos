@@ -27558,8 +27558,12 @@ historique 12 mois</source>
         <target state="translated">PFMEA を取得できません。</target>
       </trans-unit>
       <trans-unit id="pfmea.no-project" datatype="html">
-        <source>Aucun PFMEA rattaché à ce produit. Créez-en un depuis le module FMEA, puis rattachez-le.</source>
-        <target state="translated">この製品に紐づく PFMEA がありません。FMEA モジュールで作成してから紐づけてください。</target>
+        <source>Aucun PFMEA rattaché à ce produit.</source>
+        <target state="translated">この製品に紐づく PFMEA がありません。</target>
+      </trans-unit>
+      <trans-unit id="pfmea.new" datatype="html">
+        <source>Nouveau brouillon</source>
+        <target state="translated">新しい下書き</target>
       </trans-unit>
       <trans-unit id="pfmea.no-item" datatype="html">
         <source>Ce PFMEA ne contient encore aucune ligne d'analyse.</source>

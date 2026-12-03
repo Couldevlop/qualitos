@@ -42,6 +42,15 @@ export interface CreateFmeaProjectRequest {
   criticalRpnThreshold?: number;
   ownerUserId?: string;
   createdBy: string;
+  /**
+   * Le produit auquel le projet se rattache, dès sa création.
+   *
+   * <p>EN UN SEUL APPEL, et non créer puis rattacher : un rattachement qui
+   * échoue après une création réussie laisse un projet orphelin que l'onglet du
+   * produit ne montre pas, et dont le code occupe déjà l'unicité du client — la
+   * reprise se heurterait alors à son propre essai précédent.
+   */
+  productId?: string;
 }
 
 export interface UpdateFmeaProjectRequest {

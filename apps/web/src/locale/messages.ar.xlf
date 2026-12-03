@@ -27559,8 +27559,12 @@ historique 12 mois</source>
         <target state="translated">تحليل PFMEA غير متاح.</target>
       </trans-unit>
       <trans-unit id="pfmea.no-project" datatype="html">
-        <source>Aucun PFMEA rattaché à ce produit. Créez-en un depuis le module FMEA, puis rattachez-le.</source>
-        <target state="translated">لا يوجد تحليل PFMEA مرتبط بهذا المنتج. أنشئ واحدًا من وحدة FMEA ثم اربطه.</target>
+        <source>Aucun PFMEA rattaché à ce produit.</source>
+        <target state="translated">لا يوجد تحليل PFMEA مرتبط بهذا المنتج.</target>
+      </trans-unit>
+      <trans-unit id="pfmea.new" datatype="html">
+        <source>Nouveau brouillon</source>
+        <target state="translated">مسودة جديدة</target>
       </trans-unit>
       <trans-unit id="pfmea.no-item" datatype="html">
         <source>Ce PFMEA ne contient encore aucune ligne d'analyse.</source>

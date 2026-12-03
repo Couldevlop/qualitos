@@ -27559,8 +27559,12 @@ historique 12 mois</source>
         <target state="translated">PFMEA 不可用。</target>
       </trans-unit>
       <trans-unit id="pfmea.no-project" datatype="html">
-        <source>Aucun PFMEA rattaché à ce produit. Créez-en un depuis le module FMEA, puis rattachez-le.</source>
-        <target state="translated">该产品尚未关联 PFMEA。请在 FMEA 模块中创建后再进行关联。</target>
+        <source>Aucun PFMEA rattaché à ce produit.</source>
+        <target state="translated">该产品尚未关联 PFMEA。</target>
+      </trans-unit>
+      <trans-unit id="pfmea.new" datatype="html">
+        <source>Nouveau brouillon</source>
+        <target state="translated">新建草稿</target>
       </trans-unit>
       <trans-unit id="pfmea.no-item" datatype="html">
         <source>Ce PFMEA ne contient encore aucune ligne d'analyse.</source>
