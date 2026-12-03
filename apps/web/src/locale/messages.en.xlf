@@ -37340,6 +37340,82 @@ India (service centre)</target>
         <source>Modifier la non-conformité</source>
         <target state="translated">Edit the non-conformity</target>
       </trans-unit>
+      <trans-unit id="suppliers.export.hint" datatype="html">
+        <source>L'extraction porte sur les écarts que la liste montre en ce moment, filtres compris — et non sur tout le registre.</source>
+        <target state="translated">The export covers the records the list currently shows, filters included — not the whole register.</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.sheet" datatype="html">
+        <source>Écarts fournisseurs</source>
+        <target state="translated">Supplier non-conformities</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.file" datatype="html">
+        <source>nc-fournisseurs</source>
+        <target state="translated">supplier-nc</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-reference" datatype="html">
+        <source>Référence</source>
+        <target state="translated">Reference</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-supplier-code" datatype="html">
+        <source>Code fournisseur</source>
+        <target state="translated">Supplier code</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-supplier-name" datatype="html">
+        <source>Fournisseur</source>
+        <target state="translated">Supplier</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-lot" datatype="html">
+        <source>Lot</source>
+        <target state="translated">Batch</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-part-number" datatype="html">
+        <source>Référence pièce</source>
+        <target state="translated">Part number</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-part-quantity" datatype="html">
+        <source>Quantité</source>
+        <target state="translated">Quantity</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-description" datatype="html">
+        <source>Description</source>
+        <target state="translated">Description</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-severity" datatype="html">
+        <source>Gravité</source>
+        <target state="translated">Severity</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-status" datatype="html">
+        <source>Statut</source>
+        <target state="translated">Status</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-detected-on" datatype="html">
+        <source>Détecté le</source>
+        <target state="translated">Detected on</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-resolved-on" datatype="html">
+        <source>Résolu le</source>
+        <target state="translated">Resolved on</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-resolution" datatype="html">
+        <source>Résolution</source>
+        <target state="translated">Resolution</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-8d-requested" datatype="html">
+        <source>8D demandé</source>
+        <target state="translated">8D requested</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-8d-received" datatype="html">
+        <source>8D reçu</source>
+        <target state="translated">8D received</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-document-count" datatype="html">
+        <source>Documents</source>
+        <target state="translated">Documents</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-created-at" datatype="html">
+        <source>Créé le</source>
+        <target state="translated">Created on</target>
+      </trans-unit>
       <trans-unit id="nav.admin-catalogs" datatype="html">
         <source>Listes déroulantes</source>
         <target state="translated">Dropdown lists</target>

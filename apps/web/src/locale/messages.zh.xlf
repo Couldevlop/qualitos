@@ -37340,6 +37340,82 @@ Inde (centre de service)</source>
         <source>Modifier la non-conformité</source>
         <target state="translated">编辑不合格项</target>
       </trans-unit>
+      <trans-unit id="suppliers.export.hint" datatype="html">
+        <source>L'extraction porte sur les écarts que la liste montre en ce moment, filtres compris — et non sur tout le registre.</source>
+        <target state="translated">导出范围为列表当前显示的记录（含筛选条件），而非整个登记册。</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.sheet" datatype="html">
+        <source>Écarts fournisseurs</source>
+        <target state="translated">供应商不合格项</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.file" datatype="html">
+        <source>nc-fournisseurs</source>
+        <target state="translated">supplier-nc</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-reference" datatype="html">
+        <source>Référence</source>
+        <target state="translated">编号</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-supplier-code" datatype="html">
+        <source>Code fournisseur</source>
+        <target state="translated">供应商代码</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-supplier-name" datatype="html">
+        <source>Fournisseur</source>
+        <target state="translated">供应商</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-lot" datatype="html">
+        <source>Lot</source>
+        <target state="translated">批次</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-part-number" datatype="html">
+        <source>Référence pièce</source>
+        <target state="translated">零件号</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-part-quantity" datatype="html">
+        <source>Quantité</source>
+        <target state="translated">数量</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-description" datatype="html">
+        <source>Description</source>
+        <target state="translated">描述</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-severity" datatype="html">
+        <source>Gravité</source>
+        <target state="translated">严重程度</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-status" datatype="html">
+        <source>Statut</source>
+        <target state="translated">状态</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-detected-on" datatype="html">
+        <source>Détecté le</source>
+        <target state="translated">发现日期</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-resolved-on" datatype="html">
+        <source>Résolu le</source>
+        <target state="translated">解决日期</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-resolution" datatype="html">
+        <source>Résolution</source>
+        <target state="translated">处理结果</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-8d-requested" datatype="html">
+        <source>8D demandé</source>
+        <target state="translated">已要求 8D</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-8d-received" datatype="html">
+        <source>8D reçu</source>
+        <target state="translated">已收到 8D</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-document-count" datatype="html">
+        <source>Documents</source>
+        <target state="translated">文档数</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-created-at" datatype="html">
+        <source>Créé le</source>
+        <target state="translated">创建日期</target>
+      </trans-unit>
       <trans-unit id="nav.admin-catalogs" datatype="html">
         <source>Listes déroulantes</source>
         <target state="translated">下拉列表</target>

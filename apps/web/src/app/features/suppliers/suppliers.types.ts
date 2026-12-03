@@ -213,3 +213,24 @@ export interface SupplierDocumentFilters {
   category?: SupplierDocumentCategory;
   q?: string;
 }
+
+/**
+ * Ce qu'une extraction d'écarts fournisseurs demande au serveur.
+ *
+ * <p>LES LIBELLÉS VOYAGENT AVEC LA DEMANDE : le serveur n'a aucune chaîne de
+ * traduction, et l'application se lit en six langues. Ce qu'on envoie ici est
+ * exactement ce qu'on relira dans le fichier ; un libellé omis en sort sous son
+ * code, pour que l'oubli se voie.
+ */
+export interface SupplierNcExportRequest {
+  /** Les colonnes cochées, par leur code. Le serveur refuse tout code inconnu. */
+  columns: string[];
+  /** L'en-tête de chaque colonne, par son code. */
+  headers: Record<string, string>;
+  /** Le libellé des valeurs codées (statut, gravité, oui/non). */
+  values: Record<string, string>;
+  /** Le nom de l'onglet, tel qu'il se lira dans le tableur. */
+  sheetName: string;
+  /** Le nom proposé au téléchargement. */
+  fileName: string;
+}
