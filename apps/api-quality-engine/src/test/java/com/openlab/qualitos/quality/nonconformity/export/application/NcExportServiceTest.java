@@ -2,6 +2,7 @@ package com.openlab.qualitos.quality.nonconformity.export.application;
 
 import com.openlab.qualitos.quality.export.domain.ExportRefusedException;
 import com.openlab.qualitos.quality.export.domain.ExportLabels;
+import com.openlab.qualitos.quality.export.domain.ExportLimits;
 import com.openlab.qualitos.quality.nonconformity.export.domain.NcExportRow;
 import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.BeforeEach;
@@ -112,14 +113,14 @@ class NcExportServiceTest {
 
         service.export(List.of("REFERENCE"), TOUT, ExportLabels.none(), "F");
 
-        verify(rows).rows(CLIENT, TOUT, NcExportService.MAX_LIGNES + 1);
+        verify(rows).rows(CLIENT, TOUT, ExportLimits.MAX_LIGNES + 1);
     }
 
     @Test
     @DisplayName("PILE LA BORNE PASSE : elle borne, elle n'ampute pas")
     void pileLaBornePasse() {
         when(tenants.requireTenantId()).thenReturn(CLIENT);
-        when(rows.rows(eq(CLIENT), any(), anyInt())).thenReturn(lignes(NcExportService.MAX_LIGNES));
+        when(rows.rows(eq(CLIENT), any(), anyInt())).thenReturn(lignes(ExportLimits.MAX_LIGNES));
         when(workbook.render(anyString(), anyList(), anyList())).thenReturn(new byte[] {7});
 
         assertThat(service.export(List.of("REFERENCE"), TOUT, ExportLabels.none(), "F"))
@@ -130,7 +131,7 @@ class NcExportServiceTest {
     @DisplayName("AU-DELA, ON REFUSE PLUTOT QUE DE TRONQUER : un fichier ampute ne se voit pas")
     void auDelaDeLaBorneOnRefuse() {
         when(tenants.requireTenantId()).thenReturn(CLIENT);
-        when(rows.rows(eq(CLIENT), any(), anyInt())).thenReturn(lignes(NcExportService.MAX_LIGNES + 1));
+        when(rows.rows(eq(CLIENT), any(), anyInt())).thenReturn(lignes(ExportLimits.MAX_LIGNES + 1));
 
         assertThatThrownBy(() -> service.export(List.of("REFERENCE"), TOUT, ExportLabels.none(), "F"))
                 .isInstanceOf(ExportRefusedException.class)
@@ -143,7 +144,7 @@ class NcExportServiceTest {
     @DisplayName("le refus de volume nomme le geste : restreindre la liste")
     void refusDeVolumeInstructif() {
         when(tenants.requireTenantId()).thenReturn(CLIENT);
-        when(rows.rows(eq(CLIENT), any(), anyInt())).thenReturn(lignes(NcExportService.MAX_LIGNES + 1));
+        when(rows.rows(eq(CLIENT), any(), anyInt())).thenReturn(lignes(ExportLimits.MAX_LIGNES + 1));
 
         assertThatThrownBy(() -> service.export(List.of("REFERENCE"), TOUT, ExportLabels.none(), "F"))
                 .isInstanceOf(ExportRefusedException.class)

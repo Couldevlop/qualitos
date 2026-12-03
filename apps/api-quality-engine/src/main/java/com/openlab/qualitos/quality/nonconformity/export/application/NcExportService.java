@@ -1,7 +1,7 @@
 package com.openlab.qualitos.quality.nonconformity.export.application;
 
 import com.openlab.qualitos.quality.export.domain.ExportLabels;
-import com.openlab.qualitos.quality.export.domain.ExportRefusedException;
+import com.openlab.qualitos.quality.export.domain.ExportLimits;
 import com.openlab.qualitos.quality.export.domain.ExportSelection;
 import com.openlab.qualitos.quality.nonconformity.export.domain.NcExportColumn;
 import com.openlab.qualitos.quality.nonconformity.export.domain.NcExportRow;
@@ -29,8 +29,6 @@ public class NcExportService {
      * <p>La borne protège aussi la mémoire : tout le classeur se construit en
      * mémoire avant d'être envoyé.
      */
-    public static final int MAX_LIGNES = 20_000;
-
     private final NcExportRowsPort rows;
     private final NcWorkbookPort workbook;
     private final TenantProvider tenants;
@@ -63,14 +61,8 @@ public class NcExportService {
         // « exactement vingt mille ecarts » -- qu'on extrait -- de « il y en a
         // plus » -- qu'on refuse. Compter d'abord par une requete separee
         // laisserait le registre changer entre le comptage et la lecture.
-        List<NcExportRow> lignes = rows.rows(tenantId, filter, MAX_LIGNES + 1);
-        if (lignes.size() > MAX_LIGNES) {
-            throw new ExportRefusedException(
-                    "Trop d'ecarts a extraire.",
-                    List.of("Cette extraction depasse " + MAX_LIGNES + " lignes. "
-                            + "Restreignez la liste -- par statut, par gravite ou par "
-                            + "periode -- puis relancez l'extraction."));
-        }
+        List<NcExportRow> lignes = rows.rows(tenantId, filter, ExportLimits.MAX_LIGNES + 1);
+        ExportLimits.refuseSiTropDeLignes(lignes.size(), "ecarts");
 
         List<List<String>> cellules = new ArrayList<>(lignes.size());
         for (NcExportRow ligne : lignes) {

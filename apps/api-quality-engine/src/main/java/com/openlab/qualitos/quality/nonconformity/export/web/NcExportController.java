@@ -2,6 +2,7 @@ package com.openlab.qualitos.quality.nonconformity.export.web;
 
 import com.openlab.qualitos.quality.export.domain.ExportLabels;
 import com.openlab.qualitos.quality.export.web.ExportHeaders;
+import com.openlab.qualitos.quality.export.web.ExportRequest;
 
 import com.openlab.qualitos.quality.authz.domain.Permission;
 import com.openlab.qualitos.quality.authz.web.RequiresPermission;
@@ -59,7 +60,7 @@ public class NcExportController {
     @RequiresPermission(Permission.NC_VIEW_ALL)
     @Transactional(readOnly = true)
     public ResponseEntity<byte[]> export(
-            @Valid @RequestBody NcExportDto.Request request,
+            @Valid @RequestBody ExportRequest request,
             // LES MEMES PARAMETRES QUE LA LISTE, aux mêmes noms : le bouton est
             // posé au-dessus d'une liste filtrée et doit extraire celle-là.
             @RequestParam(required = false) List<NcStatus> status,

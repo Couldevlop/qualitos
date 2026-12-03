@@ -9,6 +9,8 @@ import com.openlab.qualitos.quality.nonconformity.export.application.NcExportFil
 import com.openlab.qualitos.quality.nonconformity.export.application.NcExportService;
 import com.openlab.qualitos.quality.nonconformity.export.domain.NcExportColumn;
 import com.openlab.qualitos.quality.export.domain.ExportRefusedException;
+import com.openlab.qualitos.quality.export.web.ExportExceptionHandler;
+import com.openlab.qualitos.quality.export.web.ExportRequest;
 import com.openlab.qualitos.quality.export.domain.ExportLabels;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -41,7 +43,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @Tag("web")
 @WebMvcTest(controllers = NcExportController.class)
-@Import({MethodSecurityTestConfig.class, NcExportExceptionHandler.class})
+@Import({MethodSecurityTestConfig.class, ExportExceptionHandler.class})
 class NcExportControllerTest {
 
     @Autowired MockMvc mockMvc;
@@ -61,7 +63,7 @@ class NcExportControllerTest {
 
         mockMvc.perform(post("/api/v1/nc/export.xlsx").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(corps(new NcExportDto.Request(
+                        .content(corps(new ExportRequest(
                                 List.of("REFERENCE"), Map.of("REFERENCE", "Référence"),
                                 Map.of(), "Réclamations", "reclamations-2026-12-03.xlsx"))))
                 .andExpect(status().isOk())
@@ -84,7 +86,7 @@ class NcExportControllerTest {
                         .param("severity", "MAJOR")
                         .param("q", "capot")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(corps(new NcExportDto.Request(
+                        .content(corps(new ExportRequest(
                                 List.of("REFERENCE"), null, null, null, null))))
                 .andExpect(status().isOk());
 
@@ -104,7 +106,7 @@ class NcExportControllerTest {
 
         mockMvc.perform(post("/api/v1/nc/export.xlsx").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(corps(new NcExportDto.Request(
+                        .content(corps(new ExportRequest(
                                 List.of("STATUS"), Map.of("STATUS", "Status"),
                                 Map.of("OPEN", "Open"), "Sheet", "f.xlsx"))))
                 .andExpect(status().isOk());
@@ -125,7 +127,7 @@ class NcExportControllerTest {
 
         mockMvc.perform(post("/api/v1/nc/export.xlsx").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(corps(new NcExportDto.Request(
+                        .content(corps(new ExportRequest(
                                 List.of("REFERENCE"), null, null, null, null))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.userMessage").value("Aucune colonne choisie."))
@@ -138,7 +140,7 @@ class NcExportControllerTest {
     void sansColonne() throws Exception {
         mockMvc.perform(post("/api/v1/nc/export.xlsx").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(corps(new NcExportDto.Request(
+                        .content(corps(new ExportRequest(
                                 List.of(), null, null, null, null))))
                 .andExpect(status().isBadRequest());
     }
