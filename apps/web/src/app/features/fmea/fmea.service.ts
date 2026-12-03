@@ -151,6 +151,7 @@ export class FmeaService {
         revision: 1,
         ownerUserId: input.ownerUserId,
         createdBy: input.createdBy,
+        productId: input.productId,
         createdAt: now, updatedAt: now
       };
       this.mockProjects.unshift(p);

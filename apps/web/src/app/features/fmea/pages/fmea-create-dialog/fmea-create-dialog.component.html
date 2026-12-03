@@ -19,7 +19,10 @@
       <mat-error *ngIf="form.controls.code.hasError('required')" i18n="@@common.required-field">Champ obligatoire</mat-error>
       <mat-error *ngIf="form.controls.code.hasError('pattern')" i18n="@@common.invalid-code">Caractères autorisés : A-Z, 0-9, point, tiret, underscore.</mat-error>
     </mat-form-field>
-    <mat-form-field appearance="outline" class="col">
+    <!-- Le type ne se montre QUE s'il se choisit : ouvert depuis l'onglet PFMEA
+         d'un produit, il est imposé, et un champ figé à l'écran n'apprend rien
+         tout en laissant croire qu'on peut en changer. -->
+    <mat-form-field appearance="outline" class="col" *ngIf="!typeImpose">
       <mat-label i18n="@@common.type">Type</mat-label>
       <mat-select formControlName="type" required>
         <mat-option *ngFor="let t of types" [value]="t.value">{{ t.label }}</mat-option>

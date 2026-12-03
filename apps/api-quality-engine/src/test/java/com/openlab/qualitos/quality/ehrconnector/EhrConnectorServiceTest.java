@@ -328,6 +328,6 @@ class EhrConnectorServiceTest {
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, Instant.now(), Instant.now(), java.util.List.of(),
-                java.util.List.of(), java.util.List.of(), null);
+                java.util.List.of(), java.util.List.of(), null, null);
     }
 }

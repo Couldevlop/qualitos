@@ -1,8 +1,9 @@
 import { HttpClient, HttpHeaders, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, of } from 'rxjs';
-import { delay } from 'rxjs/operators';
+import { catchError, delay } from 'rxjs/operators';
 
+import { readableBlobError } from '../../core/http/file-download';
 import { environment } from '../../../environments/environment';
 import {
   AuditPage, AuditResponse,
@@ -12,6 +13,7 @@ import {
   NonConformityFilters, NonConformityPage, NonConformityResponse,
   StatusChangeRequest,
   SupplierDocument, SupplierDocumentCatalogPage, SupplierDocumentCategory,
+  SupplierNcExportRequest,
   SupplierDocumentFilters, SupplierDocumentOwnerType,
   SupplierPage, SupplierResponse,
   SupplierStatistics, SupplierStatus, SupplierType,
@@ -221,6 +223,28 @@ export class SuppliersService {
   }
 
   /** Les NC de tous les fournisseurs, les plus récentes d'abord. */
+  /**
+   * Le registre filtré des écarts fournisseurs, en classeur .xlsx.
+   *
+   * <p>EN POST, bien que ce soit une lecture : la demande porte les libellés de
+   * seize colonnes dans la langue de qui regarde, ce qui ne tient pas dans une
+   * URL — et des libellés arabes ou japonais y seraient encodés caractère par
+   * caractère.
+   *
+   * <p>Les filtres partent AUX MÊMES NOMS que sur la liste : le bouton est posé
+   * au-dessus d'une liste filtrée et doit extraire celle-là.
+   */
+  exportNcsXlsx(demande: SupplierNcExportRequest,
+                filters: NonConformityFilters = {}): Observable<HttpResponse<Blob>> {
+    let params = new HttpParams();
+    if (filters.supplierId) params = params.set('supplierId', filters.supplierId);
+    if (filters.status)     params = params.set('status', filters.status);
+    if (filters.severity)   params = params.set('severity', filters.severity);
+    return this.http.post(`${this.endpoint}/non-conformities/export.xlsx`, demande, {
+      params, observe: 'response', responseType: 'blob'
+    }).pipe(catchError(readableBlobError));
+  }
+
   listAllNcs(filters: NonConformityFilters = {}, page = 0, size = 50): Observable<NonConformityPage> {
     if (environment.useMockApi) {
       const all = Object.values(this.mockNcs).flat()

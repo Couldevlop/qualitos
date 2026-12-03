@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
 import { catchError, delay, map } from 'rxjs/operators';
 
+import { readableBlobError } from '../../core/http/file-download';
 import { environment } from '../../../environments/environment';
 import { ConnectivityService } from '../../core/offline/connectivity.service';
 import { OfflineQueueService } from '../../core/offline/offline-queue.service';
@@ -14,6 +15,7 @@ import {
   EightDReport,
   EscalateCapaNcRequest,
   NcCategory,
+  NcExportRequest,
   NcOrigin,
   NcPage,
   NcPhoto,
@@ -91,6 +93,40 @@ export class NcService {
     private readonly connectivity: ConnectivityService,
     private readonly offlineQueue: OfflineQueueService
   ) {}
+
+  /**
+   * Le registre filtré, en classeur .xlsx.
+   *
+   * <p>EN POST, bien que ce soit une lecture : la demande porte les libellés de
+   * dix-sept colonnes dans la langue de qui regarde, ce qui ne tient pas dans
+   * une URL — et des libellés arabes ou japonais y seraient encodés caractère
+   * par caractère.
+   *
+   * <p>LES MOTS PARTENT D'ICI. Le serveur n'a aucune chaîne de traduction : il
+   * écrit en en-tête exactement les libellés qu'on lui donne. C'est ce qui rend
+   * le classeur lisible dans les six langues de l'application sans qu'un seul
+   * mot soit figé côté serveur.
+   *
+   * <p>Les filtres partent AUX MÊMES NOMS que sur la liste : le bouton est posé
+   * au-dessus d'une liste filtrée et doit extraire celle-là.
+   */
+  exportNcsXlsx(demande: NcExportRequest, filters: NcListFilters = {}): Observable<HttpResponse<Blob>> {
+    let params = new HttpParams();
+    if (filters.status) {
+      for (const statut of [filters.status].flat()) {
+        params = params.append('status', statut);
+      }
+    }
+    if (filters.severity) params = params.set('severity', filters.severity);
+    if (filters.category) params = params.set('category', filters.category);
+    if (filters.subcategoryCode) params = params.set('subcategoryCode', filters.subcategoryCode);
+    if (filters.origin) params = params.set('origin', filters.origin);
+    if (filters.productId) params = params.set('productId', filters.productId);
+    if (filters.q?.trim()) params = params.set('q', filters.q.trim());
+    return this.http.post(`${this.endpoint}/export.xlsx`, demande, {
+      params, observe: 'response', responseType: 'blob'
+    }).pipe(catchError(readableBlobError));
+  }
 
   listNcs(page = 0, size = 50, filters: NcListFilters = {}): Observable<NcPage> {
     if (environment.useMockApi) {

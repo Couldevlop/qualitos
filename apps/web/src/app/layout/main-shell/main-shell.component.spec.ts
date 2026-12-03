@@ -240,7 +240,11 @@ describe('MainShellComponent (navigation model)', () => {
     // console a deux onglets, « Gestion utilisateurs » et « Parametrage », et la
     // barre n'en montre plus que les deux portes. Les ecrans restent trouvables
     // par la recherche, qui indexe `sectionsIndexables` -- verifie plus bas.
-    expect(labels).toEqual([9, 6, 6, 2, 1, 7, 1, 13, 5, 1, 2]);
+    // Pilotage retombe a 8 et Operations passe a 14 : les Couts de non-qualite
+    // changent de section. On y SAISIT des rebuts et des retouches, releve par
+    // releve -- c'est une activite, pas un indicateur a consulter a cote des
+    // KPI et des objectifs.
+    expect(labels).toEqual([8, 6, 6, 2, 1, 7, 1, 14, 5, 1, 2]);
   });
 
   it('ne garde aucune entree de prevision dans la barre laterale', () => {
@@ -780,7 +784,8 @@ describe("MainShellComponent (recherche d'écran)", () => {
   });
 
   afterEach(() => h.component.ngOnDestroy());
-
+
+
   /**
    * Remonte la coquille pour un utilisateur donne : la recherche n'indexe que
    * ce que l'utilisateur a le droit de voir, les roles font donc partie du cas.

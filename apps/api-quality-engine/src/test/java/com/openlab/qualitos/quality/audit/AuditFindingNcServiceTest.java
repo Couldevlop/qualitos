@@ -238,7 +238,7 @@ class AuditFindingNcServiceTest {
                 null, NcSeverity.MAJOR, NcStatus.OPEN, NcOrigin.INTERNAL, RELEVE, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null,
-                RELEVE, RELEVE, java.util.List.of(), java.util.List.of(), java.util.List.of(), null);
+                RELEVE, RELEVE, java.util.List.of(), java.util.List.of(), java.util.List.of(), null, null);
     }
 
     private static AuditPlan plan(AuditStatus status, String reference, AuditType type) {

@@ -7,6 +7,18 @@ import { ActivatedRoute } from '@angular/router';
 import { BehaviorSubject, Subscription, combineLatest, of } from 'rxjs';
 import { catchError, debounceTime, finalize, map, startWith, switchMap } from 'rxjs/operators';
 
+import { filenameFromResponse, saveBlobAs } from '../../../../core/http/file-download';
+import {
+  ColumnChoice,
+  ColumnPickerDialogComponent,
+  ColumnPickerDialogData
+} from '../../../../shared/ui/column-picker/column-picker-dialog.component';
+import {
+  colonnesDExtraction,
+  enTetesDExtraction,
+  nomDuFichier,
+  valeursDExtraction
+} from './supplier-nc-list.export';
 import { safeErrorMessage } from '../../../../core/http/error-message';
 import { SuppliersService } from '../../suppliers.service';
 import {
@@ -85,6 +97,14 @@ export class SupplierNcListComponent implements OnInit, OnDestroy {
     private readonly dialog: MatDialog,
     private readonly snack: MatSnackBar
   ) {}
+
+  /**
+   * Une extraction en cours : le bouton s'eteint.
+   *
+   * <p>Un double clic lancerait deux classeurs, donc deux lectures de tout le
+   * registre filtre -- et le navigateur enregistrerait deux fichiers.
+   */
+  extraction = false;
 
   get columns(): string[] {
     // La reference d'abord : c'est par elle qu'un ecart se cite hors de l'ecran.
@@ -240,6 +260,60 @@ export class SupplierNcListComponent implements OnInit, OnDestroy {
           this.rows = [...this.rows];
           this.fail(err, $localize`:@@suppliers.nc-list.update-failed:La modification n'a pas été enregistrée.`);
         }
+      });
+  }
+
+  /**
+   * EXTRAIRE LE REGISTRE FILTRE, colonnes au choix.
+   *
+   * <p>Deux temps : on choisit les colonnes, puis on extrait. Le premier est
+   * une fenetre, parce que ce qu'on veut dans le fichier depend de qui va le
+   * lire -- un acheteur veut le lot et la piece, la direction veut la gravite
+   * et les delais.
+   *
+   * <p>LES MOTS PARTENT AVEC LA DEMANDE. Le serveur n'a aucune chaine de
+   * traduction : il ecrit en en-tete exactement les libelles qu'on lui donne,
+   * et traduit les valeurs codees -- statut, gravite, et jusqu'aux « oui / non »
+   * du 8D -- par la table qu'on lui envoie.
+   */
+  extraireEnXls(): void {
+    const colonnes = colonnesDExtraction();
+    const data: ColumnPickerDialogData = {
+      title: $localize`:@@nc.export.title:Colonnes à extraire`,
+      // L'INDICE VIENT D'ICI : la fenetre sert aussi les reclamations, et une
+      // phrase sur « le registre des reclamations » y serait fausse.
+      hint: $localize`:@@suppliers.export.hint:L'extraction porte sur les écarts que la liste montre en ce moment, filtres compris — et non sur tout le registre.`,
+      columns: colonnes
+    };
+    this.dialog.open(ColumnPickerDialogComponent, { data, width: '560px' })
+      .afterClosed()
+      .subscribe((choisies: string[] | undefined) => {
+        if (choisies?.length) {
+          this.lancerExtraction(colonnes, choisies);
+        }
+      });
+  }
+
+  private lancerExtraction(colonnes: ColumnChoice[], choisies: string[]): void {
+    if (this.extraction) { return; }
+    this.extraction = true;
+    const nom = nomDuFichier($localize`:@@suppliers.export.file:nc-fournisseurs`);
+    this.svc.exportNcsXlsx({
+      columns: choisies,
+      // TOUS les en-tetes, pas seulement ceux des colonnes cochees : la table
+      // est petite, et le serveur n'y prend que ce dont il a besoin.
+      headers: enTetesDExtraction(colonnes),
+      values: valeursDExtraction(),
+      sheetName: $localize`:@@suppliers.export.sheet:Écarts fournisseurs`,
+      fileName: nom
+      // LES MEMES FILTRES QUE LA LISTE, portee sur un fournisseur comprise.
+    }, this.currentFilters())
+      .pipe(finalize(() => { this.extraction = false; }))
+      .subscribe({
+        next: reponse => saveBlobAs(reponse.body ?? new Blob(),
+          filenameFromResponse(reponse) ?? nom),
+        error: err => this.fail(err,
+          $localize`:@@nc.export.failed:Extraction impossible.`)
       });
   }
 

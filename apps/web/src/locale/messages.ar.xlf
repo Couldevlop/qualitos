@@ -23646,6 +23646,14 @@ historique 12 mois</source>
         <source>Ouvrir le projet</source>
         <target state="translated">فتح المشروع</target>
       </trans-unit>
+      <trans-unit id="nc.8d.manufactured" datatype="html">
+        <source>Date de fabrication</source>
+        <target state="translated">تاريخ التصنيع</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.manufactured-hint" datatype="html">
+        <source>Le jour où le lot a été fabriqué, s'il est connu.</source>
+        <target state="translated">اليوم الذي صُنعت فيه الدفعة، إن كان معروفًا.</target>
+      </trans-unit>
       <trans-unit id="nc.detail.define-action-tooltip2" datatype="html">
         <source>Écrire l'action corrective dans une CAPA</source>
         <target state="translated">تدوين الإجراء التصحيحي في ملف CAPA</target>
@@ -23689,6 +23697,138 @@ historique 12 mois</source>
       <trans-unit id="nc.8d.export-needs-closure" datatype="html">
         <source>Le PDF n'existe qu'une fois le rapport émis, et le rapport ne s'émet qu'une fois l'écart clos : c'est la clôture qui arrête le contenu. Clôturez l'écart sur sa fiche, puis revenez émettre ce rapport.</source>
         <target state="translated">لا يوجد ملف PDF إلا بعد إصدار التقرير، ولا يُصدر التقرير إلا بعد إغلاق الانحراف: فالإغلاق هو ما يثبّت المحتوى. أغلق الانحراف في بطاقته ثم عد لإصدار هذا التقرير.</target>
+      </trans-unit>
+      <trans-unit id="nc.list.col-customer" datatype="html">
+        <source>Client</source>
+        <target state="translated">العميل</target>
+      </trans-unit>
+      <trans-unit id="nc.origin.internal" datatype="html">
+        <source>Interne</source>
+        <target state="translated">داخلي</target>
+      </trans-unit>
+      <trans-unit id="nc.origin.external" datatype="html">
+        <source>Externe</source>
+        <target state="translated">خارجي</target>
+      </trans-unit>
+      <trans-unit id="nc.export.open" datatype="html">
+        <source>Extraire en XLS</source>
+        <target state="translated">تصدير إلى XLS</target>
+      </trans-unit>
+      <trans-unit id="nc.export.title" datatype="html">
+        <source>Colonnes à extraire</source>
+        <target state="translated">الأعمدة المطلوب تصديرها</target>
+      </trans-unit>
+      <trans-unit id="nc.export.hint" datatype="html">
+        <source>L'extraction porte sur les écarts que la liste montre en ce moment, filtres compris — et non sur tout le registre.</source>
+        <target state="translated">يشمل التصدير السجلات التي تعرضها القائمة حاليًا، بما في ذلك عوامل التصفية — وليس السجل بأكمله.</target>
+      </trans-unit>
+      <trans-unit id="nc.export.select-all" datatype="html">
+        <source>Tout cocher</source>
+        <target state="translated">تحديد الكل</target>
+      </trans-unit>
+      <trans-unit id="nc.export.select-none" datatype="html">
+        <source>Tout décocher</source>
+        <target state="translated">إلغاء تحديد الكل</target>
+      </trans-unit>
+      <trans-unit id="nc.export.submit" datatype="html">
+        <source>Extraire</source>
+        <target state="translated">تصدير</target>
+      </trans-unit>
+      <trans-unit id="nc.export.count" datatype="html">
+        <source><x id="CHOSEN"/> colonne(s) sur <x id="TOTAL"/></source>
+        <target state="translated"><x id="CHOSEN"/> من <x id="TOTAL"/> أعمدة</target>
+      </trans-unit>
+      <trans-unit id="nc.export.min-one" datatype="html">
+        <source>Cochez au moins une colonne : un classeur sans colonne ne dit rien.</source>
+        <target state="translated">حدِّد عمودًا واحدًا على الأقل: مصنَّف بلا أعمدة لا يفيد بشيء.</target>
+      </trans-unit>
+      <trans-unit id="nc.export.failed" datatype="html">
+        <source>Extraction impossible.</source>
+        <target state="translated">التصدير غير ممكن.</target>
+      </trans-unit>
+      <trans-unit id="nc.export.sheet-external" datatype="html">
+        <source>Réclamations</source>
+        <target state="translated">الشكاوى</target>
+      </trans-unit>
+      <trans-unit id="nc.export.sheet-internal" datatype="html">
+        <source>Non-conformités</source>
+        <target state="translated">حالات عدم المطابقة</target>
+      </trans-unit>
+      <trans-unit id="nc.export.file-external" datatype="html">
+        <source>reclamations</source>
+        <target state="translated">complaints</target>
+      </trans-unit>
+      <trans-unit id="nc.export.file-internal" datatype="html">
+        <source>non-conformites</source>
+        <target state="translated">non-conformities</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-reference" datatype="html">
+        <source>Référence</source>
+        <target state="translated">المرجع</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-title" datatype="html">
+        <source>Titre</source>
+        <target state="translated">العنوان</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-customer" datatype="html">
+        <source>Client</source>
+        <target state="translated">العميل</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-category" datatype="html">
+        <source>Catégorie</source>
+        <target state="translated">الفئة</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-subcategory" datatype="html">
+        <source>Nature</source>
+        <target state="translated">الطبيعة</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-severity" datatype="html">
+        <source>Gravité</source>
+        <target state="translated">الخطورة</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-status" datatype="html">
+        <source>Statut</source>
+        <target state="translated">الحالة</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-origin" datatype="html">
+        <source>Origine</source>
+        <target state="translated">المصدر</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-product" datatype="html">
+        <source>Produit</source>
+        <target state="translated">المنتج</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-batch" datatype="html">
+        <source>Lot</source>
+        <target state="translated">الدفعة</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-reporter" datatype="html">
+        <source>Détecté par</source>
+        <target state="translated">اكتشفه</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-detected-at" datatype="html">
+        <source>Détecté le</source>
+        <target state="translated">تاريخ الاكتشاف</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-created-at" datatype="html">
+        <source>Créé le</source>
+        <target state="translated">تاريخ الإنشاء</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-description" datatype="html">
+        <source>Description</source>
+        <target state="translated">الوصف</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-root-cause" datatype="html">
+        <source>Cause racine</source>
+        <target state="translated">السبب الجذري</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-resolved-at" datatype="html">
+        <source>Résolu le</source>
+        <target state="translated">تاريخ الحل</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-closed-at" datatype="html">
+        <source>Clos le</source>
+        <target state="translated">تاريخ الإغلاق</target>
       </trans-unit>
       <trans-unit id="nc.detail.send-back" datatype="html">
         <source>Renvoyer</source>
@@ -27427,8 +27567,12 @@ historique 12 mois</source>
         <target state="translated">تحليل PFMEA غير متاح.</target>
       </trans-unit>
       <trans-unit id="pfmea.no-project" datatype="html">
-        <source>Aucun PFMEA rattaché à ce produit. Créez-en un depuis le module FMEA, puis rattachez-le.</source>
-        <target state="translated">لا يوجد تحليل PFMEA مرتبط بهذا المنتج. أنشئ واحدًا من وحدة FMEA ثم اربطه.</target>
+        <source>Aucun PFMEA rattaché à ce produit.</source>
+        <target state="translated">لا يوجد تحليل PFMEA مرتبط بهذا المنتج.</target>
+      </trans-unit>
+      <trans-unit id="pfmea.new" datatype="html">
+        <source>Nouveau brouillon</source>
+        <target state="translated">مسودة جديدة</target>
       </trans-unit>
       <trans-unit id="pfmea.no-item" datatype="html">
         <source>Ce PFMEA ne contient encore aucune ligne d'analyse.</source>
@@ -37207,6 +37351,82 @@ Inde (centre de service)</source>
       <trans-unit id="suppliers.nc.edit-aria" datatype="html">
         <source>Modifier la non-conformité</source>
         <target state="translated">تعديل عدم المطابقة</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.hint" datatype="html">
+        <source>L'extraction porte sur les écarts que la liste montre en ce moment, filtres compris — et non sur tout le registre.</source>
+        <target state="translated">يشمل التصدير السجلات التي تعرضها القائمة حاليًا، بما في ذلك عوامل التصفية — وليس السجل بأكمله.</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.sheet" datatype="html">
+        <source>Écarts fournisseurs</source>
+        <target state="translated">حالات عدم مطابقة الموردين</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.file" datatype="html">
+        <source>nc-fournisseurs</source>
+        <target state="translated">supplier-nc</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-reference" datatype="html">
+        <source>Référence</source>
+        <target state="translated">المرجع</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-supplier-code" datatype="html">
+        <source>Code fournisseur</source>
+        <target state="translated">رمز المورد</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-supplier-name" datatype="html">
+        <source>Fournisseur</source>
+        <target state="translated">المورد</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-lot" datatype="html">
+        <source>Lot</source>
+        <target state="translated">الدفعة</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-part-number" datatype="html">
+        <source>Référence pièce</source>
+        <target state="translated">رقم القطعة</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-part-quantity" datatype="html">
+        <source>Quantité</source>
+        <target state="translated">الكمية</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-description" datatype="html">
+        <source>Description</source>
+        <target state="translated">الوصف</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-severity" datatype="html">
+        <source>Gravité</source>
+        <target state="translated">الخطورة</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-status" datatype="html">
+        <source>Statut</source>
+        <target state="translated">الحالة</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-detected-on" datatype="html">
+        <source>Détecté le</source>
+        <target state="translated">تاريخ الاكتشاف</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-resolved-on" datatype="html">
+        <source>Résolu le</source>
+        <target state="translated">تاريخ الحل</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-resolution" datatype="html">
+        <source>Résolution</source>
+        <target state="translated">الحل</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-8d-requested" datatype="html">
+        <source>8D demandé</source>
+        <target state="translated">طُلب تقرير 8D</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-8d-received" datatype="html">
+        <source>8D reçu</source>
+        <target state="translated">تم استلام تقرير 8D</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-document-count" datatype="html">
+        <source>Documents</source>
+        <target state="translated">المستندات</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-created-at" datatype="html">
+        <source>Créé le</source>
+        <target state="translated">تاريخ الإنشاء</target>
       </trans-unit>
       <trans-unit id="nav.admin-catalogs" datatype="html">
         <source>Listes déroulantes</source>

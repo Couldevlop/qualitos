@@ -23645,6 +23645,14 @@ historique 12 mois</source>
         <source>Ouvrir le projet</source>
         <target state="translated">プロジェクトを開く</target>
       </trans-unit>
+      <trans-unit id="nc.8d.manufactured" datatype="html">
+        <source>Date de fabrication</source>
+        <target state="translated">製造日</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.manufactured-hint" datatype="html">
+        <source>Le jour où le lot a été fabriqué, s'il est connu.</source>
+        <target state="translated">ロットが製造された日（判明している場合）。</target>
+      </trans-unit>
       <trans-unit id="nc.detail.define-action-tooltip2" datatype="html">
         <source>Écrire l'action corrective dans une CAPA</source>
         <target state="translated">是正処置をCAPA案件に記載</target>
@@ -23688,6 +23696,138 @@ historique 12 mois</source>
       <trans-unit id="nc.8d.export-needs-closure" datatype="html">
         <source>Le PDF n'existe qu'une fois le rapport émis, et le rapport ne s'émet qu'une fois l'écart clos : c'est la clôture qui arrête le contenu. Clôturez l'écart sur sa fiche, puis revenez émettre ce rapport.</source>
         <target state="translated">PDF は報告書を発行した後にのみ存在し、報告書は不適合を完了した後にのみ発行できます。完了が内容を確定させます。不適合を票上で完了させ、その後この報告書を発行してください。</target>
+      </trans-unit>
+      <trans-unit id="nc.list.col-customer" datatype="html">
+        <source>Client</source>
+        <target state="translated">顧客</target>
+      </trans-unit>
+      <trans-unit id="nc.origin.internal" datatype="html">
+        <source>Interne</source>
+        <target state="translated">内部</target>
+      </trans-unit>
+      <trans-unit id="nc.origin.external" datatype="html">
+        <source>Externe</source>
+        <target state="translated">外部</target>
+      </trans-unit>
+      <trans-unit id="nc.export.open" datatype="html">
+        <source>Extraire en XLS</source>
+        <target state="translated">XLSで抽出</target>
+      </trans-unit>
+      <trans-unit id="nc.export.title" datatype="html">
+        <source>Colonnes à extraire</source>
+        <target state="translated">抽出する列</target>
+      </trans-unit>
+      <trans-unit id="nc.export.hint" datatype="html">
+        <source>L'extraction porte sur les écarts que la liste montre en ce moment, filtres compris — et non sur tout le registre.</source>
+        <target state="translated">抽出の対象は、現在リストに表示されている事象（フィルタ適用後）であり、台帳全体ではありません。</target>
+      </trans-unit>
+      <trans-unit id="nc.export.select-all" datatype="html">
+        <source>Tout cocher</source>
+        <target state="translated">すべて選択</target>
+      </trans-unit>
+      <trans-unit id="nc.export.select-none" datatype="html">
+        <source>Tout décocher</source>
+        <target state="translated">すべて解除</target>
+      </trans-unit>
+      <trans-unit id="nc.export.submit" datatype="html">
+        <source>Extraire</source>
+        <target state="translated">抽出</target>
+      </trans-unit>
+      <trans-unit id="nc.export.count" datatype="html">
+        <source><x id="CHOSEN"/> colonne(s) sur <x id="TOTAL"/></source>
+        <target state="translated"><x id="TOTAL"/> 列中 <x id="CHOSEN"/> 列</target>
+      </trans-unit>
+      <trans-unit id="nc.export.min-one" datatype="html">
+        <source>Cochez au moins une colonne : un classeur sans colonne ne dit rien.</source>
+        <target state="translated">少なくとも1列を選択してください。列のない表は何も伝えません。</target>
+      </trans-unit>
+      <trans-unit id="nc.export.failed" datatype="html">
+        <source>Extraction impossible.</source>
+        <target state="translated">抽出できませんでした。</target>
+      </trans-unit>
+      <trans-unit id="nc.export.sheet-external" datatype="html">
+        <source>Réclamations</source>
+        <target state="translated">苦情</target>
+      </trans-unit>
+      <trans-unit id="nc.export.sheet-internal" datatype="html">
+        <source>Non-conformités</source>
+        <target state="translated">不適合</target>
+      </trans-unit>
+      <trans-unit id="nc.export.file-external" datatype="html">
+        <source>reclamations</source>
+        <target state="translated">complaints</target>
+      </trans-unit>
+      <trans-unit id="nc.export.file-internal" datatype="html">
+        <source>non-conformites</source>
+        <target state="translated">non-conformities</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-reference" datatype="html">
+        <source>Référence</source>
+        <target state="translated">参照番号</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-title" datatype="html">
+        <source>Titre</source>
+        <target state="translated">タイトル</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-customer" datatype="html">
+        <source>Client</source>
+        <target state="translated">顧客</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-category" datatype="html">
+        <source>Catégorie</source>
+        <target state="translated">カテゴリ</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-subcategory" datatype="html">
+        <source>Nature</source>
+        <target state="translated">種別</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-severity" datatype="html">
+        <source>Gravité</source>
+        <target state="translated">重大度</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-status" datatype="html">
+        <source>Statut</source>
+        <target state="translated">ステータス</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-origin" datatype="html">
+        <source>Origine</source>
+        <target state="translated">発生元</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-product" datatype="html">
+        <source>Produit</source>
+        <target state="translated">製品</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-batch" datatype="html">
+        <source>Lot</source>
+        <target state="translated">ロット</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-reporter" datatype="html">
+        <source>Détecté par</source>
+        <target state="translated">検出者</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-detected-at" datatype="html">
+        <source>Détecté le</source>
+        <target state="translated">検出日</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-created-at" datatype="html">
+        <source>Créé le</source>
+        <target state="translated">作成日</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-description" datatype="html">
+        <source>Description</source>
+        <target state="translated">説明</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-root-cause" datatype="html">
+        <source>Cause racine</source>
+        <target state="translated">根本原因</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-resolved-at" datatype="html">
+        <source>Résolu le</source>
+        <target state="translated">解決日</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-closed-at" datatype="html">
+        <source>Clos le</source>
+        <target state="translated">完了日</target>
       </trans-unit>
       <trans-unit id="nc.detail.send-back" datatype="html">
         <source>Renvoyer</source>
@@ -27426,8 +27566,12 @@ historique 12 mois</source>
         <target state="translated">PFMEA を取得できません。</target>
       </trans-unit>
       <trans-unit id="pfmea.no-project" datatype="html">
-        <source>Aucun PFMEA rattaché à ce produit. Créez-en un depuis le module FMEA, puis rattachez-le.</source>
-        <target state="translated">この製品に紐づく PFMEA がありません。FMEA モジュールで作成してから紐づけてください。</target>
+        <source>Aucun PFMEA rattaché à ce produit.</source>
+        <target state="translated">この製品に紐づく PFMEA がありません。</target>
+      </trans-unit>
+      <trans-unit id="pfmea.new" datatype="html">
+        <source>Nouveau brouillon</source>
+        <target state="translated">新しい下書き</target>
       </trans-unit>
       <trans-unit id="pfmea.no-item" datatype="html">
         <source>Ce PFMEA ne contient encore aucune ligne d'analyse.</source>
@@ -37206,6 +37350,82 @@ Inde (centre de service)</source>
       <trans-unit id="suppliers.nc.edit-aria" datatype="html">
         <source>Modifier la non-conformité</source>
         <target state="translated">不適合を編集</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.hint" datatype="html">
+        <source>L'extraction porte sur les écarts que la liste montre en ce moment, filtres compris — et non sur tout le registre.</source>
+        <target state="translated">抽出の対象は、現在リストに表示されている事象（フィルタ適用後）であり、台帳全体ではありません。</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.sheet" datatype="html">
+        <source>Écarts fournisseurs</source>
+        <target state="translated">サプライヤー不適合</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.file" datatype="html">
+        <source>nc-fournisseurs</source>
+        <target state="translated">supplier-nc</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-reference" datatype="html">
+        <source>Référence</source>
+        <target state="translated">参照番号</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-supplier-code" datatype="html">
+        <source>Code fournisseur</source>
+        <target state="translated">サプライヤーコード</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-supplier-name" datatype="html">
+        <source>Fournisseur</source>
+        <target state="translated">サプライヤー</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-lot" datatype="html">
+        <source>Lot</source>
+        <target state="translated">ロット</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-part-number" datatype="html">
+        <source>Référence pièce</source>
+        <target state="translated">部品番号</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-part-quantity" datatype="html">
+        <source>Quantité</source>
+        <target state="translated">数量</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-description" datatype="html">
+        <source>Description</source>
+        <target state="translated">説明</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-severity" datatype="html">
+        <source>Gravité</source>
+        <target state="translated">重大度</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-status" datatype="html">
+        <source>Statut</source>
+        <target state="translated">ステータス</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-detected-on" datatype="html">
+        <source>Détecté le</source>
+        <target state="translated">検出日</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-resolved-on" datatype="html">
+        <source>Résolu le</source>
+        <target state="translated">解決日</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-resolution" datatype="html">
+        <source>Résolution</source>
+        <target state="translated">是正内容</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-8d-requested" datatype="html">
+        <source>8D demandé</source>
+        <target state="translated">8D要求</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-8d-received" datatype="html">
+        <source>8D reçu</source>
+        <target state="translated">8D受領</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-document-count" datatype="html">
+        <source>Documents</source>
+        <target state="translated">文書数</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-created-at" datatype="html">
+        <source>Créé le</source>
+        <target state="translated">作成日</target>
       </trans-unit>
       <trans-unit id="nav.admin-catalogs" datatype="html">
         <source>Listes déroulantes</source>

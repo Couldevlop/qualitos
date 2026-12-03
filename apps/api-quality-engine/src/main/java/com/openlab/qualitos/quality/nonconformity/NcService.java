@@ -320,6 +320,10 @@ public class NcService {
             nc.setCauseAnalysisComment(vide(request.causeAnalysisComment()));
         }
         if (request.batchNumber() != null) nc.setBatchNumber(vide(request.batchNumber()));
+        // ABSENTE = INCHANGEE, comme le produit et la date du constat. Pas de
+        // `vide()` ici : une date n'a pas de forme vide a laquelle se ramener --
+        // une date fausse se corrige en posant la bonne.
+        if (request.manufacturedOn() != null) nc.setManufacturedOn(request.manufacturedOn());
         // L'équipe se corrige : quelqu'un part, quelqu'un arrive. Absente de la
         // requête, elle reste telle quelle — la mise à jour est partielle.
         if (request.teamMembers() != null) {
@@ -1233,7 +1237,7 @@ public class NcService {
                 nc.getPfmeaImpacted(), nc.getControlPlanImpacted(),
                 nc.getPfmeaUpdated(), nc.getControlPlanUpdated(),
                 nc.getCreatedAt(), nc.getUpdatedAt(),
-                equipe, blocages, dossiers, nc.getCauseAnalysisComment());
+                equipe, blocages, dossiers, nc.getCauseAnalysisComment(), nc.getManufacturedOn());
     }
 
     // ---------- L'équipe en charge (D1 du 8D) ----------

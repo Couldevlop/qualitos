@@ -723,7 +723,7 @@ class NcControllerTest {
                 null, null, null, null, REPORTER, "Ada Lovelace", null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, Instant.now(), Instant.now(), EQUIPE,
-                java.util.List.of(), java.util.List.of(), null);
+                java.util.List.of(), java.util.List.of(), null, null);
     }
 
     /**

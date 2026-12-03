@@ -23646,6 +23646,14 @@ historial de 12 meses</target>
         <source>Ouvrir le projet</source>
         <target state="translated">Abrir el proyecto</target>
       </trans-unit>
+      <trans-unit id="nc.8d.manufactured" datatype="html">
+        <source>Date de fabrication</source>
+        <target state="translated">Fecha de fabricación</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.manufactured-hint" datatype="html">
+        <source>Le jour où le lot a été fabriqué, s'il est connu.</source>
+        <target state="translated">El día en que se fabricó el lote, si se conoce.</target>
+      </trans-unit>
       <trans-unit id="nc.detail.define-action-tooltip2" datatype="html">
         <source>Écrire l'action corrective dans une CAPA</source>
         <target state="translated">Escribir la acción correctiva en un expediente CAPA</target>
@@ -23689,6 +23697,138 @@ historial de 12 meses</target>
       <trans-unit id="nc.8d.export-needs-closure" datatype="html">
         <source>Le PDF n'existe qu'une fois le rapport émis, et le rapport ne s'émet qu'une fois l'écart clos : c'est la clôture qui arrête le contenu. Clôturez l'écart sur sa fiche, puis revenez émettre ce rapport.</source>
         <target state="translated">El PDF solo existe una vez emitido el informe, y el informe solo puede emitirse una vez cerrada la desviación: el cierre es lo que fija el contenido. Cierre la desviación en su ficha y vuelva a emitir este informe.</target>
+      </trans-unit>
+      <trans-unit id="nc.list.col-customer" datatype="html">
+        <source>Client</source>
+        <target state="translated">Cliente</target>
+      </trans-unit>
+      <trans-unit id="nc.origin.internal" datatype="html">
+        <source>Interne</source>
+        <target state="translated">Interno</target>
+      </trans-unit>
+      <trans-unit id="nc.origin.external" datatype="html">
+        <source>Externe</source>
+        <target state="translated">Externo</target>
+      </trans-unit>
+      <trans-unit id="nc.export.open" datatype="html">
+        <source>Extraire en XLS</source>
+        <target state="translated">Exportar a XLS</target>
+      </trans-unit>
+      <trans-unit id="nc.export.title" datatype="html">
+        <source>Colonnes à extraire</source>
+        <target state="translated">Columnas a exportar</target>
+      </trans-unit>
+      <trans-unit id="nc.export.hint" datatype="html">
+        <source>L'extraction porte sur les écarts que la liste montre en ce moment, filtres compris — et non sur tout le registre.</source>
+        <target state="translated">La exportación abarca los registros que la lista muestra en este momento, filtros incluidos — no todo el registro.</target>
+      </trans-unit>
+      <trans-unit id="nc.export.select-all" datatype="html">
+        <source>Tout cocher</source>
+        <target state="translated">Seleccionar todo</target>
+      </trans-unit>
+      <trans-unit id="nc.export.select-none" datatype="html">
+        <source>Tout décocher</source>
+        <target state="translated">Desmarcar todo</target>
+      </trans-unit>
+      <trans-unit id="nc.export.submit" datatype="html">
+        <source>Extraire</source>
+        <target state="translated">Exportar</target>
+      </trans-unit>
+      <trans-unit id="nc.export.count" datatype="html">
+        <source><x id="CHOSEN"/> colonne(s) sur <x id="TOTAL"/></source>
+        <target state="translated"><x id="CHOSEN"/> de <x id="TOTAL"/> columnas</target>
+      </trans-unit>
+      <trans-unit id="nc.export.min-one" datatype="html">
+        <source>Cochez au moins une colonne : un classeur sans colonne ne dit rien.</source>
+        <target state="translated">Marque al menos una columna: un libro sin columnas no dice nada.</target>
+      </trans-unit>
+      <trans-unit id="nc.export.failed" datatype="html">
+        <source>Extraction impossible.</source>
+        <target state="translated">Exportación imposible.</target>
+      </trans-unit>
+      <trans-unit id="nc.export.sheet-external" datatype="html">
+        <source>Réclamations</source>
+        <target state="translated">Reclamaciones</target>
+      </trans-unit>
+      <trans-unit id="nc.export.sheet-internal" datatype="html">
+        <source>Non-conformités</source>
+        <target state="translated">No conformidades</target>
+      </trans-unit>
+      <trans-unit id="nc.export.file-external" datatype="html">
+        <source>reclamations</source>
+        <target state="translated">reclamaciones</target>
+      </trans-unit>
+      <trans-unit id="nc.export.file-internal" datatype="html">
+        <source>non-conformites</source>
+        <target state="translated">no-conformidades</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-reference" datatype="html">
+        <source>Référence</source>
+        <target state="translated">Referencia</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-title" datatype="html">
+        <source>Titre</source>
+        <target state="translated">Título</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-customer" datatype="html">
+        <source>Client</source>
+        <target state="translated">Cliente</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-category" datatype="html">
+        <source>Catégorie</source>
+        <target state="translated">Categoría</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-subcategory" datatype="html">
+        <source>Nature</source>
+        <target state="translated">Naturaleza</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-severity" datatype="html">
+        <source>Gravité</source>
+        <target state="translated">Gravedad</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-status" datatype="html">
+        <source>Statut</source>
+        <target state="translated">Estado</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-origin" datatype="html">
+        <source>Origine</source>
+        <target state="translated">Origen</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-product" datatype="html">
+        <source>Produit</source>
+        <target state="translated">Producto</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-batch" datatype="html">
+        <source>Lot</source>
+        <target state="translated">Lote</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-reporter" datatype="html">
+        <source>Détecté par</source>
+        <target state="translated">Detectado por</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-detected-at" datatype="html">
+        <source>Détecté le</source>
+        <target state="translated">Detectado el</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-created-at" datatype="html">
+        <source>Créé le</source>
+        <target state="translated">Creado el</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-description" datatype="html">
+        <source>Description</source>
+        <target state="translated">Descripción</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-root-cause" datatype="html">
+        <source>Cause racine</source>
+        <target state="translated">Causa raíz</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-resolved-at" datatype="html">
+        <source>Résolu le</source>
+        <target state="translated">Resuelto el</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-closed-at" datatype="html">
+        <source>Clos le</source>
+        <target state="translated">Cerrado el</target>
       </trans-unit>
       <trans-unit id="nc.detail.send-back" datatype="html">
         <source>Renvoyer</source>
@@ -27427,8 +27567,12 @@ historial de 12 meses</target>
         <target state="translated">PFMEA no disponible.</target>
       </trans-unit>
       <trans-unit id="pfmea.no-project" datatype="html">
-        <source>Aucun PFMEA rattaché à ce produit. Créez-en un depuis le module FMEA, puis rattachez-le.</source>
-        <target state="translated">Ningún PFMEA vinculado a este producto. Cree uno en el módulo FMEA y vincúlelo.</target>
+        <source>Aucun PFMEA rattaché à ce produit.</source>
+        <target state="translated">Ningún PFMEA vinculado a este producto.</target>
+      </trans-unit>
+      <trans-unit id="pfmea.new" datatype="html">
+        <source>Nouveau brouillon</source>
+        <target state="translated">Nuevo borrador</target>
       </trans-unit>
       <trans-unit id="pfmea.no-item" datatype="html">
         <source>Ce PFMEA ne contient encore aucune ligne d'analyse.</source>
@@ -37207,6 +37351,82 @@ India (centro de servicio)</target>
       <trans-unit id="suppliers.nc.edit-aria" datatype="html">
         <source>Modifier la non-conformité</source>
         <target state="translated">Modificar la no conformidad</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.hint" datatype="html">
+        <source>L'extraction porte sur les écarts que la liste montre en ce moment, filtres compris — et non sur tout le registre.</source>
+        <target state="translated">La exportación abarca los registros que la lista muestra en este momento, filtros incluidos — no todo el registro.</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.sheet" datatype="html">
+        <source>Écarts fournisseurs</source>
+        <target state="translated">No conformidades de proveedores</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.file" datatype="html">
+        <source>nc-fournisseurs</source>
+        <target state="translated">nc-proveedores</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-reference" datatype="html">
+        <source>Référence</source>
+        <target state="translated">Referencia</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-supplier-code" datatype="html">
+        <source>Code fournisseur</source>
+        <target state="translated">Código de proveedor</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-supplier-name" datatype="html">
+        <source>Fournisseur</source>
+        <target state="translated">Proveedor</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-lot" datatype="html">
+        <source>Lot</source>
+        <target state="translated">Lote</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-part-number" datatype="html">
+        <source>Référence pièce</source>
+        <target state="translated">Referencia de pieza</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-part-quantity" datatype="html">
+        <source>Quantité</source>
+        <target state="translated">Cantidad</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-description" datatype="html">
+        <source>Description</source>
+        <target state="translated">Descripción</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-severity" datatype="html">
+        <source>Gravité</source>
+        <target state="translated">Gravedad</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-status" datatype="html">
+        <source>Statut</source>
+        <target state="translated">Estado</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-detected-on" datatype="html">
+        <source>Détecté le</source>
+        <target state="translated">Detectado el</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-resolved-on" datatype="html">
+        <source>Résolu le</source>
+        <target state="translated">Resuelto el</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-resolution" datatype="html">
+        <source>Résolution</source>
+        <target state="translated">Resolución</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-8d-requested" datatype="html">
+        <source>8D demandé</source>
+        <target state="translated">8D solicitado</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-8d-received" datatype="html">
+        <source>8D reçu</source>
+        <target state="translated">8D recibido</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-document-count" datatype="html">
+        <source>Documents</source>
+        <target state="translated">Documentos</target>
+      </trans-unit>
+      <trans-unit id="suppliers.export.col-created-at" datatype="html">
+        <source>Créé le</source>
+        <target state="translated">Creado el</target>
       </trans-unit>
       <trans-unit id="nav.admin-catalogs" datatype="html">
         <source>Listes déroulantes</source>

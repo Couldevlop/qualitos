@@ -17,6 +17,13 @@
         <ng-template #plural><ng-container i18n="@@suppliers.nc-list.count-many">{{ totalElements }} non-conformités</ng-container></ng-template>
       </p>
     </div>
+    <!-- L'EXTRACTION, avant « Nouvelle NC » parce qu'elle engage moins : l'une
+         lit, l'autre ouvre un dossier. -->
+    <button mat-stroked-button type="button" [disabled]="extraction"
+            (click)="extraireEnXls()" data-test="nc-extraire-xls">
+      <mat-icon aria-hidden="true">table_view</mat-icon>
+      <span i18n="@@nc.export.open">Extraire en XLS</span>
+    </button>
     <button *ngIf="canCreate" mat-flat-button color="primary" type="button" (click)="create()" data-test="nouvelle-nc">
       <mat-icon aria-hidden="true">add</mat-icon> <span i18n="@@suppliers.detail.new-nc">Nouvelle NC</span>
     </button>

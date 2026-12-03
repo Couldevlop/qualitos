@@ -14,6 +14,7 @@ import {
   FmeaItemDialogComponent
 } from '../../../fmea/pages/fmea-item-dialog/fmea-item-dialog.component';
 import { FmeaItemResponse, FmeaProjectResponse } from '../../../fmea/fmea.types';
+import { FmeaCreateDialogData } from '../../../fmea/pages/fmea-create-dialog/fmea-create-dialog.component';
 import { ProductsService } from '../../products.service';
 import { RevisionRequestView } from '../../products.types';
 import { ProductPfmeaTabComponent } from './product-pfmea-tab.component';
@@ -389,6 +390,77 @@ describe('ProductPfmeaTabComponent', () => {
       tick();
 
       expect(snack.open.calls.mostRecent().args[0]).not.toContain('FmeaStateException');
+    }));
+  });
+
+  // ---------- Ouvrir le premier brouillon ----------
+
+  describe('nouveau brouillon', () => {
+
+    function sansProjet(): void {
+      fmea.list.and.returnValue(page([]));
+      products.revisionRequests.and.returnValue(of([]));
+      fixture.detectChanges();
+      tick();
+      fixture.detectChanges();
+    }
+
+    it('LE BOUTON PARAIT QUAND IL N Y A RIEN A RATTACHER', fakeAsync(() => {
+      sansProjet();
+
+      expect(fixture.nativeElement.querySelector('[data-test="pfmea-nouveau-brouillon"]'))
+        .withContext('aucun PFMEA : le geste doit etre offert ici')
+        .not.toBeNull();
+    }));
+
+    it('IL DISPARAIT DES QU UN PROJET EXISTE : un second serait refuse', fakeAsync(() => {
+      fmea.list.and.returnValue(page([project]));
+      fmea.listItems.and.returnValue(itemsPage([]));
+      products.revisionRequests.and.returnValue(of([]));
+      fixture.detectChanges();
+      tick();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('[data-test="pfmea-nouveau-brouillon"]'))
+        .toBeNull();
+    }));
+
+    it('LE PRODUIT ET LE TYPE SONT IMPOSES AU DIALOGUE', fakeAsync(() => {
+      sansProjet();
+      dialogRend(undefined);
+
+      component.createDraft();
+      tick();
+
+      const data = dialog.open.calls.mostRecent().args[1]?.data as FmeaCreateDialogData;
+      expect(data.productId).toBe('p-1');
+      expect(data.lockedType).toBe('PROCESS_FMEA');
+    }));
+
+    it('un projet cree RECHARGE l onglet : le brouillon doit s afficher', fakeAsync(() => {
+      sansProjet();
+      const avant = fmea.list.calls.count();
+      fmea.list.and.returnValue(page([project]));
+      fmea.listItems.and.returnValue(itemsPage([]));
+      dialogRend(project);
+
+      component.createDraft();
+      tick();
+
+      expect(fmea.list.calls.count()).toBeGreaterThan(avant);
+      expect(component.project).toEqual(project);
+    }));
+
+    it('RENONCER NE RECHARGE RIEN : le voyant ne se rallume pas pour rien', fakeAsync(() => {
+      sansProjet();
+      const avant = fmea.list.calls.count();
+      dialogRend(undefined);
+
+      component.createDraft();
+      tick();
+
+      expect(fmea.list.calls.count()).toBe(avant);
+      expect(component.loading).toBeFalse();
     }));
   });
 });

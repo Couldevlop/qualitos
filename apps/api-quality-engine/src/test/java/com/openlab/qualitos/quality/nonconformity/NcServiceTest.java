@@ -25,6 +25,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.mockito.ArgumentMatchers;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -194,7 +195,7 @@ class NcServiceTest {
         when(repo.save(n)).thenReturn(n);
 
         service.update(n.getId(), new NcDto.UpdateRequest(null, null, null, "", null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null));
+                null, null, null, null, null, null, null, null, null, null, null));
 
         assertThat(n.getSubcategoryCode()).isNull();
         verifyNoInteractions(subcategories);
@@ -212,7 +213,7 @@ class NcServiceTest {
 
         assertThatThrownBy(() -> service.update(n.getId(), new NcDto.UpdateRequest(
                 null, null, NcCategory.SUPPLIER, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null)))
+                null, null, null)))
                 .isInstanceOf(NcValidationException.class);
     }
 
@@ -224,7 +225,7 @@ class NcServiceTest {
         when(repo.save(n)).thenReturn(n);
 
         service.update(n.getId(), new NcDto.UpdateRequest("t2", null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null));
+                null, null, null, null, null, null, null, null, null, null, null));
 
         assertThat(n.getSubcategoryCode()).isEqualTo("PRD-DIM");
         verifyNoInteractions(subcategories);
@@ -293,7 +294,7 @@ class NcServiceTest {
         when(repo.save(n)).thenReturn(n);
         service.update(n.getId(), new NcDto.UpdateRequest(
                 "t2", "d2", NcCategory.SUPPLIER, null, NcSeverity.CRITICAL, null, "zoneB", 1.0, 2.0, "u1\nu2",
-                NcOrigin.EXTERNAL, null, null, null, null, null, null, null, null));
+                NcOrigin.EXTERNAL, null, null, null, null, null, null, null, null, null));
         assertThat(n.getTitle()).isEqualTo("t2");
         assertThat(n.getCategory()).isEqualTo(NcCategory.SUPPLIER);
         assertThat(n.getSeverity()).isEqualTo(NcSeverity.CRITICAL);
@@ -309,7 +310,7 @@ class NcServiceTest {
         NonConformity n = nc(TENANT, NcStatus.CLOSED);
         when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
         assertThatThrownBy(() -> service.update(n.getId(),
-                new NcDto.UpdateRequest("x", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null)))
+                new NcDto.UpdateRequest("x", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null)))
                 .isInstanceOf(NcStateException.class);
     }
 
@@ -318,7 +319,7 @@ class NcServiceTest {
         NonConformity n = nc(TENANT, NcStatus.CANCELLED);
         when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
         assertThatThrownBy(() -> service.update(n.getId(),
-                new NcDto.UpdateRequest("x", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null)))
+                new NcDto.UpdateRequest("x", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null)))
                 .isInstanceOf(NcStateException.class);
     }
 
@@ -402,7 +403,7 @@ class NcServiceTest {
 
         service.update(n.getId(), new NcDto.UpdateRequest(
                 null, null, null, null, null, lundi, null, null, null, null, null,
-                null, null, null, null, null, null, null, null));
+                null, null, null, null, null, null, null, null, null));
 
         assertThat(n.getDetectedAt()).isEqualTo(lundi);
     }
@@ -417,7 +418,7 @@ class NcServiceTest {
 
         service.update(n.getId(), new NcDto.UpdateRequest(
                 "titre corrige", null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null));
+                null, null, null, null, null, null, null, null, null, null));
 
         assertThat(n.getDetectedAt()).isEqualTo(avant);
     }
@@ -1441,7 +1442,7 @@ class NcServiceTest {
 
         assertThatThrownBy(() -> service.update(n.getId(), new NcDto.UpdateRequest(
                 "autre titre", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null)))
+                null, null, null)))
                 .isInstanceOf(NcStateException.class)
                 .hasMessageContaining("REJECTED");
     }
@@ -1540,7 +1541,7 @@ class NcServiceTest {
         // Le lot n est pas dans la requete : il reste.
         service.update(n.getId(), new NcDto.UpdateRequest(
                 null, null, null, null, null, null, null, null, null, null, null, null,
-                "", null, null, null, null, null, null));
+                "", null, null, null, null, null, null, null));
 
         assertThat(n.getCustomerName()).isNull();
         assertThat(n.getBatchNumber()).isEqualTo("L2611-08");
@@ -1566,7 +1567,7 @@ class NcServiceTest {
         NcDto.Response r = service.update(n.getId(), new NcDto.UpdateRequest(
                 null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null,
-                "Piste fournisseur ecartee : lot conforme au controle d entree"));
+                "Piste fournisseur ecartee : lot conforme au controle d entree", null));
 
         assertThat(n.getCauseAnalysisComment())
                 .isEqualTo("Piste fournisseur ecartee : lot conforme au controle d entree");
@@ -1585,7 +1586,7 @@ class NcServiceTest {
 
         service.update(n.getId(), new NcDto.UpdateRequest(
                 null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, "   "));
+                null, null, null, null, null, null, "   ", null));
 
         assertThat(n.getCauseAnalysisComment()).isNull();
     }
@@ -1600,7 +1601,7 @@ class NcServiceTest {
 
         service.update(n.getId(), new NcDto.UpdateRequest(
                 "autre titre", null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null));
+                null, null, null, null, null, null, null, null, null));
 
         assertThat(n.getCauseAnalysisComment()).isEqualTo("Deja note");
     }
@@ -1832,5 +1833,56 @@ class NcServiceTest {
         assertThat(n.getStatus()).isEqualTo(NcStatus.CLOSED);
         assertThat(n.getPfmeaUpdated()).isNull();
         assertThat(n.getControlPlanUpdated()).isNull();
+    }
+
+    // ---------- Lot 2 : la date de fabrication du lot incrimine ----------
+
+    /**
+     * ELLE SE POSE, et c'est tout ce que le serveur a a faire.
+     *
+     * <p>Une date de CALENDRIER : aucun fuseau n'intervient, donc le jour
+     * enregistre est exactement celui que l'atelier a saisi. Un instant aurait
+     * fait lire « le 29 » a Tokyo d'une piece faite le 28 au soir -- un autre
+     * lot.
+     */
+    @Test
+    void update_poseLaDateDeFabrication() {
+        NonConformity n = nc(TENANT, NcStatus.OPEN);
+        when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
+        when(repo.save(n)).thenReturn(n);
+
+        service.update(n.getId(), new NcDto.UpdateRequest(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, LocalDate.of(2026, 11, 28)));
+
+        assertThat(n.getManufacturedOn()).isEqualTo(LocalDate.of(2026, 11, 28));
+    }
+
+    /**
+     * ABSENTE = INCHANGEE : la mise a jour est partielle.
+     *
+     * <p>Sans cette garde, enregistrer le nom du client depuis le D2 effacerait
+     * une date de fabrication deja connue -- et personne ne saurait quand.
+     */
+    @Test
+    void update_dateDeFabricationAbsente_neTouchePasALaSienne() {
+        NonConformity n = nc(TENANT, NcStatus.OPEN);
+        n.setManufacturedOn(LocalDate.of(2026, 10, 1));
+        when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
+        when(repo.save(n)).thenReturn(n);
+
+        service.update(n.getId(), new NcDto.UpdateRequest(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null));
+
+        assertThat(n.getManufacturedOn()).isEqualTo(LocalDate.of(2026, 10, 1));
+    }
+
+    /** Elle revient dans la reponse : sans cela l'ecran ne la reafficherait pas. */
+    @Test
+    void update_rendLaDateDeFabrication() {
+        NonConformity n = nc(TENANT, NcStatus.OPEN);
+        when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
+        when(repo.save(n)).thenReturn(n);
+
+        NcDto.Response rendue = service.update(n.getId(), new NcDto.UpdateRequest(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, LocalDate.of(2026, 11, 28)));
+
+        assertThat(rendue.manufacturedOn()).isEqualTo(LocalDate.of(2026, 11, 28));
     }
 }

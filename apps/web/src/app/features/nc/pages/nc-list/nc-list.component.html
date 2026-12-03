@@ -2,6 +2,15 @@
   <qos-page-header
     [title]="pageTitle"
     [subtitle]="pageSubtitle">
+    <!-- L'EXTRACTION, sur la liste externe seulement : c'est le registre qu'on
+         remet a un client ou a un auditeur. Avant le bouton « Declarer », parce
+         qu'il engage moins -- l'un ouvre un dossier, l'autre lit. -->
+    <button qosActions mat-stroked-button type="button"
+            *ngIf="origin === 'EXTERNAL' && (peutToutVoir$ | async)"
+            [disabled]="extraction" (click)="extraireEnXls()" data-test="nc-extraire-xls">
+      <mat-icon>table_view</mat-icon>
+      <span i18n="@@nc.export.open">Extraire en XLS</span>
+    </button>
     <button qosActions mat-flat-button color="primary" type="button" (click)="openCreate()" *qosCan="'nc.create'">
       <mat-icon>add</mat-icon>
       <span i18n="@@nc.list.new-nc">Déclarer une NC</span>
@@ -112,6 +121,18 @@
             <strong>{{ n.title }}</strong>
             <small *ngIf="n.zone">{{ n.zone }}</small>
           </div>
+        </td>
+      </ng-container>
+      <!-- LE CLIENT QUI RECLAME, sur la liste externe et sur elle seule : un
+           constat interne n'a pas de client, et la colonne y serait vide sur
+           toute la hauteur. Le tiret se lit comme pour « Détecté par » : la
+           fiche sait porter le nom depuis peu, donc les écarts anciens n'en
+           ont pas. -->
+      <ng-container matColumnDef="customerName">
+        <th mat-header-cell *matHeaderCellDef i18n="@@nc.list.col-customer">Client</th>
+        <td mat-cell *matCellDef="let n">
+          <span *ngIf="n.customerName; else sansClient">{{ n.customerName }}</span>
+          <ng-template #sansClient><span class="muted">—</span></ng-template>
         </td>
       </ng-container>
       <ng-container matColumnDef="category">

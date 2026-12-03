@@ -1,6 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, Inject, Optional } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
-import { MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { finalize } from 'rxjs/operators';
 
@@ -8,6 +8,24 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { safeErrorMessage } from '../../../../core/http/error-message';
 import { FmeaService } from '../../fmea.service';
 import { FmeaProjectResponse, FmeaType } from '../../fmea.types';
+
+/**
+ * Ce que l'appelant impose au dialogue, quand il ouvre depuis un contexte qui
+ * ne laisse pas le choix.
+ */
+export interface FmeaCreateDialogData {
+  /** Le produit auquel rattacher le projet, dès la création. */
+  productId?: string;
+  /**
+   * Le type imposé.
+   *
+   * <p>Ouvert depuis l'onglet PFMEA d'un produit, le type EST connu : l'onglet
+   * ne lit que les projets de processus. Laisser le choix permettrait de créer
+   * un DFMEA depuis cet onglet, qui n'y apparaîtrait jamais — un brouillon
+   * invisible, créé par un bouton qui a dit « oui ».
+   */
+  lockedType?: FmeaType;
+}
 
 @Component({
   selector: 'qos-fmea-create-dialog',
@@ -43,8 +61,20 @@ export class FmeaCreateDialogComponent {
     private readonly svc: FmeaService,
     private readonly auth: AuthService,
     private readonly snack: MatSnackBar,
-    private readonly dialogRef: MatDialogRef<FmeaCreateDialogComponent, FmeaProjectResponse>
-  ) {}
+    private readonly dialogRef: MatDialogRef<FmeaCreateDialogComponent, FmeaProjectResponse>,
+    @Optional() @Inject(MAT_DIALOG_DATA) readonly data?: FmeaCreateDialogData
+  ) {
+    // `@Optional()` : ce dialogue s'ouvre aussi SANS donnee, depuis la liste
+    // FMEA, ou l'auteur choisit librement son type.
+    if (data?.lockedType) {
+      this.form.controls.type.setValue(data.lockedType);
+    }
+  }
+
+  /** Le type est-il imposé par l'appelant ? Alors on ne le montre pas. */
+  get typeImpose(): boolean {
+    return !!this.data?.lockedType;
+  }
 
   submit(): void {
     if (this.form.invalid || this.submitting) {
@@ -64,7 +94,9 @@ export class FmeaCreateDialogComponent {
       scope: v.scope?.trim() || undefined,
       type: v.type,
       criticalRpnThreshold: v.criticalRpnThreshold,
-      createdBy
+      createdBy,
+      // Rattache DES LA CREATION, en un seul appel.
+      productId: this.data?.productId
     })
       .pipe(finalize(() => (this.submitting = false)))
       .subscribe({

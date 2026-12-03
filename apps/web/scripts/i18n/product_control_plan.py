@@ -96,7 +96,10 @@ TRANSLATIONS = {
 
     # --- PFMEA -------------------------------------------------------
     'pfmea.load-failed': ('PFMEA indisponible.', 'PFMEA unavailable.', 'PFMEA no disponible.', 'تحليل PFMEA غير متاح.', 'PFMEA を取得できません。', 'PFMEA 不可用。'),
-    'pfmea.no-project': ("Aucun PFMEA rattaché à ce produit. Créez-en un depuis le module FMEA, puis rattachez-le.", 'No PFMEA linked to this product. Create one in the FMEA module, then link it.', 'Ningún PFMEA vinculado a este producto. Cree uno en el módulo FMEA y vincúlelo.', 'لا يوجد تحليل PFMEA مرتبط بهذا المنتج. أنشئ واحدًا من وحدة FMEA ثم اربطه.', 'この製品に紐づく PFMEA がありません。FMEA モジュールで作成してから紐づけてください。', '该产品尚未关联 PFMEA。请在 FMEA 模块中创建后再进行关联。'),
+    # Le conseil a change AVEC l'ecran : le brouillon se cree ICI, et
+    # renvoyer au module FMEA serait desormais un detour inutile.
+    'pfmea.no-project': ("Aucun PFMEA rattaché à ce produit.", 'No PFMEA linked to this product.', 'Ningún PFMEA vinculado a este producto.', 'لا يوجد تحليل PFMEA مرتبط بهذا المنتج.', 'この製品に紐づく PFMEA がありません。', '该产品尚未关联 PFMEA。'),
+    'pfmea.new': ('Nouveau brouillon', 'New draft', 'Nuevo borrador', 'مسودة جديدة', '新しい下書き', '新建草稿'),
     'pfmea.no-item': ("Ce PFMEA ne contient encore aucune ligne d'analyse.", 'This PFMEA contains no analysis line yet.', 'Este PFMEA todavía no contiene ninguna línea de análisis.', 'لا يحتوي تحليل PFMEA هذا على أي سطر تحليل بعد.', 'この PFMEA にはまだ分析行がありません。', '该 PFMEA 尚无任何分析行。'),
     'pfmea.revision': ('révision {$INTERPOLATION}', 'revision {$INTERPOLATION}', 'revisión {$INTERPOLATION}', 'المراجعة {$INTERPOLATION}', '改訂 {$INTERPOLATION}', '第 {$INTERPOLATION} 版'),
     'pfmea.col-failure-mode': ('Mode de défaillance', 'Failure mode', 'Modo de fallo', 'نمط الفشل', '故障モード', '失效模式'),

@@ -129,6 +129,14 @@ export interface NcResponse {
   /** Le lot incriminé, tel qu'il est marqué sur la pièce ou l'emballage. */
   batchNumber?: string;
   /**
+   * Le jour où le lot incriminé a été fabriqué, au format `AAAA-MM-JJ`.
+   *
+   * <p>UNE DATE DE CALENDRIER, et non un instant : une pièce est fabriquée un
+   * jour, et ce jour ne doit pas dépendre du fuseau de qui le lit. Absente
+   * quand elle n'est pas connue — ce qui est une information en soi.
+   */
+  manufacturedOn?: string;
+  /**
    * Mode de défaillance du PFMEA que ce défaut illustre. Son absence est une
    * information en soi : un défaut que l'analyse n'avait pas prévu.
    */
@@ -452,6 +460,13 @@ export interface UpdateNcRequest {
   customerName?: string;
   /** Chaîne vide = effacer le numéro de lot ; absent = inchangé. */
   batchNumber?: string;
+  /**
+   * Le jour de fabrication du lot, au format `AAAA-MM-JJ`. Absent = inchangé.
+   *
+   * <p>Pas de forme « vide » : une date n'a pas de chaîne vide à laquelle se
+   * ramener, et une date fausse se corrige en posant la bonne.
+   */
+  manufacturedOn?: string;
   /** Le produit incriminé, choisi dans le référentiel. Absent = inchangé. */
   productId?: string;
   /** Chaîne vide = effacer le commentaire du D4 ; absent = inchangé. */
@@ -682,4 +697,27 @@ export interface SaveEightDRequest {
   team?: string | null;
   containment?: string | null;
   recognition?: string | null;
+}
+
+/**
+ * Ce qu'une extraction demande au serveur.
+ *
+ * <p>LES LIBELLÉS VOYAGENT AVEC LA DEMANDE, et ce n'est pas un détail : le
+ * serveur n'a aucune chaîne de traduction — ni `messages.properties`, ni
+ * `MessageSource` —, et l'application se lit en six langues. Un en-tête figé
+ * côté serveur rendrait un classeur français à qui travaille en anglais. Ce
+ * qu'on envoie ici est donc exactement ce qu'on relira dans le fichier ; un
+ * libellé omis en sort sous son code, pour que l'oubli se voie.
+ */
+export interface NcExportRequest {
+  /** Les colonnes cochées, par leur code. Le serveur refuse tout code inconnu. */
+  columns: string[];
+  /** L'en-tête de chaque colonne, par son code. */
+  headers: Record<string, string>;
+  /** Le libellé des valeurs codées (état, gravité, catégorie, origine). */
+  values: Record<string, string>;
+  /** Le nom de l'onglet, tel qu'il se lira dans le tableur. */
+  sheetName: string;
+  /** Le nom proposé au téléchargement. */
+  fileName: string;
 }
