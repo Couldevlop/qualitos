@@ -129,6 +129,14 @@ export interface NcResponse {
   /** Le lot incriminé, tel qu'il est marqué sur la pièce ou l'emballage. */
   batchNumber?: string;
   /**
+   * Le jour où le lot incriminé a été fabriqué, au format `AAAA-MM-JJ`.
+   *
+   * <p>UNE DATE DE CALENDRIER, et non un instant : une pièce est fabriquée un
+   * jour, et ce jour ne doit pas dépendre du fuseau de qui le lit. Absente
+   * quand elle n'est pas connue — ce qui est une information en soi.
+   */
+  manufacturedOn?: string;
+  /**
    * Mode de défaillance du PFMEA que ce défaut illustre. Son absence est une
    * information en soi : un défaut que l'analyse n'avait pas prévu.
    */
@@ -452,6 +460,13 @@ export interface UpdateNcRequest {
   customerName?: string;
   /** Chaîne vide = effacer le numéro de lot ; absent = inchangé. */
   batchNumber?: string;
+  /**
+   * Le jour de fabrication du lot, au format `AAAA-MM-JJ`. Absent = inchangé.
+   *
+   * <p>Pas de forme « vide » : une date n'a pas de chaîne vide à laquelle se
+   * ramener, et une date fausse se corrige en posant la bonne.
+   */
+  manufacturedOn?: string;
   /** Le produit incriminé, choisi dans le référentiel. Absent = inchangé. */
   productId?: string;
   /** Chaîne vide = effacer le commentaire du D4 ; absent = inchangé. */

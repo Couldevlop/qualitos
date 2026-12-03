@@ -93,7 +93,7 @@ class NcExportRowsAdapterTest {
                 null /* pfmeaImpacted */, null /* controlPlanImpacted */, null /* pfmeaUpdated */,
                 null /* controlPlanUpdated */, CREE /* createdAt */, CREE /* updatedAt */,
                 List.of() /* teamMembers */, List.of() /* blockers */, List.of() /* capaCases */,
-                null /* causeAnalysisComment */);
+                null /* causeAnalysisComment */, null);
     }
 
     private void listeRend(NcDto.Response... ecarts) {

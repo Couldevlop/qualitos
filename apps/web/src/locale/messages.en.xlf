@@ -23646,6 +23646,14 @@ declared income
         <source>Ouvrir le projet</source>
         <target state="translated">Open the project</target>
       </trans-unit>
+      <trans-unit id="nc.8d.manufactured" datatype="html">
+        <source>Date de fabrication</source>
+        <target state="translated">Manufacturing date</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.manufactured-hint" datatype="html">
+        <source>Le jour où le lot a été fabriqué, s'il est connu.</source>
+        <target state="translated">The day the batch was manufactured, if known.</target>
+      </trans-unit>
       <trans-unit id="nc.detail.define-action-tooltip2" datatype="html">
         <source>Écrire l'action corrective dans une CAPA</source>
         <target state="translated">Write the corrective action in a CAPA case</target>

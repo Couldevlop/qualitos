@@ -23645,6 +23645,14 @@ historique 12 mois</source>
         <source>Ouvrir le projet</source>
         <target state="translated">プロジェクトを開く</target>
       </trans-unit>
+      <trans-unit id="nc.8d.manufactured" datatype="html">
+        <source>Date de fabrication</source>
+        <target state="translated">製造日</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.manufactured-hint" datatype="html">
+        <source>Le jour où le lot a été fabriqué, s'il est connu.</source>
+        <target state="translated">ロットが製造された日（判明している場合）。</target>
+      </trans-unit>
       <trans-unit id="nc.detail.define-action-tooltip2" datatype="html">
         <source>Écrire l'action corrective dans une CAPA</source>
         <target state="translated">是正処置をCAPA案件に記載</target>

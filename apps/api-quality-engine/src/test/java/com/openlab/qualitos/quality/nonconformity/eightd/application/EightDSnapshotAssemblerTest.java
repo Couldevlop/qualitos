@@ -69,6 +69,31 @@ class EightDSnapshotAssemblerTest {
     }
 
     /**
+     * LA DATE DE FABRICATION NE SORT PAS DANS LE RAPPORT, bien qu'elle se
+     * saisisse au D2 de la fiche.
+     *
+     * <p>Ce n'est pas un oubli, c'est la même doctrine que les sept lignes
+     * ci-dessus : la fiche de l'écart porte le dossier, le rapport porte les
+     * faits que son destinataire cherche. Un client qui reçoit le 8D n'a pas à
+     * lire le jour de production de notre lot — c'est une donnée d'atelier, qui
+     * sert à borner un tri ou un rappel chez nous.
+     *
+     * <p>Le banc existe POUR QU'ON NE L'AJOUTE PAS : le champ est désormais sur
+     * la fiche, et la prochaine main qui complètera le D2 le trouvera sous la
+     * main. Sans ce banc, rien ne le retiendrait.
+     */
+    @Test
+    void d2_ne_sort_pas_la_date_de_fabrication() {
+        EightDSnapshot snapshot = assembler.assemble(sourcesMinimales(), null, null, null,
+                "tenant-1", null, null);
+
+        assertThat(section(snapshot, "D2").fields())
+                .extracting(EightDSnapshot.Field::label)
+                .doesNotContain("Date de fabrication", "Fabriqué le");
+        assertThat(section(snapshot, "D2").fields()).hasSizeLessThanOrEqualTo(7);
+    }
+
+    /**
      * LE RAPPORT NOMME LE PRODUIT. C'est ce que le destinataire cherche en
      * premier, et il s'ecrit sur la fiche depuis qu'on a cesse de le noyer dans
      * la description. Le client et le lot, eux, ont quitte la description : ils

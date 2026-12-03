@@ -424,6 +424,26 @@
                   <mat-datepicker-toggle matIconSuffix [for]="constat"></mat-datepicker-toggle>
                   <mat-datepicker #constat></mat-datepicker>
                 </mat-form-field>
+                <!-- LA DATE DE FABRICATION, à côté du lot qu'elle qualifie :
+                     c'est le couple « lot + jour de production » qui borne un
+                     tri ou un rappel. Facultative -- elle n'est pas toujours
+                     connue au moment du constat, et une date supposée serait
+                     pire qu'une case vide.
+
+                     Bornée à aujourd'hui : une pièce ne se fabrique pas demain.
+
+                     Elle n'entre PAS dans le rapport 8D, dont le D2 est tenu à
+                     sept faits : c'est une donnée d'atelier, qui sert chez nous
+                     et non au client qui reçoit le rapport. -->
+                <mat-form-field appearance="outline">
+                  <mat-label i18n="@@nc.8d.manufactured">Date de fabrication</mat-label>
+                  <input matInput [matDatepicker]="fabrication" [max]="aujourdhui"
+                         formControlName="manufacturedOn" data-test="date-fabrication-champ"
+                         (dateChange)="contexteModifie = true" />
+                  <mat-hint i18n="@@nc.8d.manufactured-hint">Le jour où le lot a été fabriqué, s'il est connu.</mat-hint>
+                  <mat-datepicker-toggle matIconSuffix [for]="fabrication"></mat-datepicker-toggle>
+                  <mat-datepicker #fabrication></mat-datepicker>
+                </mat-form-field>
               </div>
               <!-- LE CONSTAT LUI-MÊME, en pleine largeur : il se corrige et se
                    complète. Il ne s'efface pas -- un écart sans constat ne dit
@@ -447,10 +467,14 @@
               </div>
             </form>
             <ng-template #contexteLecture>
-              <div class="info-grid" *ngIf="n.customerName || n.batchNumber || produitLibelle(n)">
+              <div class="info-grid" *ngIf="n.customerName || n.batchNumber || n.manufacturedOn || produitLibelle(n)">
                 <div class="info-item" *ngIf="n.customerName">
                   <span class="info-label" i18n="@@nc.8d.customer">Client</span>
                   <span class="info-value" data-test="client-lecture">{{ n.customerName }}</span>
+                </div>
+                <div class="info-item" *ngIf="n.manufacturedOn" data-test="date-fabrication-lue">
+                  <span class="info-label" i18n="@@nc.8d.manufactured">Date de fabrication</span>
+                  <span class="info-value">{{ n.manufacturedOn | date:'mediumDate' }}</span>
                 </div>
                 <div class="info-item" *ngIf="n.batchNumber">
                   <span class="info-label" i18n="@@nc.8d.batch">N° de lot</span>

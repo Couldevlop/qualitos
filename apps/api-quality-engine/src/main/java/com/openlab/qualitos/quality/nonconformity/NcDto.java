@@ -199,7 +199,24 @@ public final class NcDto {
              * pièce jointe. La colonne est en TEXT pour ne rien tronquer de ce
              * qui est déjà écrit.
              */
-            @Size(max = 4000) String causeAnalysisComment
+            @Size(max = 4000) String causeAnalysisComment,
+            /**
+             * Le jour de fabrication du lot incriminé.
+             *
+             * <p>UNE DATE DE CALENDRIER, et non un instant : une pièce est
+             * fabriquée un jour, et ce jour ne doit pas dépendre du fuseau de qui
+             * le lit.
+             *
+             * <p>EN FIN DE RECORD parce qu'elle y est arrivée en dernier : une
+             * composante glissée au milieu décale toute construction positionnelle,
+             * et déplace les champs déjà publiés dans le JSON que lisent les
+             * consommateurs de l'API.
+             *
+             * <p>Elle n'entre PAS dans le rapport 8D : voir
+             * {@code EightDSnapshotAssembler#probleme}, où le D2 est tenu à sept
+             * faits. Elle se lit sur la fiche de l'écart, qui n'est pas le rapport.
+             */
+            LocalDate manufacturedOn
     ) {}
 
     /** Démarrage de l'analyse : la cause racine est optionnelle à ce stade. */
@@ -426,7 +443,24 @@ public final class NcDto {
              */
             List<CapaCaseRef> capaCases,
             /** Le commentaire libre de l'analyse des causes (D4) ; nul tant qu'on n'en a pas écrit. */
-            String causeAnalysisComment
+            String causeAnalysisComment,
+            /**
+             * Le jour de fabrication du lot incriminé.
+             *
+             * <p>UNE DATE DE CALENDRIER, et non un instant : une pièce est
+             * fabriquée un jour, et ce jour ne doit pas dépendre du fuseau de qui
+             * le lit.
+             *
+             * <p>EN FIN DE RECORD parce qu'elle y est arrivée en dernier : une
+             * composante glissée au milieu décale toute construction positionnelle,
+             * et déplace les champs déjà publiés dans le JSON que lisent les
+             * consommateurs de l'API.
+             *
+             * <p>Elle n'entre PAS dans le rapport 8D : voir
+             * {@code EightDSnapshotAssembler#probleme}, où le D2 est tenu à sept
+             * faits. Elle se lit sur la fiche de l'écart, qui n'est pas le rapport.
+             */
+            LocalDate manufacturedOn
     ) {}
 
     /**

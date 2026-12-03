@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
@@ -122,6 +123,21 @@ public class NonConformity {
      */
     @Column(name = "batch_number", length = 100)
     private String batchNumber;
+
+    /**
+     * Le jour où le lot incriminé a été fabriqué.
+     *
+     * <p>UNE DATE DE CALENDRIER, et non un instant : une pièce est fabriquée un
+     * JOUR, et ce jour est le même pour tout le monde. Un instant aurait fait
+     * dépendre le jour lu du fuseau du lecteur — une pièce faite le 2 au soir se
+     * lisant « le 3 » ailleurs, ce qui désigne un autre lot.
+     *
+     * <p>Facultative : elle n'est pas toujours connue au moment du constat. Son
+     * absence est une information en soi, et vaut mieux qu'une date supposée —
+     * c'est sur elle qu'on borne un tri ou un rappel.
+     */
+    @Column(name = "manufactured_on")
+    private LocalDate manufacturedOn;
 
     /**
      * Mode de défaillance du PFMEA que ce défaut illustre. Son absence est une

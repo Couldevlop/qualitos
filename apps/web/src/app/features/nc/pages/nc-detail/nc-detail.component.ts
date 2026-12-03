@@ -533,7 +533,15 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
      * {@link enregistrerContexte}) -- corriger un jour ne doit pas deplacer
      * silencieusement l'heure a minuit.
      */
-    detectedOn: new FormControl<Date | null>(null)
+    detectedOn: new FormControl<Date | null>(null),
+    /**
+     * Le jour de fabrication du lot incriminé.
+     *
+     * <p>Facultatif : il n'est pas toujours connu au moment du constat, et une
+     * date supposée serait pire qu'une case vide — c'est sur elle qu'on borne un
+     * tri ou un rappel.
+     */
+    manufacturedOn: new FormControl<Date | null>(null)
   });
 
   /** Pas de constat a venir : la borne haute du selecteur de date. */
@@ -571,7 +579,8 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
       batchNumber: n.batchNumber ?? '',
       productId: n.productId ?? '',
       description: n.description ?? '',
-      detectedOn: n.detectedAt ? new Date(n.detectedAt) : null
+      detectedOn: n.detectedAt ? new Date(n.detectedAt) : null,
+      manufacturedOn: NcDetailComponent.depuisJourCivil(n.manufacturedOn)
     }, { emitEvent: false });
     this.exigeLeConstat(!!(n.description ?? '').trim());
   }
@@ -603,6 +612,37 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
    * sur un ecart detecte a 23 h, ce deplacement changeait la date elle-meme
    * dans un autre fuseau.
    */
+  /**
+   * UN JOUR CIVIL, lu sur le calendrier de qui regarde.
+   *
+   * <p>`toISOString()` aurait decale le jour : minuit a Paris (UTC+1) devient
+   * 23 h la veille en temps universel, et la date de fabrication aurait reculé
+   * d'un cran -- designant un AUTRE lot. On lit donc les composantes locales,
+   * celles que le selecteur a montrees.
+   */
+  static enJourCivil(jour: Date): string {
+    const mois = `${jour.getMonth() + 1}`.padStart(2, '0');
+    const quantieme = `${jour.getDate()}`.padStart(2, '0');
+    return `${jour.getFullYear()}-${mois}-${quantieme}`;
+  }
+
+  /**
+   * L'inverse, pour le selecteur : `AAAA-MM-JJ` vu comme un jour LOCAL.
+   *
+   * <p>`new Date('2026-11-28')` serait interprete en temps universel, donc
+   * affiche « 27 » a l'ouest de Greenwich. On construit le jour a la main.
+   */
+  static depuisJourCivil(jour: string | undefined): Date | null {
+    if (!jour) {
+      return null;
+    }
+    const [annee, mois, quantieme] = jour.split('-').map(Number);
+    if (!annee || !mois || !quantieme) {
+      return null;
+    }
+    return new Date(annee, mois - 1, quantieme);
+  }
+
   private auJour(jour: Date): string {
     const source = this.heureDuConstat ? new Date(this.heureDuConstat) : null;
     const corrige = new Date(jour.getTime());
@@ -646,7 +686,12 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
       // Le constat ne part que s'il dit quelque chose : le serveur refuse une
       // description blanche, et le formulaire l'interdit deja.
       ...(valeurs.description.trim() ? { description: valeurs.description.trim() } : {}),
-      ...(valeurs.detectedOn ? { detectedAt: this.auJour(valeurs.detectedOn) } : {})
+      ...(valeurs.detectedOn ? { detectedAt: this.auJour(valeurs.detectedOn) } : {}),
+      // LE JOUR CIVIL, et non un instant converti : le serveur attend
+      // `AAAA-MM-JJ`, et c'est le jour que l'atelier a choisi a l'ecran.
+      ...(valeurs.manufacturedOn
+        ? { manufacturedOn: NcDetailComponent.enJourCivil(valeurs.manufacturedOn) }
+        : {})
     }).pipe(finalize(() => this.contexteSaving$.next(false)))
       .subscribe({
         next: () => {
