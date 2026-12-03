@@ -54,7 +54,19 @@ public final class CryptoSuiteConfig {
         null,
         SignatureAlgorithm.ED25519,
         SignatureAlgorithm.ML_DSA_65,
-        List.of("audit-report", "certificate", "dashboard")));
+        // LES CONTEXTES SONT CEUX QUE LES MODULES DEMANDENT, mot pour mot : un
+        // contexte absent d'ici ne tombe pas en repli, il fait LEVER
+        // `HybridSignatureService.sign` -- donc l'emission echoue, toujours, et
+        // partout. « eightd-report » et « control-plan » manquaient : le rapport
+        // 8D ne pouvait pas etre emis en version finale, et l'approbation d'un
+        // plan de surveillance aurait echoue de meme.
+        //
+        // Ils rejoignent CETTE suite, et n'en inaugurent pas une : ce sont les
+        // memes algorithmes hybrides (§11.4), et deux suites identiques sous
+        // deux noms ne separeraient rien -- le contexte choisit la suite, il
+        // n'entre pas dans les octets signes.
+        List.of("audit-report", "certificate", "dashboard",
+                "eightd-report", "control-plan")));
 
     register(new CryptoSuite(
         "blockchain-block",
