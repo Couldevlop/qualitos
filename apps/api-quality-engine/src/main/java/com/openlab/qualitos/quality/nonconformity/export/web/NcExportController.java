@@ -66,10 +66,13 @@ public class NcExportController {
             @RequestParam(required = false) String subcategoryCode,
             @RequestParam(required = false) NcOrigin origin,
             @RequestParam(required = false) UUID productId,
-            @RequestParam(required = false) String search) {
+            // `q`, DU MEME NOM QUE SUR LA LISTE : un nom different ici
+            // laisserait la recherche en vigueur a l'ecran sans effet sur le
+            // fichier, sans que rien ne le signale.
+            @RequestParam(required = false) String q) {
 
         NcExportFilter filtre = new NcExportFilter(
-                origin, status, severity, category, subcategoryCode, productId, search);
+                origin, status, severity, category, subcategoryCode, productId, q);
         NcExportLabels libelles = new NcExportLabels(
                 mapOuVide(request.headers()), mapOuVide(request.values()));
 

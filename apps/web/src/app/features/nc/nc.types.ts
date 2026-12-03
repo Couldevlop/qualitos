@@ -683,3 +683,26 @@ export interface SaveEightDRequest {
   containment?: string | null;
   recognition?: string | null;
 }
+
+/**
+ * Ce qu'une extraction demande au serveur.
+ *
+ * <p>LES LIBELLÉS VOYAGENT AVEC LA DEMANDE, et ce n'est pas un détail : le
+ * serveur n'a aucune chaîne de traduction — ni `messages.properties`, ni
+ * `MessageSource` —, et l'application se lit en six langues. Un en-tête figé
+ * côté serveur rendrait un classeur français à qui travaille en anglais. Ce
+ * qu'on envoie ici est donc exactement ce qu'on relira dans le fichier ; un
+ * libellé omis en sort sous son code, pour que l'oubli se voie.
+ */
+export interface NcExportRequest {
+  /** Les colonnes cochées, par leur code. Le serveur refuse tout code inconnu. */
+  columns: string[];
+  /** L'en-tête de chaque colonne, par son code. */
+  headers: Record<string, string>;
+  /** Le libellé des valeurs codées (état, gravité, catégorie, origine). */
+  values: Record<string, string>;
+  /** Le nom de l'onglet, tel qu'il se lira dans le tableur. */
+  sheetName: string;
+  /** Le nom proposé au téléchargement. */
+  fileName: string;
+}

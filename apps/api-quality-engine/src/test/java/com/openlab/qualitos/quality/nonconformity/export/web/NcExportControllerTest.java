@@ -73,7 +73,7 @@ class NcExportControllerTest {
 
     @Test
     @WithMockUser(roles = "QUALITY_MANAGER")
-    @DisplayName("LES FILTRES DE LA LISTE ARRIVENT AU SERVICE : le bouton extrait ce que l'ecran montre")
+    @DisplayName("LES FILTRES DE LA LISTE ARRIVENT AU SERVICE, au MEME nom : le bouton extrait ce que l'ecran montre")
     void filtresTransmis() throws Exception {
         when(service.export(anyList(), any(), any(), anyString())).thenReturn(new byte[0]);
 
@@ -82,7 +82,7 @@ class NcExportControllerTest {
                         .param("origin", "EXTERNAL")
                         .param("status", "OPEN", "RESOLVED")
                         .param("severity", "MAJOR")
-                        .param("search", "capot")
+                        .param("q", "capot")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(corps(new NcExportDto.Request(
                                 List.of("REFERENCE"), null, null, null, null))))

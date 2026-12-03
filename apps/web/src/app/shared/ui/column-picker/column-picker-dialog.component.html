@@ -1,0 +1,46 @@
+<h2 mat-dialog-title>{{ data.title }}</h2>
+
+<mat-dialog-content>
+  <!-- CE QUE L'EXTRACTION COUVRE, dit avant le clic : le bouton est posé
+       au-dessus d'une liste filtrée, et on pourrait croire qu'il sort tout le
+       registre. -->
+  <p class="intro" i18n="@@nc.export.hint">
+    L'extraction porte sur les écarts que la liste montre en ce moment, filtres
+    compris — et non sur tout le registre.
+  </p>
+
+  <div class="barre">
+    <span class="compte" data-test="colonnes-compte"
+          i18n="@@nc.export.count">{{ chosen // i18n(ph="chosen") }} colonne(s) sur {{ total // i18n(ph="total") }}</span>
+    <span class="barre-gestes">
+      <button mat-button type="button" (click)="toutCocher()" data-test="colonnes-tout"
+              i18n="@@nc.export.select-all">Tout cocher</button>
+      <button mat-button type="button" (click)="toutDecocher()" data-test="colonnes-rien"
+              i18n="@@nc.export.select-none">Tout décocher</button>
+    </span>
+  </div>
+
+  <ul class="colonnes" data-test="colonnes-liste">
+    <li *ngFor="let colonne of columns">
+      <mat-checkbox [checked]="colonne.selected" (change)="bascule(colonne)"
+                    [attr.data-test]="'colonne-' + colonne.code">
+        {{ colonne.label }}
+      </mat-checkbox>
+    </li>
+  </ul>
+
+  <!-- LA RAISON DU VERROU EST ÉNONCÉE, pas découverte au clic : un bouton
+       éteint sans explication se lit comme une panne. -->
+  <p class="verrou" *ngIf="vide" data-test="colonnes-vide"
+     i18n="@@nc.export.min-one">
+    Cochez au moins une colonne : un classeur sans colonne ne dit rien.
+  </p>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" (click)="annuler()" data-test="colonnes-annuler"
+          i18n="@@common.cancel">Annuler</button>
+  <button mat-flat-button color="primary" type="button" (click)="extraire()"
+          [disabled]="vide" data-test="colonnes-extraire"
+          i18n="@@nc.export.submit">Extraire</button>
+</mat-dialog-actions>

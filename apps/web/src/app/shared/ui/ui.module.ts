@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { NgModule } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,6 +13,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { IconNoTranslateModule } from '../icon-no-translate/icon-no-translate.module';
 import { RouterModule } from '@angular/router';
 
+import { ColumnPickerDialogComponent } from './column-picker/column-picker-dialog.component';
 import { EchartComponent } from './echart/echart.component';
 import { EnumLabelPipe, OpenLabelPipe } from './enum-label/enum-label.pipe';
 import { FormDialogComponent } from './form-dialog/form-dialog.component';
@@ -36,6 +38,7 @@ const COMPONENTS = [
   LocaleSwitcherComponent,
   EchartComponent,
   FormDialogComponent,
+  ColumnPickerDialogComponent,
   ScopeNoteComponent,
   LicenseBannerComponent,
   ListSearchComponent,
@@ -54,7 +57,7 @@ const COMPONENTS = [
   declarations: COMPONENTS,
   imports: [
     CommonModule, RouterModule, ReactiveFormsModule,
-    MatButtonModule, MatDialogModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule,
+    MatButtonModule, MatCheckboxModule, MatDialogModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule,
     MatProgressSpinnerModule,
     IconNoTranslateModule
   ],

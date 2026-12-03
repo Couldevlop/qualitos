@@ -23690,6 +23690,138 @@ declared income
         <source>Le PDF n'existe qu'une fois le rapport émis, et le rapport ne s'émet qu'une fois l'écart clos : c'est la clôture qui arrête le contenu. Clôturez l'écart sur sa fiche, puis revenez émettre ce rapport.</source>
         <target state="translated">The PDF exists only once the report is issued, and the report can only be issued once the deviation is closed: closure is what freezes the content. Close the deviation on its record, then come back to issue this report.</target>
       </trans-unit>
+      <trans-unit id="nc.list.col-customer" datatype="html">
+        <source>Client</source>
+        <target state="translated">Customer</target>
+      </trans-unit>
+      <trans-unit id="nc.origin.internal" datatype="html">
+        <source>Interne</source>
+        <target state="translated">Internal</target>
+      </trans-unit>
+      <trans-unit id="nc.origin.external" datatype="html">
+        <source>Externe</source>
+        <target state="translated">External</target>
+      </trans-unit>
+      <trans-unit id="nc.export.open" datatype="html">
+        <source>Extraire en XLS</source>
+        <target state="translated">Export to XLS</target>
+      </trans-unit>
+      <trans-unit id="nc.export.title" datatype="html">
+        <source>Colonnes à extraire</source>
+        <target state="translated">Columns to export</target>
+      </trans-unit>
+      <trans-unit id="nc.export.hint" datatype="html">
+        <source>L'extraction porte sur les écarts que la liste montre en ce moment, filtres compris — et non sur tout le registre.</source>
+        <target state="translated">The export covers the records the list currently shows, filters included — not the whole register.</target>
+      </trans-unit>
+      <trans-unit id="nc.export.select-all" datatype="html">
+        <source>Tout cocher</source>
+        <target state="translated">Select all</target>
+      </trans-unit>
+      <trans-unit id="nc.export.select-none" datatype="html">
+        <source>Tout décocher</source>
+        <target state="translated">Clear all</target>
+      </trans-unit>
+      <trans-unit id="nc.export.submit" datatype="html">
+        <source>Extraire</source>
+        <target state="translated">Export</target>
+      </trans-unit>
+      <trans-unit id="nc.export.count" datatype="html">
+        <source><x id="CHOSEN"/> colonne(s) sur <x id="TOTAL"/></source>
+        <target state="translated"><x id="CHOSEN"/> of <x id="TOTAL"/> columns</target>
+      </trans-unit>
+      <trans-unit id="nc.export.min-one" datatype="html">
+        <source>Cochez au moins une colonne : un classeur sans colonne ne dit rien.</source>
+        <target state="translated">Select at least one column: a workbook with no column says nothing.</target>
+      </trans-unit>
+      <trans-unit id="nc.export.failed" datatype="html">
+        <source>Extraction impossible.</source>
+        <target state="translated">Export failed.</target>
+      </trans-unit>
+      <trans-unit id="nc.export.sheet-external" datatype="html">
+        <source>Réclamations</source>
+        <target state="translated">Complaints</target>
+      </trans-unit>
+      <trans-unit id="nc.export.sheet-internal" datatype="html">
+        <source>Non-conformités</source>
+        <target state="translated">Non-conformities</target>
+      </trans-unit>
+      <trans-unit id="nc.export.file-external" datatype="html">
+        <source>reclamations</source>
+        <target state="translated">complaints</target>
+      </trans-unit>
+      <trans-unit id="nc.export.file-internal" datatype="html">
+        <source>non-conformites</source>
+        <target state="translated">non-conformities</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-reference" datatype="html">
+        <source>Référence</source>
+        <target state="translated">Reference</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-title" datatype="html">
+        <source>Titre</source>
+        <target state="translated">Title</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-customer" datatype="html">
+        <source>Client</source>
+        <target state="translated">Customer</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-category" datatype="html">
+        <source>Catégorie</source>
+        <target state="translated">Category</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-subcategory" datatype="html">
+        <source>Nature</source>
+        <target state="translated">Nature</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-severity" datatype="html">
+        <source>Gravité</source>
+        <target state="translated">Severity</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-status" datatype="html">
+        <source>Statut</source>
+        <target state="translated">Status</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-origin" datatype="html">
+        <source>Origine</source>
+        <target state="translated">Origin</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-product" datatype="html">
+        <source>Produit</source>
+        <target state="translated">Product</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-batch" datatype="html">
+        <source>Lot</source>
+        <target state="translated">Batch</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-reporter" datatype="html">
+        <source>Détecté par</source>
+        <target state="translated">Detected by</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-detected-at" datatype="html">
+        <source>Détecté le</source>
+        <target state="translated">Detected on</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-created-at" datatype="html">
+        <source>Créé le</source>
+        <target state="translated">Created on</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-description" datatype="html">
+        <source>Description</source>
+        <target state="translated">Description</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-root-cause" datatype="html">
+        <source>Cause racine</source>
+        <target state="translated">Root cause</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-resolved-at" datatype="html">
+        <source>Résolu le</source>
+        <target state="translated">Resolved on</target>
+      </trans-unit>
+      <trans-unit id="nc.export.col-closed-at" datatype="html">
+        <source>Clos le</source>
+        <target state="translated">Closed on</target>
+      </trans-unit>
       <trans-unit id="nc.detail.send-back" datatype="html">
         <source>Renvoyer</source>
         <target state="translated">Send back</target>

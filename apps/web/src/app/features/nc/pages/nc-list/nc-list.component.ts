@@ -1,3 +1,4 @@
+import { HttpResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
@@ -23,7 +24,19 @@ import {
   NcSubcategory,
   NcSubcategoryGroup
 } from '../../nc.types';
+import { MatSnackBar } from '@angular/material/snack-bar';
+
+import {
+  ColumnPickerDialogComponent,
+  ColumnPickerDialogData
+} from '../../../../shared/ui/column-picker/column-picker-dialog.component';
 import { NcCreateDialogComponent } from '../nc-create-dialog/nc-create-dialog.component';
+import {
+  colonnesDExtraction,
+  enTetesDExtraction,
+  nomDuFichier,
+  valeursDExtraction
+} from './nc-list.export';
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 const MAX_PAGE_SIZE = 100;
@@ -112,12 +125,108 @@ export class NcListComponent implements OnInit {
    * <p>Un seul endroit traduit « ouvertes » en ses quatre statuts, et c'est
    * celui-ci : la tuile s'en sert pour son compte, la requête pour son filtre.
    */
+  /**
+   * EXTRAIRE LE REGISTRE FILTRE, colonnes au choix.
+   *
+   * <p>Deux temps : on choisit les colonnes, puis on extrait. Le premier est
+   * une fenetre, parce que ce qu'on veut dans le fichier depend de qui va le
+   * lire -- un client veut la reference, le lot et la date, la direction veut
+   * la gravite et les delais.
+   *
+   * <p>LES MOTS PARTENT AVEC LA DEMANDE. Le serveur n'a aucune chaine de
+   * traduction : il ecrit en en-tete exactement les libelles qu'on lui donne,
+   * et traduit les valeurs codees par la table qu'on lui envoie. C'est ce qui
+   * rend le classeur lisible dans les six langues de l'application sans qu'un
+   * seul mot soit fige cote serveur.
+   */
+  extraireEnXls(): void {
+    const colonnes = colonnesDExtraction();
+    const data: ColumnPickerDialogData = {
+      title: $localize`:@@nc.export.title:Colonnes à extraire`,
+      columns: colonnes
+    };
+    this.dialog.open(ColumnPickerDialogComponent, { data, width: '560px' })
+      .afterClosed()
+      .subscribe((choisies: string[] | undefined) => {
+        if (choisies?.length) {
+          this.lancerExtraction(colonnes, choisies);
+        }
+      });
+  }
+
+  private lancerExtraction(colonnes: ReturnType<typeof colonnesDExtraction>, choisies: string[]): void {
+    if (this.extraction) { return; }
+    this.extraction = true;
+    const externe = this.origin === 'EXTERNAL';
+    this.svc.exportNcsXlsx({
+      columns: choisies,
+      // TOUS les en-tetes, pas seulement ceux des colonnes cochees : la table
+      // est petite, et le serveur n'y prend que ce dont il a besoin. Filtrer
+      // ici aurait fait sortir une colonne sous son code le jour ou les deux
+      // listes se desynchronisent.
+      headers: enTetesDExtraction(colonnes),
+      values: valeursDExtraction(),
+      sheetName: externe
+        ? $localize`:@@nc.export.sheet-external:Réclamations`
+        : $localize`:@@nc.export.sheet-internal:Non-conformités`,
+      fileName: nomDuFichier(externe
+        ? $localize`:@@nc.export.file-external:reclamations`
+        : $localize`:@@nc.export.file-internal:non-conformites`)
+    }, {
+      // LES MEMES FILTRES QUE LA LISTE : le bouton est pose au-dessus d'elle.
+      status: this.statutsDemandes(this.statusFilter.value),
+      severity: this.severityFilter.value || undefined,
+      category: this.categoryFilter.value || undefined,
+      subcategoryCode: this.subcategoryFilter.value || undefined,
+      origin: this.origin ?? undefined,
+      q: (this.search.value ?? '').trim() || undefined
+    }).pipe(finalize(() => { this.extraction = false; }))
+      .subscribe({
+        next: reponse => this.enregistrerSous(reponse),
+        error: err => this.snack.open(
+          safeErrorMessage(err, $localize`:@@nc.export.failed:Extraction impossible.`),
+          $localize`:@@common.ok:OK`, { duration: 6000 })
+      });
+  }
+
+  /** Remet le classeur au navigateur, sous le nom que le serveur a retenu. */
+  private enregistrerSous(reponse: HttpResponse<Blob>): void {
+    const blob = reponse.body;
+    if (!blob) {
+      this.snack.open($localize`:@@nc.export.failed:Extraction impossible.`,
+        $localize`:@@common.ok:OK`, { duration: 6000 });
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const lien = document.createElement('a');
+    lien.href = url;
+    lien.download = this.nomPropose(reponse) ?? 'export.xlsx';
+    lien.click();
+    URL.revokeObjectURL(url);
+  }
+
+  /** Le nom propose par le serveur, lu dans `Content-Disposition`. */
+  private nomPropose(reponse: HttpResponse<Blob>): string | null {
+    const entete = reponse.headers.get('Content-Disposition');
+    if (!entete) { return null; }
+    const trouve = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(entete);
+    return trouve ? decodeURIComponent(trouve[1]) : null;
+  }
+
   private statutsDemandes(choix: NcStatus | '' | null): NcStatus | readonly NcStatus[] | undefined {
     if (!choix) {
       return undefined;
     }
     return choix === 'OPEN' ? NC_OUVERTS : choix;
   }
+  /**
+   * Une extraction en cours : le bouton s'eteint.
+   *
+   * <p>Un double clic lancerait deux classeurs, donc deux lectures de tout le
+   * registre filtre -- et le navigateur enregistrerait deux fichiers.
+   */
+  extraction = false;
+
   readonly severities: NcSeverity[] = ['MINOR', 'MAJOR', 'CRITICAL'];
   readonly categories: NcCategory[] = ['PRODUCT', 'PROCESS', 'DOCUMENTATION', 'SUPPLIER', 'SAFETY', 'ENVIRONMENT', 'OTHER'];
 
@@ -206,6 +315,7 @@ export class NcListComponent implements OnInit {
     private readonly svc: NcService,
     private readonly dialog: MatDialog,
     private readonly router: Router,
+    private readonly snack: MatSnackBar,
     route: ActivatedRoute
   ) {
     const declared = route.snapshot.data['origin'];
