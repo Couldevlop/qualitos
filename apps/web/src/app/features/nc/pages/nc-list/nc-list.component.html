@@ -114,6 +114,18 @@
           </div>
         </td>
       </ng-container>
+      <!-- LE CLIENT QUI RECLAME, sur la liste externe et sur elle seule : un
+           constat interne n'a pas de client, et la colonne y serait vide sur
+           toute la hauteur. Le tiret se lit comme pour « Détecté par » : la
+           fiche sait porter le nom depuis peu, donc les écarts anciens n'en
+           ont pas. -->
+      <ng-container matColumnDef="customerName">
+        <th mat-header-cell *matHeaderCellDef i18n="@@nc.list.col-customer">Client</th>
+        <td mat-cell *matCellDef="let n">
+          <span *ngIf="n.customerName; else sansClient">{{ n.customerName }}</span>
+          <ng-template #sansClient><span class="muted">—</span></ng-template>
+        </td>
+      </ng-container>
       <ng-container matColumnDef="category">
         <th mat-header-cell *matHeaderCellDef i18n="@@nc.list.col-category">Catégorie</th>
         <td mat-cell *matCellDef="let n">

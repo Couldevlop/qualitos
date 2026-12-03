@@ -139,11 +139,7 @@ export class MainShellComponent implements OnInit, OnDestroy {
         { label: $localize`:@@nav.indicateurs-kpi:Indicateurs (KPI)`, route: '/kpis',            icon: 'monitoring', module: 'kpi' },
         // Juste après les KPI, parce qu'un objectif ne se lit pas sans eux :
         // il dit ce qu'on attend d'un indicateur du catalogue. Même module.
-        { label: $localize`:@@nav.objectifs-qualite:Objectifs qualité`, route: '/objectifs',     icon: 'flag', module: 'kpi' },
-        // Pas d'attribut `module` : le coût de la qualité n'a pas encore d'entrée
-        // au catalogue des modules activables. Lecture ouverte à tous, saisie
-        // réservée au pilotage qualité -- c'est le serveur qui tranche.
-        { label: $localize`:@@nav.cout-qualite:Coûts de non-qualité`, route: '/cout-qualite', icon: 'savings' }
+        { label: $localize`:@@nav.objectifs-qualite:Objectifs qualité`, route: '/objectifs',     icon: 'flag', module: 'kpi' }
       ]
     },
     {
@@ -262,6 +258,17 @@ export class MainShellComponent implements OnInit, OnDestroy {
         { label: $localize`:@@nav.documents:GED`,                   route: '/documents', icon: 'description', module: 'docs' },
         { label: $localize`:@@nav.moc:MOC`, route: '/changes', icon: 'change_circle', module: 'change' },
         { label: $localize`:@@nav.ehs:EHS`,                         route: '/ehs',       icon: 'health_and_safety', module: 'ehs' },
+        // LE COUT DE LA NON-QUALITE EST UNE ACTIVITE, pas un tableau de bord :
+        // on y SAISIT des rebuts, des retouches, des reclamations, releve par
+        // releve. Range sous Pilotage, il se presentait comme un indicateur a
+        // consulter, a cote des KPI et des objectifs -- alors que le geste
+        // quotidien est une saisie, et qu'elle se fait avec les operations qui
+        // l'engendrent.
+        //
+        // Pas d'attribut `module` : le cout de la qualite n'a pas encore
+        // d'entree au catalogue des modules activables. Lecture ouverte a tous,
+        // saisie reservee au pilotage qualite -- c'est le serveur qui tranche.
+        { label: $localize`:@@nav.cout-qualite:Coûts de non-qualité`, route: '/cout-qualite', icon: 'savings' },
         // La formation est une activite courante (habiliter, recycler), pas un
         // referentiel : elle rejoint les operations, avec sa matrice.
         { label: $localize`:@@nav.formation:Formation`,            route: '/training',       icon: 'school', module: 'training' },

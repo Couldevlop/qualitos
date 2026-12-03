@@ -63,8 +63,20 @@ export class NcListComponent implements OnInit {
   // est saisie à la main et se corrige, celle de création est celle du
   // registre. C'est elle qui ordonne la liste, et une colonne qui n'est pas
   // celle du tri se lit comme un tri cassé.
-  readonly displayedColumns = ['reference', 'title', 'category', 'severity', 'status',
-                               'reporter', 'createdAt'];
+  // ASSIGNEE DANS LE CONSTRUCTEUR, et non ici : `origin` se lit sur la route et
+  // n'est connue qu'une fois le constructeur entre. Un initialiseur de champ la
+  // verrait encore nulle, donc la colonne du client ne paraitrait jamais.
+  displayedColumns: string[] = [];
+
+  private static colonnes(origin: NcOrigin | null): string[] {
+    return [
+      'reference', 'title',
+      // Le client se lit juste apres l'intitule : sur une reclamation, c'est
+      // avec lui qu'on identifie le dossier dont on parle.
+      ...(origin === 'EXTERNAL' ? ['customerName'] : []),
+      'category', 'severity', 'status', 'reporter', 'createdAt'
+    ];
+  }
   readonly statusFilter = new FormControl<NcStatus | ''>('');
   readonly severityFilter = new FormControl<NcSeverity | ''>('');
   readonly categoryFilter = new FormControl<NcCategory | ''>('');
@@ -198,6 +210,7 @@ export class NcListComponent implements OnInit {
   ) {
     const declared = route.snapshot.data['origin'];
     this.origin = declared === 'INTERNAL' || declared === 'EXTERNAL' ? declared : null;
+    this.displayedColumns = NcListComponent.colonnes(this.origin);
   }
 
   /** Titre de l'écran : il doit dire laquelle des deux listes on regarde. */
