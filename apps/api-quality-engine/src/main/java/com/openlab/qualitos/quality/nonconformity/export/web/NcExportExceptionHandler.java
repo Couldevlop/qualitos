@@ -1,6 +1,7 @@
 package com.openlab.qualitos.quality.nonconformity.export.web;
 
-import com.openlab.qualitos.quality.nonconformity.export.domain.NcExportException;
+import com.openlab.qualitos.quality.export.domain.ExportRefusedException;
+
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
@@ -22,8 +23,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice(assignableTypes = NcExportController.class)
 public class NcExportExceptionHandler {
 
-    @ExceptionHandler(NcExportException.class)
-    public ProblemDetail onRefus(NcExportException e) {
+    @ExceptionHandler(ExportRefusedException.class)
+    public ProblemDetail onRefus(ExportRefusedException e) {
         ProblemDetail detail = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
         detail.setProperty("userMessage", e.getMessage());
         detail.setProperty("reasons", e.reasons());

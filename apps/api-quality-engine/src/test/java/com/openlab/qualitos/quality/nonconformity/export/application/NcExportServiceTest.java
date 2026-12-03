@@ -1,7 +1,7 @@
 package com.openlab.qualitos.quality.nonconformity.export.application;
 
-import com.openlab.qualitos.quality.nonconformity.export.domain.NcExportException;
-import com.openlab.qualitos.quality.nonconformity.export.domain.NcExportLabels;
+import com.openlab.qualitos.quality.export.domain.ExportRefusedException;
+import com.openlab.qualitos.quality.export.domain.ExportLabels;
 import com.openlab.qualitos.quality.nonconformity.export.domain.NcExportRow;
 import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.BeforeEach;
@@ -72,7 +72,7 @@ class NcExportServiceTest {
         when(workbook.render(anyString(), anyList(), anyList())).thenReturn(new byte[] {1});
 
         byte[] octets = service.export(List.of("REFERENCE", "STATUS"), TOUT,
-                new NcExportLabels(Map.of("REFERENCE", "Reference"), Map.of("OPEN", "Open")),
+                new ExportLabels(Map.of("REFERENCE", "Reference"), Map.of("OPEN", "Open")),
                 "Ecarts");
 
         assertThat(octets).containsExactly(1);
@@ -88,8 +88,8 @@ class NcExportServiceTest {
     @Test
     @DisplayName("LA SELECTION SE VERIFIE AVANT DE LIRE : on ne charge pas vingt mille ecarts pour rien")
     void selectionVerifieeAvantLecture() {
-        assertThatThrownBy(() -> service.export(List.of(), TOUT, NcExportLabels.none(), "F"))
-                .isInstanceOf(NcExportException.class);
+        assertThatThrownBy(() -> service.export(List.of(), TOUT, ExportLabels.none(), "F"))
+                .isInstanceOf(ExportRefusedException.class);
 
         verifyNoInteractions(rows, workbook, tenants);
     }
@@ -97,8 +97,8 @@ class NcExportServiceTest {
     @Test
     @DisplayName("une colonne inconnue refuse avant toute lecture")
     void colonneInconnueAvantLecture() {
-        assertThatThrownBy(() -> service.export(List.of("SALAIRE"), TOUT, NcExportLabels.none(), "F"))
-                .isInstanceOf(NcExportException.class);
+        assertThatThrownBy(() -> service.export(List.of("SALAIRE"), TOUT, ExportLabels.none(), "F"))
+                .isInstanceOf(ExportRefusedException.class);
 
         verifyNoInteractions(rows, workbook);
     }
@@ -110,7 +110,7 @@ class NcExportServiceTest {
         when(rows.rows(eq(CLIENT), eq(TOUT), anyInt())).thenReturn(List.of());
         when(workbook.render(anyString(), anyList(), anyList())).thenReturn(new byte[0]);
 
-        service.export(List.of("REFERENCE"), TOUT, NcExportLabels.none(), "F");
+        service.export(List.of("REFERENCE"), TOUT, ExportLabels.none(), "F");
 
         verify(rows).rows(CLIENT, TOUT, NcExportService.MAX_LIGNES + 1);
     }
@@ -122,7 +122,7 @@ class NcExportServiceTest {
         when(rows.rows(eq(CLIENT), any(), anyInt())).thenReturn(lignes(NcExportService.MAX_LIGNES));
         when(workbook.render(anyString(), anyList(), anyList())).thenReturn(new byte[] {7});
 
-        assertThat(service.export(List.of("REFERENCE"), TOUT, NcExportLabels.none(), "F"))
+        assertThat(service.export(List.of("REFERENCE"), TOUT, ExportLabels.none(), "F"))
                 .containsExactly(7);
     }
 
@@ -132,8 +132,8 @@ class NcExportServiceTest {
         when(tenants.requireTenantId()).thenReturn(CLIENT);
         when(rows.rows(eq(CLIENT), any(), anyInt())).thenReturn(lignes(NcExportService.MAX_LIGNES + 1));
 
-        assertThatThrownBy(() -> service.export(List.of("REFERENCE"), TOUT, NcExportLabels.none(), "F"))
-                .isInstanceOf(NcExportException.class)
+        assertThatThrownBy(() -> service.export(List.of("REFERENCE"), TOUT, ExportLabels.none(), "F"))
+                .isInstanceOf(ExportRefusedException.class)
                 .hasMessage("Trop d'ecarts a extraire.");
 
         verify(workbook, never()).render(anyString(), anyList(), anyList());
@@ -145,10 +145,10 @@ class NcExportServiceTest {
         when(tenants.requireTenantId()).thenReturn(CLIENT);
         when(rows.rows(eq(CLIENT), any(), anyInt())).thenReturn(lignes(NcExportService.MAX_LIGNES + 1));
 
-        assertThatThrownBy(() -> service.export(List.of("REFERENCE"), TOUT, NcExportLabels.none(), "F"))
-                .isInstanceOf(NcExportException.class)
-                .asInstanceOf(InstanceOfAssertFactories.throwable(NcExportException.class))
-                .extracting(NcExportException::reasons)
+        assertThatThrownBy(() -> service.export(List.of("REFERENCE"), TOUT, ExportLabels.none(), "F"))
+                .isInstanceOf(ExportRefusedException.class)
+                .asInstanceOf(InstanceOfAssertFactories.throwable(ExportRefusedException.class))
+                .extracting(ExportRefusedException::reasons)
                 .asInstanceOf(InstanceOfAssertFactories.list(String.class))
                 .singleElement(InstanceOfAssertFactories.STRING)
                 .contains("Restreignez");
@@ -161,7 +161,7 @@ class NcExportServiceTest {
         when(rows.rows(eq(CLIENT), any(), anyInt())).thenReturn(List.of());
         when(workbook.render(anyString(), anyList(), anyList())).thenReturn(new byte[0]);
 
-        service.export(List.of("REFERENCE"), TOUT, NcExportLabels.none(), "F");
+        service.export(List.of("REFERENCE"), TOUT, ExportLabels.none(), "F");
 
         verify(tenants).requireTenantId();
         verify(rows).rows(eq(CLIENT), any(), anyInt());

@@ -1,13 +1,12 @@
 package com.openlab.qualitos.quality.nonconformity.export.domain;
 
+import com.openlab.qualitos.quality.export.domain.ExportColumn;
+import com.openlab.qualitos.quality.export.domain.ExportLabels;
+
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
 import java.util.function.Function;
 
 /**
@@ -22,13 +21,13 @@ import java.util.function.Function;
  *
  * <p><b>AUCUN LIBELLÉ ICI.</b> Ces constantes sont des codes, jamais du texte à
  * lire : les en-têtes et les valeurs codées sont fournis par le demandeur, qui
- * les a dans sa langue ({@link NcExportLabels}).
+ * les a dans sa langue ({@link ExportLabels}).
  *
  * <p>L'ORDRE DU FICHIER EST CELUI DE CETTE ÉNUMÉRATION, jamais celui des cases
  * cochées : deux extractions des mêmes colonnes se comparent alors colonne par
  * colonne, et une macro écrite sur l'une lit l'autre.
  */
-public enum NcExportColumn {
+public enum NcExportColumn implements ExportColumn<NcExportRow> {
 
     REFERENCE(Nature.TEXTE, NcExportRow::reference),
     TITLE(Nature.TEXTE, NcExportRow::title),
@@ -78,7 +77,6 @@ public enum NcExportColumn {
      */
     private static final DateTimeFormatter JOUR = DateTimeFormatter.ISO_LOCAL_DATE;
 
-    private static final Map<String, NcExportColumn> PAR_NOM = parNom();
 
     private final Nature nature;
     private final Function<NcExportRow, String> valeur;
@@ -88,37 +86,11 @@ public enum NcExportColumn {
         this.valeur = valeur;
     }
 
-    private static Map<String, NcExportColumn> parNom() {
-        Map<String, NcExportColumn> m = new LinkedHashMap<>();
-        for (NcExportColumn c : values()) {
-            m.put(c.name(), c);
-        }
-        return Map.copyOf(m);
-    }
-
     /** La cellule de cet écart, mise dans les mots du demandeur. */
-    public String cell(NcExportRow row, NcExportLabels labels) {
+    @Override
+    public String cell(NcExportRow row, ExportLabels labels) {
         String brut = valeur.apply(row);
         return nature == Nature.CODE ? labels.value(brut) : brut;
-    }
-
-    /**
-     * La colonne de ce nom, si elle existe.
-     *
-     * <p>Insensible à la casse et aux espaces : le nom vient d'une requête, ou
-     * se recopie à la main. Rendre vide plutôt que lever : c'est l'appelant qui
-     * sait s'il refuse tout ou s'il ignore l'inconnu.
-     */
-    public static Optional<NcExportColumn> parse(String nom) {
-        if (nom == null) {
-            return Optional.empty();
-        }
-        return Optional.ofNullable(PAR_NOM.get(nom.trim().toUpperCase(Locale.ROOT)));
-    }
-
-    /** Les noms acceptés, pour les dire quand on refuse. */
-    public static String nomsAcceptes() {
-        return String.join(", ", Arrays.stream(values()).map(Enum::name).toList());
     }
 
     private static String jour(Instant instant) {

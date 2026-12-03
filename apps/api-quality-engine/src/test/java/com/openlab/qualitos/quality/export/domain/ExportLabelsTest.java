@@ -1,4 +1,6 @@
-package com.openlab.qualitos.quality.nonconformity.export.domain;
+package com.openlab.qualitos.quality.export.domain;
+
+import com.openlab.qualitos.quality.nonconformity.export.domain.NcExportColumn;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -8,25 +10,25 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class NcExportLabelsTest {
+class ExportLabelsTest {
 
     @Test
     @DisplayName("un libelle manquant se remplace par le code : l'oubli se VOIT dans le fichier")
     void libelleManquant() {
-        NcExportLabels libelles = new NcExportLabels(Map.of("REFERENCE", "Reference"), Map.of());
+        ExportLabels libelles = new ExportLabels(Map.of("REFERENCE", "Reference"), Map.of());
 
-        assertThat(libelles.header(NcExportColumn.REFERENCE)).isEqualTo("Reference");
-        assertThat(libelles.header(NcExportColumn.STATUS)).isEqualTo("STATUS");
+        assertThat(libelles.header("REFERENCE")).isEqualTo("Reference");
+        assertThat(libelles.header("STATUS")).isEqualTo("STATUS");
         assertThat(libelles.value("OPEN")).isEqualTo("OPEN");
     }
 
     @Test
     @DisplayName("la casse et les espaces ne font pas echouer la traduction : la table vient d'une requete")
     void casseEtEspaces() {
-        NcExportLabels libelles = new NcExportLabels(
+        ExportLabels libelles = new ExportLabels(
                 Map.of(" reference ", " Référence "), Map.of("open", "Ouverte"));
 
-        assertThat(libelles.header(NcExportColumn.REFERENCE)).isEqualTo("Référence");
+        assertThat(libelles.header("REFERENCE")).isEqualTo("Référence");
         assertThat(libelles.value(" Open ")).isEqualTo("Ouverte");
     }
 
@@ -40,17 +42,17 @@ class NcExportLabelsTest {
         sale.put("STATUS", "  ");
         sale.put(null, "nulle");
 
-        NcExportLabels libelles = new NcExportLabels(sale, null);
+        ExportLabels libelles = new ExportLabels(sale, null);
 
-        assertThat(libelles.header(NcExportColumn.REFERENCE)).isEqualTo("REFERENCE");
-        assertThat(libelles.header(NcExportColumn.STATUS)).isEqualTo("STATUS");
+        assertThat(libelles.header("REFERENCE")).isEqualTo("REFERENCE");
+        assertThat(libelles.header("STATUS")).isEqualTo("STATUS");
         assertThat(libelles.values()).isEmpty();
     }
 
     @Test
     @DisplayName("un code nul ou vide se rend tel quel, sans traduction ni exception")
     void codeVide() {
-        NcExportLabels libelles = NcExportLabels.none();
+        ExportLabels libelles = ExportLabels.none();
 
         assertThat(libelles.value(null)).isNull();
         assertThat(libelles.value("")).isEmpty();

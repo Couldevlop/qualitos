@@ -8,8 +8,8 @@ import com.openlab.qualitos.quality.nonconformity.NcStatus;
 import com.openlab.qualitos.quality.nonconformity.export.application.NcExportFilter;
 import com.openlab.qualitos.quality.nonconformity.export.application.NcExportService;
 import com.openlab.qualitos.quality.nonconformity.export.domain.NcExportColumn;
-import com.openlab.qualitos.quality.nonconformity.export.domain.NcExportException;
-import com.openlab.qualitos.quality.nonconformity.export.domain.NcExportLabels;
+import com.openlab.qualitos.quality.export.domain.ExportRefusedException;
+import com.openlab.qualitos.quality.export.domain.ExportLabels;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -109,9 +109,9 @@ class NcExportControllerTest {
                                 Map.of("OPEN", "Open"), "Sheet", "f.xlsx"))))
                 .andExpect(status().isOk());
 
-        ArgumentCaptor<NcExportLabels> libelles = ArgumentCaptor.captor();
+        ArgumentCaptor<ExportLabels> libelles = ArgumentCaptor.captor();
         verify(service).export(anyList(), any(), libelles.capture(), eq("Sheet"));
-        assertThat(libelles.getValue().header(NcExportColumn.STATUS)).isEqualTo("Status");
+        assertThat(libelles.getValue().header("STATUS")).isEqualTo("Status");
         assertThat(libelles.getValue().value("OPEN")).isEqualTo("Open");
     }
 
@@ -120,7 +120,7 @@ class NcExportControllerTest {
     @DisplayName("un refus se LIT : 400, userMessage et la raison qui nomme le geste")
     void refusLisible() throws Exception {
         when(service.export(anyList(), any(), any(), anyString())).thenThrow(
-                new NcExportException("Aucune colonne choisie.",
+                new ExportRefusedException("Aucune colonne choisie.",
                         List.of("Cochez au moins une colonne a extraire.")));
 
         mockMvc.perform(post("/api/v1/nc/export.xlsx").with(csrf())

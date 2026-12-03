@@ -1,9 +1,10 @@
 package com.openlab.qualitos.quality.nonconformity.export.application;
 
-import com.openlab.qualitos.quality.nonconformity.export.domain.NcExportException;
-import com.openlab.qualitos.quality.nonconformity.export.domain.NcExportLabels;
+import com.openlab.qualitos.quality.export.domain.ExportLabels;
+import com.openlab.qualitos.quality.export.domain.ExportRefusedException;
+import com.openlab.qualitos.quality.export.domain.ExportSelection;
+import com.openlab.qualitos.quality.nonconformity.export.domain.NcExportColumn;
 import com.openlab.qualitos.quality.nonconformity.export.domain.NcExportRow;
-import com.openlab.qualitos.quality.nonconformity.export.domain.NcExportSelection;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -47,14 +48,15 @@ public class NcExportService {
      * codées — parce qu'aucun libellé n'est écrit dans ce module : l'application
      * se lit en six langues et ses traductions vivent dans le front.
      *
-     * @throws NcExportException si aucune colonne n'est retenue, si l'une est
+     * @throws ExportRefusedException si aucune colonne n'est retenue, si l'une est
      *                           inconnue, ou s'il y a trop de lignes
      */
     public byte[] export(List<String> colonnes, NcExportFilter filter,
-                         NcExportLabels labels, String sheetName) {
+                         ExportLabels labels, String sheetName) {
         // LA SELECTION D'ABORD : inutile de charger vingt mille ecarts pour
         // decouvrir ensuite qu'aucune colonne n'etait cochee.
-        NcExportSelection selection = NcExportSelection.of(colonnes);
+        ExportSelection<NcExportRow, NcExportColumn> selection =
+                ExportSelection.of(NcExportColumn.class, colonnes);
         UUID tenantId = tenants.requireTenantId();
 
         // UNE LIGNE DE PLUS QUE LA BORNE : c'est la seule facon de distinguer
@@ -63,7 +65,7 @@ public class NcExportService {
         // laisserait le registre changer entre le comptage et la lecture.
         List<NcExportRow> lignes = rows.rows(tenantId, filter, MAX_LIGNES + 1);
         if (lignes.size() > MAX_LIGNES) {
-            throw new NcExportException(
+            throw new ExportRefusedException(
                     "Trop d'ecarts a extraire.",
                     List.of("Cette extraction depasse " + MAX_LIGNES + " lignes. "
                             + "Restreignez la liste -- par statut, par gravite ou par "

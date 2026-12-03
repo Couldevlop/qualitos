@@ -1,5 +1,8 @@
 package com.openlab.qualitos.quality.nonconformity.export.web;
 
+import com.openlab.qualitos.quality.export.domain.ExportLabels;
+import com.openlab.qualitos.quality.export.web.ExportHeaders;
+
 import com.openlab.qualitos.quality.authz.domain.Permission;
 import com.openlab.qualitos.quality.authz.web.RequiresPermission;
 import com.openlab.qualitos.quality.nonconformity.NcCategory;
@@ -8,7 +11,6 @@ import com.openlab.qualitos.quality.nonconformity.NcSeverity;
 import com.openlab.qualitos.quality.nonconformity.NcStatus;
 import com.openlab.qualitos.quality.nonconformity.export.application.NcExportFilter;
 import com.openlab.qualitos.quality.nonconformity.export.application.NcExportService;
-import com.openlab.qualitos.quality.nonconformity.export.domain.NcExportLabels;
 import jakarta.validation.Valid;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -73,8 +75,10 @@ public class NcExportController {
 
         NcExportFilter filtre = new NcExportFilter(
                 origin, status, severity, category, subcategoryCode, productId, q);
-        NcExportLabels libelles = new NcExportLabels(
-                mapOuVide(request.headers()), mapOuVide(request.values()));
+        // Les tables passent TELLES QUELLES : `ExportLabels` normalise lui-meme
+        // ce qui vient d'une requete -- table nulle, cles en minuscules, valeurs
+        // vides. Un second nettoyage ici aurait fini par differer du sien.
+        ExportLabels libelles = new ExportLabels(request.headers(), request.values());
 
         byte[] contenu = service.export(
                 request.columns(), filtre, libelles, onglet(request.sheetName()));
@@ -88,58 +92,14 @@ public class NcExportController {
     }
 
     /** Ce qu'Excel refuse dans un nom d'onglet. */
-    private static final String INTERDITS_ONGLET = ":\\/?*[]";
-
     /**
-     * Ce qui COUPE UN EN-TETE HTTP, et permet donc d'en injecter d'autres.
+     * Le nom d'onglet proposé, assaini par {@link ExportHeaders}.
      *
-     * <p>Le guillemet aussi : il ferme le parametre {@code filename} de
-     * l'en-tete et laisserait ecrire ce qui suit.
-     */
-    private static final String COUPE_ENTETE = "\r\n\t\"";
-
-    /** Ce qui ferait sortir du dossier de telechargement. */
-    private static final String CHEMIN = "/\\";
-
-    /**
-     * Le texte prive de ces caracteres.
-     *
-     * <p>Sans expression reguliere : une classe de caracteres se relit mal des
-     * qu'elle contient l'antislash et le crochet, et c'est precisement ce qu'il
-     * faut ecarter ici. Un remplacant nul efface au lieu de remplacer.
-     */
-    private static String sans(String texte, String interdits, char remplacant) {
-        StringBuilder propre = new StringBuilder(texte.length());
-        for (char c : texte.toCharArray()) {
-            if (interdits.indexOf(c) < 0) {
-                propre.append(c);
-            } else if (remplacant != 0) {
-                propre.append(remplacant);
-            }
-        }
-        return propre.toString();
-    }
-
-    private static Map<String, String> mapOuVide(Map<String, String> source) {
-        return source == null ? Map.of() : source;
-    }
-
-    /**
-     * Le nom de l'onglet, ramené à ce qu'un tableur accepte.
-     *
-     * <p>Excel refuse {@code : \ / ? * [ ]} et plus de 31 caractères — un nom
-     * refusé ferait échouer l'écriture entière, donc un classeur vide pour un
-     * nom d'onglet.
+     * <p>Le défaut est ici, et non dans le socle : « Export » est le mot de ce
+     * module, pas une règle de sécurité.
      */
     static String onglet(String propose) {
-        if (propose == null || propose.isBlank()) {
-            return "Export";
-        }
-        String propre = sans(propose.strip(), INTERDITS_ONGLET, ' ').strip();
-        if (propre.isBlank()) {
-            return "Export";
-        }
-        return propre.length() > 31 ? propre.substring(0, 31).strip() : propre;
+        return ExportHeaders.onglet(propose, "Export");
     }
 
     /**
@@ -150,14 +110,8 @@ public class NcExportController {
      * téléchargement. Le nom vient de l'écran, donc d'une requête : il se
      * nettoie, il ne se suppose pas propre.
      */
+    /** Le nom de fichier proposé, assaini par {@link ExportHeaders}. */
     static String nomDeFichier(String propose) {
-        if (propose == null || propose.isBlank()) {
-            return NOM_PAR_DEFAUT;
-        }
-        String propre = sans(sans(propose.strip(), COUPE_ENTETE, (char) 0), CHEMIN, '-');
-        if (propre.isBlank()) {
-            return NOM_PAR_DEFAUT;
-        }
-        return propre.endsWith(".xlsx") ? propre : propre + ".xlsx";
+        return ExportHeaders.nomDeFichier(propose, NOM_PAR_DEFAUT, ".xlsx");
     }
 }

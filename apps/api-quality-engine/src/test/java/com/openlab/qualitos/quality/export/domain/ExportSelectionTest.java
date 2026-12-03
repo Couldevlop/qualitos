@@ -1,4 +1,7 @@
-package com.openlab.qualitos.quality.nonconformity.export.domain;
+package com.openlab.qualitos.quality.export.domain;
+
+import com.openlab.qualitos.quality.nonconformity.export.domain.NcExportColumn;
+import com.openlab.qualitos.quality.nonconformity.export.domain.NcExportRow;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -12,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** JUnit nu : aucune de ces règles n'a besoin de Spring (§18.3 #7). */
-class NcExportSelectionTest {
+class ExportSelectionTest {
 
     private static final NcExportRow ECART = new NcExportRow(
             "Ext-NC-2026-0007", "Rayure sur capot", "Renault",
@@ -25,18 +28,18 @@ class NcExportSelectionTest {
     @Test
     @DisplayName("SANS COLONNE, on refuse, et la raison nomme le geste")
     void sansColonne() {
-        assertThatThrownBy(() -> NcExportSelection.of(List.of()))
-                .isInstanceOf(NcExportException.class)
+        assertThatThrownBy(() -> ExportSelection.of(NcExportColumn.class, List.of()))
+                .isInstanceOf(ExportRefusedException.class)
                 .hasMessage("Aucune colonne choisie.");
-        assertThatThrownBy(() -> NcExportSelection.of(null))
-                .isInstanceOf(NcExportException.class);
+        assertThatThrownBy(() -> ExportSelection.of(NcExportColumn.class, null))
+                .isInstanceOf(ExportRefusedException.class);
     }
 
     @Test
     @DisplayName("UNE COLONNE INCONNUE REFUSE TOUT : un fichier ampute passerait pour complet")
     void colonneInconnue() {
-        assertThatThrownBy(() -> NcExportSelection.of(List.of("REFERENCE", "SALAIRE")))
-                .isInstanceOf(NcExportException.class)
+        assertThatThrownBy(() -> ExportSelection.of(NcExportColumn.class, List.of("REFERENCE", "SALAIRE")))
+                .isInstanceOf(ExportRefusedException.class)
                 .hasMessageContaining("SALAIRE");
     }
 
@@ -44,8 +47,8 @@ class NcExportSelectionTest {
     @DisplayName("le refus dit les colonnes acceptees : il doit se corriger sans lire le code")
     void refusInstructif() {
         try {
-            NcExportSelection.of(List.of("SALAIRE"));
-        } catch (NcExportException e) {
+            ExportSelection.of(NcExportColumn.class, List.of("SALAIRE"));
+        } catch (ExportRefusedException e) {
             assertThat(e.reasons()).singleElement().asString()
                     .contains("REFERENCE").contains("CUSTOMER");
         }
@@ -54,8 +57,8 @@ class NcExportSelectionTest {
     @Test
     @DisplayName("L'ORDRE DU FICHIER EST CELUI DU MODELE, pas celui des cases cochees")
     void ordreStable() {
-        List<NcExportColumn> coche = NcExportSelection
-                .of(List.of("STATUS", "REFERENCE", "CUSTOMER")).columns();
+        List<NcExportColumn> coche = ExportSelection
+                .of(NcExportColumn.class, List.of("STATUS", "REFERENCE", "CUSTOMER")).columns();
 
         assertThat(coche).containsExactly(
                 NcExportColumn.REFERENCE, NcExportColumn.CUSTOMER, NcExportColumn.STATUS);
@@ -64,28 +67,28 @@ class NcExportSelectionTest {
     @Test
     @DisplayName("deux fois la meme case ne fait pas deux colonnes")
     void dedoublonne() {
-        assertThat(NcExportSelection.of(List.of("REFERENCE", "reference", " REFERENCE "))
+        assertThat(ExportSelection.of(NcExportColumn.class, List.of("REFERENCE", "reference", " REFERENCE "))
                 .columns()).containsExactly(NcExportColumn.REFERENCE);
     }
 
     @Test
     @DisplayName("AUCUN LIBELLE DANS LE SERVEUR : sans traduction fournie, c'est le code qui sort")
     void sansLibelleFourni() {
-        NcExportSelection selection = NcExportSelection.of(List.of("STATUS", "REFERENCE"));
+        ExportSelection<NcExportRow, NcExportColumn> selection = ExportSelection.of(NcExportColumn.class, List.of("STATUS", "REFERENCE"));
 
-        assertThat(selection.headers(NcExportLabels.none()))
+        assertThat(selection.headers(ExportLabels.none()))
                 .containsExactly("REFERENCE", "STATUS");
-        assertThat(selection.cells(ECART, NcExportLabels.none()))
+        assertThat(selection.cells(ECART, ExportLabels.none()))
                 .containsExactly("Ext-NC-2026-0007", "OPEN");
     }
 
     @Test
     @DisplayName("les mots du demandeur sont ceux du fichier, en-tetes comme valeurs codees")
     void libellesDuDemandeur() {
-        NcExportLabels anglais = new NcExportLabels(
+        ExportLabels anglais = new ExportLabels(
                 Map.of("REFERENCE", "Reference", "STATUS", "Status"),
                 Map.of("OPEN", "Open"));
-        NcExportSelection selection = NcExportSelection.of(List.of("REFERENCE", "STATUS"));
+        ExportSelection<NcExportRow, NcExportColumn> selection = ExportSelection.of(NcExportColumn.class, List.of("REFERENCE", "STATUS"));
 
         assertThat(selection.headers(anglais)).containsExactly("Reference", "Status");
         assertThat(selection.cells(ECART, anglais)).containsExactly("Ext-NC-2026-0007", "Open");
@@ -94,17 +97,17 @@ class NcExportSelectionTest {
     @Test
     @DisplayName("la nature de l'ecart ne passe PAS par la table de traduction : elle vient du catalogue du client")
     void natureDejaResolue() {
-        NcExportLabels libelles = new NcExportLabels(Map.of(),
+        ExportLabels libelles = new ExportLabels(Map.of(),
                 Map.of("ASPECT / FINITION", "jamais lu"));
 
-        assertThat(NcExportSelection.of(List.of("SUBCATEGORY")).cells(ECART, libelles))
+        assertThat(ExportSelection.of(NcExportColumn.class, List.of("SUBCATEGORY")).cells(ECART, libelles))
                 .containsExactly("Aspect / finition");
     }
 
     @Test
     @DisplayName("une date se rend en ISO : ni langue, ni confusion jour/mois, et elle se trie")
     void dateIso() {
-        assertThat(NcExportSelection.of(List.of("CREATED_AT")).cells(ECART, NcExportLabels.none()))
+        assertThat(ExportSelection.of(NcExportColumn.class, List.of("CREATED_AT")).cells(ECART, ExportLabels.none()))
                 .containsExactly("2026-11-29");
     }
 
@@ -113,7 +116,7 @@ class NcExportSelectionTest {
     void dateDeSoiree() {
         // 22h40 UTC le 28 = 23h40 a Paris le 28. En UTC brut, une detection a
         // 23h30 Paris se lirait « le 28 » un jour, « le 29 » un autre.
-        assertThat(NcExportSelection.of(List.of("DETECTED_AT")).cells(ECART, NcExportLabels.none()))
+        assertThat(ExportSelection.of(NcExportColumn.class, List.of("DETECTED_AT")).cells(ECART, ExportLabels.none()))
                 .containsExactly("2026-11-28");
         assertThat(ZoneId.of("Europe/Paris")).isNotNull();
     }
@@ -121,14 +124,14 @@ class NcExportSelectionTest {
     @Test
     @DisplayName("une date absente laisse la cellule vide, elle n'invente rien")
     void dateAbsente() {
-        assertThat(NcExportSelection.of(List.of("CLOSED_AT")).cells(ECART, NcExportLabels.none()))
+        assertThat(ExportSelection.of(NcExportColumn.class, List.of("CLOSED_AT")).cells(ECART, ExportLabels.none()))
                 .containsOnlyNulls();
     }
 
     @Test
     @DisplayName("toutes les colonnes : la fenetre les propose toutes cochees")
     void toutes() {
-        assertThat(NcExportSelection.all().columns())
+        assertThat(ExportSelection.all(NcExportColumn.class).columns())
                 .containsExactly(NcExportColumn.values());
     }
 }
