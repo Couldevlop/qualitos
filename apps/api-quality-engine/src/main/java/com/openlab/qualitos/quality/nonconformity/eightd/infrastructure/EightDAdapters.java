@@ -131,7 +131,7 @@ public final class EightDAdapters {
     public static class AuditAdapter implements EightDSupportPorts.AuditPort {
 
         private static final String RESOURCE_TYPE = "eightd_report";
-        private static final String ACTION = "EIGHTD_REPORT_ISSUED";
+        private static final String ACTION = "eightd.report.issued";
 
         private final AuditEventService auditEvents;
 
