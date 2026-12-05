@@ -453,6 +453,28 @@ describe('NcDetailComponent — le traitement 8D', () => {
       .not.toContain('Récidive sur le lot suivant');
   });
 
+  /**
+   * ET UN ECART REPRIS PUIS ECARTE N'ANNONCE PAS UNE CLOTURE. La reprise
+   * ramene l'ecart a « Ouverte », d'ou il peut etre rejete : si la comparaison
+   * de dates faisait passer le rejet devant la reprise, on retombait sur la
+   * branche de la cloture -- celle que la reprise avait precisement defaite.
+   * La reprise ne se compare donc qu'a la cloture.
+   */
+  it('n’annonce pas une clôture sur un écart repris puis écarté', () => {
+    setup(ecart({
+      status: 'REJECTED',
+      closedAt: '2026-11-17T00:00:00Z',
+      closedByName: 'Ali Benali',
+      reopenedAt: '2026-11-18T00:00:00Z',
+      reopenReason: 'Récidive sur le lot suivant',
+      rejectedAt: '2026-11-19T00:00:00Z'
+    }));
+
+    expect(un('bandeau')!.textContent)
+      .withContext('la clôture a été défaite par la reprise : elle ne peut pas être le dernier mot')
+      .not.toContain('Ali Benali');
+  });
+
   it('nomme qui a clôturé, quand on le sait', () => {
     setup(ecart({
       status: 'CLOSED', closedAt: '2026-11-17T00:00:00Z', closedByName: 'Ali Benali'

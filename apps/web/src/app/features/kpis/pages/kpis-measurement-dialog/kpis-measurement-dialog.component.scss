@@ -6,3 +6,11 @@ mat-dialog-content { padding-top: 8px; display: flex; flex-direction: column; ga
 .col-small { max-width: 140px; }
 mat-dialog-actions { padding: 12px 0 0; gap: 8px; }
 mat-dialog-actions button[type='submit'] { display: inline-flex; align-items: center; gap: 6px; }
+
+/* LA RANGEE DU DEBUT DE PERIODE RESPIRE UN PEU PLUS. Son message d'erreur
+   passe sur deux lignes ; une fois remis dans le flux (subscriptSizing
+   dynamic au gabarit), les 8 px de marge que les dialogues donnent a leurs
+   champs ne laissaient qu'un pixel sous lui, l'etiquette flottante de la
+   rangee suivante remontant au-dessus de son bord. Mesure en preprod :
+   8 px -> 1 px d'ecart, 16 px -> 9 px. */
+[data-test='debut-periode-champ'] { margin-bottom: 16px; }
