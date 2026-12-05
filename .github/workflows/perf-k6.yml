@@ -98,9 +98,15 @@ jobs:
 
       - name: Verifier le jar apporte
         if: inputs.jar-artifact != ''
+        # Le nom de l artefact passe par l ENVIRONNEMENT et non par une
+        # interpolation dans le shell : une entree de workflow interpolee
+        # directement s executerait comme du code (regle Semgrep
+        # run-shell-injection).
+        env:
+          ARTEFACT: ${{ inputs.jar-artifact }}
         run: |
           if [ ! -s ci/jar/api-quality-engine.jar ]; then
-            echo "::error::L'artefact « ${{ inputs.jar-artifact }} » ne porte pas ci/jar/api-quality-engine.jar."
+            echo "::error::L artefact $ARTEFACT ne porte pas ci/jar/api-quality-engine.jar."
             ls -lR ci 2>/dev/null || true
             exit 1
           fi
