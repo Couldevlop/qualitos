@@ -153,3 +153,7 @@ docs/**/*.PNG
 docs/**/*.jpg
 docs/**/*.jpeg
 docs/**/*.svg
+
+# Jars deposes par la chaine pour la construction des images (cf. en-tete
+# des Dockerfile Java). Jamais versionnes : ce sont des binaires de passage.
+ci/jar/

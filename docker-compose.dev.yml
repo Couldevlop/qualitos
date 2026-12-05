@@ -142,6 +142,11 @@ services:
     build:
       context: .
       dockerfile: apps/api-quality-engine/Dockerfile
+      args:
+        # Provenance du jar (cf. en-tete du Dockerfile). `build` par defaut :
+        # un poste de developpement construit depuis les sources, sans rien
+        # avoir a deposer. La CI passe `prebuilt` et pose le jar sous ci/jar/.
+        JAR_SOURCE: ${JAR_SOURCE:-build}
     container_name: qualitos-api-quality-engine
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/qualitos_quality

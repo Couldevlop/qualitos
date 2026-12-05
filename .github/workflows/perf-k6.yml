@@ -16,6 +16,16 @@ name: Perf (k6 SLO)
 # commit ne déclenche plus qu'un seul pipeline.
 on:
   workflow_call:
+    inputs:
+      jar-artifact:
+        description: >-
+          Nom de l'artefact portant le jar deja construit du moteur. La CI le
+          fournit (job `build-test` du meme run), ce qui evite de recompiler
+          dans Docker et de se heurter au bridage de Maven Central. Laisse
+          vide -- cas d'un lancement manuel -- le jar se construit comme avant.
+        required: false
+        type: string
+        default: ''
   workflow_dispatch:
     inputs:
       vus:
@@ -73,6 +83,30 @@ jobs:
       # On NE démarre PAS web/ai-service/qdrant/ollama (inutiles ici, plus lents
       # à builder). `--build` compile l'image de l'engine depuis le Dockerfile.
       # ----------------------------------------------------------------------
+      # LE JAR DEJA CONSTRUIT, quand la CI en fournit un.
+      #
+      # PAS DE REPLI SILENCIEUX : si l'artefact est annonce et qu'il manque, on
+      # echoue ici. Retomber sur une recompilation nous ramenerait au 429 sans
+      # que personne ne s'en apercoive -- c'est precisement ce qui a fait
+      # croire trois fois de suite a un alea de reseau.
+      - name: Recuperer le jar du moteur
+        if: inputs.jar-artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ inputs.jar-artifact }}
+          path: ci/jar
+
+      - name: Verifier le jar apporte
+        if: inputs.jar-artifact != ''
+        run: |
+          if [ ! -s ci/jar/api-quality-engine.jar ]; then
+            echo "::error::L'artefact « ${{ inputs.jar-artifact }} » ne porte pas ci/jar/api-quality-engine.jar."
+            ls -lR ci 2>/dev/null || true
+            exit 1
+          fi
+          ls -l ci/jar/
+          echo "JAR_SOURCE=prebuilt" >> "$GITHUB_ENV"
+
       - name: Start dev stack (postgres + keycloak + engine)
         run: |
           docker compose -f docker-compose.dev.yml up -d --build \

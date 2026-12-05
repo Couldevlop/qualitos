@@ -47,6 +47,39 @@ jobs:
       - name: Build & test (with JaCoCo coverage gate)
         run: mvn -B -ntp verify -DskipITs
 
+      # LES JARS JAVA, pour les jobs qui construisent les images.
+      #
+      # Ils sont deja construits ICI, avec un cache Maven chaud (setup-java).
+      # Les jobs d'images les reconstruisaient DANS Docker, a froid : des
+      # centaines de requetes en rafale vers Maven Central, qui a fini par
+      # repondre « 429 Too Many Requests » et bloquer la publication -- donc le
+      # deploiement de la preprod. L'en-tete des Dockerfile Java porte
+      # l'historique des trois incidents.
+      #
+      # Un seul jar par module, verifie : un glob qui en ramene deux donnerait
+      # une image au contenu indetermine, et le defaut se decouvrirait en ligne.
+      - name: Rassembler les jars Java
+        run: |
+          mkdir -p ci/jar
+          for s in api-core api-quality-engine api-iot-hub; do
+            n=$(ls apps/"$s"/target/*.jar 2>/dev/null | wc -l)
+            if [ "$n" != "1" ]; then
+              echo "::error::apps/$s/target porte $n jar(s) au lieu d'un seul."
+              exit 1
+            fi
+            cp apps/"$s"/target/*.jar "ci/jar/$s.jar"
+          done
+          ls -l ci/jar/
+
+      - name: Publier les jars Java
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: java-jars
+          path: ci/jar/
+          if-no-files-found: error
+          # Un seul jour : ces jars ne servent qu'aux jobs du meme run.
+          retention-days: 1
+
       - name: Upload JaCoCo reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -878,9 +911,15 @@ jobs:
 
   perf-k6:
     name: Perf
-    needs: changes
+    # `build-test` EN PLUS de `changes` : ce job consomme le jar qu'il publie.
+    # Il attend donc la construction au lieu de tourner en parallele -- ce qu'il
+    # passait de toute facon a recompiler le moteur dans Docker, en plus long et
+    # en dependant de Maven Central.
+    needs: [changes, build-test]
     if: needs.changes.outputs.perf == 'true'
     uses: ./.github/workflows/perf-k6.yml
+    with:
+      jar-artifact: java-jars
     permissions:
       contents: read
 
