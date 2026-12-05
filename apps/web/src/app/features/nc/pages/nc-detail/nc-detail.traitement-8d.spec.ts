@@ -426,6 +426,33 @@ describe('NcDetailComponent — le traitement 8D', () => {
     expect(un('bandeau')!.textContent).toContain('Récidive sur le lot suivant');
   });
 
+  /**
+   * ET LA CLOTURE QUI SUIT LA REPRISE REPREND LE BANDEAU. Un ecart repris puis
+   * referme annoncait encore sa reprise, sur une fiche dont le statut disait
+   * « Cloturee » : la branche de la reprise passait avant celle de la cloture
+   * sans regarder l'horloge. C'est le fait le PLUS RECENT qui dit ou en est
+   * l'ecart -- meme regle qu'au renvoi, et le banc precedent ne la voyait pas
+   * puisqu'il ne posait aucune cloture posterieure.
+   */
+  it('laisse la clôture postérieure reprendre le bandeau', () => {
+    setup(ecart({
+      status: 'CLOSED',
+      reopenedAt: '2026-11-18T00:00:00Z',
+      reopenReason: 'Récidive sur le lot suivant',
+      resolvedAt: '2026-11-19T00:00:00Z',
+      closedAt: '2026-11-20T00:00:00Z',
+      closedByName: 'Ali Benali'
+    }));
+
+    expect(un('bandeau')!.textContent).toContain('Clôturé');
+    expect(un('bandeau')!.textContent)
+      .withContext('le bandeau nomme qui a referme, comme sur toute fiche close')
+      .toContain('Ali Benali');
+    expect(un('bandeau')!.textContent)
+      .withContext('la reprise a eu lieu, mais elle n’est plus le dernier mot')
+      .not.toContain('Récidive sur le lot suivant');
+  });
+
   it('nomme qui a clôturé, quand on le sait', () => {
     setup(ecart({
       status: 'CLOSED', closedAt: '2026-11-17T00:00:00Z', closedByName: 'Ali Benali'

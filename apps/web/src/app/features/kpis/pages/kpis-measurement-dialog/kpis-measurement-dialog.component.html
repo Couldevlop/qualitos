@@ -12,7 +12,15 @@
        la saisissait donc pour rien, et elle se relisait partout ensuite. La
        convention du minuit LOCAL ne change pas : c'est le code qui l'ajoute. -->
   <div class="row">
-    <mat-form-field appearance="outline" class="col">
+    <!-- `subscriptSizing="dynamic"` : le message d'erreur entre DANS le flux.
+         Par defaut Material lui reserve une bande de 20 px et l'y positionne en
+         absolu ; celui-ci passe sur deux lignes dans une demi-colonne, sortait
+         de cette bande et recouvrait l'etiquette « Valeur » de la rangee
+         suivante. Meme cause et meme remede qu'au D2 d'un ecart : la div
+         concernee appartient au gabarit de Material, que l'encapsulation de vue
+         de ce composant ne peut pas atteindre. -->
+    <mat-form-field appearance="outline" class="col" subscriptSizing="dynamic"
+                    data-test="debut-periode-champ">
       <mat-label i18n="@@kpis.measurement.period-start">Début de période</mat-label>
       <!-- Borné à aujourd'hui : on ne relève pas une période qui n'a pas eu lieu. -->
       <input matInput formControlName="periodStart" type="date" required [max]="aujourdhui"

@@ -415,7 +415,13 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
         $localize`:@@nc.detail.banner-sent-back:Traitement renvoyé au pilote le`,
         n.sentBackAt, n.sentBackReason);
     }
-    if (n.reopenedAt) {
+    // LA REPRISE AUSSI PASSE PAR LES DATES. Elle defait la cloture qui la
+    // precede, mais rien n'interdit de clore de nouveau l'ecart repris -- et
+    // le bandeau annoncait alors encore la reprise, sur une fiche redevenue
+    // « Cloturee », sans plus nommer ni la date de cloture ni le clotureur.
+    // Meme regle qu'au renvoi, juste au-dessus : c'est le fait le PLUS RECENT
+    // qui dit ou en est l'ecart.
+    if (n.reopenedAt && this.estLePlusRecent(n.reopenedAt, [n.closedAt, n.rejectedAt])) {
       return this.phrase(
         $localize`:@@nc.8d.banner-reopened:Écart repris le`, n.reopenedAt, n.reopenReason);
     }
