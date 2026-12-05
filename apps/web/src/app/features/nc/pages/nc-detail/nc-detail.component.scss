@@ -858,8 +858,19 @@ section.card > .sub {
 
 .contexte { margin-top: 18px; }
 
-/* Le constat prend toute la largeur : c'est un texte, pas une etiquette. */
-.contexte .constat { width: 100%; }
+/* Le constat prend toute la largeur : c'est un texte, pas une etiquette.
+
+   SA MARGE HAUTE N'EST PAS DECORATIVE. L'etiquette flottante d'un champ
+   Material remonte AU-DESSUS de son bord ; collee a la grille, elle mordait
+   sur l'indication de la derniere rangee -- 7 px mesures sur « Le classement
+   fin, dans la famille de l'ecart. », par-dessus « Description du probleme ».
+   Le defaut est ne quand ces indications sont entrees dans le flux
+   (subscriptSizing dynamic) : tant qu'elles tenaient dans une bande absolue de
+   20 px, la rangee gardait cette bande pour elle. 12 px mesures en preprod :
+   8 px refermaient le chevauchement a 1 px pres, trop juste pour une police
+   plus grande ; 12 px laissent 5 px. Le `gap` de la grille, lui, n'y change
+   rien -- il descend l'indication autant que l'etiquette. */
+.contexte .constat { width: 100%; margin-top: 12px; }
 .full { width: 100%; }
 
 .form-foot {

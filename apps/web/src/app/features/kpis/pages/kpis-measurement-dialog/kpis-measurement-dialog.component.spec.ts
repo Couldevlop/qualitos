@@ -241,6 +241,25 @@ describe('KpisMeasurementDialogComponent', () => {
       .toBeTrue();
   });
 
+  /**
+   * LE MESSAGE D'ERREUR NE DOIT RECOUVRIR AUCUN CHAMP. Material lui reserve une
+   * bande de 20 px et l'y positionne en ABSOLU ; celui-ci passe sur deux lignes
+   * dans une demi-colonne, sortait de cette bande et recouvrait l'etiquette
+   * « Valeur » de la rangee suivante. `subscriptSizing="dynamic"` le remet dans
+   * le flux, ce que Material marque d'une classe sur le champ : c'est elle que
+   * ce banc tient, la geometrie ne se mesurant pas ici.
+   */
+  it('loge le message d erreur dans le flux, sans recouvrir la rangee suivante', async () => {
+    await setup({ kpiId: 'kpi-1' });
+
+    const bande = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-test="debut-periode-champ"] .mat-mdc-form-field-subscript-wrapper')!;
+
+    expect(bande.classList.contains('mat-mdc-form-field-subscript-dynamic-size'))
+      .withContext('sans cette classe, le message reste en absolu dans 20 px')
+      .toBeTrue();
+  });
+
   it('AUJOURD HUI PASSE : la borne est inclusive, on releve le jour meme', async () => {
     await setup({ kpiId: 'kpi-1' });
 

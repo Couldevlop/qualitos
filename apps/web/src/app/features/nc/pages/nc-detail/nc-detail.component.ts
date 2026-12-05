@@ -415,7 +415,17 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
         $localize`:@@nc.detail.banner-sent-back:Traitement renvoyé au pilote le`,
         n.sentBackAt, n.sentBackReason);
     }
-    if (n.reopenedAt) {
+    // LA REPRISE SE COMPARE A LA CLOTURE, et a elle seule. Rien n'interdit de
+    // clore de nouveau un ecart repris : le bandeau annoncait alors encore la
+    // reprise, sur une fiche redevenue « Cloturee », sans plus nommer ni la
+    // date de cloture ni le clotureur. Meme regle qu'au renvoi, juste
+    // au-dessus : c'est le fait le PLUS RECENT qui dit ou en est l'ecart.
+    //
+    // PAS le rejet, lui : la reprise ramene l'ecart a « Ouverte », d'ou il peut
+    // etre ecarte. Mettre `rejectedAt` dans la comparaison ferait perdre a la
+    // reprise sa place, et l'on retomberait sur la branche de la cloture --
+    // celle que la reprise avait precisement defaite.
+    if (n.reopenedAt && this.estLePlusRecent(n.reopenedAt, [n.closedAt])) {
       return this.phrase(
         $localize`:@@nc.8d.banner-reopened:Écart repris le`, n.reopenedAt, n.reopenReason);
     }
