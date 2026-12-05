@@ -56,6 +56,28 @@ jobs:
             -exec cp {} release-artifacts/ \;
           ls -la release-artifacts/
 
+      # Les jars pour le job `images`, nommes comme le Dockerfile les attend.
+      - name: Rassembler les jars Java
+        run: |
+          mkdir -p ci/jar
+          for sv in api-core api-quality-engine api-iot-hub; do
+            n=$(ls apps/"$sv"/target/*.jar 2>/dev/null | wc -l)
+            if [ "$n" != "1" ]; then
+              echo "::error::apps/$sv/target porte $n jar(s) au lieu d'un seul."
+              exit 1
+            fi
+            cp apps/"$sv"/target/*.jar "ci/jar/$sv.jar"
+          done
+          ls -l ci/jar/
+
+      - name: Publier les jars Java
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: java-jars
+          path: ci/jar/
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
@@ -67,17 +89,23 @@ jobs:
     name: Images — scan, push & sign (${{ matrix.service }})
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    # Il consomme les jars publies par `build` : il attend donc la
+    # construction, au lieu de tourner en parallele et de recompiler.
+    needs: build
     strategy:
       fail-fast: false
       matrix:
         include:
           - service: api-core
+            jar: true
             context: .
             dockerfile: apps/api-core/Dockerfile
           - service: api-quality-engine
+            jar: true
             context: .
             dockerfile: apps/api-quality-engine/Dockerfile
           - service: api-iot-hub
+            jar: true
             # Contexte racine : pom hérité de qualitos-parent + dep industry-commons.
             context: .
             dockerfile: apps/api-iot-hub/Dockerfile
@@ -106,9 +134,30 @@ jobs:
         id: meta
         run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
+      # Le jar deja construit, pour les trois images Java. Voir l'en-tete de
+      # leur Dockerfile : on ne recompile plus dans Docker, afin de ne plus
+      # dependre de Maven Central au moment de publier une image.
+      - name: Recuperer les jars Java
+        if: matrix.jar
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: java-jars
+          path: ci/jar
+
+      - name: Verifier le jar apporte
+        if: matrix.jar
+        run: |
+          if [ ! -s "ci/jar/${{ matrix.service }}.jar" ]; then
+            echo "::error::ci/jar/${{ matrix.service }}.jar est absent ou vide."
+            ls -lR ci 2>/dev/null || true
+            exit 1
+          fi
+          ls -l "ci/jar/${{ matrix.service }}.jar"
+
       - name: Build image
         run: >
           docker build
+          ${{ matrix.jar && '--build-arg JAR_SOURCE=prebuilt' || '' }}
           -t "$IMAGE_PREFIX/${{ matrix.service }}:${{ steps.meta.outputs.version }}"
           -f ${{ matrix.dockerfile }}
           ${{ matrix.context }}
