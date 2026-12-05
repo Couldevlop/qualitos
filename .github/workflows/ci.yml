@@ -47,6 +47,32 @@ jobs:
       - name: Build & test (with JaCoCo coverage gate)
         run: mvn -B -ntp verify -DskipITs
 
+      # LE DEFAUT DE `JAR_SOURCE` DOIT DESIGNER UNE ETAPE LOCALE.
+      #
+      # S il ne la designe pas, Docker le prend pour une IMAGE EXTERNE a
+      # telecharger : la construction depuis les sources casse, et le nom
+      # resolu sort du depot. Le cas s est produit des l ecriture de ce
+      # mecanisme -- une image nommait son etape Maven `builder` quand
+      # l argument valait `build` -- et il ne se serait vu qu a la
+      # prochaine construction depuis les sources, soit au prochain scan
+      # d images de `develop`. Le nom de l etape et le defaut de
+      # l argument sont couples : ils se verifient ensemble.
+      - name: Verifier la provenance par defaut des images Java
+        run: |
+          for sv in api-core api-quality-engine api-iot-hub; do
+            f="apps/$sv/Dockerfile"
+            d=$(grep "^ARG JAR_SOURCE=" "$f" | cut -d= -f2)
+            if [ -z "$d" ]; then
+              echo "::error::$f ne declare pas ARG JAR_SOURCE."
+              exit 1
+            fi
+            if ! grep -qF " AS $d" "$f"; then
+              echo "::error::$f : le defaut JAR_SOURCE=$d ne designe aucune etape de ce fichier."
+              exit 1
+            fi
+            echo "$f : defaut $d, etape locale presente."
+          done
+
       # LES JARS JAVA, pour les jobs qui construisent les images.
       #
       # Ils sont deja construits ICI, avec un cache Maven chaud (setup-java).

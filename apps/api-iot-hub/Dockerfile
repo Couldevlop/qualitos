@@ -1,6 +1,6 @@
 # =============================================================================
 # api-iot-hub — distroless image (OWASP A05 / CLAUDE.md §10.2)
-# Multi-stage: builder + minimal runtime (no shell, no package manager).
+# Multi-stage: build + minimal runtime (no shell, no package manager).
 #
 # ⚠ Contexte de build = RACINE du repo (comme api-core / api-quality-engine) :
 #   le pom du module hérite de qualitos-parent et dépend de libs/industry-commons,
@@ -41,7 +41,7 @@
 # dont rien ne garantit qu elle produit le meme binaire.
 ARG JAR_SOURCE=build
 
-FROM maven:3.9-eclipse-temurin-21 AS builder
+FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /workspace
 
 # Reglages Maven du depot (.mvn/maven.config) : patience du resolveur sur un
