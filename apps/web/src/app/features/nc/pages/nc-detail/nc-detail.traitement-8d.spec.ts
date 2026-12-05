@@ -557,6 +557,33 @@ describe('NcDetailComponent — le traitement 8D', () => {
     expect(un('second-regard')).toBeNull();
   });
 
+  /**
+   * LE DEFAUT CORRIGE, releve en recette : un ecart CLOS puis REPRIS, puis
+   * resolu de nouveau, annoncait toujours « Cloture par Ali Benali » alors que
+   * son statut disait « Resolue ». La reprise avait precisement defait cette
+   * cloture.
+   *
+   * <p>Le serveur n'efface rien -- ce sont des faits dates, et c'est le plus
+   * recent qui dit ou en est l'ecart (meme regle qu'au renvoi) : {@code reopen}
+   * ne touche donc pas {@code closedByName}. C'est l'ECRAN qui cesse
+   * d'affirmer une cloture qui n'a plus cours.
+   *
+   * <p>Le banc ci-dessus ne couvrait PAS ce cas : il ne posait aucun nom de
+   * clotureur, et passait donc sur l'absence du nom et non sur le statut.
+   */
+  it('TAIT LA SIGNATURE D UNE CLOTURE REPRISE, meme si le nom reste à la fiche', () => {
+    setup(ecart({
+      status: 'RESOLVED',
+      closedAt: '2026-11-17T00:00:00Z', closedByName: 'Ali Benali',
+      reopenedAt: '2026-11-18T00:00:00Z',
+      resolvedAt: '2026-11-20T00:00:00Z', resolvedByName: 'Marie Durand'
+    }));
+
+    expect(un('second-regard'))
+      .withContext('une cloture defaite par une reprise ne se signe plus')
+      .toBeNull();
+  });
+
   it('n’invente aucune signature sur un écart d’avant la règle', () => {
     setup(ecart({ status: 'CLOSED', closedAt: '2026-11-17T00:00:00Z' }));
 

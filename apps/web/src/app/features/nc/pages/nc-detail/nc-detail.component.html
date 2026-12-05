@@ -442,7 +442,16 @@
                      qui lui revient. Les natures proposees sont celles de SA
                      famille -- le catalogue en porte des dizaines, rangees.
                      Facultative, et le choix vide efface le classement. -->
+                <!-- `subscriptSizing="dynamic"` : l'indication entre DANS le flux.
+                     Par defaut Material lui reserve une bande de 20 px et l'y
+                     positionne en absolu ; une indication qui passe sur deux
+                     lignes -- ce que fait la notre dans une demi-colonne --
+                     sortait de cette bande et mordait sur l'etiquette du champ
+                     suivant. Regle au gabarit et non en CSS : la div concernee
+                     appartient au gabarit de Material, que l'encapsulation de
+                     vue de ce composant ne peut pas atteindre. -->
                 <mat-form-field appearance="outline" *ngIf="naturesDe(n.category).length"
+                                subscriptSizing="dynamic"
                                 data-test="nature-champ">
                   <mat-label i18n="@@nc.8d.finding-nature">Nature du constat</mat-label>
                   <mat-select formControlName="subcategoryCode"
@@ -455,7 +464,7 @@
                   </mat-select>
                   <mat-hint i18n="@@nc.8d.finding-nature-hint">Le classement fin, dans la famille de l'écart.</mat-hint>
                 </mat-form-field>
-                <mat-form-field appearance="outline">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
                   <mat-label i18n="@@nc.8d.manufactured">Date de fabrication</mat-label>
                   <input matInput [matDatepicker]="fabrication" [max]="aujourdhui"
                          formControlName="manufacturedOn" data-test="date-fabrication-champ"
@@ -1019,7 +1028,15 @@
                  et le nom de qui a déclaré l'écart résolu n'en fait pas partie.
                  Le champ reste au modèle et l'API le sert toujours
                  (`resolvedByName`) : c'est cet écran qui cesse de l'afficher. -->
-            <div class="info-grid" *ngIf="n.closedByName"
+            <!-- ET SEULEMENT SUR UN ECART CLOS. Le nom restait affiche apres une
+                 REPRISE : l'ecart revenait a « Ouverte » puis « Resolue », et la
+                 fiche annoncait toujours « Cloture par » quelqu'un -- une
+                 cloture que la reprise avait precisement defaite. Le champ n'est
+                 pas efface pour autant : ce sont des faits dates, et c'est le
+                 plus recent qui dit ou en est l'ecart (meme regle qu'au renvoi).
+                 C'est l'ECRAN qui cesse d'affirmer une cloture qui n'a plus
+                 cours ; la trace, elle, reste au registre et au journal. -->
+            <div class="info-grid" *ngIf="n.closedByName && n.status === 'CLOSED'"
                  data-test="second-regard">
               <div class="info-item">
                 <span class="info-label" i18n="@@nc.8d.closed-by">Clôturé par</span>
