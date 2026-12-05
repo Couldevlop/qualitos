@@ -1,4 +1,5 @@
 import { HttpHeaders, HttpResponse } from '@angular/common/http';
+import { AuthzService } from '../../../../core/authz/authz.service';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -47,6 +48,7 @@ describe('SupplierNcListComponent', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(scopedId ? { id: scopedId } : {}) } } },
         { provide: SuppliersService, useValue: svc },
         { provide: MatDialog, useValue: dialog },
+        { provide: AuthzService, useValue: { can: () => of(true) } },
         { provide: MatSnackBar, useValue: snack }
       ]
     }).compileComponents();

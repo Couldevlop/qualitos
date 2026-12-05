@@ -461,8 +461,12 @@ class ResolutionServiceTest {
     @Test
     void unePhaseIncompleteDitCeQuiManque() {
         List<String> vide = service.missing(PROJET, List.of(SheetSection.MEASURE));
-        // Trois questions et la synthèse des mesures.
-        assertThat(vide).hasSize(4).contains("Synthèse des mesures");
+        // LES TROIS QUESTIONS, ET ELLES SEULES : la « Synthèse des mesures »
+        // n'est plus exigée pour avancer. La phase Mesurer se tient par ses
+        // relevés, et la synthèse se rédige une fois les mesures acquises --
+        // elle restait le seul champ qui fermait la porte sans qu'aucune donnée
+        // ne manque.
+        assertThat(vide).hasSize(3).doesNotContain("Synthèse des mesures");
 
         Map<String, String> answers = new HashMap<>();
         answers.put("MES-01", "YES");
@@ -470,9 +474,31 @@ class ResolutionServiceTest {
         answers.put("MES-03", "2 %");
         service.save(PROJET, contenu(answers));
 
-        // « Mesures » est rempli dans contenu(...) : la phase est complète.
         assertThat(service.missing(PROJET, List.of(SheetSection.MEASURE))).isEmpty();
         assertThat(service.missing(PROJET, List.of(SheetSection.DEFINE))).hasSize(14);
+    }
+
+    /**
+     * LA SYNTHESE DES MESURES NE BLOQUE PAS, même vide, même seule.
+     *
+     * <p>Le banc au-dessus pourrait passer parce que le contenu d'essai la
+     * remplit : celui-ci répond aux trois questions et laisse la synthèse
+     * BLANCHE, de sorte qu'il tombe si l'exigence revient.
+     */
+    @Test
+    void laSyntheseDesMesuresNEstPasExigee() {
+        Map<String, String> answers = new HashMap<>();
+        answers.put("MES-01", "YES");
+        answers.put("MES-02", "Zéro défaut");
+        answers.put("MES-03", "2 %");
+        ResolutionContent c = contenu(answers);
+        service.save(PROJET, new ResolutionContent(
+                c.clientName(), c.claimNumber(), c.problemOwner(), c.team(), c.openedOn(),
+                c.closedOn(), c.severity(), c.failureTypeCode(), c.customerSymptoms(), c.answers(),
+                null, c.containmentMeasures(), c.rootCause(), c.retainedSolutions(),
+                c.surveillancePlan(), c.whys(), c.actions(), c.ishikawaId()));
+
+        assertThat(service.missing(PROJET, List.of(SheetSection.MEASURE))).isEmpty();
     }
 
     // ---------- clôture du projet ----------

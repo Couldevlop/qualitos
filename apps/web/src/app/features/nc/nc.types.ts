@@ -464,9 +464,18 @@ export interface UpdateNcRequest {
    * Le jour de fabrication du lot, au format `AAAA-MM-JJ`. Absent = inchangé.
    *
    * <p>Pas de forme « vide » : une date n'a pas de chaîne vide à laquelle se
-   * ramener, et une date fausse se corrige en posant la bonne.
+   * ramener. Pour la RETIRER, voir {@link clearManufacturedOn}.
    */
   manufacturedOn?: string;
+  /**
+   * Efface le jour de fabrication.
+   *
+   * <p>Une date posée par erreur ne pouvait que se remplacer par une autre,
+   * jamais se retirer. Un drapeau séparé et non `manufacturedOn: null` : le
+   * serveur ne distingue pas une composante absente d'une composante nulle, et
+   * « je n'y touche pas » se confondrait avec « retire-la ».
+   */
+  clearManufacturedOn?: boolean;
   /** Le produit incriminé, choisi dans le référentiel. Absent = inchangé. */
   productId?: string;
   /** Chaîne vide = effacer le commentaire du D4 ; absent = inchangé. */

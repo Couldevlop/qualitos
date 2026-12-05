@@ -1,5 +1,7 @@
 package com.openlab.qualitos.quality.supplier;
 
+import com.openlab.qualitos.quality.authz.domain.Permission;
+import com.openlab.qualitos.quality.authz.web.RequiresPermission;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -13,6 +15,17 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
 
+/**
+ * Le panel fournisseurs et ses écarts (§4.6).
+ *
+ * <p>LES ECRITURES PORTENT UN DROIT, les lectures non. Aucune route de ce
+ * contrôleur n'en portait : elles tombaient sous le seul
+ * {@code .anyRequest().authenticated()}, et n'importe quel compte du client —
+ * utilisateur, auditeur de cabinet invité pour la semaine — pouvait radier un
+ * fournisseur ou effacer son certificat. La lecture reste ouverte à tout
+ * authentifié : consulter le panel et ses scores est le propre d'un acheteur,
+ * d'un préparateur comme d'un auditeur.
+ */
 @RestController
 @RequestMapping("/api/v1/suppliers")
 public class SupplierController {
@@ -53,6 +66,7 @@ public class SupplierController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @RequiresPermission(Permission.SUPPLIER_MANAGE)
     public SupplierDto.SupplierResponse create(@Valid @RequestBody SupplierDto.CreateSupplierRequest req) {
         return service.create(req);
     }
@@ -61,6 +75,7 @@ public class SupplierController {
     public SupplierDto.SupplierResponse get(@PathVariable UUID id) { return service.get(id); }
 
     @PatchMapping("/{id}")
+    @RequiresPermission(Permission.SUPPLIER_MANAGE)
     public SupplierDto.SupplierResponse update(@PathVariable UUID id,
                                                @Valid @RequestBody SupplierDto.UpdateSupplierRequest req) {
         return service.update(id, req);
@@ -68,9 +83,11 @@ public class SupplierController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @RequiresPermission(Permission.SUPPLIER_MANAGE)
     public void delete(@PathVariable UUID id) { service.delete(id); }
 
     @PostMapping("/{id}/status/{target}")
+    @RequiresPermission(Permission.SUPPLIER_MANAGE)
     public SupplierDto.SupplierResponse changeStatus(@PathVariable UUID id,
                                                      @PathVariable SupplierStatus target,
                                                      @Valid @RequestBody SupplierDto.StatusChangeRequest req) {
@@ -92,6 +109,7 @@ public class SupplierController {
 
     @PostMapping("/{id}/audits")
     @ResponseStatus(HttpStatus.CREATED)
+    @RequiresPermission(Permission.SUPPLIER_MANAGE)
     public SupplierDto.AuditResponse addAudit(@PathVariable UUID id,
                                               @Valid @RequestBody SupplierDto.CreateAuditRequest req) {
         return service.addAudit(id, req);
@@ -131,6 +149,7 @@ public class SupplierController {
 
     @PostMapping("/{id}/non-conformities")
     @ResponseStatus(HttpStatus.CREATED)
+    @RequiresPermission(Permission.SUPPLIER_NC_DECLARE)
     public SupplierDto.NonConformityResponse addNc(
             @PathVariable UUID id,
             @Valid @RequestBody SupplierDto.CreateNonConformityRequest req) {
@@ -138,6 +157,7 @@ public class SupplierController {
     }
 
     @PatchMapping("/{id}/non-conformities/{ncId}")
+    @RequiresPermission(Permission.SUPPLIER_NC_PROCESS)
     public SupplierDto.NonConformityResponse updateNc(
             @PathVariable UUID id, @PathVariable UUID ncId,
             @Valid @RequestBody SupplierDto.UpdateNonConformityRequest req) {
@@ -154,6 +174,7 @@ public class SupplierController {
 
     @PostMapping("/{id}/certificates")
     @ResponseStatus(HttpStatus.CREATED)
+    @RequiresPermission(Permission.SUPPLIER_DOCUMENT_MANAGE)
     public SupplierDto.CertificateResponse addCert(
             @PathVariable UUID id,
             @Valid @RequestBody SupplierDto.CreateCertificateRequest req) {
@@ -162,6 +183,7 @@ public class SupplierController {
 
     @DeleteMapping("/{id}/certificates/{certId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @RequiresPermission(Permission.SUPPLIER_DOCUMENT_MANAGE)
     public void deleteCert(@PathVariable UUID id, @PathVariable UUID certId) {
         service.deleteCertificate(id, certId);
     }

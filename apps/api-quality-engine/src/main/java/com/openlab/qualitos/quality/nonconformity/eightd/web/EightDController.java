@@ -10,6 +10,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -83,9 +84,25 @@ public class EightDController {
      * appelé dans le corps de la méthode plutôt que par une annotation maison : on lit
      * ici que l'action l'exige, et un intercepteur mal configuré ne peut pas le
      * désactiver en silence.
+     *
+     * <p>UNE SEULE TRANSACTION POUR LE RAPPORT ET SA TRACE (§18.3 #5). Sans
+     * elle, {@code repository.save} validait pour son compte et l'écriture au
+     * journal d'audit ouvrait la sienne : le rapport restait émis quand la
+     * trace échouait, et c'est exactement ce qui s'est produit — l'action
+     * journalisée était refusée par la contrainte de forme de la table, et
+     * l'émission réussissait sans qu'aucune ligne d'audit n'en garde mémoire.
+     * §18.2 #5 veut l'inverse : pas de preuve opposable sans sa trace.
+     *
+     * <p>CE QUE CETTE TRANSACTION NE RATTRAPE PAS : la signature et l'ancrage
+     * ont lieu AVANT l'écriture, et ils ne se défont pas. Une transaction
+     * abandonnée après l'ancrage laisse une empreinte ancrée sans rapport en
+     * base — un reçu orphelin, qui ne désigne rien et que personne ne peut
+     * opposer. C'est le moindre mal devant une émission sans trace, et c'est
+     * assumé ici plutôt que découvert plus tard.
      */
     @PostMapping("/issue")
     @PreAuthorize(ROLES_ECRITURE)
+    @Transactional
     @Operation(summary = "Issue the report: freeze the content, sign and anchor its fingerprint")
     public EightDDto.ReportView emettre(@PathVariable UUID ncId) {
         stepUp.require("émettre un rapport 8D");

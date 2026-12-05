@@ -1,5 +1,7 @@
 package com.openlab.qualitos.quality.supplier;
 
+import com.openlab.qualitos.quality.authz.domain.Permission;
+import com.openlab.qualitos.quality.authz.web.RequiresPermission;
 import com.openlab.qualitos.quality.common.CurrentUser;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -55,6 +57,7 @@ public class SupplierDocumentController {
 
     @PostMapping(value = "/{id}/non-conformities/{ncId}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
+    @RequiresPermission(Permission.SUPPLIER_DOCUMENT_MANAGE)
     public SupplierDocumentDto.Response uploadNc(@PathVariable UUID id, @PathVariable UUID ncId,
                                                  @RequestParam(required = false) SupplierDocumentCategory category,
                                                  @RequestParam("file") MultipartFile file) throws IOException {
@@ -63,6 +66,7 @@ public class SupplierDocumentController {
 
     @DeleteMapping("/{id}/non-conformities/{ncId}/documents/{documentId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @RequiresPermission(Permission.SUPPLIER_DOCUMENT_MANAGE)
     public void deleteNc(@PathVariable UUID id, @PathVariable UUID ncId, @PathVariable UUID documentId) {
         service.delete(id, SupplierDocumentOwnerType.NON_CONFORMITY, ncId, documentId,
                 CurrentUser.userId().orElse(null));
@@ -77,6 +81,7 @@ public class SupplierDocumentController {
 
     @PostMapping(value = "/{id}/certificates/{certId}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
+    @RequiresPermission(Permission.SUPPLIER_DOCUMENT_MANAGE)
     public SupplierDocumentDto.Response uploadCert(@PathVariable UUID id, @PathVariable UUID certId,
                                                    @RequestParam(required = false) SupplierDocumentCategory category,
                                                    @RequestParam("file") MultipartFile file) throws IOException {
@@ -85,6 +90,7 @@ public class SupplierDocumentController {
 
     @DeleteMapping("/{id}/certificates/{certId}/documents/{documentId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @RequiresPermission(Permission.SUPPLIER_DOCUMENT_MANAGE)
     public void deleteCert(@PathVariable UUID id, @PathVariable UUID certId, @PathVariable UUID documentId) {
         service.delete(id, SupplierDocumentOwnerType.CERTIFICATE, certId, documentId,
                 CurrentUser.userId().orElse(null));

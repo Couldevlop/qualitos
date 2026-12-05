@@ -1,6 +1,36 @@
 <!-- Une seule place à la fois : au-dessus des phases quand la fiche est là, en tête
      sinon, pour que le projet reste pilotable même si la fiche ne se charge pas. -->
 <ng-template #actions><div class="barre-projet"><ng-content select="[qosActions]"></ng-content></div></ng-template>
+
+<!-- Le statut d'une action LIEE A UNE CAPA se lit, il ne se choisit pas : le
+     dossier le porte, et les deux gestes agissent sur lui. -->
+<ng-template #statutCapa let-a="a">
+  <span class="statut-capa" *ngIf="statusFromCapa(a)" [attr.data-test]="'statut-capa'">
+    <span class="statut-capa__valeur">{{ actionStatusLabel(displayStatus(a)) }}</span>
+    <span class="statut-capa__note" i18n="@@dmaic.res.status-from-capa">porté par la CAPA</span>
+  </span>
+  <button mat-stroked-button type="button" *ngIf="canStart(a)" (click)="startAction(a)"
+          [attr.data-test]="'action-demarrer'">
+    <mat-icon>play_arrow</mat-icon>
+    <span i18n="@@capa.detail.action-start">Démarrer</span>
+  </button>
+  <button mat-stroked-button type="button" *ngIf="canComplete(a) && !canStart(a)" (click)="completeAction(a)"
+          [attr.data-test]="'action-terminer'">
+    <mat-icon>check</mat-icon>
+    <span i18n="@@capa.detail.action-complete">Terminer</span>
+  </button>
+</ng-template>
+
+<!-- La synthèse d'une phase : une seule écriture, posée à deux endroits selon la phase. -->
+<ng-template #synthese let-s="s">
+  <mat-form-field *ngIf="sectionText(s).summary" appearance="outline" subscriptSizing="dynamic"
+                  class="champ-large synthese" [class.synthese--manque]="missingSummaries.has(s)"
+                  [class.synthese--attente]="pendingSummary(s) && !missingSummaries.has(s)">
+    <mat-label>{{ sectionText(s).summary }}</mat-label>
+    <textarea matInput rows="3" [ngModel]="summaryOf(s)" (ngModelChange)="setSummary(s, $event)"
+              [maxlength]="limits.summary" [disabled]="!canEdit" [attr.data-test]="'synthese-' + s"></textarea>
+  </mat-form-field>
+</ng-template>
 <ng-container *ngIf="!sheet || failed" [ngTemplateOutlet]="actions"></ng-container>
 
 <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
@@ -140,11 +170,20 @@
       </li>
     </ol>
 
-    <p class="manque" *ngIf="view === currentPhase && missingSaved.length" role="status" data-test="manque"
-       [class.manque--signale]="missingCodes.size || missingSummaries.size">
+    <!-- CHAQUE phase dit ce qui lui manque, pas seulement la phase en cours :
+         c'est ce qui bloque l'avancement, et il faut pouvoir le lire sans
+         avoir à essayer d'avancer pour l'apprendre. -->
+    <p class="manque" *ngIf="pendingInView || (view === currentPhase && missingSaved.length)" role="status"
+       data-test="manque" [class.manque--signale]="missingCodes.size || missingSummaries.size">
       <mat-icon aria-hidden="true">{{ (missingCodes.size || missingSummaries.size) ? 'error_outline' : 'info' }}</mat-icon>
-      <span *ngIf="!(missingCodes.size || missingSummaries.size); else signale">{{ missingSaved.length }}
-        <span i18n="@@dmaic.res.missing">réponse(s) à enregistrer avant de passer à la phase suivante.</span></span>
+      <span *ngIf="!(missingCodes.size || missingSummaries.size); else signale">
+        <ng-container *ngIf="pendingInView; else aEnregistrer">{{ pendingInView }}
+          <span i18n="@@dmaic.res.pending-in-phase">champ(s) non renseigné(s) dans cette phase, repérés ci-dessous.</span>
+        </ng-container>
+        <ng-template #aEnregistrer>{{ missingSaved.length }}
+          <span i18n="@@dmaic.res.missing">réponse(s) à enregistrer avant de passer à la phase suivante.</span>
+        </ng-template>
+      </span>
       <ng-template #signale><span data-test="manque-signale">{{ missingCodes.size + missingSummaries.size }}
         <span i18n="@@dmaic.res.missing-marked">champ(s) à renseigner, signalés en rouge ci-dessous.</span></span></ng-template>
     </p>
@@ -177,8 +216,12 @@
           <h3 class="sous-titre" *ngIf="g.label">{{ g.label }}</h3>
           <ol class="questions">
             <li *ngFor="let q of g.questions" class="question" [attr.data-test]="'q-' + q.code"
-                [class.question--manque]="missingCodes.has(q.code)">
-              <span class="question__label" [id]="'ql-' + q.code">{{ q.label }}</span>
+                [class.question--manque]="missingCodes.has(q.code)"
+                [class.question--attente]="pending(q) && !missingCodes.has(q.code)">
+              <span class="question__label" [id]="'ql-' + q.code">{{ q.label }}
+                <span class="question__attente" *ngIf="pending(q) && !missingCodes.has(q.code)"
+                      data-test="q-attente" i18n="@@dmaic.res.unanswered">non renseigné</span>
+              </span>
               <div class="question__reponse">
                 <mat-form-field *ngIf="q.answerType === 'TEXT'; else closed" appearance="outline" subscriptSizing="dynamic">
                   <textarea matInput rows="1" [attr.aria-labelledby]="'ql-' + q.code"
@@ -256,12 +299,15 @@
               <span class="confinement__texte">{{ a.action }}</span>
               <span class="dim" *ngIf="a.responsible">{{ a.responsible.name }}</span>
               <span class="dim" *ngIf="a.plannedOn">{{ a.plannedOn | date:'mediumDate' }}</span>
-              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="confinement__statut">
+              <mat-form-field *ngIf="!statusFromCapa(a)" appearance="outline" subscriptSizing="dynamic"
+                              class="confinement__statut">
                 <mat-label i18n="@@common.status">Statut</mat-label>
                 <mat-select [(ngModel)]="a.status" [disabled]="!canEdit">
                   <mat-option *ngFor="let st of actionStatuses" [value]="st">{{ actionStatusLabel(st) }}</mat-option>
                 </mat-select>
               </mat-form-field>
+              <ng-container [ngTemplateOutlet]="statutCapa"
+                            [ngTemplateOutletContext]="{ a: a }"></ng-container>
               <a mat-button *ngIf="a.capaId" [routerLink]="['/capa', a.capaId]">
                 <mat-icon>open_in_new</mat-icon> <span i18n="@@dmaic.res.capa-open">Voir la CAPA</span>
               </a>
@@ -273,12 +319,10 @@
           </ul>
         </div>
 
-        <mat-form-field *ngIf="sectionText(s).summary" appearance="outline" subscriptSizing="dynamic"
-                        class="champ-large synthese" [class.synthese--manque]="missingSummaries.has(s)">
-          <mat-label>{{ sectionText(s).summary }}</mat-label>
-          <textarea matInput rows="3" [ngModel]="summaryOf(s)" (ngModelChange)="setSummary(s, $event)"
-                    [maxlength]="limits.summary" [disabled]="!canEdit" [attr.data-test]="'synthese-' + s"></textarea>
-        </mat-form-field>
+        <!-- La synthèse clôt sa phase, SAUF la cause racine : elle se conclut
+             des 5 pourquoi, donc elle se lit APRES eux, pas avant. -->
+        <ng-container *ngIf="s !== 'ANALYZE'" [ngTemplateOutlet]="synthese"
+                      [ngTemplateOutletContext]="{ s: s }"></ng-container>
       </section>
 
       <!-- ===== 5 pourquoi, à la suite de l'analyse ===== -->
@@ -332,6 +376,13 @@
             </button>
           </div>
         </div>
+
+        <!-- La cause racine, EN DESSOUS des pourquoi : c'est ce qu'ils concluent. -->
+        <div class="cause-racine" data-test="cause-racine">
+          <h3 class="sous-titre">{{ sectionText('ANALYZE').summary }}</h3>
+          <ng-container [ngTemplateOutlet]="synthese"
+                        [ngTemplateOutletContext]="{ s: 'ANALYZE' }"></ng-container>
+        </div>
       </section>
 
       <!-- ===== Plan d'actions, à la suite de l'amélioration ===== -->
@@ -367,7 +418,7 @@
               <qos-user-picker label="Responsable" i18n-label="@@dmaic.res.responsible"
                                [ngModel]="a.responsible?.accountId ?? null" [disabled]="!canEdit"
                                (userSelected)="onResponsible(a, $event)"></qos-user-picker>
-              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-form-field *ngIf="!statusFromCapa(a)" appearance="outline" subscriptSizing="dynamic">
                 <mat-label i18n="@@common.status">Statut</mat-label>
                 <mat-select [(ngModel)]="a.status" [disabled]="!canEdit">
                   <mat-option *ngFor="let st of actionStatuses" [value]="st">{{ actionStatusLabel(st) }}</mat-option>
@@ -391,6 +442,8 @@
               </mat-form-field>
             </div>
             <div class="action__capa">
+              <ng-container [ngTemplateOutlet]="statutCapa"
+                            [ngTemplateOutletContext]="{ a: a }"></ng-container>
               <a mat-button *ngIf="a.capaId" [routerLink]="['/capa', a.capaId]" [attr.data-test]="'capa-open-' + i">
                 <mat-icon>open_in_new</mat-icon> <span i18n="@@dmaic.res.capa-open">Voir la CAPA</span>
               </a>

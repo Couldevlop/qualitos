@@ -96,12 +96,13 @@
           <td mat-cell *matCellDef="let nc" class="num">{{ nc.partQuantity ?? '—' }}</td>
         </ng-container>
 
-        <ng-container matColumnDef="definition">
-          <th mat-header-cell *matHeaderCellDef i18n="@@suppliers.nc.col-definition">Définition</th>
-          <td mat-cell *matCellDef="let nc" [attr.title]="nc.description || null">
-            <div class="definition">{{ nc.description || '—' }}</div>
-          </td>
-        </ng-container>
+        <!-- PLUS DE COLONNE « Définition ». Un constat ne tient pas en deux
+             lignes rognées : la colonne mangeait 340 px pour montrer un début
+             de phrase, et il fallait de toute façon ouvrir la fiche ou
+             l'infobulle pour le lire. Le registre sert à RETROUVER un écart —
+             référence, fournisseur, pièce, gravité, état — et le constat se lit
+             sur sa fiche. Il reste dans l'extraction XLS, qui, elle, se relit
+             hors de l'écran. -->
 
         <ng-container matColumnDef="severity">
           <th mat-header-cell *matHeaderCellDef i18n="@@suppliers.detail.col-severity">Sévérité</th>
@@ -141,7 +142,8 @@
         <ng-container matColumnDef="documents">
           <th mat-header-cell *matHeaderCellDef i18n="@@suppliers.nc-list.col-documents">Pièces jointes</th>
           <td mat-cell *matCellDef="let nc">
-            <button mat-button type="button" class="doc-btn" (click)="openDocuments(nc)" data-test="documents-nc"
+            <button mat-button type="button" class="doc-btn" *ngIf="peutGererPieces"
+                    (click)="openDocuments(nc)" data-test="documents-nc"
                     [attr.aria-label]="documentsAria(nc)">
               <mat-icon aria-hidden="true">attach_file</mat-icon>
               <span class="doc-count">{{ nc.documentCount }}</span>
@@ -152,7 +154,8 @@
         <ng-container matColumnDef="report">
           <th mat-header-cell *matHeaderCellDef i18n="@@suppliers.nc-list.col-report">Rapport</th>
           <td mat-cell *matCellDef="let nc" class="row-actions">
-            <button mat-icon-button type="button" (click)="edit(nc)" data-test="modifier-nc"
+            <button mat-icon-button type="button" *ngIf="peutInstruireEcart"
+                    (click)="edit(nc)" data-test="modifier-nc"
                     i18n-aria-label="@@suppliers.nc.edit-aria" aria-label="Modifier la non-conformité"
                     i18n-matTooltip="@@common.edit" matTooltip="Modifier">
               <mat-icon aria-hidden="true">edit</mat-icon>

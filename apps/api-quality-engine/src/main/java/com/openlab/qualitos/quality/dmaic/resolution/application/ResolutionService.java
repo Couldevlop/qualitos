@@ -265,7 +265,11 @@ public class ResolutionService {
                 }
             }
             String synthese = switch (section) {
-                case MEASURE -> c.measureSummary();
+                // « Synthèse des mesures » N'EST PAS EXIGEE pour avancer : la phase
+                // Mesurer se tient par ses relevés, et la synthèse se rédige
+                // souvent une fois les mesures acquises. Le champ reste à la
+                // fiche et au rapport ; il ne ferme plus la porte.
+                case MEASURE -> "-";
                 case CONTAIN -> c.containmentMeasures();
                 case ANALYZE -> c.rootCause();
                 case IMPROVE -> c.retainedSolutions();

@@ -42,11 +42,12 @@ import {
   SupplierDocumentsDialogData
 } from '../supplier-documents-dialog/supplier-documents-dialog.component';
 import { SuppliersNcDialogComponent } from '../suppliers-nc-dialog/suppliers-nc-dialog.component';
+import { AuthzService } from '../../../../core/authz/authz.service';
 
 export const NC_PAGE_SIZE = 25;
 
 /**
- * Les non-conformités fournisseur en tableau : définition, statut, suivi du 8D,
+ * Les non-conformités fournisseur en tableau : pièce, gravité, statut, suivi du 8D,
  * pièces jointes et fiche PDF de chacune.
  *
  * <p>Une seule page pour deux entrées : sans fournisseur dans l'adresse, toutes
@@ -95,8 +96,19 @@ export class SupplierNcListComponent implements OnInit, OnDestroy {
     private readonly svc: SuppliersService,
     private readonly fb: FormBuilder,
     private readonly dialog: MatDialog,
-    private readonly snack: MatSnackBar
+    private readonly snack: MatSnackBar,
+    private readonly authz: AuthzService
   ) {}
+
+  /**
+   * Les droits du compte sur les écarts fournisseurs, lus une fois.
+   *
+   * <p>Déclarer, instruire et verser des pièces étaient à portée de n'importe
+   * quel compte du client : aucune route du module ne portait de droit.
+   */
+  peutDeclarerEcart = false;
+  peutInstruireEcart = false;
+  peutGererPieces = false;
 
   /**
    * Une extraction en cours : le bouton s'eteint.
@@ -110,11 +122,17 @@ export class SupplierNcListComponent implements OnInit, OnDestroy {
     // La reference d'abord : c'est par elle qu'un ecart se cite hors de l'ecran.
     const cols = ['reference', 'detectedOn'];
     if (!this.scopedSupplierId) cols.push('supplier');
-    return cols.concat(['part', 'quantity', 'definition', 'severity', 'status',
+    return cols.concat(['part', 'quantity', 'severity', 'status',
       'eightDRequested', 'eightDReceived', 'documents', 'report']);
   }
 
   ngOnInit(): void {
+    this.subs.add(this.authz.can('supplier.nc.declare')
+      .subscribe(ok => (this.peutDeclarerEcart = ok)));
+    this.subs.add(this.authz.can('supplier.nc.process')
+      .subscribe(ok => (this.peutInstruireEcart = ok)));
+    this.subs.add(this.authz.can('supplier.document.manage')
+      .subscribe(ok => (this.peutGererPieces = ok)));
     this.scopedSupplierId = this.route.snapshot.paramMap.get('id');
     if (this.scopedSupplierId) {
       this.subs.add(this.svc.get(this.scopedSupplierId).pipe(catchError(() => of(null)))
@@ -183,9 +201,12 @@ export class SupplierNcListComponent implements OnInit, OnDestroy {
     }).afterClosed().subscribe(nc => { if (nc) this.refresh$.next(); });
   }
 
-  /** Sans fournisseur chargé, il n'y a rien à choisir : le bouton attendrait. */
+  /**
+   * Sans fournisseur chargé, il n'y a rien à choisir : le bouton attendrait.
+   * Et sans le droit de déclarer, il n'a rien à proposer.
+   */
   get canCreate(): boolean {
-    return !!this.scopedSupplierId || this.suppliers.length > 0;
+    return this.peutDeclarerEcart && (!!this.scopedSupplierId || this.suppliers.length > 0);
   }
 
   /** Ouvre la NC pour la modifier : tous ses champs, statut compris. */

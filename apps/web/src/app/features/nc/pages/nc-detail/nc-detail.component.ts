@@ -42,6 +42,7 @@ import {
   NcResponse,
   NcSeverity,
   NcStatus,
+  NcCategory,
   NcSubcategory,
   VisionAnalysis,
   VisionScore,
@@ -541,13 +542,42 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
      * date supposée serait pire qu'une case vide — c'est sur elle qu'on borne un
      * tri ou un rappel.
      */
-    manufacturedOn: new FormControl<Date | null>(null)
+    manufacturedOn: new FormControl<Date | null>(null),
+    /**
+     * LA NATURE DU CONSTAT, par son code de catalogue.
+     *
+     * <p>Elle se lisait au D2 sans pouvoir s'y poser : un ecart declare a la
+     * hate etait classe « Produit » et rien de plus, et le classement fin --
+     * celui qui range l'ecart dans la bonne famille des indicateurs et le
+     * rapproche de ses semblables -- n'avait plus d'ecran ou se faire. C'est
+     * pourtant au D2 qu'on decrit le probleme, donc la qu'on le nomme.
+     *
+     * <p>Facultative : on classe finement apres, et une chaine vide EFFACE le
+     * classement -- un ecart mal range vaut mieux range nulle part.
+     */
+    subcategoryCode: new FormControl<string>('', { nonNullable: true })
   });
 
   /** Pas de constat a venir : la borne haute du selecteur de date. */
   readonly aujourdhui = new Date();
   /** L'instant du constat tel que la fiche le porte, pour en garder l'heure. */
   private heureDuConstat: string | null = null;
+  /** Vrai quand la fiche porte un jour de fabrication : vider le champ l'EFFACE alors. */
+  private dateDeFabricationALaFiche = false;
+
+  /**
+   * Vrai dès que l'utilisateur a CHOISI une nature dans le menu.
+   *
+   * <p>Sans lui, la nature partait à chaque enregistrement du contexte. Le
+   * serveur refuse un code que le client a retiré de son catalogue
+   * ({@code NcSubcategoryCatalog.resolve}) : un écart classé sous une nature
+   * supprimée depuis — le cas normal d'un catalogue qu'on nettoie — aurait vu
+   * échouer en 400 toute saisie du D2, jusqu'au nom du client. Et ne jamais
+   * renvoyer la valeur relue n'était pas une option non plus : la chaîne vide
+   * signifie « effacer », ce qui aurait retiré le classement de tout écart
+   * dont on touche une autre case.
+   */
+  natureChoisie = false;
 
   /**
    * Le referentiel produit, pour NOMMER celui de l'ecart.
@@ -573,6 +603,10 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
     // le selecteur travaille au jour, et corriger le jour ne doit pas deplacer
     // l'heure a minuit.
     this.heureDuConstat = n.detectedAt ?? null;
+    // Retenue pour savoir si un champ vidé veut dire « retire-la » ou
+    // « il n'y en a jamais eu » : la seconde n'a rien à demander au serveur.
+    this.dateDeFabricationALaFiche = !!n.manufacturedOn;
+    this.natureChoisie = false;
     if (this.contexteModifie) return;
     this.contexteForm.setValue({
       customerName: n.customerName ?? '',
@@ -580,7 +614,8 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
       productId: n.productId ?? '',
       description: n.description ?? '',
       detectedOn: n.detectedAt ? new Date(n.detectedAt) : null,
-      manufacturedOn: NcDetailComponent.depuisJourCivil(n.manufacturedOn)
+      manufacturedOn: NcDetailComponent.depuisJourCivil(n.manufacturedOn),
+      subcategoryCode: n.subcategoryCode ?? ''
     }, { emitEvent: false });
     this.exigeLeConstat(!!(n.description ?? '').trim());
   }
@@ -669,6 +704,17 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
       });
   }
 
+  /**
+   * Retire le jour de fabrication du formulaire.
+   *
+   * <p>L'enregistrement qui suit demandera son EFFACEMENT, et non un simple
+   * « inchangé » : voir {@link enregistrerContexte}.
+   */
+  effacerDateDeFabrication(): void {
+    this.contexteForm.controls.manufacturedOn.setValue(null);
+    this.contexteModifie = true;
+  }
+
   enregistrerContexte(): void {
     if (this.contexteSaving$.value) return;
     const valeurs = this.contexteForm.getRawValue();
@@ -689,9 +735,19 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
       ...(valeurs.detectedOn ? { detectedAt: this.auJour(valeurs.detectedOn) } : {}),
       // LE JOUR CIVIL, et non un instant converti : le serveur attend
       // `AAAA-MM-JJ`, et c'est le jour que l'atelier a choisi a l'ecran.
+      // LE JOUR CIVIL quand il est posé ; la DEMANDE D'EFFACEMENT quand le
+      // champ est vidé alors que la fiche en portait un. Sans ce drapeau, le
+      // serveur lirait l'absence comme « inchangé » et la date fausse
+      // resterait : on ne pouvait que la remplacer, jamais la retirer.
       ...(valeurs.manufacturedOn
         ? { manufacturedOn: NcDetailComponent.enJourCivil(valeurs.manufacturedOn) }
-        : {})
+        : this.dateDeFabricationALaFiche ? { clearManufacturedOn: true } : {}),
+      // Vide comprise QUAND ELLE A ETE CHOISIE : c'est ainsi qu'on efface un
+      // classement fin pose par erreur, le serveur lisant « vide » comme
+      // effacer. Absente sinon, pour ne rien retirer et ne pas lui renvoyer un
+      // code qu'il ne connait plus (il refuse en 400 une nature retiree du
+      // catalogue, et l'ecart classe sous elle serait devenu inenregistrable).
+      ...(this.natureChoisie ? { subcategoryCode: valeurs.subcategoryCode } : {})
     }).pipe(finalize(() => this.contexteSaving$.next(false)))
       .subscribe({
         next: () => {
@@ -882,6 +938,17 @@ export class NcDetailComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** Le catalogue des natures, pour traduire le code porté par la NC. */
   subcategories: NcSubcategory[] = [];
+
+  /**
+   * Les natures proposables pour CETTE famille d'ecart.
+   *
+   * <p>Le catalogue en porte des dizaines, rangees par famille : offrir les
+   * soixante sous un ecart « Produit » ferait choisir « Etalonnage hors
+   * validite » sous une cote hors specification.
+   */
+  naturesDe(category: NcCategory): NcSubcategory[] {
+    return this.subcategories.filter(s => s.category === category);
+  }
 
   /** Le libellé d'une nature ; son code si le client l'a retirée de son catalogue. */
   subcategoryLabel(code: string | undefined): string {

@@ -1874,6 +1874,62 @@ class NcServiceTest {
         assertThat(n.getManufacturedOn()).isEqualTo(LocalDate.of(2026, 10, 1));
     }
 
+    /**
+     * ELLE S'EFFACE AUSSI, et c'est le drapeau qui le dit.
+     *
+     * <p>« Absente = inchangee » rend la mise a jour partielle possible, mais
+     * fermait la seule porte de sortie : une date posee par erreur -- un mois
+     * devine, un lot confondu -- ne pouvait plus que se REMPLACER par une autre
+     * date tout aussi fausse. Le composant {@code LocalDate} d'un record ne
+     * sait pas distinguer « je n'en parle pas » de « je la retire » : un second
+     * champ le dit, explicitement.
+     */
+    @Test
+    void update_effaceLaDateDeFabrication() {
+        NonConformity n = nc(TENANT, NcStatus.OPEN);
+        n.setManufacturedOn(LocalDate.of(2026, 10, 1));
+        when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
+        when(repo.save(n)).thenReturn(n);
+
+        service.update(n.getId(), new NcDto.UpdateRequest(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, true));
+
+        assertThat(n.getManufacturedOn()).isNull();
+    }
+
+    /**
+     * LE DRAPEAU L'EMPORTE sur une date qui l'accompagnerait : l'ecran envoie
+     * « efface » parce que le champ est vide, et une date restee dans le corps
+     * par megarde ne doit pas ressusciter ce que l'utilisateur a retire.
+     */
+    @Test
+    void update_effacerLEmportesurUneDateEnvoyee() {
+        NonConformity n = nc(TENANT, NcStatus.OPEN);
+        n.setManufacturedOn(LocalDate.of(2026, 10, 1));
+        when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
+        when(repo.save(n)).thenReturn(n);
+
+        service.update(n.getId(), new NcDto.UpdateRequest(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, LocalDate.of(2026, 11, 28), true));
+
+        assertThat(n.getManufacturedOn()).isNull();
+    }
+
+    /**
+     * {@code false} N'EFFACE RIEN : seul {@code true} retire. Un client qui
+     * enverrait le champ a {@code false} par construction de son objet ne doit
+     * pas voir la date disparaitre.
+     */
+    @Test
+    void update_drapeauFaux_neTouchePasALaDate() {
+        NonConformity n = nc(TENANT, NcStatus.OPEN);
+        n.setManufacturedOn(LocalDate.of(2026, 10, 1));
+        when(repo.findByIdAndTenantId(n.getId(), TENANT)).thenReturn(Optional.of(n));
+        when(repo.save(n)).thenReturn(n);
+
+        service.update(n.getId(), new NcDto.UpdateRequest(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, false));
+
+        assertThat(n.getManufacturedOn()).isEqualTo(LocalDate.of(2026, 10, 1));
+    }
+
     /** Elle revient dans la reponse : sans cela l'ecran ne la reafficherait pas. */
     @Test
     void update_rendLaDateDeFabrication() {
