@@ -118,6 +118,12 @@ export const CAPA_SOURCES: ReadonlyArray<{
   // écran-là qui sait lequel. Pas proposée à la création libre, faute d'un
   // registre où en choisir la référence.
   { value: 'QUALITY_OBJECTIVE', label: $localize`:@@capa.source.quality-objective:Objectif qualité`, manual: false },
+  // Ouverte depuis la fiche de résolution d'un projet DMAIC, et de là
+  // seulement : action de confinement ou action du plan d'amélioration. Ces
+  // dossiers s'ouvraient sous « Détection interne », qui ne les rattache à
+  // rien. Pas proposée à la création libre, faute d'un registre où en choisir
+  // la référence — c'est la fiche du projet qui la pose.
+  { value: 'DMAIC_PROJECT', label: $localize`:@@capa.source.dmaic-project:Projet DMAIC`, manual: false },
   { value: 'OTHER',          label: $localize`:@@capa.source.other:Autre`, manual: true }
 ];
 

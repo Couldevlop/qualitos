@@ -19482,6 +19482,62 @@ historique 12 mois</source>
         <source>À la demande</source>
         <target state="translated">عند الطلب</target>
       </trans-unit>
+      <trans-unit id="dmaic.res.pending-in-phase" datatype="html">
+        <source>champ(s) non renseigné(s) dans cette phase, repérés ci-dessous.</source>
+        <target state="translated">حقل (حقول) غير مُعبَّأ في هذه المرحلة، مُحدَّد أدناه.</target>
+      </trans-unit>
+      <trans-unit id="dmaic.res.unanswered" datatype="html">
+        <source>non renseigné</source>
+        <target state="translated">غير مُعبَّأ</target>
+      </trans-unit>
+      <trans-unit id="dmaic.res.status-from-capa" datatype="html">
+        <source>porté par la CAPA</source>
+        <target state="translated">يحمله ملف الإجراء التصحيحي</target>
+      </trans-unit>
+      <trans-unit id="dmaic.res.capa-reload-failed" datatype="html">
+        <source>L'action a changé dans son dossier ; la fiche n'a pas pu le relire.</source>
+        <target state="translated">تغيّر الإجراء في ملفه، ولم تتمكّن البطاقة من إعادة قراءته.</target>
+      </trans-unit>
+      <trans-unit id="capa.source.dmaic-project" datatype="html">
+        <source>Projet DMAIC</source>
+        <target state="translated">مشروع DMAIC</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.finding-nature" datatype="html">
+        <source>Nature du constat</source>
+        <target state="translated">طبيعة الملاحظة</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.finding-nature-hint" datatype="html">
+        <source>Le classement fin, dans la famille de l'écart.</source>
+        <target state="translated">التصنيف الدقيق، داخل عائلة الملاحظة.</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.manufactured-clear" datatype="html">
+        <source>Effacer la date de fabrication</source>
+        <target state="translated">مسح تاريخ التصنيع</target>
+      </trans-unit>
+      <trans-unit id="kpis.measurement.start-in-future" datatype="html">
+        <source>Le début de période ne peut pas être après aujourd'hui.</source>
+        <target state="translated">لا يمكن أن يكون بداية الفترة بعد اليوم.</target>
+      </trans-unit>
+      <trans-unit id="authz.module.supplier" datatype="html">
+        <source>Qualité fournisseurs</source>
+        <target state="translated">جودة المورّدين</target>
+      </trans-unit>
+      <trans-unit id="authz.perm.supplier-manage" datatype="html">
+        <source>Tenir le panel fournisseurs, ses audits et ses certificats</source>
+        <target state="translated">إدارة قائمة المورّدين وتدقيقاتها وشهاداتها</target>
+      </trans-unit>
+      <trans-unit id="authz.perm.supplier-nc-declare" datatype="html">
+        <source>Déclarer un écart sur une livraison</source>
+        <target state="translated">الإبلاغ عن عدم مطابقة في عملية تسليم</target>
+      </trans-unit>
+      <trans-unit id="authz.perm.supplier-nc-process" datatype="html">
+        <source>Instruire un écart fournisseur et réclamer son 8D</source>
+        <target state="translated">معالجة عدم مطابقة مورّد وطلب تقرير 8D الخاص بها</target>
+      </trans-unit>
+      <trans-unit id="authz.perm.supplier-document-manage" datatype="html">
+        <source>Verser et retirer les pièces d'un dossier fournisseur</source>
+        <target state="translated">إضافة وإزالة مستندات ملف المورّد</target>
+      </trans-unit>
       <trans-unit id="objectives.column.kpi" datatype="html">
         <source>KPI</source>
         <target state="translated">المؤشر</target>

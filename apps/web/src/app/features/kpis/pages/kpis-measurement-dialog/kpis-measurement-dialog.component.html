@@ -14,7 +14,12 @@
   <div class="row">
     <mat-form-field appearance="outline" class="col">
       <mat-label i18n="@@kpis.measurement.period-start">Début de période</mat-label>
-      <input matInput formControlName="periodStart" type="date" required>
+      <!-- Borné à aujourd'hui : on ne relève pas une période qui n'a pas eu lieu. -->
+      <input matInput formControlName="periodStart" type="date" required [max]="aujourdhui"
+             data-test="debut-periode">
+      <mat-error *ngIf="form.controls.periodStart.hasError('future')"
+                 data-test="debut-periode-avenir"
+                 i18n="@@kpis.measurement.start-in-future">Le début de période ne peut pas être après aujourd'hui.</mat-error>
     </mat-form-field>
     <mat-form-field appearance="outline" class="col">
       <mat-label i18n="@@kpis.detail.col-period-end">Fin de période</mat-label>

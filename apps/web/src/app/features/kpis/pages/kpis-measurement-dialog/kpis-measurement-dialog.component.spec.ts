@@ -196,4 +196,84 @@ describe('KpisMeasurementDialogComponent', () => {
     expect(dialogRef.close).toHaveBeenCalledWith();
     expect(svc.record).not.toHaveBeenCalled();
   });
+
+  // ---------- une periode ne commence pas demain ----------
+
+  /**
+   * LE DEFAUT CORRIGE : le champ acceptait n'importe quel jour a venir. On
+   * enregistrait un releve de janvier prochain, et il entrait dans les series,
+   * les objectifs et les cartes de controle comme une mesure PRISE -- alors que
+   * rien n'avait ete mesure. Une faute de frappe sur l'annee suffisait.
+   */
+  it('BORNE LE CHAMP A AUJOURD HUI, dans le selecteur de date lui-meme', async () => {
+    await setup({ kpiId: 'kpi-1' });
+
+    const champ = (fixture.nativeElement as HTMLElement)
+      .querySelector('[data-test="debut-periode"]') as HTMLInputElement;
+    expect(champ.max).toBe(component.aujourdhui);
+  });
+
+  /**
+   * DEMAIN SE CALCULE DANS LE MEME FUSEAU QUE LA BORNE.
+   *
+   * <p>`toISOString()` rend un jour UTC, et la borne est le jour LOCAL : a
+   * l'est de Greenwich, juste apres minuit, « demain » en UTC valait
+   * aujourd'hui en local et le banc tombait selon l'heure a laquelle il
+   * tournait. On decale le champ de la meme facon que le composant, en jour
+   * civil local.
+   */
+  function jourLocal(decalage: number): string {
+    const d = new Date();
+    d.setDate(d.getDate() + decalage);
+    const mois = `${d.getMonth() + 1}`.padStart(2, '0');
+    const jour = `${d.getDate()}`.padStart(2, '0');
+    return `${d.getFullYear()}-${mois}-${jour}`;
+  }
+
+  it('refuse un debut de periode a venir, et le dit au champ', async () => {
+    await setup({ kpiId: 'kpi-1' });
+
+    component.form.patchValue({ periodStart: jourLocal(1) });
+
+    expect(component.form.controls.periodStart.hasError('future')).toBeTrue();
+    expect(component.form.invalid)
+      .withContext('le bouton « Enregistrer » suit la validite du formulaire')
+      .toBeTrue();
+  });
+
+  it('AUJOURD HUI PASSE : la borne est inclusive, on releve le jour meme', async () => {
+    await setup({ kpiId: 'kpi-1' });
+
+    component.form.patchValue({ periodStart: component.aujourdhui });
+
+    expect(component.form.controls.periodStart.hasError('future')).toBeFalse();
+  });
+
+  it('et le serveur n est pas appele, meme si la validite est contournee', async () => {
+    await setup({ kpiId: 'kpi-1' });
+    // Un champ `type="date"` se contourne a la frappe sur certains navigateurs :
+    // on simule exactement cela, formulaire rendu valide de force.
+    component.form.patchValue({
+      periodStart: jourLocal(1),
+      periodEnd: jourLocal(1),
+      value: 12
+    });
+    component.form.controls.periodStart.setErrors(null);
+
+    component.submit();
+
+    expect(svc.record).not.toHaveBeenCalled();
+    expect(snack.open).toHaveBeenCalled();
+  });
+
+  it('un debut de periode passe laisse passer l enregistrement', async () => {
+    await setup({ kpiId: 'kpi-1' });
+    component.form.patchValue({
+      periodStart: '2026-07-01', periodEnd: '2026-07-31', value: 96.2
+    });
+
+    component.submit();
+
+    expect(svc.record).toHaveBeenCalled();
+  });
 });

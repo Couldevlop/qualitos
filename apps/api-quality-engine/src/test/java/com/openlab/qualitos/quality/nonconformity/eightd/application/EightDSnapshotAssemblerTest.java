@@ -4,6 +4,7 @@ import com.openlab.qualitos.quality.nonconformity.NcStatus;
 import com.openlab.qualitos.quality.nonconformity.eightd.domain.EightDSnapshot;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.params.ParameterizedTest;
 
 import java.time.Instant;
@@ -264,49 +265,33 @@ class EightDSnapshotAssemblerTest {
     }
 
     /**
-     * LE DEFAUT CORRIGE : le D5 disait ce qui avait ete decide, le D6 ce qui
-     * avait ete mene et prouve, et aucune discipline ne disait si cela avait
-     * SERVI. Le document se fermait sur une equipe remerciee pour un resultat
-     * qu'il ne nommait pas.
+     * LE D8 NE PORTE AUCUN TABLEAU, verdicts compris (ADR 0150).
+     *
+     * <p>L'ADR 0144 y avait posé « Efficacité des actions ». Le D8 est la
+     * DERNIERE rubrique de la pièce remise au client : le document s'y fermait
+     * sur « Partiellement efficace » ou « Inefficace » — un jugement que
+     * l'organisation porte sur elle-même — et sous la discipline qui ne parle
+     * que de ce que l'équipe a appris. Le verdict reste entier, daté et
+     * nominatif sur le dossier CAPA (ADR 0108, ADR 0131).
+     *
+     * <p>Les trois verdicts sont éprouvés ensemble : le défaut était de les
+     * rendre, quels qu'ils soient.
      */
-    @Test
-    void d8_porte_l_efficacite_des_actions_jugees() {
+    @ParameterizedTest
+    @ValueSource(strings = {"EFFECTIVE", "PARTIAL", "INEFFECTIVE"})
+    void d8_ne_porte_jamais_le_jugement_d_efficacite(String verdict) {
         EightDSources sources = new EightDSources(nc(null), List.of(), List.of(), List.of(),
-                List.of(capaJugee("EFFECTIVE")), null, List.of());
+                List.of(capaJugee(verdict)), null, List.of());
 
         EightDSnapshot.Section d8 = section(
                 assembler.assemble(sources, null, null, null, "t", null, null), "D8");
 
-        assertThat(d8.tables()).hasSize(1);
-        EightDSnapshot.Table tableau = d8.tables().get(0);
-        assertThat(tableau.caption()).isEqualTo("Efficacité des actions");
-        assertThat(tableau.columns()).containsExactly("Action", "Nature", "Verdict", "Jugée le");
-        assertThat(tableau.rows()).hasSize(1);
-        assertThat(tableau.rows().get(0).cells()).containsExactly(
-                "Remplacer le joint", "Corrective", "Efficace", "20/11/2026");
+        assertThat(d8.tables()).isEmpty();
+        // Et le mot du verdict ne se glisse pas non plus dans le texte.
+        assertThat(d8.lines()).noneMatch(l -> l.contains("fficac"));
     }
 
-    /** Les trois verdicts se lisent dans les mots de l'ecran (ADR 0108). */
-    @Test
-    void d8_met_les_verdicts_en_mots() {
-        EightDSources partiel = new EightDSources(nc(null), List.of(), List.of(), List.of(),
-                List.of(capaJugee("PARTIAL")), null, List.of());
-        EightDSources inefficace = new EightDSources(nc(null), List.of(), List.of(), List.of(),
-                List.of(capaJugee("INEFFECTIVE")), null, List.of());
-
-        assertThat(section(assembler.assemble(partiel, null, null, null, "t", null, null), "D8")
-                .tables().get(0).rows().get(0).cells())
-                .contains("Partiellement efficace");
-        assertThat(section(assembler.assemble(inefficace, null, null, null, "t", null, null), "D8")
-                .tables().get(0).rows().get(0).cells())
-                .contains("Inefficace");
-    }
-
-    /**
-     * AUCUNE LIGNE POUR CE QUI N'A PAS ETE JUGE, et aucun tableau du tout quand
-     * rien ne l'a ete : une ligne « non jugée » ferait de la discipline un
-     * relevé de manques là où elle montre ce qui a été obtenu.
-     */
+    /** Rien à tabuler non plus quand aucune action n'a été jugée. */
     @Test
     void d8_ne_tabule_rien_quand_aucune_action_n_a_ete_jugee() {
         EightDSources sources = new EightDSources(nc(null), List.of(), List.of(), List.of(),
@@ -317,24 +302,26 @@ class EightDSnapshotAssemblerTest {
     }
 
     /**
-     * LE DRAPEAU « SERVIE » RESTE CELUI DU TEXTE. Il gouverne la mention
-     * « rapport partiel » et la coche du sommaire : un jugement d'efficacité ne
-     * remplace pas le mot que l'équipe n'a pas écrit. Le libellé, lui, se tait
-     * — « se renseigne à la main » au-dessus d'un tableau rempli enverrait
-     * chercher ce qui est déjà là.
+     * SUR UN ECART OUVERT, LE D8 SE DIT A SAISIR.
+     *
+     * <p>Le drapeau « servie » est celui du TEXTE, et lui seul : il gouverne la
+     * mention « rapport partiel » et la coche du sommaire. Le libellé revient
+     * aussi, maintenant que la discipline ne montre plus de tableau : c'est le
+     * tableau qui le faisait taire, et sans lui la rubrique est bel et bien
+     * vide — l'annoncer est utile.
      */
     @Test
-    void d8_juge_mais_sans_remerciement_reste_non_servi_et_sans_libelle() {
+    void d8_sans_remerciement_sur_un_ecart_ouvert_reste_non_servi_et_a_saisir() {
         EightDSources sources = new EightDSources(ncOuverte(), List.of(), List.of(), List.of(),
                 List.of(capaJugee("EFFECTIVE")), null, List.of());
 
         EightDSnapshot.Section d8 = section(
                 assembler.assemble(sources, null, null, null, "t", null, null), "D8");
 
-        assertThat(d8.tables()).hasSize(1);
+        assertThat(d8.tables()).isEmpty();
         assertThat(d8.lines()).isEmpty();
         assertThat(d8.sourced()).isFalse();
-        assertThat(d8.sourceLabel()).isEmpty();
+        assertThat(d8.sourceLabel()).isNotEmpty();
     }
 
     @Test

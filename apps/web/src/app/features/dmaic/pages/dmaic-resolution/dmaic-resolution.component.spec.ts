@@ -15,6 +15,8 @@ import { DirectoryUser } from '../../../../core/directory/directory.types';
 import { SharedModule } from '../../../../shared/shared.module';
 import { UiModule } from '../../../../shared/ui/ui.module';
 import { UserPickerModule } from '../../../../shared/user-picker/user-picker.module';
+import { CapaService } from '../../../capa/capa.service';
+import { CapaCaseResponse } from '../../../capa/capa.types';
 import { CapaCreateDialogData } from '../../../capa/pages/capa-create-dialog/capa-create-dialog.component';
 import { IshikawaService } from '../../../ishikawa/ishikawa.service';
 import { DmaicService } from '../../dmaic.service';
@@ -74,6 +76,7 @@ describe('DmaicResolutionComponent', () => {
   let snack: jasmine.SpyObj<MatSnackBar>;
   let dmaic: jasmine.SpyObj<DmaicService>;
   let droits: BehaviorSubject<boolean>;
+  let capa: jasmine.SpyObj<CapaService>;
   const hote = (): HTMLElement => fixture.nativeElement as HTMLElement;
   const un = (sel: string) => hote().querySelector<HTMLElement>(`[data-test="${sel}"]`);
 
@@ -95,6 +98,11 @@ describe('DmaicResolutionComponent', () => {
       updatedAt: '2026-11-09T08:00:00Z'
     } as DeviceDetail));
     droits = new BehaviorSubject<boolean>(peutModifier);
+    // La fiche LIT le statut des actions dans leur dossier CAPA (ADR 0151) :
+    // sans ce double, la fiche ne se construit plus du tout.
+    capa = jasmine.createSpyObj<CapaService>('CapaService', ['getCase', 'updateAction']);
+    capa.getCase.and.returnValue(throwError(() => ({ status: 404 })));
+    capa.updateAction.and.returnValue(throwError(() => ({ status: 404 })));
     const authz = jasmine.createSpyObj<AuthzService>('AuthzService', ['can']);
     authz.can.and.returnValue(droits.asObservable());
 
@@ -109,6 +117,7 @@ describe('DmaicResolutionComponent', () => {
         { provide: DmaicService, useValue: dmaic },
         { provide: AuthzService, useValue: authz },
         { provide: AuthService, useValue: { snapshot: () => ({ userId: 'u-1' }) } },
+        { provide: CapaService, useValue: capa },
         { provide: MatSnackBar, useValue: snack }
       ]
     }).compileComponents();
@@ -166,15 +175,42 @@ describe('DmaicResolutionComponent', () => {
 
   it("signale aussi la synthèse vide d'une phase, et l'éteint quand elle est écrite", async () => {
     await setup();
-    voir('MEASURE');
-    component.currentPhase = 'MEASURE';
-    component.draft.measureSummary = null;
+    voir('CONTROL');
+    component.currentPhase = 'CONTROL';
+    component.draft.surveillancePlan = null;
 
     component.markMissing();
 
-    expect(component.missingSummaries.has('MEASURE')).toBeTrue();
-    component.setSummary('MEASURE', 'Capabilité à 1,1');
+    expect(component.missingSummaries.has('CONTROL')).toBeTrue();
+    component.setSummary('CONTROL', 'Carte de contrôle hebdomadaire');
+    expect(component.missingSummaries.has('CONTROL')).toBeFalse();
+  });
+
+  /**
+   * LA SYNTHÈSE DES MESURES NE FERME PLUS LA PORTE.
+   *
+   * <p>Elle était exigée pour avancer, et c'était le seul champ qui bloquait
+   * une phase dont AUCUNE donnée ne manquait : les relevés tiennent la phase
+   * Mesurer, et sa synthèse se rédige une fois les mesures acquises. Le champ
+   * reste à la fiche et au rapport ; il ne refuse plus le passage.
+   */
+  it("mais PAS la synthèse des mesures : la phase Mesurer se tient par ses relevés", async () => {
+    await setup();
+    voir('MEASURE');
+    component.currentPhase = 'MEASURE';
+    component.draft.measureSummary = null;
+    for (const q of component.questionsOf('MEASURE')) {
+      component.draft.answers = { ...component.draft.answers, [q.code]: 'Oui' };
+    }
+
+    expect(component.markMissing())
+      .withContext('aucune donnée ne manque : la phase passe')
+      .toBeFalse();
     expect(component.missingSummaries.has('MEASURE')).toBeFalse();
+    expect(component.sectionText('MEASURE').summary)
+      .withContext("le champ reste à la fiche, il n'est simplement plus exigé")
+      .not.toBeNull();
+    expect(component.sectionText('MEASURE').summaryRequired).toBeFalse();
   });
 
   it("ne signale rien quand la phase est complète", async () => {
@@ -621,24 +657,48 @@ describe('DmaicResolutionComponent', () => {
     expect(component.ishikawas).toEqual([]);
   });
 
-  it("crée le diagramme 6 M du classeur, avec le problème du projet pour effet, et l'enregistre lié", async () => {
+  /**
+   * LA TÊTE DU DIAGRAMME PORTE LE TITRE DU PROJET.
+   *
+   * <p>Elle portait l'énoncé du problème : une phrase longue, souvent absente
+   * à l'ouverture de la phase Analyser, et alors remplacée par
+   * « Problème du projet DMAIC » — qui ne disait de QUEL projet. Dans un
+   * registre Ishikawa où les diagrammes de cinq projets se côtoient, aucun ne
+   * se reconnaissait. Le titre nomme le projet d'un coup d'œil ; l'énoncé
+   * descend en description, où le détail se lit sans encombrer l'arête.
+   */
+  it("crée le diagramme 6 M du classeur à la tête du projet, et l'enregistre lié", async () => {
     await setup();
     component.problemStatement = '  Fuite au joint  ';
-    ishikawa.createDiagram.and.returnValue(of({ id: 'ish-9', problemStatement: 'Fuite au joint' } as IshikawaDiagramResponse));
+    ishikawa.createDiagram.and.returnValue(of({ id: 'ish-9', problemStatement: 'Rebut ligne A' } as IshikawaDiagramResponse));
     svc.save.and.returnValue(of(fiche({ saved: true }, { ishikawaId: 'ish-9' })));
     voir('ANALYZE');
     un('ishikawa-create')!.click();
 
     expect(ishikawa.createDiagram).toHaveBeenCalledWith(jasmine.objectContaining({
-      problemStatement: 'Fuite au joint', mode: 'SIX_M', ownerId: 'u-1'
+      problemStatement: 'Rebut ligne A', description: 'Fuite au joint',
+      mode: 'SIX_M', ownerId: 'u-1'
     }));
-    expect(component.ishikawas[0]).toEqual({ id: 'ish-9', label: 'Fuite au joint' });
+    expect(component.ishikawas[0]).toEqual({ id: 'ish-9', label: 'Rebut ligne A' });
     expect(svc.save.calls.mostRecent().args[1].ishikawaId).toBe('ish-9');
     expect(component.creatingIshikawa).toBeFalse();
   });
 
+  it("à défaut de titre, l'énoncé reprend la tête : mieux lui qu'un libellé générique", async () => {
+    await setup(fiche({ projectTitle: '' }));
+    component.projectTitle = '';
+    component.problemStatement = 'Fuite au joint';
+    ishikawa.createDiagram.and.returnValue(throwError(() => ({ status: 500 })));
+
+    component.createIshikawa();
+
+    expect(ishikawa.createDiagram.calls.mostRecent().args[0].problemStatement).toBe('Fuite au joint');
+  });
+
   it('prend un effet par défaut sans charte, et ne lie rien quand la création échoue', async () => {
-    await setup();
+    await setup(fiche({ projectTitle: '' }));
+    component.projectTitle = '';
+    component.problemStatement = '';
     ishikawa.createDiagram.and.returnValue(throwError(() => ({ status: 500 })));
     component.createIshikawa();
 

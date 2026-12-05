@@ -52,9 +52,14 @@ describe('capa.labels', () => {
     // dont l'indicateur a décroché, et c'est la revue « Objectifs vs KPI
     // réels » qui sait lequel — aucun registre n'existe pour en choisir la
     // référence à la main (ADR 0143).
+    // « Projet DMAIC » les rejoint : la fiche de résolution du projet pose la
+    // source ET sa référence — le titre du projet — en ouvrant le dossier
+    // depuis une action. La proposer à la création libre ferait retaper ce
+    // titre à la main, et rattacherait le dossier à un projet mal nommé
+    // (ADR 0151).
     expect(automates).toEqual(
       ['EXTERNAL_NON_CONFORMITY', 'INTERNAL', 'SPC_ALERT', 'ANOMALY',
-       'QUALITY_OBJECTIVE']);
+       'QUALITY_OBJECTIVE', 'DMAIC_PROJECT']);
   });
 
   it('nomme « externe » la source d’un écart signalé du dehors', () => {

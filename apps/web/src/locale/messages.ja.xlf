@@ -19481,6 +19481,62 @@ historique 12 mois</source>
         <source>À la demande</source>
         <target state="translated">随時</target>
       </trans-unit>
+      <trans-unit id="dmaic.res.pending-in-phase" datatype="html">
+        <source>champ(s) non renseigné(s) dans cette phase, repérés ci-dessous.</source>
+        <target state="translated">このフェーズで未記入の項目があります（下に表示）。</target>
+      </trans-unit>
+      <trans-unit id="dmaic.res.unanswered" datatype="html">
+        <source>non renseigné</source>
+        <target state="translated">未記入</target>
+      </trans-unit>
+      <trans-unit id="dmaic.res.status-from-capa" datatype="html">
+        <source>porté par la CAPA</source>
+        <target state="translated">CAPA 案件が保持</target>
+      </trans-unit>
+      <trans-unit id="dmaic.res.capa-reload-failed" datatype="html">
+        <source>L'action a changé dans son dossier ; la fiche n'a pas pu le relire.</source>
+        <target state="translated">アクションは案件側で変更されましたが、シートが再読み込みできませんでした。</target>
+      </trans-unit>
+      <trans-unit id="capa.source.dmaic-project" datatype="html">
+        <source>Projet DMAIC</source>
+        <target state="translated">DMAIC プロジェクト</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.finding-nature" datatype="html">
+        <source>Nature du constat</source>
+        <target state="translated">所見の種類</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.finding-nature-hint" datatype="html">
+        <source>Le classement fin, dans la famille de l'écart.</source>
+        <target state="translated">所見の分類内での細分類です。</target>
+      </trans-unit>
+      <trans-unit id="nc.8d.manufactured-clear" datatype="html">
+        <source>Effacer la date de fabrication</source>
+        <target state="translated">製造日を消去</target>
+      </trans-unit>
+      <trans-unit id="kpis.measurement.start-in-future" datatype="html">
+        <source>Le début de période ne peut pas être après aujourd'hui.</source>
+        <target state="translated">期間の開始日は本日より後にできません。</target>
+      </trans-unit>
+      <trans-unit id="authz.module.supplier" datatype="html">
+        <source>Qualité fournisseurs</source>
+        <target state="translated">サプライヤー品質</target>
+      </trans-unit>
+      <trans-unit id="authz.perm.supplier-manage" datatype="html">
+        <source>Tenir le panel fournisseurs, ses audits et ses certificats</source>
+        <target state="translated">サプライヤー一覧・監査・認証を管理する</target>
+      </trans-unit>
+      <trans-unit id="authz.perm.supplier-nc-declare" datatype="html">
+        <source>Déclarer un écart sur une livraison</source>
+        <target state="translated">納入に対する不適合を報告する</target>
+      </trans-unit>
+      <trans-unit id="authz.perm.supplier-nc-process" datatype="html">
+        <source>Instruire un écart fournisseur et réclamer son 8D</source>
+        <target state="translated">サプライヤー不適合を処理し 8D を請求する</target>
+      </trans-unit>
+      <trans-unit id="authz.perm.supplier-document-manage" datatype="html">
+        <source>Verser et retirer les pièces d'un dossier fournisseur</source>
+        <target state="translated">サプライヤー資料の添付と削除</target>
+      </trans-unit>
       <trans-unit id="objectives.column.kpi" datatype="html">
         <source>KPI</source>
         <target state="translated">KPI</target>

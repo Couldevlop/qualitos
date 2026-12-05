@@ -30,6 +30,7 @@ import {
   SupplierDocumentsDialogData
 } from '../supplier-documents-dialog/supplier-documents-dialog.component';
 import { attachmentName, ncLockReason, ncSubject, saveBlob } from '../../suppliers.labels';
+import { AuthzService } from '../../../../core/authz/authz.service';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -64,10 +65,29 @@ export class SuppliersDetailComponent implements OnInit {
     private readonly router: Router,
     private readonly svc: SuppliersService,
     private readonly dialog: MatDialog,
-    private readonly snack: MatSnackBar
+    private readonly snack: MatSnackBar,
+    private readonly authz: AuthzService
   ) {}
 
+  /**
+   * Les droits du compte sur ce module, lus une fois.
+   *
+   * <p>AUCUN de ces gestes n'était gardé : radier un fournisseur, effacer son
+   * certificat ISO ou clore un écart était à portée de n'importe quel compte du
+   * client, y compris d'un auditeur de cabinet invité pour la semaine. Les
+   * boutons ne paraissent plus que si le serveur les accepte — plutôt qu'un 403
+   * au clic.
+   */
+  peutGerer = false;
+  peutDeclarerEcart = false;
+  peutInstruireEcart = false;
+  peutGererPieces = false;
+
   ngOnInit(): void {
+    this.authz.can('supplier.manage').subscribe(ok => (this.peutGerer = ok));
+    this.authz.can('supplier.nc.declare').subscribe(ok => (this.peutDeclarerEcart = ok));
+    this.authz.can('supplier.nc.process').subscribe(ok => (this.peutInstruireEcart = ok));
+    this.authz.can('supplier.document.manage').subscribe(ok => (this.peutGererPieces = ok));
     this.supplier$ = this.route.paramMap.pipe(
       tap(() => { this.errorState$.next(null); this.loadingState$.next(true); }),
       switchMap(p => {

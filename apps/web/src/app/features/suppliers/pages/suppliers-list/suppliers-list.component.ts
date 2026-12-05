@@ -13,6 +13,7 @@ import { SuppliersService } from '../../suppliers.service';
 import { SupplierPage, SupplierResponse, SupplierStatus, SupplierType } from '../../suppliers.types';
 import { SuppliersCreateDialogComponent } from '../suppliers-create-dialog/suppliers-create-dialog.component';
 import { searchRows } from '../../../../shared/ui/list-search/list-filter';
+import { AuthzService } from '../../../../core/authz/authz.service';
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 const MAX_PAGE_SIZE = 100;
@@ -63,10 +64,21 @@ export class SuppliersListComponent implements OnInit {
   constructor(
     private readonly svc: SuppliersService,
     private readonly dialog: MatDialog,
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly authz: AuthzService
   ) {}
 
+  /**
+   * Vrai quand le compte a le droit de tenir le panel.
+   *
+   * <p>Le bouton « Nouveau fournisseur » se montrait à tout le monde, et le
+   * serveur ne refusait rien : référencer un fournisseur, c'est décider à qui
+   * l'on achète. Faux, le bouton ne paraît pas — plutôt qu'un 403 au clic.
+   */
+  peutGerer = false;
+
   ngOnInit(): void {
+    this.authz.can('supplier.manage').subscribe(ok => (this.peutGerer = ok));
     this.suppliers$ = combineLatest([
       this.statusFilter.valueChanges.pipe(startWith(this.statusFilter.value)),
       this.typeFilter.valueChanges.pipe(startWith(this.typeFilter.value)),

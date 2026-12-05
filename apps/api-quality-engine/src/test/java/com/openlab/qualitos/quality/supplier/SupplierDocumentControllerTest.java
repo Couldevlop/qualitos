@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -50,6 +51,12 @@ class SupplierDocumentControllerTest {
                 "8D.pdf", ME, Instant.parse("2026-10-24T10:00:00Z"));
     }
 
+    /**
+     * Le role est porte PAR LE JETON, et non par {@code @WithMockUser} : le
+     * post-processeur {@code jwt()} remplace l'authentification du contexte, et
+     * un jeton sans habilitation n'a aucun droit -- c'est ce que verifie
+     * desormais la garde de {@code supplier.document.manage}.
+     */
     @Test
     void depotSurNc_201_natureEtAuteurTransmis() throws Exception {
         when(service.upload(eq(SUP), eq(SupplierDocumentOwnerType.NON_CONFORMITY), eq(NC),
@@ -58,7 +65,9 @@ class SupplierDocumentControllerTest {
 
         mockMvc.perform(multipart("/api/v1/suppliers/{id}/non-conformities/{ncId}/documents", SUP, NC)
                         .file(pdf()).param("category", "EIGHT_D")
-                        .with(jwt().jwt(j -> j.subject(ME.toString()))).with(csrf()))
+                        .with(jwt().jwt(j -> j.subject(ME.toString()))
+                                .authorities(new SimpleGrantedAuthority("ROLE_QUALITY_MANAGER")))
+                        .with(csrf()))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.category").value("EIGHT_D"))
                 .andExpect(jsonPath("$.uploadedBy").value(ME.toString()));

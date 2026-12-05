@@ -320,10 +320,15 @@ public class NcService {
             nc.setCauseAnalysisComment(vide(request.causeAnalysisComment()));
         }
         if (request.batchNumber() != null) nc.setBatchNumber(vide(request.batchNumber()));
-        // ABSENTE = INCHANGEE, comme le produit et la date du constat. Pas de
-        // `vide()` ici : une date n'a pas de forme vide a laquelle se ramener --
-        // une date fausse se corrige en posant la bonne.
-        if (request.manufacturedOn() != null) nc.setManufacturedOn(request.manufacturedOn());
+        // ABSENTE = INCHANGEE, comme le produit et la date du constat. Une date
+        // n'a pas de forme vide a laquelle se ramener : son effacement se
+        // DEMANDE, par un drapeau, et ce drapeau l'emporte sur la date fournie
+        // -- « retire-la » est la derniere volonte exprimee.
+        if (Boolean.TRUE.equals(request.clearManufacturedOn())) {
+            nc.setManufacturedOn(null);
+        } else if (request.manufacturedOn() != null) {
+            nc.setManufacturedOn(request.manufacturedOn());
+        }
         // L'équipe se corrige : quelqu'un part, quelqu'un arrive. Absente de la
         // requête, elle reste telle quelle — la mise à jour est partielle.
         if (request.teamMembers() != null) {

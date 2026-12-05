@@ -49,5 +49,19 @@ public enum CapaSourceType {
      * sur la durée que l'objectif s'est donnée. Voir l'ADR 0133.
      */
     QUALITY_OBJECTIVE,
+    /**
+     * Action d'un PROJET DMAIC : le dossier naît de la fiche de résolution,
+     * action de confinement de la phase « Analyser » ou action du plan
+     * d'amélioration. {@code sourceRef} porte le titre du projet.
+     *
+     * <p>Ces dossiers s'ouvraient sous {@link #INTERNAL}. Cette source
+     * n'adosse le dossier à AUCUN registre : sa référence se tape à la main,
+     * et un dossier ouvert ainsi reste orphelin — c'est la raison même pour
+     * laquelle « Détection interne » n'est plus proposée à la création. Le
+     * projet DMAIC, lui, EST un objet de la plateforme : le dire permet de
+     * retrouver depuis le registre CAPA les dossiers qu'un projet a ouverts,
+     * et inversement.
+     */
+    DMAIC_PROJECT,
     OTHER
 }

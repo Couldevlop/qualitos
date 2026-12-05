@@ -215,9 +215,48 @@ public final class NcDto {
              * <p>Elle n'entre PAS dans le rapport 8D : voir
              * {@code EightDSnapshotAssembler#probleme}, où le D2 est tenu à sept
              * faits. Elle se lit sur la fiche de l'écart, qui n'est pas le rapport.
+             *
+             * <p>ABSENTE = INCHANGÉE, comme tout le reste de cette requête
+             * partielle. Pour l'EFFACER, voir {@link #clearManufacturedOn} :
+             * une date n'a pas de forme vide à laquelle se ramener, et `null`
+             * ne se distingue pas d'une composante omise dans un record.
              */
-            LocalDate manufacturedOn
-    ) {}
+            LocalDate manufacturedOn,
+            /**
+             * EFFACE le jour de fabrication.
+             *
+             * <p>Une date posée par erreur — un mois de travers, le lot d'à
+             * côté — ne pouvait que se remplacer par une autre date, jamais se
+             * retirer : la fiche portait alors une date de fabrication fausse,
+             * et c'est sur elle qu'on borne un tri ou un rappel. Mieux vaut une
+             * case vide qu'un jour inventé.
+             *
+             * <p>Un drapeau séparé, et non `manufacturedOn: null` : dans un
+             * record, une composante absente et une composante nulle arrivent
+             * toutes deux à `null`, et « je n'y touche pas » se confondrait
+             * avec « retire-la ». Vrai, il l'emporte sur la date fournie.
+             */
+            Boolean clearManufacturedOn
+    ) {
+
+        /**
+         * Sans demande d'effacement : la forme qu'avait la requête avant que le
+         * jour de fabrication puisse se retirer. Elle laisse la date telle
+         * qu'elle est quand aucune n'est fournie.
+         */
+        public UpdateRequest(
+                String title, String description, NcCategory category, String subcategoryCode,
+                NcSeverity severity, Instant detectedAt, String zone, Double geoLat, Double geoLng,
+                String photoUrls, NcOrigin origin, UUID productId, String customerName,
+                String batchNumber, UUID validatorId, String validatorName, UUID fmeaItemId,
+                List<TeamMemberRef> teamMembers, String causeAnalysisComment,
+                LocalDate manufacturedOn) {
+            this(title, description, category, subcategoryCode, severity, detectedAt, zone, geoLat,
+                    geoLng, photoUrls, origin, productId, customerName, batchNumber, validatorId,
+                    validatorName, fmeaItemId, teamMembers, causeAnalysisComment, manufacturedOn,
+                    null);
+        }
+    }
 
     /** Démarrage de l'analyse : la cause racine est optionnelle à ce stade. */
     public record StartAnalysisRequest(

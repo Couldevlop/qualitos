@@ -16,6 +16,8 @@ import {
   CapaCreateDialogData,
   CapaOpened
 } from '../../../capa/pages/capa-create-dialog/capa-create-dialog.component';
+import { CapaService } from '../../../capa/capa.service';
+import { CapaActionStatus, CapaCaseResponse } from '../../../capa/capa.types';
 import { IshikawaService } from '../../../ishikawa/ishikawa.service';
 import { DmaicService } from '../../dmaic.service';
 import { DmaicPhase } from '../../dmaic.types';
@@ -37,6 +39,7 @@ import {
 import { DmaicResolutionService } from '../../resolution/dmaic-resolution.service';
 import {
   ACTION_STATUSES,
+  ActionStatus,
   ATTACHMENTS_PER_PHASE,
   ATTACHMENT_TYPES,
   ANSWER_CHOICES,
@@ -194,7 +197,8 @@ export class DmaicResolutionComponent implements OnInit, OnDestroy {
     private readonly auth: AuthService,
     private readonly authz: AuthzService,
     private readonly dialog: MatDialog,
-    private readonly snack: MatSnackBar
+    private readonly snack: MatSnackBar,
+    private readonly capa: CapaService
   ) {}
 
   ngOnInit(): void {
@@ -294,11 +298,38 @@ export class DmaicResolutionComponent implements OnInit, OnDestroy {
   }
 
   askedIn(phase: DmaicPhase): number {
-    return this.sectionsOf(phase).reduce((n, s) => n + this.questionsOf(s).length + (SECTION_TEXT[s].summary ? 1 : 0), 0);
+    return this.sectionsOf(phase)
+      .reduce((n, s) => n + this.questionsOf(s).length + (SECTION_TEXT[s].summaryRequired ? 1 : 0), 0);
   }
 
   answeredIn(phase: DmaicPhase): number {
     return this.askedIn(phase) - missingOf(this.sheet, this.draft, this.sectionsOf(phase)).length;
+  }
+
+  /**
+   * Ce qui reste à renseigner dans la phase AFFICHEE, et non dans la seule
+   * phase en cours.
+   *
+   * <p>Le compte ne s'obtenait qu'après un « Avancer » refusé, et seulement
+   * pour la phase courante : en rouvrant une phase déjà franchie, ou en
+   * ouvrant la phase courante sans avoir encore essayé d'avancer, rien ne
+   * disait ce qui manquait. Ici, chaque phase montre son reste, en permanence.
+   */
+  get pendingInView(): number {
+    return missingOf(this.sheet, this.draft, this.sectionsOf(this.view)).length;
+  }
+
+  /** Vrai quand cette question bloque encore l'avancement de sa phase. */
+  pending(q: SheetQuestion): boolean {
+    return (this.draft.answers[q.code] ?? '').trim() === '';
+  }
+
+  /** Vrai quand la synthèse exigée par cette partie n'est pas encore écrite. */
+  pendingSummary(section: SheetSection): boolean {
+    if (!SECTION_TEXT[section].summaryRequired) return false;
+    // Le confinement se tient par sa synthèse OU par une action de confinement.
+    if (section === 'CONTAIN' && this.draft.actions.some(a => a.containment)) return false;
+    return (this.summaryOf(section) ?? '').trim() === '';
   }
 
   /** Les cinq emplacements de pièces jointes de la phase affichée : 11-15 pour Définir… */
@@ -342,7 +373,7 @@ export class DmaicResolutionComponent implements OnInit, OnDestroy {
       }
       // Le confinement se tient par sa synthèse OU par une action de confinement.
       const confine = s === 'CONTAIN' && this.draft.actions.some(a => a.containment);
-      if (SECTION_TEXT[s].summary && (summaryIn(this.draft, s) ?? '').trim() === '' && !confine) {
+      if (SECTION_TEXT[s].summaryRequired && (summaryIn(this.draft, s) ?? '').trim() === '' && !confine) {
         sums.add(s);
       }
     }
@@ -462,7 +493,11 @@ export class DmaicResolutionComponent implements OnInit, OnDestroy {
     if (!this.canEdit || !this.canAddAction) return;
     const project = this.projectTitle ?? this.sheet?.projectTitle ?? '';
     const data: CapaCreateDialogData = {
-      source: { type: 'INTERNAL', reference: project || 'DMAIC' },
+      // L'ORIGINE EST LE PROJET DMAIC, et non « Détection interne » : celle-ci
+      // n'adosse le dossier à aucun registre, sa référence se tape à la main,
+      // et le dossier ouvert ainsi reste orphelin du projet qui l'a fait
+      // naître — la raison même pour laquelle elle n'est plus proposée.
+      source: { type: 'DMAIC_PROJECT', reference: project || 'DMAIC' },
       prefill: {
         // La NATURE proposée suit la place de l'action : une action de la phase
         // Analyser endigue, une action du plan d'amélioration corrige. Le dossier
@@ -495,6 +530,153 @@ export class DmaicResolutionComponent implements OnInit, OnDestroy {
 
   removeAction(line: ActionLine): void { this.draft.actions = this.draft.actions.filter(a => a !== line); }
 
+  // ---------- Le statut d'une action vient de SA CAPA ----------
+
+  /**
+   * Les dossiers CAPA des lignes de la fiche, lus à l'ouverture.
+   *
+   * <p>Le statut d'une ligne et celui de son dossier vivaient côte à côte sans
+   * se parler : on pouvait lire « À faire » sur la fiche du projet et « Faite »
+   * sur le dossier, ou l'inverse, et rien ne disait lequel croire. Le dossier
+   * décide — c'est lui qui porte le travail, sa trace et sa preuve (ADR 0117 :
+   * le statut d'un dossier se déduit de ses actions). La fiche le recopie.
+   */
+  capas = new Map<string, CapaCaseResponse>();
+  /** Les lignes dont l'action du dossier est en train de changer de statut. */
+  moving = new Set<string>();
+
+  /** Le dossier d'une ligne, quand il est connu. */
+  caseOf(line: ActionLine): CapaCaseResponse | null {
+    return (line.capaId && this.capas.get(line.capaId)) || null;
+  }
+
+  /** L'action unique du dossier : une CAPA = une action. */
+  private actionOf(c: CapaCaseResponse) {
+    return c.actions?.length === 1 ? c.actions[0] : null;
+  }
+
+  /** Vrai dès que la ligne tient son statut de son dossier : il ne se choisit plus ici. */
+  statusFromCapa(line: ActionLine): boolean { return !!this.caseOf(line); }
+
+  /**
+   * Le statut à afficher : celui du DOSSIER quand il y en a un, sinon celui de
+   * la ligne. Lire la ligne aurait montré l'état du dernier enregistrement,
+   * que le dossier a pu démentir depuis — c'est précisément la divergence
+   * qu'on corrige.
+   */
+  displayStatus(line: ActionLine): ActionStatus {
+    const c = this.caseOf(line);
+    return c ? this.statusOf(c) : line.status;
+  }
+
+  /** Le statut du dossier, traduit dans les codes de la fiche. */
+  private statusOf(c: CapaCaseResponse): ActionStatus {
+    switch (c.status) {
+      case 'IN_PROGRESS': return 'IN_PROGRESS';
+      case 'RESOLVED': return 'IN_REVIEW';
+      // Un dossier refusé ne produira rien : la ligne se lit comme close, et
+      // c'est le dossier qu'on ouvre pour en savoir la raison.
+      case 'CLOSED': case 'REJECTED': return 'CLOSED';
+      default: return 'OPEN';
+    }
+  }
+
+  /** « Démarrer » se propose tant que l'action du dossier n'a pas commencé. */
+  canStart(line: ActionLine): boolean {
+    const c = this.caseOf(line);
+    return this.canEdit && !!c && this.actionOf(c)?.status === 'PENDING'
+      && !this.moving.has(line.capaId!);
+  }
+
+  /** « Terminer » se propose tant que l'action du dossier n'est pas faite. */
+  canComplete(line: ActionLine): boolean {
+    const c = this.caseOf(line);
+    const st = c ? this.actionOf(c)?.status : undefined;
+    return this.canEdit && !!st && st !== 'DONE' && !this.moving.has(line.capaId!);
+  }
+
+  startAction(line: ActionLine): void { this.moveAction(line, 'IN_PROGRESS'); }
+
+  completeAction(line: ActionLine): void { this.moveAction(line, 'DONE'); }
+
+  /**
+   * Fait avancer l'action DANS SON DOSSIER, puis réaligne la ligne.
+   *
+   * <p>L'écriture passe par la route du module CAPA : ses règles, sa trace et
+   * ses droits restent chez lui. La fiche ne fait que relire ce qu'il répond,
+   * et l'enregistrer pour que le rapport client le porte aussi.
+   */
+  private moveAction(line: ActionLine, target: CapaActionStatus): void {
+    const c = this.caseOf(line);
+    const action = c ? this.actionOf(c) : null;
+    if (!this.canEdit || !c || !action || this.moving.has(c.id)) return;
+    this.moving = new Set([...this.moving, c.id]);
+    this.subs.add(this.capa.updateAction(c.id, action.id, { status: target }).subscribe({
+      next: () => this.reloadCase(c.id, line, target),
+      error: err => {
+        this.moving = new Set([...this.moving].filter(x => x !== c.id));
+        this.snack.open(
+          safeErrorMessage(err, $localize`:@@capa.detail.action-advance-error:Mise à jour de l'action impossible.`),
+          $localize`:@@common.close:Fermer`, { duration: 4000 });
+      }
+    }));
+  }
+
+  private reloadCase(capaId: string, line: ActionLine, target: CapaActionStatus): void {
+    this.subs.add(this.capa.getCase(capaId).subscribe({
+      next: dossier => {
+        this.capas.set(capaId, dossier);
+        this.moving = new Set([...this.moving].filter(x => x !== capaId));
+        this.align(line, dossier);
+        // Une action faite est une action à 100 %, et le jour en est connu :
+        // le rapport client lit ces deux colonnes, pas le dossier.
+        if (target === 'DONE') {
+          line.percent = 100;
+          line.doneOn = line.doneOn ?? new Date().toISOString().slice(0, 10);
+        }
+        this.save();
+      },
+      error: () => {
+        this.moving = new Set([...this.moving].filter(x => x !== capaId));
+        // Le dossier a bien bougé ; seule sa relecture a échoué. On n'invente
+        // pas son état : la ligne garde le sien jusqu'au prochain chargement.
+        this.snack.open($localize`:@@dmaic.res.capa-reload-failed:L'action a changé dans son dossier ; la fiche n'a pas pu le relire.`,
+          $localize`:@@common.close:Fermer`, { duration: 4000 });
+      }
+    }));
+  }
+
+  /** La ligne reprend le statut de son dossier. */
+  private align(line: ActionLine, dossier: CapaCaseResponse): void {
+    line.status = this.statusOf(dossier);
+  }
+
+  /** Relit les dossiers des lignes de la fiche, et aligne chaque statut sur le sien. */
+  /**
+   * Lit les dossiers des actions liées, et RIEN DE PLUS.
+   *
+   * <p>Elle alignait aussi le brouillon sur ce qu'elle lisait. La fiche se
+   * déclarait alors « modifiée » dès son ouverture, ce qui éteignait le bouton
+   * « Rapport client » sous une aide qui parlait de changements non
+   * enregistrés — y compris pour un lecteur qui n'a pas le droit d'enregistrer,
+   * et qui ne pouvait donc rien y faire. Le statut affiché se prend au dossier
+   * ({@link displayStatus}) ; le brouillon ne bouge qu'au geste de
+   * l'utilisateur, qui l'enregistre dans la foulée.
+   */
+  private loadCapas(): void {
+    const ids = [...new Set(this.draft.actions
+      .map(a => a.capaId)
+      .filter((id): id is string => !!id))];
+    for (const id of ids) {
+      this.subs.add(this.capa.getCase(id).subscribe({
+        next: dossier => this.capas.set(id, dossier),
+        // Un dossier illisible laisse la ligne sur son propre statut : mieux
+        // vaut le dernier connu qu'un blanc.
+        error: () => undefined
+      }));
+    }
+  }
+
   /**
    * Ouvre une CAPA pour l'action : la fenêtre de création de la CAPA, préremplie
    * de l'action, du projet et de l'échéance. Le dossier créé alimente le registre
@@ -503,7 +685,7 @@ export class DmaicResolutionComponent implements OnInit, OnDestroy {
   openCapa(line: ActionLine): void {
     if (!this.canEdit || line.capaId || !line.action?.trim()) return;
     const data: CapaCreateDialogData = {
-      source: { type: 'INTERNAL', reference: this.projectTitle ?? this.sheet?.projectTitle ?? 'DMAIC' },
+      source: { type: 'DMAIC_PROJECT', reference: this.projectTitle ?? this.sheet?.projectTitle ?? 'DMAIC' },
       prefill: {
         title: line.action.trim().slice(0, 200),
         description: $localize`:@@dmaic.res.capa-description:Action du plan d'actions DMAIC « ${this.projectTitle ?? this.sheet?.projectTitle ?? ''}:project: ».`,
@@ -619,10 +801,19 @@ export class DmaicResolutionComponent implements OnInit, OnDestroy {
     const ownerId = this.auth.snapshot()?.userId;
     if (!this.canEdit || this.creatingIshikawa || !ownerId) return;
     this.creatingIshikawa = true;
+    // LA TETE DU DIAGRAMME PORTE LE TITRE DU PROJET. Elle portait l'énoncé du
+    // problème — une phrase longue, parfois absente, et alors remplacée par
+    // « Problème du projet DMAIC », qui ne disait de quel projet. Le titre
+    // nomme le projet d'un coup d'œil ; l'énoncé, lui, descend en description,
+    // où le détail se lit sans encombrer l'arête.
+    const titre = (this.projectTitle ?? this.sheet?.projectTitle ?? '').trim();
+    const enonce = this.problemStatement?.trim();
     this.ishikawa.createDiagram({
-      problemStatement: this.problemStatement?.trim()
+      problemStatement: titre
+        || enonce
         || $localize`:@@dmaic.res.ishikawa-default-effect:Problème du projet DMAIC`,
-      description: $localize`:@@dmaic.res.ishikawa-description:Diagramme créé depuis la fiche de résolution DMAIC.`,
+      description: enonce
+        || $localize`:@@dmaic.res.ishikawa-description:Diagramme créé depuis la fiche de résolution DMAIC.`,
       mode: 'SIX_M',
       ownerId
     }).subscribe({
@@ -762,6 +953,7 @@ export class DmaicResolutionComponent implements OnInit, OnDestroy {
     this.missingSummaries = new Set();
     this.syncTeamIds();
     this.emitMissing();
+    this.loadCapas();
   }
 
   private putPhoto(photo: SheetPhoto): void {
@@ -804,7 +996,7 @@ export function missingOf(sheet: ResolutionSheet | null, c: ResolutionContent, s
     const label = SECTION_TEXT[s].summary;
     // Le confinement se tient par sa synthèse ou par une action de confinement.
     const confine = s === 'CONTAIN' && (c.actions ?? []).some(a => a.containment);
-    if (label && blank(summaryIn(c, s)) && !confine) out.push(label);
+    if (SECTION_TEXT[s].summaryRequired && label && blank(summaryIn(c, s)) && !confine) out.push(label);
   }
   return out;
 }

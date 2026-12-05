@@ -8,6 +8,9 @@ import com.openlab.qualitos.quality.nonconformity.eightd.application.EightDServi
 import com.openlab.qualitos.quality.nonconformity.eightd.domain.EightDStateException;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.lang.reflect.Method;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -22,6 +25,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -251,5 +255,32 @@ class EightDControllerTest {
         mockMvc.perform(put(URL).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(CORPS))
                 .andExpect(status().isOk());
+    }
+
+    /**
+     * L'EMISSION EST UNE SEULE TRANSACTION : le rapport gele et sa ligne de
+     * journal tombent ensemble, ou ni l'un ni l'autre.
+     *
+     * <p>Sans elle, chaque ecriture du service commettait pour son compte :
+     * l'echec de la journalisation laissait un rapport emis que rien
+     * n'opposait -- exactement le defaut corrige au rapport precedent, mais
+     * dans l'autre sens. La §18.3 #5 pose l'annotation AU CONTROLEUR, le
+     * service restant une classe simple.
+     *
+     * <p>RESERVE ASSUMEE : la signature et l'ancrage precedent l'ecriture et ne
+     * se defont pas. Une transaction avortee apres l'ancrage laisse un recu
+     * orphelin dans la chaine -- moindre mal devant une emission non journalisee
+     * (§18.2 #5), et detectable puisque le recu ne trouve aucun rapport.
+     *
+     * <p>La contrainte est portee par l'annotation : la lire par reflexion est
+     * la seule facon de la verrouiller sans monter un contexte transactionnel.
+     */
+    @Test
+    void l_emission_est_une_seule_transaction() throws Exception {
+        Method emettre = EightDController.class.getMethod("emettre", UUID.class);
+
+        assertThat(emettre.getAnnotation(Transactional.class))
+                .as("§18.3 #5 : @Transactional au contrôleur, sur l'émission")
+                .isNotNull();
     }
 }

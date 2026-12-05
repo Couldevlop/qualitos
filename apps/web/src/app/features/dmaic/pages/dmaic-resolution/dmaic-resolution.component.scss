@@ -504,6 +504,38 @@ mat-form-field {
   }
 }
 
+// Ce qui n'est pas encore renseigné, dans N'IMPORTE QUELLE phase : repéré,
+// pas reproché. Le rouge reste pour ce qu'un « Avancer » refusé a pointé ;
+// ici un liseré ambre et une étiquette suffisent à montrer ce qui bloque.
+.question--attente {
+  position: relative;
+  padding-left: var(--qos-space-3);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 2px auto 2px 0;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--qos-warn-fg);
+  }
+}
+
+.question__attente {
+  margin-left: var(--qos-space-2);
+  padding: 0 var(--qos-space-2);
+  border-radius: var(--qos-radius-sm);
+  background: var(--qos-warn-bg-soft);
+  color: var(--qos-warn-fg);
+  font-size: var(--qos-fs-xs);
+  font-weight: var(--qos-fw-medium);
+  white-space: nowrap;
+}
+
+.synthese--attente {
+  --mat-form-field-outlined-outline-color: var(--qos-warn-fg);
+}
+
 // La synthèse manquante, signalée comme une question : même liseré, même
 // encadrement rouge.
 .synthese--manque {
@@ -575,6 +607,18 @@ mat-form-field {
   margin-top: var(--qos-space-4);
   // Les synthèses de phase gardent toute la largeur : c'est là qu'on rédige.
   max-width: none;
+}
+
+// La cause racine se détache des trois branches de pourquoi : c'est leur
+// conclusion, et non une quatrième colonne.
+.cause-racine {
+  margin-top: var(--qos-space-5);
+  padding-top: var(--qos-space-4);
+  border-top: 1px solid var(--qos-border-subtle);
+
+  .synthese {
+    margin-top: var(--qos-space-1);
+  }
 }
 
 .confinement {
@@ -1143,5 +1187,24 @@ mat-form-field {
   .mat-mdc-text-field-wrapper {
     padding-top: 2px;
     padding-bottom: 2px;
+  }
+}
+
+// Le statut qu'une ligne tient de sa CAPA : lu, non choisi. Il dit d'où il
+// vient, sans quoi on chercherait le menu disparu.
+.statut-capa {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.2;
+
+  &__valeur {
+    font-size: var(--qos-fs-sm);
+    font-weight: var(--qos-fw-semibold);
+  }
+
+  &__note {
+    font-size: var(--qos-fs-xs);
+    color: var(--qos-fg-muted);
   }
 }

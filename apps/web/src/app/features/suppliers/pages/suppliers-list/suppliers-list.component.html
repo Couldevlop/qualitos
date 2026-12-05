@@ -2,7 +2,8 @@
   <qos-page-header
     title="Qualité fournisseurs" i18n-title="@@suppliers.list.title"
     subtitle="Scorecards fournisseurs, audits, non-conformités, certificats." i18n-subtitle="@@suppliers.list.subtitle">
-    <button qosActions mat-flat-button color="primary" type="button" (click)="openCreate()">
+    <button qosActions mat-flat-button color="primary" type="button" *ngIf="peutGerer"
+            (click)="openCreate()" data-test="nouveau-fournisseur">
       <mat-icon>add</mat-icon> <span i18n="@@suppliers.list.new-supplier">Nouveau fournisseur</span>
     </button>
   </qos-page-header>
@@ -90,7 +91,8 @@
       <ng-template #noSupplier>
         <span class="qos-empty__title" i18n="@@suppliers.list.empty-title">Aucun fournisseur référencé</span>
         <span class="qos-empty__hint" i18n="@@suppliers.list.empty-hint">Référencez vos fournisseurs pour suivre leur score, leurs audits et leurs non-conformités.</span>
-        <button class="qos-empty__cta" mat-flat-button color="primary" type="button" (click)="openCreate()">
+        <button class="qos-empty__cta" mat-flat-button color="primary" type="button" *ngIf="peutGerer"
+                (click)="openCreate()">
           <mat-icon>add</mat-icon> <span i18n="@@suppliers.list.new-supplier">Nouveau fournisseur</span>
         </button>
       </ng-template>

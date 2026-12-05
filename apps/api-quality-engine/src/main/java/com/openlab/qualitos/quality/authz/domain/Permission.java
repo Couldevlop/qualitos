@@ -213,7 +213,54 @@ public enum Permission {
      * LECTURE, elle, reste ouverte à tout authentifié — chacun doit pouvoir
      * savoir à quoi l'organisme s'est engagé.
      */
-    STAKEHOLDER_MANAGE("stakeholder.manage", "stakeholder", pilotage());
+    STAKEHOLDER_MANAGE("stakeholder.manage", "stakeholder", pilotage()),
+
+    // ---------- qualité fournisseurs (§4.6) ----------
+    /**
+     * Tenir le panel : inscrire un fournisseur, le corriger, le suspendre ou le
+     * radier, consigner un audit, verser ou retirer un certificat.
+     *
+     * <p>CES GESTES N'AVAIENT AUCUN DROIT. Les dix-huit routes du module
+     * tombaient sous le seul {@code .anyRequest().authenticated()} de la
+     * configuration : n'importe quel compte du client — un utilisateur, et même
+     * un auditeur de cabinet invité pour la semaine — pouvait radier un
+     * fournisseur ou effacer son certificat ISO. Rien dans l'énumération ne
+     * portait le mot « supplier », donc rien ne pouvait se décocher dans la
+     * console.
+     *
+     * <p>Au pilotage : référencer un fournisseur, c'est décider à qui l'on
+     * achète, et le suspendre, c'est arrêter une ligne. La LECTURE reste
+     * ouverte à tout authentifié — un acheteur, un préparateur ou un auditeur
+     * doit pouvoir consulter le panel et ses scores.
+     */
+    SUPPLIER_MANAGE("supplier.manage", "supplier", pilotage()),
+    /**
+     * Déclarer un écart sur une livraison.
+     *
+     * <p>Ouverte aussi à l'utilisateur, pour la raison qui vaut à
+     * {@code nc.create} : un écart constaté est un FAIT, et celui qui le
+     * constate au déballage est celui qui doit pouvoir l'écrire. L'auditeur en
+     * est : constater est son métier.
+     */
+    SUPPLIER_NC_DECLARE("supplier.nc.declare", "supplier", plus(pilotage(), USER, AUDITOR)),
+    /**
+     * Instruire un écart fournisseur : réclamer le 8D, acter sa réception,
+     * changer la gravité ou l'état.
+     *
+     * <p>Au pilotage, et séparée de la déclaration : réclamer un 8D à un
+     * fournisseur et clore son écart sont des gestes qui engagent la relation,
+     * là où la déclaration ne fait que constater.
+     */
+    SUPPLIER_NC_PROCESS("supplier.nc.process", "supplier", pilotage()),
+    /**
+     * Verser et retirer les pièces du dossier fournisseur.
+     *
+     * <p>Distincte de {@link #SUPPLIER_MANAGE} : un gestionnaire de dossier
+     * peut avoir à déposer un certificat ou un rapport d'audit sans pouvoir
+     * radier le fournisseur. Retirer une pièce est du même droit que la verser
+     * — ce sont les deux faces du même dossier.
+     */
+    SUPPLIER_DOCUMENT_MANAGE("supplier.document.manage", "supplier", plus(pilotage(), USER));
 
     private final String code;
     private final String module;

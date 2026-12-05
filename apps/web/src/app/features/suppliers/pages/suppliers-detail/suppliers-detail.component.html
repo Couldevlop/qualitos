@@ -23,7 +23,9 @@
         <span class="score-caption" i18n="@@suppliers.detail.score-caption">Score qualité</span>
       </div>
 
-      <div class="toolbar">
+      <!-- LA BARRE NE PARAIT QUE SI LE SERVEUR L'ACCEPTE : modifier, approuver,
+           suspendre, radier sont des gestes du pilotage (supplier.manage). -->
+      <div class="toolbar" *ngIf="peutGerer">
         <button mat-stroked-button (click)="openEdit(s)"><mat-icon>edit</mat-icon> <span i18n="@@common.edit">Modifier</span></button>
         <button mat-flat-button color="primary" (click)="changeStatus(s, 'APPROVED')"
                 *ngIf="s.status !== 'APPROVED' && s.status !== 'BLACKLISTED'">
@@ -69,7 +71,7 @@
     <mat-card class="audits-card">
       <mat-card-header class="card-head">
         <mat-card-title><span i18n="@@suppliers.detail.audits-title">Audits</span> ({{ audits.length }})</mat-card-title>
-        <button mat-stroked-button color="primary" (click)="openAudit(s)">
+        <button mat-stroked-button color="primary" *ngIf="peutGerer" (click)="openAudit(s)">
           <mat-icon>add</mat-icon> <span i18n="@@suppliers.detail.new-audit">Nouvel audit</span>
         </button>
       </mat-card-header>
@@ -113,7 +115,7 @@
           <a mat-button color="primary" [routerLink]="['/suppliers', s.id, 'non-conformites']" data-test="toutes-les-nc">
             <mat-icon>list_alt</mat-icon> <span i18n="@@suppliers.detail.all-ncs">Toutes les NC</span>
           </a>
-          <button mat-stroked-button color="primary" (click)="openNc(s)">
+          <button mat-stroked-button color="primary" *ngIf="peutDeclarerEcart" (click)="openNc(s)">
             <mat-icon>add</mat-icon> <span i18n="@@suppliers.detail.new-nc">Nouvelle NC</span>
           </button>
         </div>
@@ -168,12 +170,14 @@
           <ng-container matColumnDef="ncActions">
             <th mat-header-cell *matHeaderCellDef></th>
             <td mat-cell *matCellDef="let nc" class="row-actions">
-              <button mat-icon-button type="button" (click)="editNc(s, nc)" data-test="modifier-nc"
+              <button mat-icon-button type="button" *ngIf="peutInstruireEcart"
+                      (click)="editNc(s, nc)" data-test="modifier-nc"
                       i18n-aria-label="@@suppliers.nc.edit-aria" aria-label="Modifier la non-conformité"
                       i18n-matTooltip="@@common.edit" matTooltip="Modifier">
                 <mat-icon aria-hidden="true">edit</mat-icon>
               </button>
-              <button mat-button type="button" class="doc-btn" (click)="openNcDocuments(s, nc)" data-test="documents-nc"
+              <button mat-button type="button" class="doc-btn" *ngIf="peutGererPieces"
+                      (click)="openNcDocuments(s, nc)" data-test="documents-nc"
                       [attr.aria-label]="documentsAria(nc.documentCount)"
                       i18n-matTooltip="@@suppliers.nc.documents-tooltip" matTooltip="8D, preuves de CAPA…">
                 <mat-icon aria-hidden="true">attach_file</mat-icon><span class="doc-count" *ngIf="nc.documentCount">{{ nc.documentCount }}</span>
@@ -195,7 +199,7 @@
     <mat-card class="certs-card">
       <mat-card-header class="card-head">
         <mat-card-title><span i18n="@@suppliers.detail.certs-title">Certificats</span> ({{ certs.length }})</mat-card-title>
-        <button mat-stroked-button color="primary" (click)="openCert(s)">
+        <button mat-stroked-button color="primary" *ngIf="peutGererPieces" (click)="openCert(s)">
           <mat-icon>add</mat-icon> <span i18n="@@suppliers.detail.new-cert">Nouveau certificat</span>
         </button>
       </mat-card-header>
@@ -227,12 +231,14 @@
                  rel="noopener noreferrer" matTooltip="Document" i18n-matTooltip="@@suppliers.detail.document-tooltip">
                 <mat-icon>open_in_new</mat-icon>
               </a>
-              <button mat-button type="button" class="doc-btn" (click)="openCertDocuments(s, c)" data-test="documents-certificat"
+              <button mat-button type="button" class="doc-btn" *ngIf="peutGererPieces"
+                      (click)="openCertDocuments(s, c)" data-test="documents-certificat"
                       [attr.aria-label]="documentsAria(c.documentCount)"
                       i18n-matTooltip="@@suppliers.cert.documents-tooltip" matTooltip="Documents du certificat">
                 <mat-icon aria-hidden="true">attach_file</mat-icon><span class="doc-count" *ngIf="c.documentCount">{{ c.documentCount }}</span>
               </button>
-              <button mat-icon-button (click)="removeCert(s, c)" matTooltip="Supprimer" i18n-matTooltip="@@common.delete">
+              <button mat-icon-button *ngIf="peutGererPieces" (click)="removeCert(s, c)"
+                      matTooltip="Supprimer" i18n-matTooltip="@@common.delete">
                 <mat-icon>delete</mat-icon>
               </button>
             </td>

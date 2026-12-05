@@ -435,12 +435,43 @@
                      Elle n'entre PAS dans le rapport 8D, dont le D2 est tenu à
                      sept faits : c'est une donnée d'atelier, qui sert chez nous
                      et non au client qui reçoit le rapport. -->
+                <!-- LA NATURE DU CONSTAT, posee la ou on decrit le probleme.
+                     Elle ne se lisait ici qu'en petit sous la famille, sans
+                     pouvoir s'y choisir : un ecart declare a la hate restait
+                     « Produit » tout court, hors de la famille d'indicateurs
+                     qui lui revient. Les natures proposees sont celles de SA
+                     famille -- le catalogue en porte des dizaines, rangees.
+                     Facultative, et le choix vide efface le classement. -->
+                <mat-form-field appearance="outline" *ngIf="naturesDe(n.category).length"
+                                data-test="nature-champ">
+                  <mat-label i18n="@@nc.8d.finding-nature">Nature du constat</mat-label>
+                  <mat-select formControlName="subcategoryCode"
+                              (selectionChange)="contexteModifie = true; natureChoisie = true"
+                              data-test="nature-choix">
+                    <mat-option value="" i18n="@@common.none">—</mat-option>
+                    <mat-option *ngFor="let nature of naturesDe(n.category)" [value]="nature.code">
+                      {{ nature.label }}
+                    </mat-option>
+                  </mat-select>
+                  <mat-hint i18n="@@nc.8d.finding-nature-hint">Le classement fin, dans la famille de l'écart.</mat-hint>
+                </mat-form-field>
                 <mat-form-field appearance="outline">
                   <mat-label i18n="@@nc.8d.manufactured">Date de fabrication</mat-label>
                   <input matInput [matDatepicker]="fabrication" [max]="aujourdhui"
                          formControlName="manufacturedOn" data-test="date-fabrication-champ"
                          (dateChange)="contexteModifie = true" />
                   <mat-hint i18n="@@nc.8d.manufactured-hint">Le jour où le lot a été fabriqué, s'il est connu.</mat-hint>
+                  <!-- ELLE S'EFFACE. Une date posée par erreur ne pouvait que se
+                       remplacer par une autre : la fiche gardait alors un jour de
+                       fabrication faux, et c'est sur lui qu'on borne un tri ou un
+                       rappel. Mieux vaut une case vide qu'un jour inventé. -->
+                  <button mat-icon-button matIconSuffix type="button"
+                          *ngIf="contexteForm.controls.manufacturedOn.value"
+                          (click)="effacerDateDeFabrication()" data-test="date-fabrication-effacer"
+                          i18n-aria-label="@@nc.8d.manufactured-clear"
+                          aria-label="Effacer la date de fabrication">
+                    <mat-icon>close</mat-icon>
+                  </button>
                   <mat-datepicker-toggle matIconSuffix [for]="fabrication"></mat-datepicker-toggle>
                   <mat-datepicker #fabrication></mat-datepicker>
                 </mat-form-field>

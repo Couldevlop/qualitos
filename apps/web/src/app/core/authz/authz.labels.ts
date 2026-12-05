@@ -39,7 +39,11 @@ const PERMISSIONS: Record<string, string> = {
   'stakeholder.manage': $localize`:@@authz.perm.stakeholder-manage:Tenir le registre des parties intéressées`,
   'kpi.manage': $localize`:@@authz.perm.kpi-manage:Définir les indicateurs, leurs cibles et leurs seuils`,
   'kpi.measure': $localize`:@@authz.perm.kpi-measure:Consigner un relevé d'indicateur`,
-  'objective.manage': $localize`:@@authz.perm.objective-manage:Définir les objectifs qualité et trancher les CAPA qu'ils proposent`
+  'objective.manage': $localize`:@@authz.perm.objective-manage:Définir les objectifs qualité et trancher les CAPA qu'ils proposent`,
+  'supplier.manage': $localize`:@@authz.perm.supplier-manage:Tenir le panel fournisseurs, ses audits et ses certificats`,
+  'supplier.nc.declare': $localize`:@@authz.perm.supplier-nc-declare:Déclarer un écart sur une livraison`,
+  'supplier.nc.process': $localize`:@@authz.perm.supplier-nc-process:Instruire un écart fournisseur et réclamer son 8D`,
+  'supplier.document.manage': $localize`:@@authz.perm.supplier-document-manage:Verser et retirer les pièces d'un dossier fournisseur`
 };
 
 const MODULES: Record<string, string> = {
@@ -52,7 +56,8 @@ const MODULES: Record<string, string> = {
   dmaic: $localize`:@@authz.module.dmaic:DMAIC`,
   training: $localize`:@@authz.module.training:Formation`,
   stakeholder: $localize`:@@authz.module.stakeholder:Parties intéressées`,
-  kpi: $localize`:@@authz.module.kpi:Indicateurs`
+  kpi: $localize`:@@authz.module.kpi:Indicateurs`,
+  supplier: $localize`:@@authz.module.supplier:Qualité fournisseurs`
 };
 
 const SYSTEM_ROLES: Record<string, string> = {

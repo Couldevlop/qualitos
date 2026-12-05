@@ -1,4 +1,5 @@
 import { HttpErrorResponse, HttpHeaders, HttpResponse } from '@angular/common/http';
+import { AuthzService } from '../../../../core/authz/authz.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -59,6 +60,7 @@ describe('SupplierNcListComponent (extraction en classeur)', () => {
         },
         { provide: SuppliersService, useValue: svc },
         { provide: MatDialog, useValue: dialog },
+        { provide: AuthzService, useValue: { can: () => of(true) } },
         { provide: MatSnackBar, useValue: snack }
       ]
     }).compileComponents();
