@@ -21,7 +21,8 @@
     </div>
   </header>
 
-  <mat-tab-group [(selectedIndex)]="tab" animationDuration="0ms">
+  <mat-tab-group [selectedIndex]="tab" (selectedIndexChange)="onTabChange($event)"
+                 animationDuration="0ms">
 
     <!-- Le plan de travail d'abord : c'est l'onglet où l'on AGIT. -->
     <mat-tab>
@@ -167,6 +168,158 @@
             </table>
           </div>
         </ng-container>
+
+          <!--
+            LA MESURE PAR RÉCIDIVE DÉCLARÉE. Toutes les CAPA dont l'efficacité a
+            été répondue « oui », tous statuts confondus : un dossier encore
+            ouvert peut porter un « oui » prononcé sur une action, et c'est
+            justement celui-là qu'une récidive vient démentir.
+          -->
+          <h3 class="qfd-section" i18n="@@capa.recurrence.declared-section">
+            Récidives déclarées
+          </h3>
+
+          <p class="subtitle" i18n="@@capa.recurrence.declared-intro">
+            Une récidive née AVANT la clôture ne met pas la CAPA en cause : la pièce
+            existait déjà, avec son défaut. Née APRÈS, elle établit que la CAPA n'a pas
+            tenu. C'est le jour de FABRICATION du produit qui tranche, saisi au moment
+            de déclarer la récidive.
+          </p>
+
+          <p class="dim" *ngIf="recurrenceLoading" role="status"
+             i18n="@@capa.recurrence.loading">Lecture des récidives…</p>
+
+          <p class="dim" *ngIf="!recurrenceLoading && recurrence && !recurrence.rows.length"
+             i18n="@@capa.recurrence.empty">
+            Aucune CAPA n'a encore été déclarée efficace : il n'y a rien à démentir.
+          </p>
+
+          <div class="qos-scroll-x" *ngIf="recurrence && recurrence.rows.length">
+            <table mat-table [dataSource]="recurrence.rows" class="eff-table">
+
+              <ng-container matColumnDef="closedAt">
+                <th mat-header-cell *matHeaderCellDef i18n="@@capa.recurrence.col-closed">
+                  Clôturée le
+                </th>
+                <td mat-cell *matCellDef="let row">
+                  <span *ngIf="row.closedAt">{{ row.closedAt | date:'dd/MM/yyyy' }}</span>
+                  <!-- Un dossier non clos ne situe aucune recidive : le dire
+                       vaut mieux qu'une case vide, qui se lirait « pas de
+                       recidive ». -->
+                  <span class="dim" *ngIf="!row.closedAt" i18n="@@capa.recurrence.not-closed">
+                    Pas encore clôturée
+                  </span>
+                </td>
+              </ng-container>
+
+              <ng-container matColumnDef="count">
+                <th mat-header-cell *matHeaderCellDef i18n="@@capa.recurrence.col-count">
+                  Récidives
+                </th>
+                <td mat-cell *matCellDef="let row" data-test="recidive-compte">
+                  {{ row.recurrenceCount }}
+                </td>
+              </ng-container>
+
+              <ng-container matColumnDef="timing">
+                <th mat-header-cell *matHeaderCellDef i18n="@@capa.recurrence.col-timing">
+                  Née avant / après la clôture
+                </th>
+                <td mat-cell *matCellDef="let row">
+                  <span class="timing" *ngIf="row.recurrenceBeforeClosure"
+                        data-test="recidive-avant" i18n="@@capa.recurrence.before-closure">
+                    ☒ avant
+                  </span>
+                  <span class="timing timing--after" *ngIf="row.recurrenceAfterClosure"
+                        data-test="recidive-apres" i18n="@@capa.recurrence.after-closure">
+                    ☒ après
+                  </span>
+                  <span class="dim" *ngIf="!row.recurrenceBeforeClosure && !row.recurrenceAfterClosure"
+                        i18n="@@capa.recurrence.no-timing">—</span>
+                </td>
+              </ng-container>
+
+              <ng-container matColumnDef="capa">
+                <th mat-header-cell *matHeaderCellDef i18n="@@capa.recurrence.col-capa">CAPA</th>
+                <td mat-cell *matCellDef="let row">
+                  <a [routerLink]="['/capa', row.capaId]">{{ row.title }}</a>
+                  <div class="dim">{{ row.status }}</div>
+                </td>
+              </ng-container>
+
+              <ng-container matColumnDef="sourceNc">
+                <th mat-header-cell *matHeaderCellDef i18n="@@capa.recurrence.col-source-nc">
+                  Écart d'origine
+                </th>
+                <td mat-cell *matCellDef="let row">
+                  <ng-container *ngIf="row.sourceNcId">
+                    <a [routerLink]="['/nc', row.sourceNcId]">{{ row.sourceNcReference }}</a>
+                    <!-- Le titre EN PETIT sous la reference : l'une se cite,
+                         l'autre fait reconnaitre. -->
+                    <div class="dim">{{ row.sourceNcTitle }}</div>
+                  </ng-container>
+                  <span class="dim" *ngIf="!row.sourceNcId" i18n="@@capa.recurrence.no-source-nc">
+                    Née d'un audit ou d'un risque
+                  </span>
+                </td>
+              </ng-container>
+
+              <ng-container matColumnDef="recurrences">
+                <th mat-header-cell *matHeaderCellDef i18n="@@capa.recurrence.col-recurrent-ncs">
+                  Écarts récidivants
+                </th>
+                <td mat-cell *matCellDef="let row">
+                  <div *ngFor="let nc of row.recurrences" data-test="recidive-ligne">
+                    <a [routerLink]="['/nc', nc.ncId]">{{ nc.reference }}</a>
+                    <span class="dim" *ngIf="nc.manufacturedOn">
+                      · <span i18n="@@capa.recurrence.manufactured">fabriqué le</span>
+                      {{ nc.manufacturedOn | date:'dd/MM/yyyy' }}
+                    </span>
+                    <span class="dim" *ngIf="!nc.manufacturedOn"
+                          i18n="@@capa.recurrence.no-manufactured">
+                      · sans date de fabrication
+                    </span>
+                  </div>
+                  <span class="dim" *ngIf="!row.recurrences.length" i18n="@@capa.recurrence.none">
+                    Aucune
+                  </span>
+                </td>
+              </ng-container>
+
+              <ng-container matColumnDef="confirm">
+                <th mat-header-cell *matHeaderCellDef i18n="@@capa.recurrence.col-confirm">
+                  Confirmer l'efficacité
+                </th>
+                <td mat-cell *matCellDef="let row">
+                  <!--
+                    LES CASES GRISÉES NE SONT QU'UN REFLET : la règle est au
+                    serveur, qui recalcule les preuves et refuse la réponse que
+                    les récidives ne permettent pas. Sans cela, le même appel
+                    rejoué hors de l'écran poserait le verdict interdit.
+                  -->
+                  <button mat-stroked-button type="button" class="confirm-yes"
+                          [disabled]="!row.answerableYes || confirming === row.capaId"
+                          (click)="confirmEffectiveness(row, true)"
+                          data-test="recidive-oui">
+                    <span i18n="@@capa.recurrence.yes">Oui</span>
+                  </button>
+                  <button mat-stroked-button type="button" class="confirm-no"
+                          [disabled]="!row.answerableNo || confirming === row.capaId"
+                          (click)="confirmEffectiveness(row, false)"
+                          data-test="recidive-non">
+                    <span i18n="@@capa.recurrence.no">Non</span>
+                  </button>
+                  <div class="dim" *ngIf="row.recurrenceAfterClosure"
+                       i18n="@@capa.recurrence.becomes-ineffective">
+                    Répondre « non » rend l'évaluation « inefficace ».
+                  </div>
+                </td>
+              </ng-container>
+
+              <tr mat-header-row *matHeaderRowDef="recurrenceColumns"></tr>
+              <tr mat-row *matRowDef="let row; columns: recurrenceColumns"></tr>
+            </table>
+          </div>
 
       </div>
     </mat-tab>

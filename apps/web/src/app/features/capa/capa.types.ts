@@ -471,3 +471,46 @@ export interface RecordEffectivenessRequest {
   observed: string;
   comment?: string;
 }
+
+/** De quel côté de la clôture une récidive est née (ADR : mesure par récidive). */
+export type RecurrenceTiming = 'BEFORE_CLOSURE' | 'AFTER_CLOSURE';
+
+/** Un écart récidivant, nommé par sa référence et situé par sa fabrication. */
+export interface RecurrentNcRow {
+  ncId: string;
+  reference: string;
+  title: string;
+  manufacturedOn?: string;
+  timing?: RecurrenceTiming;
+}
+
+/**
+ * Une ligne de la mesure par récidive.
+ *
+ * <p>`answerableYes` et `answerableNo` sont CALCULÉS PAR LE SERVEUR et publiés
+ * tels quels : l'écran ne refait pas la règle « avant / après la clôture ». Le
+ * jour où elle change, deux réponses existeraient, dont une fausse.
+ */
+export interface RecurrenceMeasureRow {
+  capaId: string;
+  title: string;
+  status: string;
+  closedAt?: string;
+  sourceNcId?: string;
+  sourceNcReference?: string;
+  sourceNcTitle?: string;
+  recurrences: RecurrentNcRow[];
+  /** Les récidives reçues du même type : les écarts reconnus plus l'écart courant. */
+  recurrenceCount: number;
+  timings: RecurrenceTiming[];
+  recurrenceBeforeClosure: boolean;
+  recurrenceAfterClosure: boolean;
+  answerableYes: boolean;
+  answerableNo: boolean;
+}
+
+export interface RecurrenceMeasureSummary {
+  total: number;
+  withRecurrenceAfterClosure: number;
+  rows: RecurrenceMeasureRow[];
+}

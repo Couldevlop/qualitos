@@ -19982,6 +19982,106 @@ historial de 12 meses</target>
         <source>Échec de la soumission (manifeste ou doublon)</source>
         <target state="translated">Error en el envío (manifiesto o duplicado)</target>
       </trans-unit>
+      <trans-unit id="capa.recurrence.declared-section" datatype="html">
+        <source>Récidives déclarées</source>
+        <target state="translated">Recurrencias declaradas</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.declared-intro" datatype="html">
+        <source>Une récidive née AVANT la clôture ne met pas la CAPA en cause : la pièce existait déjà, avec son défaut. Née APRÈS, elle établit que la CAPA n'a pas tenu. C'est le jour de FABRICATION du produit qui tranche, saisi au moment de déclarer la récidive.</source>
+        <target state="translated">Una recurrencia nacida ANTES del cierre no cuestiona la CAPA: la pieza ya existía, con su defecto. Nacida DESPUÉS, establece que la CAPA no se sostuvo. Decide la fecha de FABRICACIÓN del producto.</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.loading" datatype="html">
+        <source>Lecture des récidives…</source>
+        <target state="translated">Cargando recurrencias…</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.empty" datatype="html">
+        <source>Aucune CAPA n'a encore été déclarée efficace : il n'y a rien à démentir.</source>
+        <target state="translated">Ninguna CAPA se ha declarado eficaz todavía: no hay nada que desmentir.</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-closed" datatype="html">
+        <source>Clôturée le</source>
+        <target state="translated">Cerrada el</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.not-closed" datatype="html">
+        <source>Pas encore clôturée</source>
+        <target state="translated">Aún no cerrada</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-count" datatype="html">
+        <source>Récidives</source>
+        <target state="translated">Recurrencias</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-timing" datatype="html">
+        <source>Née avant / après la clôture</source>
+        <target state="translated">Recurrencia antes / después del cierre</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.before-closure" datatype="html">
+        <source>☒ avant</source>
+        <target state="translated">☒ antes</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.after-closure" datatype="html">
+        <source>☒ après</source>
+        <target state="translated">☒ después</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.no-timing" datatype="html">
+        <source>—</source>
+        <target state="translated">—</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-capa" datatype="html">
+        <source>CAPA</source>
+        <target state="translated">CAPA</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-source-nc" datatype="html">
+        <source>Écart d'origine</source>
+        <target state="translated">Desviación de origen</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.no-source-nc" datatype="html">
+        <source>Née d'un audit ou d'un risque</source>
+        <target state="translated">Nacida de una auditoría o de un riesgo</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-recurrent-ncs" datatype="html">
+        <source>Écarts récidivants</source>
+        <target state="translated">Desviaciones recurrentes</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.manufactured" datatype="html">
+        <source>fabriqué le</source>
+        <target state="translated">fabricado el</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.no-manufactured" datatype="html">
+        <source>· sans date de fabrication</source>
+        <target state="translated">· sin fecha de fabricación</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.none" datatype="html">
+        <source>Aucune</source>
+        <target state="translated">Ninguna</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-confirm" datatype="html">
+        <source>Confirmer l'efficacité</source>
+        <target state="translated">Confirmar la eficacia</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.yes" datatype="html">
+        <source>Oui</source>
+        <target state="translated">Sí</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.no" datatype="html">
+        <source>Non</source>
+        <target state="translated">No</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.becomes-ineffective" datatype="html">
+        <source>Répondre « non » rend l'évaluation « inefficace ».</source>
+        <target state="translated">Responder «no» hace que la evaluación sea «ineficaz».</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.confirmed" datatype="html">
+        <source>Efficacité enregistrée.</source>
+        <target state="translated">Eficacia registrada.</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.confirm-failed" datatype="html">
+        <source>Cette réponse a été refusée.</source>
+        <target state="translated">Esta respuesta fue rechazada.</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.load-failed" datatype="html">
+        <source>Impossible de charger la mesure par récidive.</source>
+        <target state="translated">No se pudo cargar la medición por recurrencia.</target>
+      </trans-unit>
       <trans-unit id="fivewhys.diagram.title" datatype="html">
         <source>Cascade des pourquoi</source>
         <target state="translated">Cascada de porqués</target>

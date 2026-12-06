@@ -2,8 +2,14 @@ import { Component, OnInit } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute } from '@angular/router';
 
+import { safeErrorMessage } from '../../../../core/http/error-message';
 import { CapaService } from '../../capa.service';
-import { CapaEffectivenessRow, CapaEffectivenessSummary } from '../../capa.types';
+import {
+  CapaEffectivenessRow,
+  CapaEffectivenessSummary,
+  RecurrenceMeasureRow,
+  RecurrenceMeasureSummary
+} from '../../capa.types';
 
 /**
  * L'efficacité mesurée des CAPA closes.
@@ -25,9 +31,27 @@ import { CapaEffectivenessRow, CapaEffectivenessSummary } from '../../capa.types
 export class CapaEffectivenessComponent implements OnInit {
 
   readonly columns = ['title', 'closedAt', 'recurrence', 'rate', 'declared'];
+
+  /**
+   * LES COLONNES DE LA MESURE PAR RÉCIDIVE, dans l'ordre de la spécification.
+   *
+   * <p>« Avant » et « après » sont RASSEMBLÉES en une colonne, comme la
+   * spécification l'autorise : les deux cases disaient la même chose deux fois,
+   * et une ligne qui n'a aucune récidive affichait alors deux cases vides côte
+   * à côte sans qu'on sache laquelle lire.
+   */
+  readonly recurrenceColumns = ['closedAt', 'count', 'timing', 'capa', 'sourceNc',
+                                'recurrences', 'confirm'];
   readonly windows = [3, 6, 12];
 
   summary?: CapaEffectivenessSummary;
+
+  /** La mesure par récidive ; chargée à la première visite de son onglet. */
+  recurrence?: RecurrenceMeasureSummary;
+  recurrenceLoading = false;
+
+  /** Le dossier dont la réponse est en cours d'envoi, pour ne pas la doubler. */
+  confirming?: string;
   months = 6;
   loading = false;
 
@@ -75,6 +99,69 @@ export class CapaEffectivenessComponent implements OnInit {
         this.snack.open(
           $localize`:@@capa.effectiveness.failed:Impossible de charger l'efficacité des CAPA.`,
           $localize`:@@common.ok:OK`, { duration: 4000 });
+      }
+    });
+  }
+
+  /**
+   * L'onglet de la mesure se charge quand on y va, et non à l'ouverture.
+   *
+   * <p>Deux requêtes au chargement pour un onglet qu'on ne regarde pas est un
+   * coût payé par tout le monde ; la mesure, elle, se consulte.
+   */
+  onTabChange(index: number): void {
+    this.tab = index;
+    if (index === 1 && !this.recurrence && !this.recurrenceLoading) {
+      this.loadRecurrence();
+    }
+  }
+
+  loadRecurrence(): void {
+    this.recurrenceLoading = true;
+    this.service.recurrenceMeasure().subscribe({
+      next: summary => {
+        this.recurrence = summary;
+        this.recurrenceLoading = false;
+      },
+      error: () => {
+        this.recurrenceLoading = false;
+        this.snack.open(
+          $localize`:@@capa.recurrence.load-failed:Impossible de charger la mesure par récidive.`,
+          $localize`:@@common.ok:OK`, { duration: 4000 });
+      }
+    });
+  }
+
+  /**
+   * Répond à la question d'efficacité depuis le tableau.
+   *
+   * <p>Le serveur recalcule les preuves et REFUSE la réponse que les récidives
+   * ne permettent pas. Son refus s'affiche tel quel : il dit de quel côté de la
+   * clôture la récidive est née, et c'est ce que le lecteur a besoin de savoir.
+   */
+  confirmEffectiveness(row: RecurrenceMeasureRow, effective: boolean): void {
+    if (this.confirming) {
+      return;
+    }
+    this.confirming = row.capaId;
+    this.service.confirmRecurrenceEffectiveness(row.capaId, effective).subscribe({
+      next: () => {
+        this.confirming = undefined;
+        this.snack.open(
+          $localize`:@@capa.recurrence.confirmed:Efficacité enregistrée.`,
+          $localize`:@@common.ok:OK`, { duration: 3000 });
+        // La reponse change l'onglet des evaluations autant que celui-ci : les
+        // deux se relisent, sinon l'un montrerait l'etat d'avant.
+        this.recurrence = undefined;
+        this.loadRecurrence();
+        this.reload();
+      },
+      error: err => {
+        this.confirming = undefined;
+        this.snack.open(
+          safeErrorMessage(err,
+            $localize`:@@capa.recurrence.confirm-failed:Cette réponse a été refusée.`),
+          $localize`:@@common.ok:OK`, { duration: 6000 });
       }
     });
   }

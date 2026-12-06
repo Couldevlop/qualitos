@@ -19982,6 +19982,106 @@ historique 12 mois</source>
         <source>Échec de la soumission (manifeste ou doublon)</source>
         <target state="translated">提交失败（清单或重复）</target>
       </trans-unit>
+      <trans-unit id="capa.recurrence.declared-section" datatype="html">
+        <source>Récidives déclarées</source>
+        <target state="translated">已申明的复发</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.declared-intro" datatype="html">
+        <source>Une récidive née AVANT la clôture ne met pas la CAPA en cause : la pièce existait déjà, avec son défaut. Née APRÈS, elle établit que la CAPA n'a pas tenu. C'est le jour de FABRICATION du produit qui tranche, saisi au moment de déclarer la récidive.</source>
+        <target state="translated">在关闭之前产生的复发不构成对CAPA的质疑：零件连同缺陷已经存在。在关闭之后产生的复发则表明CAPA未能奏效。由产品的制造日期决定。</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.loading" datatype="html">
+        <source>Lecture des récidives…</source>
+        <target state="translated">正在读取复发…</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.empty" datatype="html">
+        <source>Aucune CAPA n'a encore été déclarée efficace : il n'y a rien à démentir.</source>
+        <target state="translated">尚无CAPA被宣告为有效：没有可被否定的内容。</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-closed" datatype="html">
+        <source>Clôturée le</source>
+        <target state="translated">关闭日期</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.not-closed" datatype="html">
+        <source>Pas encore clôturée</source>
+        <target state="translated">尚未关闭</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-count" datatype="html">
+        <source>Récidives</source>
+        <target state="translated">复发</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-timing" datatype="html">
+        <source>Née avant / après la clôture</source>
+        <target state="translated">关闭前／关闭后的复发</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.before-closure" datatype="html">
+        <source>☒ avant</source>
+        <target state="translated">☒ 关闭前</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.after-closure" datatype="html">
+        <source>☒ après</source>
+        <target state="translated">☒ 关闭后</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.no-timing" datatype="html">
+        <source>—</source>
+        <target state="translated">—</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-capa" datatype="html">
+        <source>CAPA</source>
+        <target state="translated">CAPA</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-source-nc" datatype="html">
+        <source>Écart d'origine</source>
+        <target state="translated">源不符项</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.no-source-nc" datatype="html">
+        <source>Née d'un audit ou d'un risque</source>
+        <target state="translated">源自审核或风险</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-recurrent-ncs" datatype="html">
+        <source>Écarts récidivants</source>
+        <target state="translated">复发的不符项</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.manufactured" datatype="html">
+        <source>fabriqué le</source>
+        <target state="translated">制造于</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.no-manufactured" datatype="html">
+        <source>· sans date de fabrication</source>
+        <target state="translated">· 无制造日期</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.none" datatype="html">
+        <source>Aucune</source>
+        <target state="translated">无</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-confirm" datatype="html">
+        <source>Confirmer l'efficacité</source>
+        <target state="translated">确认有效性</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.yes" datatype="html">
+        <source>Oui</source>
+        <target state="translated">是</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.no" datatype="html">
+        <source>Non</source>
+        <target state="translated">否</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.becomes-ineffective" datatype="html">
+        <source>Répondre « non » rend l'évaluation « inefficace ».</source>
+        <target state="translated">回答“否”会使评估成为“无效”。</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.confirmed" datatype="html">
+        <source>Efficacité enregistrée.</source>
+        <target state="translated">已记录有效性。</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.confirm-failed" datatype="html">
+        <source>Cette réponse a été refusée.</source>
+        <target state="translated">此回答已被拒绝。</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.load-failed" datatype="html">
+        <source>Impossible de charger la mesure par récidive.</source>
+        <target state="translated">无法加载复发度量。</target>
+      </trans-unit>
       <trans-unit id="fivewhys.diagram.title" datatype="html">
         <source>Cascade des pourquoi</source>
         <target state="translated">为什么的层层递进</target>

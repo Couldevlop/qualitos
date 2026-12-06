@@ -20,7 +20,8 @@ import {
   EffectivenessReview,
   EvaluationBoard,
   EvaluationRow,
-  RecordEffectivenessRequest
+  RecordEffectivenessRequest,
+  RecurrenceMeasureSummary
 } from './capa.types';
 
 @Injectable({ providedIn: 'root' })
@@ -808,6 +809,28 @@ export class CapaService {
     };
   }
 
+
+  // ---------- Mesure par récidive ----------
+
+  /** Les CAPA répondues « efficaces », et ce que les récidives en disent. */
+  recurrenceMeasure(): Observable<RecurrenceMeasureSummary> {
+    return this.http.get<RecurrenceMeasureSummary>(
+      `${environment.apiBaseUrl}/api/v1/capa/recurrence-measure`);
+  }
+
+  /**
+   * Confirme — ou refuse — l'efficacité au vu des récidives.
+   *
+   * <p>Le serveur recalcule les preuves et REFUSE la réponse que les récidives
+   * ne permettent pas : l'écran grise une case, il ne garde pas la règle.
+   */
+  confirmRecurrenceEffectiveness(capaId: string, effective: boolean,
+                                 observed?: string): Observable<void> {
+    return this.http.post<void>(
+      `${environment.apiBaseUrl}/api/v1/capa/recurrence-measure/${capaId}/confirm`,
+      { effective, observed });
+  }
+
 }
 
 /**
@@ -838,4 +861,5 @@ function mockClosureBlockers(c: CapaCaseResponse): ClosureBlocker[] {
     blockers.push({ code: 'CONTAINMENT_ONLY', count: c.actions.length });
   }
   return blockers;
+
 }
