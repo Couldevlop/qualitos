@@ -54,7 +54,7 @@ class SupplierNcExportRowsAdapterTest {
                 reference, "L-4471", "Jeu au montage.",
                 NonConformitySeverity.MAJOR, NonConformityStatus.OPEN,
                 LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 20), "Outil remplace.",
-                "CAP-12", 240, true, false, 3L, CREE, CREE);
+                "CAP-12", 240, null, null, true, false, 3L, CREE, CREE);
     }
 
     private void listeRend(SupplierDto.NonConformityResponse... ecarts) {

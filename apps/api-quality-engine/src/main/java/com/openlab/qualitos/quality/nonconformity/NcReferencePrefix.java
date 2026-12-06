@@ -25,6 +25,21 @@ public final class NcReferencePrefix {
     /** Écart imputé à un fournisseur, suivi dans le registre fournisseurs. */
     public static final String SUPPLIER = "Sup-NC-";
 
+    /**
+     * Un écart fournisseur déclaré RÉCIDIVE d'un écart antérieur.
+     *
+     * <p>Le préfixe le dit dès la référence, et c'est là tout l'intérêt : cité
+     * dans un courriel au fournisseur, dans un plan de surveillance ou en
+     * réunion, un numéro en {@code Recur-} annonce de lui-même que le problème
+     * n'est pas nouveau. C'est précisément ce que la seule lecture d'un tableau
+     * de liens ne donne jamais.
+     *
+     * <p>Il PRÉFIXE celui du registre au lieu de le remplacer : l'écart reste un
+     * écart fournisseur, et {@code Recur-Sup-NC-2026-0007} se rattache encore au
+     * bon registre à l'œil nu.
+     */
+    public static final String RECURRENT_SUPPLIER = "Recur-" + SUPPLIER;
+
     private NcReferencePrefix() {
     }
 

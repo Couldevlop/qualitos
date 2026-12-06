@@ -1,5 +1,6 @@
 package com.openlab.qualitos.quality.supplier;
 
+import com.openlab.qualitos.quality.nonconformity.NcCategory;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -104,13 +105,29 @@ public final class SupplierDto {
             Boolean eightDRequested,
             Boolean eightDReceived,
             // Absent : ouverte. Une NC se saisit aussi déjà clôturée ou annulée.
-            NonConformityStatus status
+            NonConformityStatus status,
+            /**
+             * DE QUEL ORDRE est l'écart, et quelle NATURE a le constat.
+             *
+             * <p>Facultatifs : un écart se saisit encore sans être classé, et
+             * les écarts déjà en base ne le sont pas. Mais sans eux, aucune
+             * récidive ne peut lui être proposée — le rapprochement se fait sur
+             * fournisseur, catégorie, nature et référence de pièce.
+             */
+            NcCategory category,
+            @Size(max = 30) String natureCode,
+            /**
+             * Les écarts antérieurs que le lecteur RECONNAÎT comme le même
+             * problème. Cochés, la référence du nouvel écart prend le préfixe
+             * {@code Recur-}.
+             */
+            List<UUID> recurrenceOfNcIds
     ) {
         public CreateNonConformityRequest(String lotReference, String description, NonConformitySeverity severity,
                                           LocalDate detectedOn, String partNumber, Integer partQuantity,
                                           Boolean eightDRequested, Boolean eightDReceived) {
             this(lotReference, description, severity, detectedOn, partNumber, partQuantity,
-                    eightDRequested, eightDReceived, null);
+                    eightDRequested, eightDReceived, null, null, null, null);
         }
     }
 
@@ -127,7 +144,14 @@ public final class SupplierDto {
             String partNumber,
             @Min(1) @Max(MAX_PART_QUANTITY) Integer partQuantity,
             Boolean eightDRequested,
-            Boolean eightDReceived
+            Boolean eightDReceived,
+            /*
+             * Le classement se corrige : il se trouve souvent après coup, quand
+             * l'analyse a dit de quoi il s'agissait vraiment. La RÉFÉRENCE, elle,
+             * ne bouge pas -- elle a déjà été citée au-dehors.
+             */
+            NcCategory category,
+            @Size(max = 30) String natureCode
     ) {}
 
     public record NonConformityResponse(
@@ -147,6 +171,8 @@ public final class SupplierDto {
             String resolution,
             String partNumber,
             Integer partQuantity,
+            NcCategory category,
+            String natureCode,
             boolean eightDRequested,
             boolean eightDReceived,
             long documentCount,
