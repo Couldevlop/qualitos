@@ -273,6 +273,9 @@ export class NcCreateDialogComponent implements OnInit {
 
   cherchantSimilaires = false;
 
+  /** Le lot ne se demande qu'à qui en a un : le bouton le fait apparaître. */
+  lotDemande = false;
+
   /**
    * Le classement de la dernière recherche, pour ne pas la refaire à
    * l'identique : ce point est appelé à chaque frappe dans le formulaire.
@@ -322,6 +325,12 @@ export class NcCreateDialogComponent implements OnInit {
       .pipe(finalize(() => (this.cherchantSimilaires = false)))
       .subscribe({
         next: lignes => {
+          // UNE REPONSE TARDIVE NE S'APPLIQUE PAS A UN AUTRE CLASSEMENT : la
+          // reponse lente d'une recherche abandonnee ecrasait la liste de la
+          // recherche en cours, et proposait les ecarts d'une autre nature.
+          if (classement !== this.dernierClassement) {
+            return;
+          }
           this.similaires = lignes;
           // CE QUI N'EST PLUS PROPOSE NE RESTE PAS RECONNU : sans cela, un
           // ecart coche puis sorti de la liste par un changement de classement
@@ -339,7 +348,15 @@ export class NcCreateDialogComponent implements OnInit {
     this.dernierClassement = null;
     this.similaires = [];
     this.reconnus.clear();
+    // Le lot repart avec la question : laisser le champ ouvert sur un ecart
+    // qui n'est plus une reprise aurait fait saisir un lot que rien ne lit.
+    this.lotDemande = false;
+    this.form.patchValue({ batchNumber: '' });
     this.appliquerExigenceDeDate();
+  }
+
+  demanderLeLot(): void {
+    this.lotDemande = true;
   }
 
   estReconnu(id: string): boolean {

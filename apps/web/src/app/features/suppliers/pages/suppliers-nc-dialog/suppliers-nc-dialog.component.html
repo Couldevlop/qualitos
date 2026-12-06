@@ -12,7 +12,8 @@
          il s'agit : le reste de la fiche n'a pas de sens sans fournisseur. -->
     <mat-form-field appearance="outline" class="full" *ngIf="choosingSupplier">
       <mat-label i18n="@@suppliers.nc-list.filter-supplier">Fournisseur</mat-label>
-      <mat-select formControlName="supplierId" required data-test="fournisseur-nc">
+      <mat-select formControlName="supplierId"
+                  (selectionChange)="chercherSimilaires()" required data-test="fournisseur-nc">
         <mat-option *ngFor="let s of suppliers" [value]="s.id">{{ s.code }} — {{ s.name }}</mat-option>
       </mat-select>
       <mat-error i18n="@@suppliers.nc.supplier-required">Choisissez le fournisseur concerné.</mat-error>

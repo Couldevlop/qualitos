@@ -30079,12 +30079,20 @@ historique 12 mois</source>
         <target state="translated">البداية</target>
       </trans-unit>
       <trans-unit id="nc.recurrence.section" datatype="html">
-        <source>Écarts antérieurs similaires</source>
-        <target state="translated">الحالات السابقة المشابهة</target>
+        <source>Écarts antérieurs similaires trouvés</source>
+        <target state="translated">تم العثور على حالات سابقة مشابهة</target>
       </trans-unit>
       <trans-unit id="nc.recurrence.hint" datatype="html">
-        <source>Ces écarts portent la même catégorie, la même nature et le même produit. Cochez ceux que vous reconnaissez comme le même problème — la gravité n'entre pas dans le rapprochement : un défaut mineur qui revient en majeur reste le même défaut.</source>
-        <target state="translated">تشترك هذه الحالات في الفئة والطبيعة والمنتج. حدّد ما تعتبره المشكلة نفسها؛ الخطورة لا تدخل في المطابقة.</target>
+        <source>Même catégorie, même nature et même produit. Merci de les relire avant de créer cette NC, et de cocher ceux qui sont le même problème.</source>
+        <target state="translated">الفئة والطبيعة والمنتج نفسها. يُرجى مراجعتها قبل إنشاء هذه الحالة، وتحديد ما يمثّل المشكلة نفسها.</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.same" datatype="html">
+        <source>Même écart</source>
+        <target state="translated">الحالة نفسها</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.add-batch" datatype="html">
+        <source>Ajouter un lot ou un ordre de fabrication (optionnel)</source>
+        <target state="translated">إضافة دفعة أو أمر عمل (اختياري)</target>
       </trans-unit>
       <trans-unit id="nc.recurrence.review" datatype="html">
         <source>Relire</source>

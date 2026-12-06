@@ -153,25 +153,51 @@
 
 .candidat {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  align-items: flex-start;
+  gap: 4px;
   padding: 6px 8px 6px 4px;
   border: 1px solid var(--qos-border, rgba(0, 0, 0, 0.12));
   border-radius: 8px;
 }
 
 /* La référence et le titre se lisent SUR DEUX LIGNES : c'est la référence qu'on
-   cite, et le titre qui fait reconnaître. Sur une seule ligne, le titre long
-   poussait le bouton de relecture hors de la fenêtre. */
-.candidat__reference,
-.candidat__titre {
-  display: block;
+   cite, et le titre qui fait reconnaître. Sur une seule ligne, un titre long
+   poussait la gravité hors de la fenêtre. */
+.candidat__corps {
+  display: grid;
+  min-width: 0;
+  padding-top: 2px;
 }
 
+/* Le libellé de la case reste discret : c'est la référence qui porte le regard. */
+.candidat__meme {
+  font-size: 0.8125rem;
+  color: var(--qos-text-muted, rgba(0, 0, 0, 0.6));
+}
+
+/* La référence est un BOUTON — elle ouvre la relecture — mais elle se lit comme
+   une référence : pas de fond, pas de bordure, le soulignement au survol. */
 .candidat__reference {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   font-weight: 600;
   line-height: 1.3;
+  color: var(--qos-accent-fg, inherit);
+  cursor: pointer;
+  text-align: left;
+}
+
+.candidat__reference:hover,
+.candidat__reference:focus-visible {
+  text-decoration: underline;
+}
+
+.recidive__lot-bouton {
+  justify-self: start;
+  margin-top: 4px;
 }
 
 .candidat__titre {

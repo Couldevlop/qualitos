@@ -7,29 +7,41 @@ id: (fr, en, es, ar, ja, zh)
 TRANSLATIONS = {
     # --- Bloc des écarts antérieurs similaires (écart interne / externe) ---
     'nc.recurrence.section': (
-        'Écarts antérieurs similaires',
-        'Similar previous NCs',
-        'Desviaciones anteriores similares',
-        'الحالات السابقة المشابهة',
-        '類似の過去の不適合',
-        '类似的历史不符项',
+        'Écarts antérieurs similaires trouvés',
+        'Similar previous NCs found',
+        'Desviaciones anteriores similares encontradas',
+        'تم العثور على حالات سابقة مشابهة',
+        '類似の過去の不適合が見つかりました',
+        '找到类似的历史不符项',
     ),
     'nc.recurrence.hint': (
-        "Ces écarts portent la même catégorie, la même nature et le même produit. "
-        "Cochez ceux que vous reconnaissez comme le même problème — la gravité n'entre "
-        "pas dans le rapprochement : un défaut mineur qui revient en majeur reste le "
-        "même défaut.",
-        'These NCs share the same category, nature and part. Tick the ones you recognise '
-        'as the same problem — severity is ignored for matching: a minor defect that comes '
-        'back as major is still the same defect.',
-        'Estas desviaciones comparten la categoría, la naturaleza y el producto. Marque las '
-        'que reconozca como el mismo problema: la gravedad no interviene en la correlación.',
-        'تشترك هذه الحالات في الفئة والطبيعة والمنتج. حدّد ما تعتبره المشكلة نفسها؛ '
-        'الخطورة لا تدخل في المطابقة.',
-        'これらの不適合は同じ分類・性質・製品を持ちます。同じ問題だと認めるものに'
-        'チェックを入れてください。重大度は照合に含まれません。',
-        '这些不符项具有相同的类别、性质和产品。请勾选您认为属于同一问题的项；'
-        '严重度不参与匹配。',
+        "Même catégorie, même nature et même produit. Merci de les relire avant de "
+        "créer cette NC, et de cocher ceux qui sont le même problème.",
+        'Same category, nature and product. Please re-read them before creating this '
+        'NC, and tick the ones that are the same issue.',
+        'Misma categoría, misma naturaleza y mismo producto. Vuelva a leerlas antes de '
+        'crear esta NC y marque las que sean el mismo problema.',
+        'الفئة والطبيعة والمنتج نفسها. يُرجى مراجعتها قبل إنشاء هذه الحالة، وتحديد ما '
+        'يمثّل المشكلة نفسها.',
+        '同じ分類・性質・製品です。この不適合を作成する前に再読し、同じ問題である'
+        'ものにチェックを入れてください。',
+        '类别、性质和产品相同。请在创建本不符项前重新阅读，并勾选属于同一问题的项。',
+    ),
+    'nc.recurrence.same': (
+        'Même écart',
+        'Same NC',
+        'Misma desviación',
+        'الحالة نفسها',
+        '同じ不適合',
+        '同一不符项',
+    ),
+    'nc.recurrence.add-batch': (
+        'Ajouter un lot ou un ordre de fabrication (optionnel)',
+        'Add a lot or work order (optional)',
+        'Añadir un lote u orden de fabricación (opcional)',
+        'إضافة دفعة أو أمر عمل (اختياري)',
+        'ロットまたは製造指示を追加（任意）',
+        '添加批次或工单（可选）',
     ),
     'nc.recurrence.review': (
         'Relire',

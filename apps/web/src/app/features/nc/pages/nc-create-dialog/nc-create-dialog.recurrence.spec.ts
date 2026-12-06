@@ -2,6 +2,8 @@ import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatNativeDateModule } from '@angular/material/core';
 import { MatRadioModule } from '@angular/material/radio';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { of, throwError } from 'rxjs';
@@ -62,7 +64,8 @@ describe('NcCreateDialogComponent — récidive déclarée à la saisie', () => 
     dialogOuvert = jasmine.createSpy('open');
     await TestBed.configureTestingModule({
       declarations: [NcCreateDialogComponent],
-      imports: [SharedModule, UiModule, UserPickerModule, MatRadioModule, NoopAnimationsModule],
+      imports: [SharedModule, UiModule, UserPickerModule, MatRadioModule,
+                MatDatepickerModule, MatNativeDateModule, NoopAnimationsModule],
       providers: [
         { provide: DirectoryService, useValue: ANNUAIRE_MUET },
         provideHttpClient(withInterceptorsFromDi()),
@@ -266,6 +269,51 @@ describe('NcCreateDialogComponent — récidive déclarée à la saisie', () => 
     expect(component.form.controls.manufacturedOn.hasError('required'))
       .withContext('une recherche en panne ne doit pas exiger une date')
       .toBeFalse();
+  });
+
+  it('ignore la réponse tardive d\'une recherche abandonnée', () => {
+    component.form.patchValue({
+      category: 'PRODUCT', subcategoryCode: 'PRD-DIM', productId: PRODUIT
+    });
+    component.chercherSimilaires();
+    const abandonnee = http.expectOne(r => r.url === `${endpoint}/recurrence/similar`);
+
+    // La nature change avant que la premiere reponse n'arrive.
+    component.form.patchValue({ subcategoryCode: 'PRD-ASP' });
+    component.chercherSimilaires();
+    const courante = http.expectOne(r => r.url === `${endpoint}/recurrence/similar`);
+
+    abandonnee.flush([AUTRE_ANCIEN]);
+    courante.flush([ANCIEN]);
+
+    // La reponse lente de la recherche abandonnee ecrasait la liste de la
+    // recherche en cours, et proposait les ecarts d'une autre nature.
+    expect(component.similaires).toEqual([ANCIEN]);
+  });
+
+  it('cache le lot derrière un bouton, et l\'oublie avec la question', () => {
+    classe([ANCIEN]);
+    component.basculerRecidive(ANCIEN.id);
+    fixture.detectChanges();
+
+    expect(component.lotDemande)
+      .withContext('facultatif, il n\'a pas a occuper une place a cote d\'une question obligatoire')
+      .toBeFalse();
+    expect(fixture.nativeElement.querySelector('[data-test="recidive-lot"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-test="recidive-lot-bouton"]')).not.toBeNull();
+
+    component.demanderLeLot();
+    component.form.patchValue({ batchNumber: 'LOT-88' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-test="recidive-lot"]')).not.toBeNull();
+
+    // L'ecart cesse d'etre une reprise : un lot que plus rien ne lit ne reste pas.
+    component.basculerRecidive(ANCIEN.id);
+    component.form.patchValue({ productId: '' });
+    component.chercherSimilaires();
+
+    expect(component.lotDemande).toBeFalse();
+    expect(component.form.getRawValue().batchNumber).toBe('');
   });
 
   it('changer de famille efface les candidats du classement précédent', () => {

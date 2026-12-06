@@ -201,7 +201,9 @@ export class SuppliersNcDialogComponent implements OnInit {
     const fournisseur = this.data.supplierId ?? this.data.nc?.supplierId ?? v.supplierId;
     const piece = v.partNumber?.trim();
     const classement = [fournisseur, v.category, v.natureCode, piece].join('#');
-    if (!fournisseur || !v.category || !v.natureCode || !piece) {
+    // LA RECIDIVE SE DECLARE A LA SAISIE, PAS EN MODIFICATION : la mise a jour
+    // n'emporte pas les coches, et une case qui ne produit rien mentirait.
+    if (this.editing || !fournisseur || !v.category || !v.natureCode || !piece) {
       this.oublierLesSimilaires();
       return;
     }
@@ -217,6 +219,12 @@ export class SuppliersNcDialogComponent implements OnInit {
       .pipe(finalize(() => (this.cherchantSimilaires = false)))
       .subscribe({
         next: lignes => {
+          // UNE REPONSE TARDIVE NE S'APPLIQUE PAS A UN AUTRE CLASSEMENT : la
+          // reponse lente d'une recherche abandonnee ecrasait la liste de la
+          // recherche en cours, et proposait les ecarts d'une autre nature.
+          if (classement !== this.dernierClassement) {
+            return;
+          }
           this.similaires = lignes;
           // CE QUI N'EST PLUS PROPOSE NE RESTE PAS RECONNU : un ecart coche
           // puis sorti de la liste serait parti en lien sans plus etre visible.

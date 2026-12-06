@@ -3,7 +3,7 @@ import { FormBuilder } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import { SharedModule } from '../../../../shared/shared.module';
 import { UiModule } from '../../../../shared/ui/ui.module';
@@ -201,6 +201,45 @@ describe('SuppliersNcDialogComponent — classement et récidive', () => {
     expect(component.cherchantSimilaires).toBeFalse();
     expect(component.similaires.length).toBe(0);
     expect(component.recidiveDeclaree).toBeFalse();
+  });
+
+  it('ne propose AUCUNE récidive en modification', () => {
+    const existant = {
+      id: 'snc-7', supplierId: 's-1', status: 'OPEN', detectedOn: '2026-11-02',
+      severity: 'MAJOR', partNumber: 'PN-7', partQuantity: 1,
+      category: 'PRODUCT' as const, natureCode: 'PRD-DIM',
+      eightDRequested: false, eightDReceived: false
+    } as NonConformityResponse;
+    svc.similarNcs.and.returnValue(of([ANCIEN]));
+
+    const edit = new SuppliersNcDialogComponent(
+      TestBed.inject(FormBuilder), svc, CATALOGUE as never, snack, ref,
+      { supplierId: 's-1', nc: existant });
+    edit.chercherSimilaires();
+
+    // La mise a jour n'emporte pas les coches : une case qui ne produit rien
+    // mentirait a l'ecran.
+    expect(svc.similarNcs).not.toHaveBeenCalled();
+    expect(edit.similaires.length).toBe(0);
+  });
+
+  it('ignore la réponse tardive d\'une recherche abandonnée', () => {
+    const lente = new Subject<SimilarSupplierNcRow[]>();
+    svc.similarNcs.and.returnValue(lente.asObservable());
+    component.form.patchValue({
+      category: 'PRODUCT', natureCode: 'PRD-DIM', partNumber: 'PN-7'
+    });
+    component.chercherSimilaires();
+
+    // La nature change avant que la premiere reponse n'arrive.
+    svc.similarNcs.and.returnValue(of([ANCIEN]));
+    component.form.patchValue({ natureCode: 'PRD-ASP' });
+    component.chercherSimilaires();
+
+    lente.next([AUTRE_ANCIEN]);
+    lente.complete();
+
+    expect(component.similaires).toEqual([ANCIEN]);
   });
 
   it('n\'impose PAS le classement à un écart saisi avant qu\'il existe', () => {

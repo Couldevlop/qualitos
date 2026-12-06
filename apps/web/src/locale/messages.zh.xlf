@@ -30079,12 +30079,20 @@ historique 12 mois</source>
         <target state="translated">开始</target>
       </trans-unit>
       <trans-unit id="nc.recurrence.section" datatype="html">
-        <source>Écarts antérieurs similaires</source>
-        <target state="translated">类似的历史不符项</target>
+        <source>Écarts antérieurs similaires trouvés</source>
+        <target state="translated">找到类似的历史不符项</target>
       </trans-unit>
       <trans-unit id="nc.recurrence.hint" datatype="html">
-        <source>Ces écarts portent la même catégorie, la même nature et le même produit. Cochez ceux que vous reconnaissez comme le même problème — la gravité n'entre pas dans le rapprochement : un défaut mineur qui revient en majeur reste le même défaut.</source>
-        <target state="translated">这些不符项具有相同的类别、性质和产品。请勾选您认为属于同一问题的项；严重度不参与匹配。</target>
+        <source>Même catégorie, même nature et même produit. Merci de les relire avant de créer cette NC, et de cocher ceux qui sont le même problème.</source>
+        <target state="translated">类别、性质和产品相同。请在创建本不符项前重新阅读，并勾选属于同一问题的项。</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.same" datatype="html">
+        <source>Même écart</source>
+        <target state="translated">同一不符项</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.add-batch" datatype="html">
+        <source>Ajouter un lot ou un ordre de fabrication (optionnel)</source>
+        <target state="translated">添加批次或工单（可选）</target>
       </trans-unit>
       <trans-unit id="nc.recurrence.review" datatype="html">
         <source>Relire</source>

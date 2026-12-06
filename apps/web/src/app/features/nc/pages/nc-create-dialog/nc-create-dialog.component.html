@@ -226,32 +226,35 @@
     défaut, pas avant.
   -->
   <div class="recidive full" *ngIf="similaires.length" data-test="recidive-bloc">
-    <h3 class="qfd-section" i18n="@@nc.recurrence.section">Écarts antérieurs similaires</h3>
+    <h3 class="qfd-section" i18n="@@nc.recurrence.section">
+      Écarts antérieurs similaires trouvés
+    </h3>
 
     <p class="recidive__hint" i18n="@@nc.recurrence.hint">
-      Ces écarts portent la même catégorie, la même nature et le même produit.
-      Cochez ceux que vous reconnaissez comme le même problème — la gravité n'entre
-      pas dans le rapprochement : un défaut mineur qui revient en majeur reste le
-      même défaut.
+      Même catégorie, même nature et même produit. Merci de les relire avant de créer
+      cette NC, et de cocher ceux qui sont le même problème.
     </p>
 
     <ul class="recidive__liste">
       <li class="candidat" *ngFor="let ligne of similaires">
         <mat-checkbox [checked]="estReconnu(ligne.id)"
                       (change)="basculerRecidive(ligne.id)"
-                      [attr.data-test]="'recidive-case'">
-          <span class="candidat__reference">{{ ligne.reference }}</span>
-          <!-- Le titre EN PETIT SOUS la référence : c'est lui qui fait
-               reconnaître, mais c'est la référence qu'on cite. -->
-          <span class="candidat__titre">{{ ligne.title }}</span>
+                      data-test="recidive-case">
+          <span class="candidat__meme" i18n="@@nc.recurrence.same">Même écart</span>
         </mat-checkbox>
 
-        <!-- Relire avant de trancher, sans quitter la saisie. -->
-        <button mat-button type="button" (click)="relire(ligne)"
-                data-test="recidive-relire">
-          <mat-icon aria-hidden="true">visibility</mat-icon>
-          <span i18n="@@nc.recurrence.review">Relire</span>
-        </button>
+        <div class="candidat__corps">
+          <!-- LA RÉFÉRENCE OUVRE LA RELECTURE : c'est le geste de la
+               spécification. Un bouton et non un lien : il n'y a pas d'adresse
+               derrière, et un bouton se tient au clavier comme à la souris. -->
+          <button type="button" class="candidat__reference" (click)="relire(ligne)"
+                  data-test="recidive-relire">{{ ligne.reference }}</button>
+          <!-- Le titre EN PETIT SOUS la référence : c'est lui qui fait
+               reconnaître, mais c'est la référence qu'on cite. -->
+          <span class="candidat__titre">
+            {{ ligne.title }}<ng-container *ngIf="ligne.severity"> · {{ ligne.severity | severityLabel }}</ng-container>
+          </span>
+        </div>
       </li>
     </ul>
 
@@ -278,7 +281,16 @@
         </mat-error>
       </mat-form-field>
 
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <!-- LE LOT EST DERRIÈRE UN BOUTON : facultatif, il n'a pas à occuper une
+           place à côté d'une question obligatoire. Il se demande à qui en a un. -->
+      <button mat-stroked-button type="button" class="recidive__lot-bouton"
+              *ngIf="!lotDemande" (click)="demanderLeLot()"
+              data-test="recidive-lot-bouton">
+        <mat-icon aria-hidden="true">add</mat-icon>
+        <span i18n="@@nc.recurrence.add-batch">Ajouter un lot ou un ordre de fabrication (optionnel)</span>
+      </button>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" *ngIf="lotDemande">
         <mat-label i18n="@@nc.recurrence.batch">Lot ou ordre de fabrication</mat-label>
         <input matInput formControlName="batchNumber" maxlength="100"
                data-test="recidive-lot">
