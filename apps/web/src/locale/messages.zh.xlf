@@ -30142,6 +30142,38 @@ historique 12 mois</source>
         <source>Aucune action n'a été ouverte sur cet écart.</source>
         <target state="translated">未针对此不符项开展任何行动。</target>
       </trans-unit>
+      <trans-unit id="suppliers.nc.category" datatype="html">
+        <source>Catégorie</source>
+        <target state="translated">类别</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.category-required" datatype="html">
+        <source>Choisissez une catégorie.</source>
+        <target state="translated">请选择类别。</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.nature" datatype="html">
+        <source>Nature du constat</source>
+        <target state="translated">发现项的性质</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.nature-required" datatype="html">
+        <source>Choisissez la nature du constat.</source>
+        <target state="translated">请选择发现项的性质。</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.nature-pick-category" datatype="html">
+        <source>Choisissez d'abord la catégorie.</source>
+        <target state="translated">请先选择类别。</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.nature-empty" datatype="html">
+        <source>Aucune nature au catalogue : prévenez l'administrateur du compte.</source>
+        <target state="translated">目录中没有性质项：请通知账户管理员。</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.recurrence-section" datatype="html">
+        <source>Écarts antérieurs similaires chez ce fournisseur</source>
+        <target state="translated">该供应商的类似历史不符项</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.recurrence-hint" datatype="html">
+        <source>Ces écarts portent la même catégorie, la même nature et la même référence de pièce, chez ce fournisseur. Cochez ceux que vous reconnaissez comme le même problème — la gravité n'entre pas dans le rapprochement : un défaut mineur qui revient en majeur reste le même défaut.</source>
+        <target state="translated">这些不符项在该供应商处具有相同的类别、性质和零件号。请勾选您认为属于同一问题的项；严重度不参与匹配。</target>
+      </trans-unit>
       <trans-unit id="common.retry" datatype="html">
         <source>Réessayer</source>
         <target state="translated">重试</target>

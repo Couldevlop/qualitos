@@ -25,3 +25,64 @@ mat-dialog-actions button[type='submit'] { display: inline-flex; align-items: ce
   font-weight: 600;
 }
 .hint { margin: var(--qos-space-2) 0 0; color: var(--qos-fg-tertiary); font-size: var(--qos-fs-xs); }
+
+/* ---------- Écarts antérieurs similaires ---------- */
+
+.recidive__titre {
+  margin: 0 0 4px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--qos-text-muted, rgba(0, 0, 0, 0.6));
+}
+
+.recidive__hint {
+  margin: 0 0 12px;
+  color: var(--qos-text-muted, rgba(0, 0, 0, 0.6));
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.recidive__liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.candidat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px 6px 4px;
+  border: 1px solid var(--qos-border, rgba(0, 0, 0, 0.12));
+  border-radius: 8px;
+}
+
+/* La référence et le descriptif se lisent SUR DEUX LIGNES : c'est la référence
+   qu'on cite, et le descriptif qui fait reconnaître. Sur une seule ligne, un
+   descriptif long poussait la date hors de la fenêtre. */
+.candidat__reference,
+.candidat__titre {
+  display: block;
+}
+
+.candidat__reference {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.candidat__titre {
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--qos-text-muted, rgba(0, 0, 0, 0.6));
+}
+
+.candidat__date {
+  font-size: 0.8125rem;
+  color: var(--qos-text-muted, rgba(0, 0, 0, 0.6));
+  white-space: nowrap;
+}

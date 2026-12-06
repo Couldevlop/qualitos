@@ -7,9 +7,17 @@ import { of, throwError } from 'rxjs';
 
 import { SharedModule } from '../../../../shared/shared.module';
 import { UiModule } from '../../../../shared/ui/ui.module';
+import { NcService } from '../../../nc/nc.service';
 import { SuppliersService } from '../../suppliers.service';
 import { NonConformityResponse } from '../../suppliers.types';
 import { SuppliersNcDialogComponent } from './suppliers-nc-dialog.component';
+
+/** Deux natures d'une meme famille : de quoi choisir, et de quoi filtrer. */
+const NATURES = [
+  { code: 'PRD-DIM', category: 'PRODUCT' as const, label: 'Cote hors tolerance' },
+  { code: 'PRD-ASP', category: 'PRODUCT' as const, label: 'Defaut d\'aspect' },
+  { code: 'PRO-DER', category: 'PROCESS' as const, label: 'Derive de parametre' }
+];
 
 describe('SuppliersNcDialogComponent', () => {
   let fixture: ComponentFixture<SuppliersNcDialogComponent>;
@@ -19,7 +27,9 @@ describe('SuppliersNcDialogComponent', () => {
   let snack: jasmine.SpyObj<MatSnackBar>;
 
   beforeEach(async () => {
-    svc = jasmine.createSpyObj<SuppliersService>('SuppliersService', ['addNc', 'updateNc']);
+    svc = jasmine.createSpyObj<SuppliersService>('SuppliersService',
+      ['addNc', 'updateNc', 'similarNcs']);
+    svc.similarNcs.and.returnValue(of([]));
     ref = jasmine.createSpyObj('MatDialogRef', ['close']);
     snack = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
     await TestBed.configureTestingModule({
@@ -27,6 +37,8 @@ describe('SuppliersNcDialogComponent', () => {
       imports: [SharedModule, UiModule, NoopAnimationsModule],
       providers: [
         { provide: SuppliersService, useValue: svc },
+        // Le catalogue des natures est celui des ecarts internes (§18.2 #9).
+        { provide: NcService, useValue: { subcategories: () => of({ entries: NATURES, defaults: true }) } },
         { provide: MatDialogRef, useValue: ref },
         { provide: MatSnackBar, useValue: snack },
         { provide: MAT_DIALOG_DATA, useValue: { supplierId: 's-1' } }
@@ -39,7 +51,9 @@ describe('SuppliersNcDialogComponent', () => {
 
   const fill = (over: Record<string, unknown> = {}) => component.form.patchValue({
     detectedOn: '2026-10-20', severity: 'CRITICAL', partNumber: '  PN-7781-A ', partQuantity: 40,
-    lotReference: ' L-12 ', description: '', ...over
+    lotReference: ' L-12 ', description: '',
+    // Le classement est exige a la saisie : sans lui, aucun rapprochement.
+    category: 'PRODUCT', natureCode: 'PRD-DIM', ...over
   });
 
   it('exige la référence et le nombre de pièces', () => {
@@ -70,7 +84,10 @@ describe('SuppliersNcDialogComponent', () => {
 
     expect(svc.addNc).toHaveBeenCalledWith('s-1', {
       status: 'OPEN', detectedOn: '2026-10-20', severity: 'CRITICAL', partNumber: 'PN-7781-A', partQuantity: 40,
-      eightDRequested: true, eightDReceived: false, lotReference: 'L-12', description: undefined
+      eightDRequested: true, eightDReceived: false, lotReference: 'L-12', description: undefined,
+      // Le classement part avec l'ecart : c'est lui qui permettra de dire
+      // « c'est le meme probleme qu'en mars ». Aucune recidive cochee ici.
+      category: 'PRODUCT', natureCode: 'PRD-DIM', recurrenceOfNcIds: undefined
     });
     expect(ref.close).toHaveBeenCalledWith(created);
     expect(component.submitting).toBeFalse();
@@ -92,7 +109,9 @@ describe('SuppliersNcDialogComponent', () => {
       partNumber: 'PN-1', partQuantity: 3, lotReference: 'L-1', description: 'Rayure',
       eightDRequested: true, eightDReceived: false
     } as NonConformityResponse;
-    const edit = new SuppliersNcDialogComponent(TestBed.inject(FormBuilder), svc, snack, ref, { supplierId: 's-1', nc });
+    const edit = new SuppliersNcDialogComponent(
+      TestBed.inject(FormBuilder), svc, TestBed.inject(NcService), snack, ref,
+      { supplierId: 's-1', nc });
     expect(edit.editing).toBeTrue();
     expect(edit.form.getRawValue()).toEqual(jasmine.objectContaining({
       status: 'IN_REVIEW', partNumber: 'PN-1', partQuantity: 3, lotReference: 'L-1', eightDRequested: true

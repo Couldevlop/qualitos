@@ -30142,6 +30142,38 @@ declared income
         <source>Aucune action n'a été ouverte sur cet écart.</source>
         <target state="translated">No action was opened on this NC.</target>
       </trans-unit>
+      <trans-unit id="suppliers.nc.category" datatype="html">
+        <source>Catégorie</source>
+        <target state="translated">Category</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.category-required" datatype="html">
+        <source>Choisissez une catégorie.</source>
+        <target state="translated">Choose a category.</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.nature" datatype="html">
+        <source>Nature du constat</source>
+        <target state="translated">Nature of the finding</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.nature-required" datatype="html">
+        <source>Choisissez la nature du constat.</source>
+        <target state="translated">Choose the nature of the finding.</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.nature-pick-category" datatype="html">
+        <source>Choisissez d'abord la catégorie.</source>
+        <target state="translated">Choose the category first.</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.nature-empty" datatype="html">
+        <source>Aucune nature au catalogue : prévenez l'administrateur du compte.</source>
+        <target state="translated">No nature in the catalogue: tell the account administrator.</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.recurrence-section" datatype="html">
+        <source>Écarts antérieurs similaires chez ce fournisseur</source>
+        <target state="translated">Similar previous NCs for this supplier</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.recurrence-hint" datatype="html">
+        <source>Ces écarts portent la même catégorie, la même nature et la même référence de pièce, chez ce fournisseur. Cochez ceux que vous reconnaissez comme le même problème — la gravité n'entre pas dans le rapprochement : un défaut mineur qui revient en majeur reste le même défaut.</source>
+        <target state="translated">These NCs share the same category, nature and part number, for this supplier. Tick the ones you recognise as the same problem — severity is ignored for matching: a minor defect that comes back as major is still the same defect.</target>
+      </trans-unit>
       <trans-unit id="common.retry" datatype="html">
         <source>Réessayer</source>
         <target state="translated">Retry</target>

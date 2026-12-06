@@ -17,8 +17,10 @@ import {
   SupplierDocumentFilters, SupplierDocumentOwnerType,
   SupplierPage, SupplierResponse,
   SupplierStatistics, SupplierStatus, SupplierType,
-  UpdateNonConformityRequest, UpdateSupplierRequest
+  UpdateNonConformityRequest, UpdateSupplierRequest,
+  SimilarSupplierNcRow
 } from './suppliers.types';
+import { NcCategory } from '../nc/nc.types';
 
 @Injectable({ providedIn: 'root' })
 export class SuppliersService {
@@ -458,4 +460,43 @@ export class SuppliersService {
       }]
     };
   }
+
+  // ---------- Récidive déclarée à la saisie ----------
+
+  /**
+   * Les écarts antérieurs DU MÊME FOURNISSEUR, de même catégorie, même nature
+   * et même référence de pièce.
+   *
+   * <p>Un classement incomplet ne cherche RIEN : la question n'a de réponse
+   * qu'une fois les quatre critères posés, et l'écran interroge à chaque choix.
+   *
+   * <p>La GRAVITÉ n'entre pas dans la question, comme pour les écarts internes :
+   * un défaut mineur qui revient en majeur reste le même défaut.
+   */
+  similarNcs(
+    supplierId: string | null | undefined,
+    category: NcCategory | null | undefined,
+    natureCode: string | null | undefined,
+    partNumber: string | null | undefined,
+    excluded?: string
+  ): Observable<SimilarSupplierNcRow[]> {
+    const piece = partNumber?.trim();
+    if (!supplierId || !category || !natureCode || !piece) {
+      return of([]);
+    }
+    let params = new HttpParams()
+      .set('category', category)
+      .set('nature', natureCode)
+      .set('partNumber', piece);
+    if (excluded) {
+      params = params.set('excluded', excluded);
+    }
+    if (environment.useMockApi) {
+      return of([]).pipe(delay(60));
+    }
+    return this.http.get<SimilarSupplierNcRow[]>(
+      `${this.endpoint}/${supplierId}/non-conformities/recurrence/similar`, { params }
+    );
+  }
+
 }
