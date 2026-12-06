@@ -12,5 +12,19 @@ mat-dialog-actions button[type='submit'] { display: inline-flex; align-items: ce
    dynamic au gabarit), les 8 px de marge que les dialogues donnent a leurs
    champs ne laissaient qu'un pixel sous lui, l'etiquette flottante de la
    rangee suivante remontant au-dessus de son bord. Mesure en preprod :
-   8 px -> 1 px d'ecart, 16 px -> 9 px. */
-[data-test='debut-periode-champ'] { margin-bottom: 16px; }
+   8 px -> 1 px d'ecart, 16 px -> 9 px.
+
+   LE SELECTEUR PORTE DEUX CRANS PAR NECESSITE, pas par gout. La marge de
+   8 px vient de `.qos-dialog-panel .mat-mdc-dialog-content
+   .mat-mdc-form-field:not(:last-child)`, quatre classes : un `[data-test]`
+   seul, meme complete par l'attribut d'encapsulation, n'en pese que deux et
+   perdait en silence -- la regle etait dans le paquet, et la marge restait a
+   8 px en preprod.
+
+   ET IL RESTE DANS LE GABARIT DE CE COMPOSANT. L'encapsulation emulee ajoute
+   l'attribut `_ngcontent` a CHAQUE composé du selecteur, pas au seul dernier :
+   nommer `.qos-dialog-panel` (le panneau d'overlay) ou `.mat-mdc-dialog-content`
+   (le gabarit de `qos-form-dialog`) exigerait d'eux un attribut qu'ils ne
+   portent pas, et la regle ne vaudrait pour personne. Verifie en preprod :
+   cette forme-la laissait la marge a 8 px, celle d'ici la porte a 16. */
+.row .col[data-test='debut-periode-champ'] { margin-bottom: 16px; }
