@@ -1,5 +1,7 @@
 package com.openlab.qualitos.quality.nonconformity.recurrence.application;
 
+import com.openlab.qualitos.quality.nonconformity.recurrence.domain.ReaderScope;
+
 import java.util.Optional;
 import java.util.UUID;
 
@@ -12,5 +14,10 @@ import java.util.UUID;
  */
 public interface NcSummaryPort {
 
-    Optional<NcRecurrenceDto.Summary> summary(UUID tenantId, UUID ncId);
+    /**
+     * <p>Un écart hors de la portée du lecteur est rendu VIDE, et non refusé :
+     * un refus distinguerait « existe mais pas pour vous » de « n'existe pas »,
+     * et dirait donc ce que la restriction cache.
+     */
+    Optional<NcRecurrenceDto.Summary> summary(UUID tenantId, UUID ncId, ReaderScope scope);
 }

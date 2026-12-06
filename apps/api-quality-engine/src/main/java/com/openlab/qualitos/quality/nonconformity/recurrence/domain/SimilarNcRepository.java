@@ -18,6 +18,9 @@ public interface SimilarNcRepository {
      * @param excluded l'écart en cours de modification, à ne pas se proposer
      *                 à lui-même ; {@code null} à la création, où il n'existe pas
      *                 encore.
+     * @param scope    ce que le lecteur a le droit de voir : la restriction entre
+     *                 dans la REQUÊTE, et non dans un filtre posé après coup.
      */
-    List<SimilarNc> findSimilar(UUID tenantId, RecurrenceLookup lookup, UUID excluded, int limit);
+    List<SimilarNc> findSimilar(UUID tenantId, RecurrenceLookup lookup, UUID excluded,
+                                ReaderScope scope, int limit);
 }

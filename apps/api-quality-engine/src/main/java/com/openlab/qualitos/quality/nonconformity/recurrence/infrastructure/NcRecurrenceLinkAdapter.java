@@ -1,6 +1,7 @@
 package com.openlab.qualitos.quality.nonconformity.recurrence.infrastructure;
 
 import com.openlab.qualitos.quality.nonconformity.recurrence.application.NcRecurrenceLinkPort;
+import com.openlab.qualitos.quality.nonconformity.recurrence.domain.ReaderScope;
 import jakarta.persistence.EntityManager;
 
 import java.time.Instant;
@@ -47,16 +48,28 @@ public class NcRecurrenceLinkAdapter implements NcRecurrenceLinkPort {
                 .toList();
     }
 
+    /**
+     * <p>La portée du lecteur (ADR 0081) entre dans la requête : un écart qu'il
+     * n'a pas le droit de voir doit lui être INTROUVABLE. Sinon le lecteur
+     * restreint apprendrait, au refus que lui vaut un identifiant deviné, que
+     * cet identifiant désigne un écart réel chez son client.
+     */
     @Override
-    public List<UUID> existing(UUID tenantId, List<UUID> ncIds) {
+    public List<UUID> existing(UUID tenantId, List<UUID> ncIds, ReaderScope scope) {
         if (ncIds == null || ncIds.isEmpty()) {
             return List.of();
         }
         return em.createQuery(
-                        "select n.id from NonConformity n where n.tenantId = :tenant and n.id in :ids",
+                        """
+                        select n.id from NonConformity n
+                         where n.tenantId = :tenant
+                           and n.id in :ids
+                           and (:onlyReporter is null or n.reporterId = :onlyReporter)
+                        """,
                         UUID.class)
                 .setParameter("tenant", tenantId)
                 .setParameter("ids", ncIds)
+                .setParameter("onlyReporter", scope.onlyReporterId())
                 .getResultList();
     }
 }

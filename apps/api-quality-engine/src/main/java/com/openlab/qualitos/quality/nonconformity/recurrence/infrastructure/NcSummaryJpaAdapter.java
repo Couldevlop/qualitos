@@ -6,6 +6,7 @@ import com.openlab.qualitos.quality.capa.CapaSourceType;
 import com.openlab.qualitos.quality.nonconformity.NonConformity;
 import com.openlab.qualitos.quality.nonconformity.recurrence.application.NcRecurrenceDto;
 import com.openlab.qualitos.quality.nonconformity.recurrence.application.NcSummaryPort;
+import com.openlab.qualitos.quality.nonconformity.recurrence.domain.ReaderScope;
 import jakarta.persistence.EntityManager;
 
 import java.util.ArrayList;
@@ -18,6 +19,10 @@ import java.util.UUID;
 /**
  * De quoi relire un écart sans quitter la fenêtre de saisie : son constat, la
  * cause racine retenue, et les actions qui en sont nées.
+ *
+ * <p>La PORTÉE du lecteur (ADR 0081) s'applique : un écran de relecture est un
+ * chemin détourné vers les données de la fiche, et la restriction s'y applique
+ * comme sur la fiche elle-même.
  *
  * <p>Les dossiers CAPA se retrouvent par la RÉFÉRENCE de l'écart, qui est ce
  * que {@code sourceRef} porte — même chemin que le rapport 8D, et pour la même
@@ -34,7 +39,7 @@ public class NcSummaryJpaAdapter implements NcSummaryPort {
     }
 
     @Override
-    public Optional<NcRecurrenceDto.Summary> summary(UUID tenantId, UUID ncId) {
+    public Optional<NcRecurrenceDto.Summary> summary(UUID tenantId, UUID ncId, ReaderScope scope) {
         if (ncId == null) {
             return Optional.empty();
         }
@@ -49,6 +54,13 @@ public class NcSummaryJpaAdapter implements NcSummaryPort {
             return Optional.empty();
         }
         NonConformity nc = trouves.get(0);
+        // La portee du lecteur vaut ici comme sur la fiche : cette fenetre de
+        // relecture montre le constat, la cause racine et les actions -- la
+        // substance de l'ecart. Un ecart hors de portee est rendu VIDE, donc 404
+        // pour l'appelant : « introuvable » ne lui apprend rien qu'il ignorait.
+        if (!scope.sees(nc.getReporterId())) {
+            return Optional.empty();
+        }
         return Optional.of(new NcRecurrenceDto.Summary(
                 nc.getId(), nc.getReference(), nc.getTitle(), nc.getDescription(),
                 nc.getSeverity() == null ? null : nc.getSeverity().name(),

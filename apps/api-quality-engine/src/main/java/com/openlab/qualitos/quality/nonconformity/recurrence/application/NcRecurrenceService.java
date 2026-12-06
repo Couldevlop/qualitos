@@ -1,6 +1,7 @@
 package com.openlab.qualitos.quality.nonconformity.recurrence.application;
 
 import com.openlab.qualitos.quality.nonconformity.recurrence.domain.NcRecurrenceDeclaration;
+import com.openlab.qualitos.quality.nonconformity.recurrence.domain.ReaderScope;
 import com.openlab.qualitos.quality.nonconformity.recurrence.domain.RecurrenceLookup;
 import com.openlab.qualitos.quality.nonconformity.recurrence.domain.SimilarNc;
 import com.openlab.qualitos.quality.nonconformity.recurrence.domain.SimilarNcRepository;
@@ -34,16 +35,19 @@ public class NcRecurrenceService {
     private final NcSummaryPort summaries;
     private final RecurrenceTenantProvider tenants;
     private final RecurrenceActorProvider actors;
+    private final RecurrenceScopeProvider scopes;
     private final Clock clock;
 
     public NcRecurrenceService(SimilarNcRepository similar, NcRecurrenceLinkPort links,
                                NcSummaryPort summaries, RecurrenceTenantProvider tenants,
-                               RecurrenceActorProvider actors, Clock clock) {
+                               RecurrenceActorProvider actors,
+                               RecurrenceScopeProvider scopes, Clock clock) {
         this.similar = similar;
         this.links = links;
         this.summaries = summaries;
         this.tenants = tenants;
         this.actors = actors;
+        this.scopes = scopes;
         this.clock = clock;
     }
 
@@ -60,7 +64,8 @@ public class NcRecurrenceService {
         if (lookup == null) {
             return List.of();
         }
-        return similar.findSimilar(tenants.requireTenantId(), lookup, excluded, MAX_PROPOSED)
+        return similar.findSimilar(tenants.requireTenantId(), lookup, excluded,
+                                   scopes.current(), MAX_PROPOSED)
                 .stream()
                 .map(NcRecurrenceService::toRow)
                 .toList();
@@ -68,7 +73,7 @@ public class NcRecurrenceService {
 
     /** Ce que la fenêtre de relecture montre d'un écart antérieur. */
     public NcRecurrenceDto.Summary summary(UUID ncId) {
-        return summaries.summary(tenants.requireTenantId(), ncId)
+        return summaries.summary(tenants.requireTenantId(), ncId, scopes.current())
                 .orElseThrow(() -> new NcRecurrenceNotFoundException(ncId));
     }
 
@@ -80,6 +85,10 @@ public class NcRecurrenceService {
      * client fausserait sa mesure d'efficacité sans qu'aucun écran ne le montre.
      * Un identifiant inconnu est refusé plutôt qu'ignoré — l'ignorer laisserait
      * croire que la récidive a été enregistrée.
+     *
+     * <p>« Introuvable » couvre aussi l'écart que le lecteur n'a PAS LE DROIT de
+     * voir (ADR 0081), et le message ne distingue pas les deux cas : dire « cet
+     * écart existe mais pas pour vous » révélerait ce que la restriction cache.
      */
     public void declare(UUID ncId, NcRecurrenceDeclaration declaration) {
         if (ncId == null) {
@@ -93,7 +102,7 @@ public class NcRecurrenceService {
         if (previous.contains(ncId)) {
             throw new NcRecurrenceValidationException("Un ecart ne peut pas etre la reprise de lui-meme");
         }
-        List<UUID> connus = links.existing(tenantId, previous);
+        List<UUID> connus = links.existing(tenantId, previous, scopes.current());
         if (connus.size() != previous.size()) {
             throw new NcRecurrenceValidationException(
                     "Un ecart anterieur reconnu est introuvable pour ce client");

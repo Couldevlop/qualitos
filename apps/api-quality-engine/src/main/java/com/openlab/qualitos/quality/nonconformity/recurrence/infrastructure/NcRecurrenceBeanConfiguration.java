@@ -2,9 +2,11 @@ package com.openlab.qualitos.quality.nonconformity.recurrence.infrastructure;
 
 import com.openlab.qualitos.quality.capa.CapaCaseRepository;
 import com.openlab.qualitos.quality.nonconformity.recurrence.application.NcRecurrenceLinkPort;
+import com.openlab.qualitos.quality.authz.application.RecordScope;
 import com.openlab.qualitos.quality.nonconformity.recurrence.application.NcRecurrenceService;
 import com.openlab.qualitos.quality.nonconformity.recurrence.application.NcSummaryPort;
 import com.openlab.qualitos.quality.nonconformity.recurrence.application.RecurrenceActorProvider;
+import com.openlab.qualitos.quality.nonconformity.recurrence.application.RecurrenceScopeProvider;
 import com.openlab.qualitos.quality.nonconformity.recurrence.application.RecurrenceTenantProvider;
 import com.openlab.qualitos.quality.nonconformity.recurrence.domain.SimilarNcRepository;
 import jakarta.persistence.EntityManager;
@@ -49,12 +51,18 @@ public class NcRecurrenceBeanConfiguration {
     }
 
     @Bean
+    public RecurrenceScopeProvider ncRecurrenceScopeProvider(RecordScope scope) {
+        return new RecordScopeRecurrenceProvider(scope);
+    }
+
+    @Bean
     public NcRecurrenceService ncRecurrenceService(SimilarNcRepository similar,
                                                    NcRecurrenceLinkPort links,
                                                    NcSummaryPort summaries,
                                                    RecurrenceTenantProvider tenants,
                                                    RecurrenceActorProvider actors,
+                                                   RecurrenceScopeProvider scopes,
                                                    Clock clock) {
-        return new NcRecurrenceService(similar, links, summaries, tenants, actors, clock);
+        return new NcRecurrenceService(similar, links, summaries, tenants, actors, scopes, clock);
     }
 }

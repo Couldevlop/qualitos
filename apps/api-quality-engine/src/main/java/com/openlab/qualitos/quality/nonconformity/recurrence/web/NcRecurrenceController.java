@@ -2,7 +2,6 @@ package com.openlab.qualitos.quality.nonconformity.recurrence.web;
 
 import com.openlab.qualitos.quality.nonconformity.recurrence.application.NcRecurrenceDto;
 import com.openlab.qualitos.quality.nonconformity.recurrence.application.NcRecurrenceService;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,6 +25,17 @@ import java.util.UUID;
 @RequestMapping("/api/nc/recurrence")
 public class NcRecurrenceController {
 
+    /*
+     * AUCUNE annotation de role sur ces deux lectures, et c'est la meme regle
+     * que sur la fiche : la lecture des ecarts n'est pas gardee par une LISTE DE
+     * ROLES EN DUR -- une telle liste double le catalogue de droits parametrable
+     * par client (§18.2 #9) et derive des qu'un client y ajoute un role. Ce qui
+     * garde ces points, c'est la PORTEE PAR ENREGISTREMENT (ADR 0081), portee
+     * jusqu'a la requete par ReaderScope : sans « voir toutes les NC », le
+     * lecteur ne se voit proposer que les ecarts qu'il a declares, et la fenetre
+     * de relecture d'un autre ecart lui est introuvable.
+     */
+
     private final NcRecurrenceService service;
 
     public NcRecurrenceController(NcRecurrenceService service) {
@@ -33,7 +43,6 @@ public class NcRecurrenceController {
     }
 
     @GetMapping("/similar")
-    @PreAuthorize("hasAnyRole('ADMIN_TENANT','QUALITY_DIRECTOR','QUALITY_MANAGER','AUDITOR','USER')")
     @Transactional(readOnly = true)
     public List<NcRecurrenceDto.SimilarRow> similar(@RequestParam String category,
                                                     @RequestParam String nature,
@@ -43,7 +52,6 @@ public class NcRecurrenceController {
     }
 
     @GetMapping("/{ncId}/summary")
-    @PreAuthorize("hasAnyRole('ADMIN_TENANT','QUALITY_DIRECTOR','QUALITY_MANAGER','AUDITOR','USER')")
     @Transactional(readOnly = true)
     public NcRecurrenceDto.Summary summary(@PathVariable UUID ncId) {
         return service.summary(ncId);

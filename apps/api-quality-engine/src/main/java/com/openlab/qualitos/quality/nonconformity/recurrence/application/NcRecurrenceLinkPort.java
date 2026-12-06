@@ -1,5 +1,7 @@
 package com.openlab.qualitos.quality.nonconformity.recurrence.application;
 
+import com.openlab.qualitos.quality.nonconformity.recurrence.domain.ReaderScope;
+
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -28,6 +30,10 @@ public interface NcRecurrenceLinkPort {
      * <p>Les identifiants viennent d'une requête : poser un lien vers un écart
      * d'un autre client, ou vers rien du tout, salirait la mesure d'efficacité
      * sans qu'aucun écran ne le montre jamais.
+     *
+     * <p>La portée du lecteur compte ici aussi : un écart qu'il n'a pas le droit
+     * de voir doit lui être INTROUVABLE, pas « refusé » — sinon le refus même
+     * lui apprend que cet écart existe.
      */
-    List<UUID> existing(UUID tenantId, List<UUID> ncIds);
+    List<UUID> existing(UUID tenantId, List<UUID> ncIds, ReaderScope scope);
 }

@@ -1,6 +1,7 @@
 package com.openlab.qualitos.quality.nonconformity.recurrence.application;
 
 import com.openlab.qualitos.quality.nonconformity.recurrence.domain.NcRecurrenceDeclaration;
+import com.openlab.qualitos.quality.nonconformity.recurrence.domain.ReaderScope;
 import com.openlab.qualitos.quality.nonconformity.recurrence.domain.RecurrenceLookup;
 import com.openlab.qualitos.quality.nonconformity.recurrence.domain.SimilarNc;
 import com.openlab.qualitos.quality.nonconformity.recurrence.domain.SimilarNcRepository;
@@ -30,10 +31,12 @@ class NcRecurrenceServiceTest {
     private static final UUID AUTRE_ANCIEN = UUID.randomUUID();
     private static final Instant MAINTENANT = Instant.parse("2026-12-06T10:15:30Z");
     private static final LocalDate FABRIQUE_LE = LocalDate.of(2026, 3, 17);
+    private static final UUID MOI = UUID.randomUUID();
 
     private SimilarNcStub similaires;
     private LiensStub liens;
     private ResumeStub resumes;
+    private ReaderScope portee;
     private NcRecurrenceService service;
 
     @BeforeEach
@@ -41,12 +44,14 @@ class NcRecurrenceServiceTest {
         similaires = new SimilarNcStub();
         liens = new LiensStub();
         resumes = new ResumeStub();
+        portee = ReaderScope.all();
         service = new NcRecurrenceService(similaires, liens, resumes,
                 () -> TENANT,
                 new RecurrenceActorProvider() {
                     @Override public UUID currentUserId() { return null; }
                     @Override public String currentUserName() { return "Ahmed El Mouatassim"; }
                 },
+                () -> portee,
                 Clock.fixed(MAINTENANT, ZoneOffset.UTC));
     }
 
@@ -177,6 +182,44 @@ class NcRecurrenceServiceTest {
         assertThat(liens.dernierTenant).isEqualTo(TENANT);
     }
 
+    // --- Portee du lecteur (ADR 0081) -------------------------------------
+
+    @Test
+    @DisplayName("la portée du lecteur descend jusqu'à la requête des candidats")
+    void porteeDansLaRechercheDesCandidats() {
+        portee = ReaderScope.onlyReportedBy(MOI);
+
+        service.findSimilar("PRODUCT", "DIM", PRODUIT, null);
+
+        assertThat(similaires.derniereportee)
+                .as("sans elle, chacun se verrait proposer les écarts de ses collègues")
+                .isEqualTo(ReaderScope.onlyReportedBy(MOI));
+    }
+
+    @Test
+    @DisplayName("la fenêtre de relecture passe la portée : un écart hors portée est un 404")
+    void porteeDansLaRelecture() {
+        portee = ReaderScope.onlyReportedBy(MOI);
+        resumes.reponse = null;   // l'adaptateur rend vide hors portée
+
+        assertThatThrownBy(() -> service.summary(ANCIEN))
+                .isInstanceOf(NcRecurrenceNotFoundException.class);
+        assertThat(resumes.derniereportee).isEqualTo(ReaderScope.onlyReportedBy(MOI));
+    }
+
+    @Test
+    @DisplayName("la portée vaut aussi au moment de poser les liens")
+    void porteeDansLaDeclaration() {
+        portee = ReaderScope.onlyReportedBy(MOI);
+        liens.connus = List.of(ANCIEN);
+
+        service.declare(ECART, new NcRecurrenceDeclaration(List.of(ANCIEN), FABRIQUE_LE));
+
+        assertThat(liens.derniereportee)
+                .as("un identifiant deviné ne doit pas se confirmer par le refus qu'il provoque")
+                .isEqualTo(ReaderScope.onlyReportedBy(MOI));
+    }
+
     // --- Doublures --------------------------------------------------------
 
     private static final class SimilarNcStub implements SimilarNcRepository {
@@ -185,15 +228,17 @@ class NcRecurrenceServiceTest {
         UUID dernierExclu;
         int derniereLimite;
         RecurrenceLookup dernierLookup;
+        ReaderScope derniereportee;
         List<SimilarNc> reponse = List.of();
 
         @Override
         public List<SimilarNc> findSimilar(UUID tenantId, RecurrenceLookup lookup,
-                                           UUID excluded, int limit) {
+                                           UUID excluded, ReaderScope scope, int limit) {
             appels++;
             dernierTenant = tenantId;
             dernierLookup = lookup;
             dernierExclu = excluded;
+            derniereportee = scope;
             derniereLimite = limit;
             return reponse;
         }
@@ -205,6 +250,7 @@ class NcRecurrenceServiceTest {
         List<UUID> precedents = List.of();
         UUID dernierTenant;
         UUID dernierNc;
+        ReaderScope derniereportee;
         Instant dernierInstant;
         String dernierNom;
 
@@ -231,19 +277,23 @@ class NcRecurrenceServiceTest {
         }
 
         @Override
-        public List<UUID> existing(UUID tenantId, List<UUID> ncIds) {
+        public List<UUID> existing(UUID tenantId, List<UUID> ncIds, ReaderScope scope) {
             dernierTenant = tenantId;
+            derniereportee = scope;
             return ncIds.stream().filter(connus::contains).toList();
         }
     }
 
     private static final class ResumeStub implements NcSummaryPort {
         UUID dernierTenant;
+        ReaderScope derniereportee;
         NcRecurrenceDto.Summary reponse;
 
         @Override
-        public Optional<NcRecurrenceDto.Summary> summary(UUID tenantId, UUID ncId) {
+        public Optional<NcRecurrenceDto.Summary> summary(UUID tenantId, UUID ncId,
+                                                          ReaderScope scope) {
             dernierTenant = tenantId;
+            derniereportee = scope;
             return Optional.ofNullable(reponse);
         }
     }

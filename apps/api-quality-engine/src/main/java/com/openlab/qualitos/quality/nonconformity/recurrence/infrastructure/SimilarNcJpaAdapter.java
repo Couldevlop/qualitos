@@ -2,6 +2,7 @@ package com.openlab.qualitos.quality.nonconformity.recurrence.infrastructure;
 
 import com.openlab.qualitos.quality.nonconformity.NcCategory;
 import com.openlab.qualitos.quality.nonconformity.NonConformity;
+import com.openlab.qualitos.quality.nonconformity.recurrence.domain.ReaderScope;
 import com.openlab.qualitos.quality.nonconformity.recurrence.domain.RecurrenceLookup;
 import com.openlab.qualitos.quality.nonconformity.recurrence.domain.SimilarNc;
 import com.openlab.qualitos.quality.nonconformity.recurrence.domain.SimilarNcRepository;
@@ -18,6 +19,11 @@ import java.util.UUID;
  * dépôt du paquet d'écarts : ce paquet est plat (§18.3), et l'élargir
  * étendrait la dette au lieu de la contenir.
  *
+ * <p>La PORTÉE du lecteur (ADR 0081) est dans la requête, pas dans un filtre
+ * posé après coup : sans elle, cet écran proposerait à chacun les écarts de
+ * ses collègues, et la borne de dix lignes aurait été remplie par des écarts
+ * qu'il n'a pas le droit de voir.
+ *
  * <p>Une catégorie que l'enum ne connaît pas ne ramène RIEN plutôt que de
  * lever : le paramètre vient d'une requête, et un libellé inconnu est une
  * question sans réponse, pas une panne.
@@ -31,6 +37,7 @@ public class SimilarNcJpaAdapter implements SimilarNcRepository {
                and n.subcategoryCode = :nature
                and n.productId = :product
                and (:excluded is null or n.id <> :excluded)
+               and (:onlyReporter is null or n.reporterId = :onlyReporter)
              order by n.detectedAt desc
             """;
 
@@ -41,7 +48,8 @@ public class SimilarNcJpaAdapter implements SimilarNcRepository {
     }
 
     @Override
-    public List<SimilarNc> findSimilar(UUID tenantId, RecurrenceLookup lookup, UUID excluded, int limit) {
+    public List<SimilarNc> findSimilar(UUID tenantId, RecurrenceLookup lookup, UUID excluded,
+                                       ReaderScope scope, int limit) {
         NcCategory category = parse(lookup.category());
         if (category == null || limit <= 0) {
             return List.of();
@@ -52,6 +60,7 @@ public class SimilarNcJpaAdapter implements SimilarNcRepository {
                 .setParameter("nature", lookup.natureCode())
                 .setParameter("product", lookup.productId())
                 .setParameter("excluded", excluded)
+                .setParameter("onlyReporter", scope.onlyReporterId())
                 .setMaxResults(limit);
         return q.getResultList().stream().map(SimilarNcJpaAdapter::toDomain).toList();
     }
