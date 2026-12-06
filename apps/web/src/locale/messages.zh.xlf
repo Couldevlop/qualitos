@@ -30078,6 +30078,70 @@ historique 12 mois</source>
         <source>Début</source>
         <target state="translated">开始</target>
       </trans-unit>
+      <trans-unit id="nc.recurrence.section" datatype="html">
+        <source>Écarts antérieurs similaires</source>
+        <target state="translated">类似的历史不符项</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.hint" datatype="html">
+        <source>Ces écarts portent la même catégorie, la même nature et le même produit. Cochez ceux que vous reconnaissez comme le même problème — la gravité n'entre pas dans le rapprochement : un défaut mineur qui revient en majeur reste le même défaut.</source>
+        <target state="translated">这些不符项具有相同的类别、性质和产品。请勾选您认为属于同一问题的项；严重度不参与匹配。</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.review" datatype="html">
+        <source>Relire</source>
+        <target state="translated">查看</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.manufactured-on" datatype="html">
+        <source>Quand le produit de ce nouvel écart a-t-il été fabriqué ?</source>
+        <target state="translated">本次不符项的产品是何时制造的？</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.manufactured-on-required" datatype="html">
+        <source>Une récidive reconnue a besoin de cette date : sans elle, elle ne mesure rien.</source>
+        <target state="translated">已申明的复发需要此日期；缺少它便无从衡量。</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.batch" datatype="html">
+        <source>Lot ou ordre de fabrication</source>
+        <target state="translated">批次或工单</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.batch-hint" datatype="html">
+        <source>Facultatif, s'il est connu.</source>
+        <target state="translated">可选（如已知）。</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-close" datatype="html">
+        <source>Fermer</source>
+        <target state="translated">关闭</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-loading" datatype="html">
+        <source>Lecture de l'écart…</source>
+        <target state="translated">正在读取…</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-failed" datatype="html">
+        <source>Cet écart n'a pas pu être lu. Il a peut-être été supprimé, ou il ne vous est pas accessible.</source>
+        <target state="translated">无法读取此不符项。它可能已被删除，或您无权访问。</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-statement" datatype="html">
+        <source>Constat</source>
+        <target state="translated">问题陈述</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-no-statement" datatype="html">
+        <source>Aucun constat saisi.</source>
+        <target state="translated">未填写问题陈述。</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-root-cause" datatype="html">
+        <source>Cause racine retenue</source>
+        <target state="translated">已确定的根本原因</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-no-root-cause" datatype="html">
+        <source>Aucune cause racine retenue : cet écart n'a pas été analysé jusque-là.</source>
+        <target state="translated">未确定根本原因：此不符项尚未分析到该程度。</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-actions" datatype="html">
+        <source>Actions nées de cet écart</source>
+        <target state="translated">由此不符项产生的行动</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-no-actions" datatype="html">
+        <source>Aucune action n'a été ouverte sur cet écart.</source>
+        <target state="translated">未针对此不符项开展任何行动。</target>
+      </trans-unit>
       <trans-unit id="common.retry" datatype="html">
         <source>Réessayer</source>
         <target state="translated">重试</target>

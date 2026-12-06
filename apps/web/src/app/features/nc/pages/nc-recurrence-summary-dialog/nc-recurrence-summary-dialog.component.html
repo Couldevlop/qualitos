@@ -1,0 +1,73 @@
+<div class="relecture qos-dialog-panel">
+
+  <div class="relecture__entete">
+    <div class="relecture__titres">
+      <h2 class="relecture__reference" mat-dialog-title>{{ data.reference }}</h2>
+      <p class="relecture__intitule" *ngIf="summary?.title">{{ summary?.title }}</p>
+    </div>
+
+    <!-- Le ☒ : la fenêtre se referme et la saisie reprend là où elle était. Pas
+         de bouton « Fermer » en pied : il n'y a rien à valider ici. -->
+    <button mat-icon-button type="button" (click)="close()"
+            data-test="recidive-relecture-fermer"
+            i18n-matTooltip="@@nc.recurrence.summary-close" matTooltip="Fermer"
+            i18n-aria-label="@@nc.recurrence.summary-close" aria-label="Fermer">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <mat-dialog-content>
+
+    <p class="relecture__attente" *ngIf="loading$ | async" role="status">
+      <mat-progress-spinner mode="indeterminate" diameter="20"></mat-progress-spinner>
+      <span i18n="@@nc.recurrence.summary-loading">Lecture de l'écart…</span>
+    </p>
+
+    <p class="relecture__echec" *ngIf="(loading$ | async) === false && failed" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <span i18n="@@nc.recurrence.summary-failed">
+        Cet écart n'a pas pu être lu. Il a peut-être été supprimé, ou il ne vous est pas accessible.
+      </span>
+    </p>
+
+    <div class="relecture__corps" *ngIf="(loading$ | async) === false && summary as vue">
+
+      <section>
+        <h3 class="bloc__titre" i18n="@@nc.recurrence.summary-statement">Constat</h3>
+        <p class="bloc__texte" *ngIf="vue.description">{{ vue.description }}</p>
+        <p class="bloc__vide" *ngIf="!vue.description"
+           i18n="@@nc.recurrence.summary-no-statement">Aucun constat saisi.</p>
+      </section>
+
+      <section>
+        <h3 class="bloc__titre" i18n="@@nc.recurrence.summary-root-cause">Cause racine retenue</h3>
+        <p class="bloc__texte" *ngIf="vue.rootCause" data-test="recidive-cause-racine">
+          {{ vue.rootCause }}
+        </p>
+        <!-- L'ABSENCE EST UNE INFORMATION : un écart sans cause racine n'a pas
+             été analysé, et c'est un argument pour le reconnaître comme le même
+             problème -- pas contre. -->
+        <p class="bloc__vide" *ngIf="!vue.rootCause"
+           i18n="@@nc.recurrence.summary-no-root-cause">
+          Aucune cause racine retenue : cet écart n'a pas été analysé jusque-là.
+        </p>
+      </section>
+
+      <section>
+        <h3 class="bloc__titre" i18n="@@nc.recurrence.summary-actions">Actions nées de cet écart</h3>
+        <ul class="actions" *ngIf="vue.capas?.length">
+          <li class="action" *ngFor="let capa of vue.capas" data-test="recidive-action">
+            <span class="action__titre">{{ capa.title }}</span>
+            <span class="action__etat" *ngIf="capa.status">{{ capa.status }}</span>
+          </li>
+        </ul>
+        <p class="bloc__vide" *ngIf="!vue.capas?.length"
+           i18n="@@nc.recurrence.summary-no-actions">
+          Aucune action n'a été ouverte sur cet écart.
+        </p>
+      </section>
+
+    </div>
+
+  </mat-dialog-content>
+</div>

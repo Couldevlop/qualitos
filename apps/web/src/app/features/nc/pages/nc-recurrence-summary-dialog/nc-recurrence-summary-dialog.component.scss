@@ -1,0 +1,97 @@
+/* Une fenêtre qui se LIT : pas de champs, donc pas de gabarit de formulaire. */
+.relecture {
+  display: block;
+  min-width: min(560px, 86vw);
+  max-width: 680px;
+}
+
+.relecture__entete {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 4px;
+}
+
+.relecture__titres {
+  min-width: 0;
+}
+
+.relecture__reference {
+  margin: 0;
+  font: 600 1.0625rem/1.3 var(--qos-font-family, inherit);
+  color: var(--qos-text, inherit);
+}
+
+.relecture__intitule {
+  margin: 2px 0 0;
+  color: var(--qos-text-muted, rgba(0, 0, 0, 0.6));
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.relecture__corps {
+  display: grid;
+  gap: 18px;
+  margin-top: 16px;
+}
+
+.bloc__titre {
+  margin: 0 0 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--qos-text-muted, rgba(0, 0, 0, 0.6));
+}
+
+.bloc__texte {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+
+/* Un manque se DIT, et se lit comme un manque : en italique grisé, il ne se
+   confond pas avec un contenu. */
+.bloc__vide {
+  margin: 0;
+  color: var(--qos-text-muted, rgba(0, 0, 0, 0.6));
+  font-style: italic;
+}
+
+.actions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.action {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--qos-border, rgba(0, 0, 0, 0.12));
+  border-radius: 8px;
+}
+
+.action__titre {
+  flex: 1;
+  min-width: 0;
+}
+
+.action__etat {
+  font-size: 0.8125rem;
+  color: var(--qos-text-muted, rgba(0, 0, 0, 0.6));
+  white-space: nowrap;
+}
+
+.relecture__attente,
+.relecture__echec {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 0;
+  color: var(--qos-text-muted, rgba(0, 0, 0, 0.6));
+}

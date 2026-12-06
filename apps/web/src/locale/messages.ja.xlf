@@ -30077,6 +30077,70 @@ historique 12 mois</source>
         <source>Début</source>
         <target state="translated">開始</target>
       </trans-unit>
+      <trans-unit id="nc.recurrence.section" datatype="html">
+        <source>Écarts antérieurs similaires</source>
+        <target state="translated">類似の過去の不適合</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.hint" datatype="html">
+        <source>Ces écarts portent la même catégorie, la même nature et le même produit. Cochez ceux que vous reconnaissez comme le même problème — la gravité n'entre pas dans le rapprochement : un défaut mineur qui revient en majeur reste le même défaut.</source>
+        <target state="translated">これらの不適合は同じ分類・性質・製品を持ちます。同じ問題だと認めるものにチェックを入れてください。重大度は照合に含まれません。</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.review" datatype="html">
+        <source>Relire</source>
+        <target state="translated">再読</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.manufactured-on" datatype="html">
+        <source>Quand le produit de ce nouvel écart a-t-il été fabriqué ?</source>
+        <target state="translated">この新しい不適合の製品はいつ製造されましたか？</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.manufactured-on-required" datatype="html">
+        <source>Une récidive reconnue a besoin de cette date : sans elle, elle ne mesure rien.</source>
+        <target state="translated">宣言された再発にはこの日付が必要です。これがなければ何も測れません。</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.batch" datatype="html">
+        <source>Lot ou ordre de fabrication</source>
+        <target state="translated">ロットまたは製造指示</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.batch-hint" datatype="html">
+        <source>Facultatif, s'il est connu.</source>
+        <target state="translated">任意（分かる場合）。</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-close" datatype="html">
+        <source>Fermer</source>
+        <target state="translated">閉じる</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-loading" datatype="html">
+        <source>Lecture de l'écart…</source>
+        <target state="translated">読み込み中…</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-failed" datatype="html">
+        <source>Cet écart n'a pas pu être lu. Il a peut-être été supprimé, ou il ne vous est pas accessible.</source>
+        <target state="translated">この不適合を読み取れませんでした。削除された、または閲覧権限がない可能性があります。</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-statement" datatype="html">
+        <source>Constat</source>
+        <target state="translated">所見</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-no-statement" datatype="html">
+        <source>Aucun constat saisi.</source>
+        <target state="translated">所見の記録なし。</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-root-cause" datatype="html">
+        <source>Cause racine retenue</source>
+        <target state="translated">特定された根本原因</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-no-root-cause" datatype="html">
+        <source>Aucune cause racine retenue : cet écart n'a pas été analysé jusque-là.</source>
+        <target state="translated">根本原因は特定されていません。この不適合はそこまで分析されていません。</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-actions" datatype="html">
+        <source>Actions nées de cet écart</source>
+        <target state="translated">この不適合から生じた処置</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-no-actions" datatype="html">
+        <source>Aucune action n'a été ouverte sur cet écart.</source>
+        <target state="translated">この不適合に対する処置は開始されていません。</target>
+      </trans-unit>
       <trans-unit id="common.retry" datatype="html">
         <source>Réessayer</source>
         <target state="translated">再試行</target>

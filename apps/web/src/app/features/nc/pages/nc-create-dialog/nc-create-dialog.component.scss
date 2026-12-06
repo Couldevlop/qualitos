@@ -133,3 +133,64 @@
 }
 
 .hidden-file { display: none; }
+
+/* ---------- Écarts antérieurs similaires ---------- */
+
+.recidive__hint {
+  margin: 0 0 12px;
+  color: var(--qos-text-muted, rgba(0, 0, 0, 0.6));
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.recidive__liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.candidat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px 6px 4px;
+  border: 1px solid var(--qos-border, rgba(0, 0, 0, 0.12));
+  border-radius: 8px;
+}
+
+/* La référence et le titre se lisent SUR DEUX LIGNES : c'est la référence qu'on
+   cite, et le titre qui fait reconnaître. Sur une seule ligne, le titre long
+   poussait le bouton de relecture hors de la fenêtre. */
+.candidat__reference,
+.candidat__titre {
+  display: block;
+}
+
+.candidat__reference {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.candidat__titre {
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--qos-text-muted, rgba(0, 0, 0, 0.6));
+}
+
+.recidive__fabrication {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+  margin-top: 16px;
+}
+
+/* Les deux champs passent l'un sous l'autre à l'étroit : côte à côte, la
+   question « quand le produit a-t-il été fabriqué ? » se tronquait. */
+@media (max-width: 560px) {
+  .recidive__fabrication {
+    grid-template-columns: 1fr;
+  }
+}
