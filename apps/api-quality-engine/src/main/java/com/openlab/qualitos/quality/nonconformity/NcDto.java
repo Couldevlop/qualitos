@@ -110,7 +110,27 @@ public final class NcDto {
              */
             @NotEmpty(message = "teamMembers must not be empty")
             @Size(max = MAX_TEAM_MEMBERS)
-            List<@Valid TeamMemberRef> teamMembers
+            List<@Valid TeamMemberRef> teamMembers,
+            /**
+             * Les écarts antérieurs que celui qui saisit RECONNAÎT comme le même
+             * problème, parmi ceux de même catégorie, même nature et même produit
+             * que l'écran lui a présentés.
+             *
+             * <p>Une déclaration, pas une déduction : deux écarts peuvent
+             * partager leur classement sans être le même défaut. Elle décide
+             * ensuite de la mesure d'efficacité des actions prises, d'où le
+             * garde-fou qui l'accompagne.
+             */
+            List<UUID> recurrenceOfNcIds,
+            /**
+             * Le jour de fabrication du produit mis en cause.
+             *
+             * <p><b>Exigé dès qu'un écart antérieur est reconnu</b> : c'est lui
+             * qui dit si la récidive est née AVANT ou APRÈS la clôture de la CAPA
+             * censée l'avoir traitée — et de ce partage dépend le verdict
+             * d'efficacité. Sans lui, une récidive déclarée ne mesure rien.
+             */
+            LocalDate manufacturedOn
     ) {}
 
     public record UpdateRequest(

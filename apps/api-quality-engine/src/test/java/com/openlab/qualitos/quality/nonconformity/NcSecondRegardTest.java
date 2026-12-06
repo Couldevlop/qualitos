@@ -300,7 +300,7 @@ class NcSecondRegardTest {
                 "Joint défectueux", "détail", NcCategory.PRODUCT, null, NcSeverity.MAJOR,
                 Instant.now(), null, null, null, null, null, NcOrigin.INTERNAL, null,
                 null, null, ALI, "Ali Benali", null,
-                List.of(new NcDto.TeamMemberRef(MARIE.toString(), "Marie Durand"))));
+                List.of(new NcDto.TeamMemberRef(MARIE.toString(), "Marie Durand")), null, null));
 
         assertThat(cree.validatorId()).isEqualTo(ALI);
         assertThat(cree.validatorName()).isEqualTo("Ali Benali");
@@ -615,7 +615,7 @@ class NcSecondRegardTest {
                 "Joint défectueux", "détail", NcCategory.PRODUCT, null, NcSeverity.MAJOR,
                 Instant.now(), null, null, null, null, null, NcOrigin.INTERNAL, null,
                 null, null, valideur, nomValideur, null,
-                List.of(new NcDto.TeamMemberRef(MARIE.toString(), "Marie Durand")));
+                List.of(new NcDto.TeamMemberRef(MARIE.toString(), "Marie Durand")), null, null);
     }
 
     private NcDto.UpdateRequest modificationValideur(UUID valideur, String nomValideur) {

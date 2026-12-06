@@ -13,6 +13,8 @@ import com.openlab.qualitos.quality.dmaic.DmaicDto;
 import com.openlab.qualitos.quality.dmaic.DmaicService;
 import com.openlab.qualitos.quality.pdca.PdcaDto;
 import com.openlab.qualitos.quality.pdca.PdcaService;
+import com.openlab.qualitos.quality.nonconformity.recurrence.application.NcRecurrenceService;
+import com.openlab.qualitos.quality.nonconformity.recurrence.domain.NcRecurrenceDeclaration;
 import com.openlab.qualitos.quality.nonconformity.subcategory.NcSubcategoryCatalog;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -89,12 +91,21 @@ public class NcService {
      */
     private final NcRiskRevisionsPort riskRevisions;
 
+    /**
+     * La récidive DÉCLARÉE à la saisie : les écarts antérieurs que celui qui
+     * saisit a reconnus comme le même problème.
+     *
+     * <p>Le module est à part, en couches (§18.3) : ce service plat l'appelle,
+     * il ne le contient pas.
+     */
+    private final NcRecurrenceService recurrences;
+
     public NcService(NonConformityRepository repository, NcTeamMemberRepository teamMembers,
                      CapaService capaService,
                      PdcaService pdcaService, DmaicService dmaicService,
                      ApplicationEventPublisher events, RecordScope scope,
                      NcSubcategoryCatalog subcategories, AuthorizationService authz,
-                     NcRiskRevisionsPort riskRevisions) {
+                     NcRiskRevisionsPort riskRevisions, NcRecurrenceService recurrences) {
         this.repository = repository;
         this.teamMembers = teamMembers;
         this.capaService = capaService;
@@ -105,6 +116,7 @@ public class NcService {
         this.subcategories = subcategories;
         this.authz = authz;
         this.riskRevisions = riskRevisions;
+        this.recurrences = recurrences;
     }
 
     /**
@@ -228,6 +240,15 @@ public class NcService {
         nc.setValidatorName(vide(request.validatorName()));
         nc.setBatchNumber(vide(request.batchNumber()));
         nc.setFmeaItemId(request.fmeaItemId());
+        nc.setManufacturedOn(request.manufacturedOn());
+
+        // L'INVARIANT EST LU AVANT D'ÉCRIRE QUOI QUE CE SOIT. Une récidive
+        // reconnue sans date de fabrication ne mesure rien : la déclaration est
+        // construite ici, où elle refuse, plutôt qu'après l'enregistrement, où
+        // l'écart serait créé puis le lien rejeté -- et la récidive perdue sans
+        // que personne ne le sache.
+        NcRecurrenceDeclaration recidive = new NcRecurrenceDeclaration(
+                request.recurrenceOfNcIds(), request.manufacturedOn());
 
         // BUG #4 — Race sur la génération de référence : deux créations concurrentes
         // peuvent calculer la même référence et violer la contrainte d'unicité
@@ -240,6 +261,8 @@ public class NcService {
                 NonConformity saved = repository.saveAndFlush(nc);
                 // L'équipe après l'écart : la ligne fille a besoin de son identifiant.
                 remplacerEquipe(tenantId, saved.getId(), request.teamMembers());
+                // Les liens de récidive de même : ils partent de l'écart créé.
+                recurrences.declare(saved.getId(), recidive);
                 announceCreation(saved);
                 return toResponse(saved);
             } catch (DataIntegrityViolationException ex) {
