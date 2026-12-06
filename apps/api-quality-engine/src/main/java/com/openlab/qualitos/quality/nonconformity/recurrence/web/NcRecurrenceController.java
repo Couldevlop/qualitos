@@ -22,7 +22,12 @@ import java.util.UUID;
  * récidive sans lui montrer les candidates.
  */
 @RestController
-@RequestMapping("/api/nc/recurrence")
+// Sous le chemin des ecarts, et non a cote : ces deux lectures portent sur
+// des non-conformites, et tout ce qui les expose vit sous /api/v1/nc --
+// routage d'entree, convention de version et regles de la chaine de
+// securite comprises. Un chemin hors convention se serait fait oublier au
+// premier reglage d'ingress.
+@RequestMapping("/api/v1/nc/recurrence")
 public class NcRecurrenceController {
 
     /*

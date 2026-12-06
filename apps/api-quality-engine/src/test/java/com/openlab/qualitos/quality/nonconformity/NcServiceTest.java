@@ -28,6 +28,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import com.openlab.qualitos.quality.nonconformity.recurrence.domain.NcRecurrenceDeclaration;
+import com.openlab.qualitos.quality.nonconformity.recurrence.application.NcRecurrenceValidationException;
+import org.junit.jupiter.api.DisplayName;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.*;
@@ -1464,6 +1467,75 @@ class NcServiceTest {
     }
 
     // --- helpers ---
+    // --- Recidive declaree a la saisie ------------------------------------
+
+    @Test
+    @DisplayName("la recidive reconnue est enregistree pour l'ecart cree")
+    void create_recidiveReconnue_estEnregistree() {
+        UUID ancien = UUID.randomUUID();
+        LocalDate fabriqueLe = LocalDate.of(2026, 3, 17);
+        when(repo.countByTenantIdAndReferenceStartingWith(eq(TENANT), anyString())).thenReturn(0L);
+        when(repo.existsByTenantIdAndReference(eq(TENANT), anyString())).thenReturn(false);
+        when(repo.saveAndFlush(any())).thenAnswer(inv -> {
+            NonConformity nc = inv.getArgument(0);
+            nc.setId(UUID.randomUUID());
+            return nc;
+        });
+
+        service.create(new NcDto.CreateRequest(
+                "Cote hors tolerance", "detail", NcCategory.PRODUCT, "DIM", NcSeverity.MAJOR,
+                Instant.now(), "Atelier 3", null, null, null, REPORTER, null, null, null, null,
+                null, null, null, EQUIPE, List.of(ancien), fabriqueLe));
+
+        ArgumentCaptor<NcRecurrenceDeclaration> cap =
+                ArgumentCaptor.forClass(NcRecurrenceDeclaration.class);
+        verify(recurrences).declare(any(UUID.class), cap.capture());
+        assertThat(cap.getValue().previousNcIds()).containsExactly(ancien);
+        assertThat(cap.getValue().manufacturedOn())
+                .as("c'est elle qui dira si la recidive est nee avant ou apres la cloture")
+                .isEqualTo(fabriqueLe);
+    }
+
+    @Test
+    @DisplayName("une recidive reconnue sans date de fabrication n'ecrit RIEN, et sort en 400")
+    void create_recidiveSansDate_refuseeAvantToutEcriture() {
+        NcDto.CreateRequest sansDate = new NcDto.CreateRequest(
+                "Cote hors tolerance", "detail", NcCategory.PRODUCT, "DIM", NcSeverity.MAJOR,
+                Instant.now(), "Atelier 3", null, null, null, REPORTER, null, null, null, null,
+                null, null, null, EQUIPE, List.of(UUID.randomUUID()), null);
+
+        assertThatThrownBy(() -> service.create(sansDate))
+                .as("NcValidationException est la seule de ces erreurs que l'API rende en 400")
+                .isInstanceOf(NcValidationException.class)
+                .hasMessageContaining("date de fabrication");
+
+        verify(repo, never()).saveAndFlush(any());
+        verify(recurrences, never()).declare(any(), any());
+    }
+
+    @Test
+    @DisplayName("un ecart anterieur introuvable annule la creation entiere")
+    void create_ancienIntrouvable_annuleLaCreation() {
+        when(repo.countByTenantIdAndReferenceStartingWith(eq(TENANT), anyString())).thenReturn(0L);
+        when(repo.existsByTenantIdAndReference(eq(TENANT), anyString())).thenReturn(false);
+        when(repo.saveAndFlush(any())).thenAnswer(inv -> {
+            NonConformity nc = inv.getArgument(0);
+            nc.setId(UUID.randomUUID());
+            return nc;
+        });
+        doThrow(new NcRecurrenceValidationException("Un ecart anterieur reconnu est introuvable"))
+                .when(recurrences).declare(any(), any());
+
+        assertThatThrownBy(() -> service.create(new NcDto.CreateRequest(
+                "Cote hors tolerance", "detail", NcCategory.PRODUCT, "DIM", NcSeverity.MAJOR,
+                Instant.now(), "Atelier 3", null, null, null, REPORTER, null, null, null, null,
+                null, null, null, EQUIPE, List.of(UUID.randomUUID()), LocalDate.of(2026, 3, 17))))
+                .as("creer l'ecart en perdant sa recidive ferait compter une CAPA comme tenue")
+                .isInstanceOf(NcValidationException.class);
+
+        verify(events, never()).publishEvent(any(Object.class));
+    }
+
     private NcDto.CreateRequest req() {
         return new NcDto.CreateRequest(
                 "Joint torique défectueux", "détail", NcCategory.PRODUCT, null, NcSeverity.MAJOR,

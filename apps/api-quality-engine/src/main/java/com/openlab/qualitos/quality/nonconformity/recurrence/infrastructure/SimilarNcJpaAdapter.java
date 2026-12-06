@@ -30,16 +30,32 @@ import java.util.UUID;
  */
 public class SimilarNcJpaAdapter implements SimilarNcRepository {
 
-    private static final String JPQL = """
+    /*
+     * Les clauses facultatives sont AJOUTEES quand elles s'appliquent, au lieu
+     * d'etre neutralisees par `(:p is null or ...)`. Un parametre lie a null
+     * n'a pas de type pour la base : PostgreSQL refuse un `uuid` qu'il ne peut
+     * pas deviner, et c'est le chemin NORMAL qui serait tombe -- a la creation
+     * l'ecart courant n'existe pas encore (rien a exclure), et un lecteur qui
+     * voit tout n'a pas de restriction. Le reste de l'application compose ses
+     * predicats de la meme facon (voir NcService.findAll).
+     */
+    private static final String BASE = """
             select n from NonConformity n
              where n.tenantId = :tenant
                and n.category = :category
                and n.subcategoryCode = :nature
                and n.productId = :product
-               and (:excluded is null or n.id <> :excluded)
-               and (:onlyReporter is null or n.reporterId = :onlyReporter)
-             order by n.detectedAt desc
             """;
+
+    private static final String SANS_L_ECART_COURANT = """
+               and n.id <> :excluded
+            """;
+
+    private static final String DU_SEUL_DECLARANT = """
+               and n.reporterId = :onlyReporter
+            """;
+
+    private static final String ORDRE = " order by n.detectedAt desc";
 
     private final EntityManager em;
 
@@ -54,14 +70,27 @@ public class SimilarNcJpaAdapter implements SimilarNcRepository {
         if (category == null || limit <= 0) {
             return List.of();
         }
-        TypedQuery<NonConformity> q = em.createQuery(JPQL, NonConformity.class)
+        StringBuilder jpql = new StringBuilder(BASE);
+        if (excluded != null) {
+            jpql.append(SANS_L_ECART_COURANT);
+        }
+        if (scope.restricted()) {
+            jpql.append(DU_SEUL_DECLARANT);
+        }
+        jpql.append(ORDRE);
+
+        TypedQuery<NonConformity> q = em.createQuery(jpql.toString(), NonConformity.class)
                 .setParameter("tenant", tenantId)
                 .setParameter("category", category)
                 .setParameter("nature", lookup.natureCode())
                 .setParameter("product", lookup.productId())
-                .setParameter("excluded", excluded)
-                .setParameter("onlyReporter", scope.onlyReporterId())
                 .setMaxResults(limit);
+        if (excluded != null) {
+            q.setParameter("excluded", excluded);
+        }
+        if (scope.restricted()) {
+            q.setParameter("onlyReporter", scope.onlyReporterId());
+        }
         return q.getResultList().stream().map(SimilarNcJpaAdapter::toDomain).toList();
     }
 

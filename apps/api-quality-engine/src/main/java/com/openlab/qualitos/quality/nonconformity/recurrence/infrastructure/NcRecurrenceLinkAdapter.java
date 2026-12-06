@@ -59,17 +59,18 @@ public class NcRecurrenceLinkAdapter implements NcRecurrenceLinkPort {
         if (ncIds == null || ncIds.isEmpty()) {
             return List.of();
         }
-        return em.createQuery(
-                        """
-                        select n.id from NonConformity n
-                         where n.tenantId = :tenant
-                           and n.id in :ids
-                           and (:onlyReporter is null or n.reporterId = :onlyReporter)
-                        """,
-                        UUID.class)
+        // La clause de portee s'AJOUTE quand elle s'applique : un parametre lie a
+        // null n'a pas de type pour la base, et le cas « voit tout » est le plus
+        // courant.
+        String jpql = "select n.id from NonConformity n"
+                + " where n.tenantId = :tenant and n.id in :ids"
+                + (scope.restricted() ? " and n.reporterId = :onlyReporter" : "");
+        var q = em.createQuery(jpql, UUID.class)
                 .setParameter("tenant", tenantId)
-                .setParameter("ids", ncIds)
-                .setParameter("onlyReporter", scope.onlyReporterId())
-                .getResultList();
+                .setParameter("ids", ncIds);
+        if (scope.restricted()) {
+            q.setParameter("onlyReporter", scope.onlyReporterId());
+        }
+        return q.getResultList();
     }
 }

@@ -14,6 +14,7 @@ import com.openlab.qualitos.quality.dmaic.DmaicService;
 import com.openlab.qualitos.quality.pdca.PdcaDto;
 import com.openlab.qualitos.quality.pdca.PdcaService;
 import com.openlab.qualitos.quality.nonconformity.recurrence.application.NcRecurrenceService;
+import com.openlab.qualitos.quality.nonconformity.recurrence.application.NcRecurrenceValidationException;
 import com.openlab.qualitos.quality.nonconformity.recurrence.domain.NcRecurrenceDeclaration;
 import com.openlab.qualitos.quality.nonconformity.subcategory.NcSubcategoryCatalog;
 import org.springframework.context.ApplicationEventPublisher;
@@ -247,8 +248,19 @@ public class NcService {
         // construite ici, où elle refuse, plutôt qu'après l'enregistrement, où
         // l'écart serait créé puis le lien rejeté -- et la récidive perdue sans
         // que personne ne le sache.
-        NcRecurrenceDeclaration recidive = new NcRecurrenceDeclaration(
-                request.recurrenceOfNcIds(), request.manufacturedOn());
+        // Le refus sort en 400, et non en 500 : le module de recidive parle sa
+        // propre langue d'erreurs, servie par son propre gestionnaire sur SES
+        // points d'entree. Ici, le refus remonte par POST /api/v1/nc, ou ce
+        // gestionnaire ne s'applique pas -- sans traduction, « une recidive
+        // reconnue exige la date de fabrication » serait arrive au navigateur
+        // en panne serveur, et personne n'aurait su quoi corriger.
+        NcRecurrenceDeclaration recidive;
+        try {
+            recidive = new NcRecurrenceDeclaration(
+                    request.recurrenceOfNcIds(), request.manufacturedOn());
+        } catch (IllegalArgumentException refus) {
+            throw new NcValidationException(refus.getMessage());
+        }
 
         // BUG #4 — Race sur la génération de référence : deux créations concurrentes
         // peuvent calculer la même référence et violer la contrainte d'unicité
@@ -262,7 +274,15 @@ public class NcService {
                 // L'équipe après l'écart : la ligne fille a besoin de son identifiant.
                 remplacerEquipe(tenantId, saved.getId(), request.teamMembers());
                 // Les liens de récidive de même : ils partent de l'écart créé.
-                recurrences.declare(saved.getId(), recidive);
+                // Un écart antérieur introuvable annule la création entière : la
+                // transaction est portée par le contrôleur, et créer l'écart en
+                // perdant sa récidive serait pire que ne rien créer -- la mesure
+                // d'efficacité compterait une CAPA comme tenue.
+                try {
+                    recurrences.declare(saved.getId(), recidive);
+                } catch (NcRecurrenceValidationException refus) {
+                    throw new NcValidationException(refus.getMessage());
+                }
                 announceCreation(saved);
                 return toResponse(saved);
             } catch (DataIntegrityViolationException ex) {
