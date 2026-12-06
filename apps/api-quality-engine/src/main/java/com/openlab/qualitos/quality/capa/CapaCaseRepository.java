@@ -82,6 +82,15 @@ public interface CapaCaseRepository extends JpaRepository<CapaCase, UUID> {
     List<CapaCase> findByTenantIdAndStatusOrderByClosedAtDesc(UUID tenantId, CapaStatus status);
 
     /**
+     * Les dossiers dont l'efficacité a été répondue « oui », TOUS STATUTS.
+     *
+     * <p>Tous statuts, parce que c'est ce que mesure l'écran de récidive : un
+     * dossier encore ouvert peut porter un « oui » prononcé sur une action, et
+     * c'est justement celui-là qu'une récidive vient démentir.
+     */
+    List<CapaCase> findByTenantIdAndEffectivenessVerifiedTrueOrderByClosedAtDesc(UUID tenantId);
+
+    /**
      * Les dossiers qui entrent dans la boucle d'efficacité (ADR 0108) : tous
      * ceux dont le statut n'est pas exclu — en pratique, tous sauf les dossiers
      * rejetés, qui n'ont jamais été instruits et dont il n'y a rien à juger.
