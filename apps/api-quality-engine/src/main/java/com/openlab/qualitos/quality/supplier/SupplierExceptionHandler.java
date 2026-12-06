@@ -42,6 +42,12 @@ public class SupplierExceptionHandler {
                 "supplier-child-not-found", "Supplier Sub-Resource Not Found");
     }
 
+    @ExceptionHandler(SupplierValidationException.class)
+    public ProblemDetail handleSupplierValidation(SupplierValidationException ex) {
+        return ProblemDetails.of(HttpStatus.BAD_REQUEST, ex.getMessage(),
+                "supplier-request-invalid", "Invalid Supplier Request");
+    }
+
     @ExceptionHandler(SupplierDocumentValidationException.class)
     public ProblemDetail handleSupplierDocumentValidation(SupplierDocumentValidationException ex) {
         return ProblemDetails.of(HttpStatus.BAD_REQUEST, ex.getMessage(),

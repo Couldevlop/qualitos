@@ -6,6 +6,7 @@ import com.openlab.qualitos.quality.nonconformity.NcCategory;
 import com.openlab.qualitos.quality.nonconformity.NcReferencePrefix;
 import com.openlab.qualitos.quality.nonconformity.subcategory.NcSubcategoryCatalog;
 import com.openlab.qualitos.quality.supplier.ncrecurrence.application.SupplierNcRecurrenceService;
+import com.openlab.qualitos.quality.supplier.ncrecurrence.application.SupplierNcRecurrenceValidationException;
 import com.openlab.qualitos.quality.supplier.ncrecurrence.domain.SupplierNcRecurrenceDeclaration;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -236,8 +237,14 @@ public class SupplierService {
         // ou elle refuse, plutot qu'apres l'enregistrement -- ou l'ecart serait
         // cree puis le lien rejete, et la recidive perdue sans que personne ne
         // le sache.
-        SupplierNcRecurrenceDeclaration recidive =
-                new SupplierNcRecurrenceDeclaration(req.recurrenceOfNcIds());
+        SupplierNcRecurrenceDeclaration recidive;
+        try {
+            recidive = new SupplierNcRecurrenceDeclaration(req.recurrenceOfNcIds());
+        } catch (IllegalArgumentException refus) {
+            // Vingt-et-un ecarts reconnus, ou un identifiant nul : une faute de
+            // l'appelant. Sans traduction, elle sortait en 500.
+            throw new SupplierValidationException(refus.getMessage());
+        }
 
         // LA REFERENCE DIT LA RECIDIVE. Elle est choisie AVANT l'enregistrement
         // et ne se renomme jamais apres : une reference citee au-dehors --
@@ -245,7 +252,16 @@ public class SupplierService {
         // changer, et c'est aussi elle que le registre des actions retient.
         nc.setReference(generateNcReference(s.getTenantId(), recidive.declaresRecurrence()));
         SupplierNonConformity saved = ncRepo.save(nc);
-        recurrences.declare(supplierId, saved.getId(), recidive);
+        try {
+            recurrences.declare(supplierId, saved.getId(), recidive);
+        } catch (SupplierNcRecurrenceValidationException refus) {
+            // LE REFUS SORT EN 400, PAS EN 500 : l'avis du module de récidive ne
+            // sert que le chemin de SON contrôleur, et celui-ci est servi par
+            // SupplierController. Sans cette traduction, « cet écart antérieur
+            // est introuvable chez ce fournisseur » -- une faute de l'appelant --
+            // se présentait comme une panne du serveur.
+            throw new SupplierValidationException(refus.getMessage());
+        }
         scoringService.recompute(s);
         return toResponse(saved, s, 0);
     }
