@@ -70,7 +70,7 @@ class NcStatutsOuvertsTest {
     private UUID declarer(String titre) {
         return dans(() -> ncs.create(new NcDto.CreateRequest(titre, "Constat", NcCategory.PROCESS,
                 null, NcSeverity.MINOR, Instant.now(), null, null, null, null, null, null, null,
-                null, null, null, null, null, List.of()))).id();
+                null, null, null, null, null, List.of(), null, null))).id();
     }
 
     private List<NcStatus> statutsRendus(List<NcStatus> demandes) {

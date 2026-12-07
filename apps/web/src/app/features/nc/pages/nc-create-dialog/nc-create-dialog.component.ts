@@ -1,7 +1,7 @@
 import { Component, Inject, OnInit, Optional } from '@angular/core';
 import { catalogCodes } from '../../../../core/catalogs/catalog-overrides';
 import { FormBuilder, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { from, Observable, of } from 'rxjs';
 import { catchError, concatMap, finalize, map, switchMap, tap, toArray } from 'rxjs/operators';
@@ -13,10 +13,14 @@ import { FmeaItemResponse } from '../../../fmea/fmea.types';
 import { ProductsService } from '../../../products/products.service';
 import { FailureModeSuggestion, ProductResponse } from '../../../products/products.types';
 import { NcService } from '../../nc.service';
+import {
+  NcRecurrenceSummaryDialogComponent
+} from '../nc-recurrence-summary-dialog/nc-recurrence-summary-dialog.component';
 import { TeamMemberRef } from '../../../../shared/user-picker/user-team-picker.component';
 import {
   NC_MAX_TEAM_MEMBERS, NcCategory, NcOrigin, NcResponse, NcSeverity, NcSubcategory,
-  NcSubcategoryGroup
+  NcSubcategoryGroup,
+  SimilarNcRow
 } from '../../nc.types';
 
 /**
@@ -119,6 +123,18 @@ export class NcCreateDialogComponent implements OnInit {
      * d'un regard, ce qu'aucun groupement ne fait.
      */
     subcategoryCode: ['', [Validators.required]],
+    /**
+     * Le jour où le produit de CE nouvel écart a été fabriqué.
+     *
+     * <p>Pas de `Validators.required` fixe : la date n'est exigée QUE si une
+     * récidive est reconnue, et l'exigence se pose donc à la volée (voir
+     * {@link basculerRecidive}). La mettre obligatoire d'office aurait bloqué
+     * la saisie d'un écart qui n'a rien d'une reprise -- et la plupart n'en
+     * sont pas.
+     */
+    manufacturedOn: [null as Date | null],
+    /** Le lot ou l'ordre de fabrication, s'il est connu. */
+    batchNumber: ['', [Validators.maxLength(100)]],
     /** '' = pas encore répondu, 'NONE' = aucun mode, sinon l'identifiant de la ligne. */
     failureMode: [''],
     /**
@@ -141,6 +157,7 @@ export class NcCreateDialogComponent implements OnInit {
     private readonly snack: MatSnackBar,
     private readonly productsService: ProductsService,
     private readonly fmea: FmeaService,
+    private readonly dialog: MatDialog,
     private readonly dialogRef: MatDialogRef<NcCreateDialogComponent, NcResponse>,
     @Optional() @Inject(MAT_DIALOG_DATA) data?: NcCreateDialogData
   ) {
@@ -246,7 +263,26 @@ export class NcCreateDialogComponent implements OnInit {
     return natures;
   }
 
-  private famillesCache: { cle: string; familles: string[] } | null = null;
+  // ---------- Récidive déclarée à la saisie ----------
+
+  /** Les écarts antérieurs proposés, sur le classement courant. */
+  similaires: SimilarNcRow[] = [];
+
+  /** Ceux que le déclarant a reconnus. */
+  readonly reconnus = new Set<string>();
+
+  cherchantSimilaires = false;
+
+  /** Le lot ne se demande qu'à qui en a un : le bouton le fait apparaître. */
+  lotDemande = false;
+
+  /**
+   * Le classement de la dernière recherche, pour ne pas la refaire à
+   * l'identique : ce point est appelé à chaque frappe dans le formulaire.
+   */
+  private dernierClassement: string | null = null;
+
+    private famillesCache: { cle: string; familles: string[] } | null = null;
   private naturesCache: { cle: string; natures: NcSubcategory[] } | null = null;
 
   /**
@@ -258,6 +294,115 @@ export class NcCreateDialogComponent implements OnInit {
    */
   onCategoryChange(): void {
     this.form.patchValue({ subcategoryCode: '' });
+    // Changer de famille invalide la nature, donc le classement : les candidats
+    // proposes ne repondent plus a la question posee et doivent partir.
+    this.oublierLesSimilaires();
+  }
+
+  /**
+   * Recherche les écarts antérieurs de même classement.
+   *
+   * <p>Appelée à chaque choix de catégorie, de nature ou de produit. Un
+   * classement incomplet ne cherche RIEN : la question n'a de réponse qu'une
+   * fois les trois posés, et c'est trois appels évités sur quatre.
+   */
+  chercherSimilaires(): void {
+    const { category, subcategoryCode, productId } = this.form.getRawValue();
+    const classement = [category, subcategoryCode, productId].join('#');
+    if (!category || !subcategoryCode || !productId) {
+      this.oublierLesSimilaires();
+      return;
+    }
+    // Le meme classement ne se redemande pas : rouvrir le selecteur de produit
+    // sur le meme produit relancait l'appel pour rien.
+    if (classement === this.dernierClassement) {
+      return;
+    }
+    this.dernierClassement = classement;
+    this.cherchantSimilaires = true;
+    this.nc
+      .similarNcs(category, subcategoryCode, productId)
+      .pipe(finalize(() => (this.cherchantSimilaires = false)))
+      .subscribe({
+        next: lignes => {
+          // UNE REPONSE TARDIVE NE S'APPLIQUE PAS A UN AUTRE CLASSEMENT : la
+          // reponse lente d'une recherche abandonnee ecrasait la liste de la
+          // recherche en cours, et proposait les ecarts d'une autre nature.
+          if (classement !== this.dernierClassement) {
+            return;
+          }
+          this.similaires = lignes;
+          // CE QUI N'EST PLUS PROPOSE NE RESTE PAS RECONNU : sans cela, un
+          // ecart coche puis sorti de la liste par un changement de classement
+          // serait parti en lien sans que personne ne le voie plus a l'ecran.
+          const proposes = new Set(lignes.map(l => l.id));
+          [...this.reconnus].filter(id => !proposes.has(id))
+            .forEach(id => this.reconnus.delete(id));
+          this.appliquerExigenceDeDate();
+        },
+        error: () => this.oublierLesSimilaires()
+      });
+  }
+
+  private oublierLesSimilaires(): void {
+    this.dernierClassement = null;
+    this.similaires = [];
+    this.reconnus.clear();
+    // Le lot repart avec la question : laisser le champ ouvert sur un ecart
+    // qui n'est plus une reprise aurait fait saisir un lot que rien ne lit.
+    this.lotDemande = false;
+    this.form.patchValue({ batchNumber: '' });
+    this.appliquerExigenceDeDate();
+  }
+
+  demanderLeLot(): void {
+    this.lotDemande = true;
+  }
+
+  estReconnu(id: string): boolean {
+    return this.reconnus.has(id);
+  }
+
+  /** Cocher ou décocher un écart antérieur. */
+  basculerRecidive(id: string): void {
+    if (this.reconnus.has(id)) {
+      this.reconnus.delete(id);
+    } else {
+      this.reconnus.add(id);
+    }
+    this.appliquerExigenceDeDate();
+  }
+
+  get recidiveDeclaree(): boolean {
+    return this.reconnus.size > 0;
+  }
+
+  /**
+   * La date de fabrication devient exigée dès qu'une récidive est reconnue.
+   *
+   * <p>C'est elle qui dira si la récidive est née AVANT ou APRÈS la clôture de
+   * la CAPA censée l'avoir traitée, et de ce partage dépend le verdict
+   * d'efficacité. Sans elle, une récidive déclarée ne mesure rien : elle
+   * encombre. Le serveur la refuse de toute façon -- l'exiger ici évite
+   * seulement d'apprendre le refus après avoir rempli tout le reste.
+   */
+  private appliquerExigenceDeDate(): void {
+    const champ = this.form.controls.manufacturedOn;
+    if (this.recidiveDeclaree) {
+      champ.addValidators(Validators.required);
+    } else {
+      champ.removeValidators(Validators.required);
+    }
+    champ.updateValueAndValidity({ emitEvent: false });
+  }
+
+  /** Ouvre la relecture d'un écart antérieur, sans quitter la saisie. */
+  relire(ligne: SimilarNcRow): void {
+    this.dialog.open(NcRecurrenceSummaryDialogComponent, {
+      data: { ncId: ligne.id, reference: ligne.reference },
+      autoFocus: false,
+      panelClass: 'qos-dialog-panel'
+    });
   }
 
   /**
@@ -348,7 +493,7 @@ export class NcCreateDialogComponent implements OnInit {
     this.submitting = true;
     const {
       title, category, subcategoryCode, severity, zone, description, geoLat, geoLng,
-      productId, failureMode, teamMembers
+      productId, failureMode, teamMembers, manufacturedOn, batchNumber
     } = this.form.getRawValue();
     this.nc
       .createNc({
@@ -368,7 +513,13 @@ export class NcCreateDialogComponent implements OnInit {
         fmeaItemId: failureMode && failureMode !== NcCreateDialogComponent.NO_FAILURE_MODE
           ? failureMode
           : undefined,
-        teamMembers
+        teamMembers,
+        // La récidive déclarée part AVEC l'écart, et non par un second appel :
+        // le serveur refuse l'ensemble si un écart reconnu est introuvable, et
+        // créer l'écart d'abord aurait laissé la récidive se perdre en silence.
+        recurrenceOfNcIds: this.recidiveDeclaree ? [...this.reconnus] : undefined,
+        manufacturedOn: manufacturedOn ? NcCreateDialogComponent.jour(manufacturedOn) : undefined,
+        batchNumber: batchNumber?.trim() || undefined
       })
       .pipe(
         // La NC d'abord, ses photos ensuite : l'inverse n'existe pas.
@@ -390,6 +541,19 @@ export class NcCreateDialogComponent implements OnInit {
           );
         }
       });
+  }
+
+  /**
+   * Le jour tel qu'il a été choisi, en `AAAA-MM-JJ`.
+   *
+   * <p>Et non `toISOString()`, qui ramène à UTC : un 17 mars choisi à Casablanca
+   * en heure d'été y part en 16 mars, et le partage « avant ou après la clôture »
+   * se jouerait sur un jour qui n'a pas été saisi.
+   */
+  private static jour(date: Date): string {
+    const mois = String(date.getMonth() + 1).padStart(2, '0');
+    const jour = String(date.getDate()).padStart(2, '0');
+    return `${date.getFullYear()}-${mois}-${jour}`;
   }
 
   cancel(): void {

@@ -2,7 +2,12 @@ package com.openlab.qualitos.quality.supplier;
 
 import com.openlab.qualitos.quality.common.MissingTenantContextException;
 import com.openlab.qualitos.quality.common.TenantContext;
+import com.openlab.qualitos.quality.nonconformity.NcCategory;
 import com.openlab.qualitos.quality.nonconformity.NcReferencePrefix;
+import com.openlab.qualitos.quality.nonconformity.subcategory.NcSubcategoryCatalog;
+import com.openlab.qualitos.quality.supplier.ncrecurrence.application.SupplierNcRecurrenceService;
+import com.openlab.qualitos.quality.supplier.ncrecurrence.application.SupplierNcRecurrenceValidationException;
+import com.openlab.qualitos.quality.supplier.ncrecurrence.domain.SupplierNcRecurrenceDeclaration;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -60,6 +65,8 @@ public class SupplierService {
     private final SupplierCertificateRepository certRepo;
     private final SupplierScoringService scoringService;
     private final SupplierDocumentService documentService;
+    private final NcSubcategoryCatalog subcategories;
+    private final SupplierNcRecurrenceService recurrences;
     private final Clock clock;
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -68,8 +75,11 @@ public class SupplierService {
                            SupplierNonConformityRepository ncRepo,
                            SupplierCertificateRepository certRepo,
                            SupplierScoringService scoringService,
-                           SupplierDocumentService documentService) {
-        this(supplierRepo, auditRepo, ncRepo, certRepo, scoringService, documentService, Clock.systemUTC());
+                           SupplierDocumentService documentService,
+                           NcSubcategoryCatalog subcategories,
+                           SupplierNcRecurrenceService recurrences) {
+        this(supplierRepo, auditRepo, ncRepo, certRepo, scoringService, documentService,
+                subcategories, recurrences, Clock.systemUTC());
     }
 
     SupplierService(SupplierRepository supplierRepo,
@@ -78,6 +88,8 @@ public class SupplierService {
                     SupplierCertificateRepository certRepo,
                     SupplierScoringService scoringService,
                     SupplierDocumentService documentService,
+                    NcSubcategoryCatalog subcategories,
+                    SupplierNcRecurrenceService recurrences,
                     Clock clock) {
         this.supplierRepo = supplierRepo;
         this.auditRepo = auditRepo;
@@ -85,6 +97,8 @@ public class SupplierService {
         this.certRepo = certRepo;
         this.scoringService = scoringService;
         this.documentService = documentService;
+        this.subcategories = subcategories;
+        this.recurrences = recurrences;
         this.clock = clock;
     }
 
@@ -208,13 +222,46 @@ public class SupplierService {
         nc.setDetectedOn(req.detectedOn());
         nc.setPartNumber(req.partNumber().strip());
         nc.setPartQuantity(req.partQuantity());
+        nc.setCategory(req.category());
+        // La nature est VERIFIEE au catalogue : un code libre y entrerait sans
+        // rien designer, et le rapprochement se ferait alors sur une chaine que
+        // personne ne sait relire.
+        nc.setNatureCode(natureVerifiee(req.category(), req.natureCode()));
         nc.setEightDRequested(Boolean.TRUE.equals(req.eightDRequested()));
         nc.setEightDReceived(Boolean.TRUE.equals(req.eightDReceived()));
         NonConformityStatus status = req.status() == null ? NonConformityStatus.OPEN : req.status();
         nc.setStatus(status);
         if (status == NonConformityStatus.RESOLVED) nc.setResolvedOn(LocalDate.now(clock));
-        nc.setReference(generateNcReference(s.getTenantId()));
+
+        // L'INVARIANT EST LU AVANT D'ECRIRE : la declaration se construit ici,
+        // ou elle refuse, plutot qu'apres l'enregistrement -- ou l'ecart serait
+        // cree puis le lien rejete, et la recidive perdue sans que personne ne
+        // le sache.
+        SupplierNcRecurrenceDeclaration recidive;
+        try {
+            recidive = new SupplierNcRecurrenceDeclaration(req.recurrenceOfNcIds());
+        } catch (IllegalArgumentException refus) {
+            // Vingt-et-un ecarts reconnus, ou un identifiant nul : une faute de
+            // l'appelant. Sans traduction, elle sortait en 500.
+            throw new SupplierValidationException(refus.getMessage());
+        }
+
+        // LA REFERENCE DIT LA RECIDIVE. Elle est choisie AVANT l'enregistrement
+        // et ne se renomme jamais apres : une reference citee au-dehors --
+        // courriel au fournisseur, piece d'un dossier 8D -- ne peut plus
+        // changer, et c'est aussi elle que le registre des actions retient.
+        nc.setReference(generateNcReference(s.getTenantId(), recidive.declaresRecurrence()));
         SupplierNonConformity saved = ncRepo.save(nc);
+        try {
+            recurrences.declare(supplierId, saved.getId(), recidive);
+        } catch (SupplierNcRecurrenceValidationException refus) {
+            // LE REFUS SORT EN 400, PAS EN 500 : l'avis du module de récidive ne
+            // sert que le chemin de SON contrôleur, et celui-ci est servi par
+            // SupplierController. Sans cette traduction, « cet écart antérieur
+            // est introuvable chez ce fournisseur » -- une faute de l'appelant --
+            // se présentait comme une panne du serveur.
+            throw new SupplierValidationException(refus.getMessage());
+        }
         scoringService.recompute(s);
         return toResponse(saved, s, 0);
     }
@@ -239,6 +286,15 @@ public class SupplierService {
         if (req.partQuantity() != null) nc.setPartQuantity(req.partQuantity());
         if (req.eightDRequested() != null) nc.setEightDRequested(req.eightDRequested());
         if (req.eightDReceived() != null) nc.setEightDReceived(req.eightDReceived());
+        // Le classement se corrige : il se trouve souvent apres coup, quand
+        // l'analyse a dit de quoi il s'agissait vraiment. La CATEGORIE est lue
+        // AVANT la nature, car c'est a elle que la nature doit appartenir --
+        // sinon corriger les deux d'un coup verifierait la nouvelle nature
+        // contre l'ancienne categorie.
+        if (req.category() != null) nc.setCategory(req.category());
+        if (req.natureCode() != null) {
+            nc.setNatureCode(natureVerifiee(nc.getCategory(), req.natureCode()));
+        }
         SupplierNonConformity saved = ncRepo.save(nc);
         scoringService.recompute(s);
         return toResponse(saved, s, documentCounts(s.getTenantId(), List.of(saved)).getOrDefault(saved.getId(), 0L));
@@ -412,15 +468,53 @@ public class SupplierService {
      * simultanées calculeraient sinon le même, et l'index unique
      * {@code (tenant_id, reference)} en refuserait une sans rien expliquer.
      */
-    private String generateNcReference(UUID tenantId) {
-        String prefix = NcReferencePrefix.SUPPLIER + LocalDate.now(clock).getYear() + "-";
-        long next = ncRepo.countByTenantIdAndReferenceStartingWith(tenantId, prefix) + 1;
+    private String generateNcReference(UUID tenantId, boolean recidive) {
+        int annee = LocalDate.now(clock).getYear();
+        String ordinaire = NcReferencePrefix.SUPPLIER + annee + "-";
+        String reprise = NcReferencePrefix.RECURRENT_SUPPLIER + annee + "-";
+        String prefix = recidive ? reprise : ordinaire;
+
+        // LA SUITE EST COMMUNE AUX DEUX FORMES, et compte donc les deux. Compter
+        // le seul prefixe demande ferait deux suites paralleles : « Sup-NC-2026-
+        // 0007 » et « Recur-Sup-NC-2026-0007 » coexisteraient, tous deux
+        // « numero 7 de 2026 », et la reference cesserait d'identifier un ecart
+        // dans une conversation. L'index unique ne s'en plaindrait pas -- les
+        // deux chaines differes -- et le defaut ne se verrait qu'a l'usage.
+        long next = ncRepo.countByTenantIdAndReferenceStartingWith(tenantId, ordinaire)
+                + ncRepo.countByTenantIdAndReferenceStartingWith(tenantId, reprise) + 1;
         String reference;
         do {
-            reference = prefix + String.format("%04d", next);
+            String suffixe = String.format("%04d", next);
+            reference = prefix + suffixe;
             next++;
-        } while (ncRepo.existsByTenantIdAndReference(tenantId, reference));
+            // Les DEUX formes sont verifiees : le numero doit etre libre dans la
+            // suite commune, pas seulement sous le prefixe qu'on va ecrire.
+        } while (ncRepo.existsByTenantIdAndReference(tenantId, ordinaire + ref(reference, prefix))
+                || ncRepo.existsByTenantIdAndReference(tenantId, reprise + ref(reference, prefix)));
         return reference;
+    }
+
+    /**
+     * La nature du constat, telle que le catalogue la connaît.
+     *
+     * <p>Le catalogue est CELUI DES ÉCARTS, et non un second propre au
+     * fournisseur : « cote hors spécification » désigne la même chose qu'elle
+     * vienne de l'atelier ou d'une livraison, et ce catalogue est déjà
+     * paramétrable par client (§18.2 #9). En créer un deuxième aurait fait deux
+     * vocabulaires pour une seule question, et interdit tout rapprochement
+     * entre les deux registres.
+     *
+     * <p>Il VÉRIFIE aussi que la nature appartient bien à la catégorie
+     * annoncée : un classement incohérent proposerait des récidives entre
+     * écarts qui n'ont rien à voir.
+     */
+    private String natureVerifiee(NcCategory category, String code) {
+        return subcategories.resolve(code, category);
+    }
+
+    /** Le numero seul d'une reference, sans son prefixe. */
+    private static String ref(String reference, String prefix) {
+        return reference.substring(prefix.length());
     }
 
     private SupplierDto.NonConformityResponse toResponse(SupplierNonConformity nc, Supplier owner,
@@ -434,6 +528,7 @@ public class SupplierService {
                 nc.getSeverity(), nc.getStatus(),
                 nc.getDetectedOn(), nc.getResolvedOn(), nc.getResolution(),
                 nc.getPartNumber(), nc.getPartQuantity(),
+                nc.getCategory(), nc.getNatureCode(),
                 nc.isEightDRequested(), nc.isEightDReceived(),
                 documentCount,
                 nc.getCreatedAt(), nc.getUpdatedAt());

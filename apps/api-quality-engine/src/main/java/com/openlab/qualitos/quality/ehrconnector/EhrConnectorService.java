@@ -249,7 +249,14 @@ public class EhrConnectorService {
                 // Aucune equipe : un import systeme ne designe personne. Nommer
                 // une equipe est le geste de l'humain qui prend l'ecart en
                 // charge ; D1 du 8D dit « a saisir » jusque-la.
-                java.util.List.of());
+                java.util.List.of(),
+                // Aucune recidive declaree : un import ne RECONNAIT pas un ecart
+                // anterieur -- c'est un jugement humain, porte devant la liste
+                // des candidats. Et sans recidive, la date de fabrication n'est
+                // pas exigee.
+                null,   // recurrenceOfNcIds
+                null    // manufacturedOn
+        );
         return ncService.create(req).id();
     }
 

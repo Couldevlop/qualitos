@@ -19982,6 +19982,114 @@ historique 12 mois</source>
         <source>Échec de la soumission (manifeste ou doublon)</source>
         <target state="translated">فشل الإرسال (بيان أو نسخة مكرّرة)</target>
       </trans-unit>
+      <trans-unit id="capa.recurrence.declared-section" datatype="html">
+        <source>Récidives déclarées</source>
+        <target state="translated">التكرارات المعلنة</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.declared-intro" datatype="html">
+        <source>Une récidive née AVANT la clôture ne met pas la CAPA en cause : la pièce existait déjà, avec son défaut. Née APRÈS, elle établit que la CAPA n'a pas tenu. C'est le jour de FABRICATION du produit qui tranche, saisi au moment de déclarer la récidive.</source>
+        <target state="translated">التكرار الذي نشأ قبل الإغلاق لا يشكّك في الإجراء التصحيحي؛ أما الذي نشأ بعده فيثبت أنه لم يصمد. تاريخ التصنيع هو الفاصل.</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.loading" datatype="html">
+        <source>Lecture des récidives…</source>
+        <target state="translated">جارٍ تحميل التكرارات…</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.empty" datatype="html">
+        <source>Aucune CAPA n'a encore été déclarée efficace : il n'y a rien à démentir.</source>
+        <target state="translated">لم يُعلن أي إجراء تصحيحي فعّالًا بعد؛ لا شيء يمكن نقضه.</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-closed" datatype="html">
+        <source>Clôturée le</source>
+        <target state="translated">أُغلقت في</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.not-closed" datatype="html">
+        <source>Pas encore clôturée</source>
+        <target state="translated">لم تُغلق بعد</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-count" datatype="html">
+        <source>Récidives</source>
+        <target state="translated">التكرارات</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-timing" datatype="html">
+        <source>Née avant / après la clôture</source>
+        <target state="translated">التكرار قبل / بعد الإغلاق</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.before-closure" datatype="html">
+        <source>☒ avant</source>
+        <target state="translated">☒ قبل</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.after-closure" datatype="html">
+        <source>☒ après</source>
+        <target state="translated">☒ بعد</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.no-timing" datatype="html">
+        <source>—</source>
+        <target state="translated">—</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-capa" datatype="html">
+        <source>CAPA</source>
+        <target state="translated">الإجراء التصحيحي</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-source-nc" datatype="html">
+        <source>Écart d'origine</source>
+        <target state="translated">الحالة الأصلية</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.no-source-nc" datatype="html">
+        <source>Née d'un audit ou d'un risque</source>
+        <target state="translated">نشأت من تدقيق أو من خطر</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-recurrent-ncs" datatype="html">
+        <source>Écarts récidivants</source>
+        <target state="translated">الحالات المتكررة</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.manufactured" datatype="html">
+        <source>fabriqué le</source>
+        <target state="translated">صُنع في</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.no-manufactured" datatype="html">
+        <source>· sans date de fabrication</source>
+        <target state="translated">· بدون تاريخ تصنيع</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.declared-count" datatype="html">
+        <source>déclarées :</source>
+        <target state="translated">المعلنة:</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.none" datatype="html">
+        <source>Aucune</source>
+        <target state="translated">لا شيء</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-confirm" datatype="html">
+        <source>Confirmer l'efficacité</source>
+        <target state="translated">تأكيد الفعالية</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.yes" datatype="html">
+        <source>Oui</source>
+        <target state="translated">نعم</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.no" datatype="html">
+        <source>Non</source>
+        <target state="translated">لا</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.becomes-ineffective" datatype="html">
+        <source>Répondre « non » rend l'évaluation « inefficace ».</source>
+        <target state="translated">الإجابة بـ«لا» تجعل التقييم «غير فعّال».</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.not-recordable" datatype="html">
+        <source>Le verdict ne s'enregistre que sur un dossier résolu ou clos.</source>
+        <target state="translated">لا يُسجَّل الحكم إلا على ملف محلول أو مغلق.</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.confirmed" datatype="html">
+        <source>Efficacité enregistrée.</source>
+        <target state="translated">تم تسجيل الفعالية.</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.confirm-failed" datatype="html">
+        <source>Cette réponse a été refusée.</source>
+        <target state="translated">تم رفض هذه الإجابة.</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.load-failed" datatype="html">
+        <source>Impossible de charger la mesure par récidive.</source>
+        <target state="translated">تعذّر تحميل القياس بالتكرار.</target>
+      </trans-unit>
       <trans-unit id="fivewhys.diagram.title" datatype="html">
         <source>Cascade des pourquoi</source>
         <target state="translated">سلسلة الأسئلة «لماذا»</target>
@@ -30077,6 +30185,110 @@ historique 12 mois</source>
       <trans-unit id="workflow.editor.start-event" datatype="html">
         <source>Début</source>
         <target state="translated">البداية</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.section" datatype="html">
+        <source>Écarts antérieurs similaires trouvés</source>
+        <target state="translated">تم العثور على حالات سابقة مشابهة</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.hint" datatype="html">
+        <source>Même catégorie, même nature et même produit. Merci de les relire avant de créer cette NC, et de cocher ceux qui sont le même problème.</source>
+        <target state="translated">الفئة والطبيعة والمنتج نفسها. يُرجى مراجعتها قبل إنشاء هذه الحالة، وتحديد ما يمثّل المشكلة نفسها.</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.same" datatype="html">
+        <source>Même écart</source>
+        <target state="translated">الحالة نفسها</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.add-batch" datatype="html">
+        <source>Ajouter un lot ou un ordre de fabrication (optionnel)</source>
+        <target state="translated">إضافة دفعة أو أمر عمل (اختياري)</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.review" datatype="html">
+        <source>Relire</source>
+        <target state="translated">مراجعة</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.manufactured-on" datatype="html">
+        <source>Quand le produit de ce nouvel écart a-t-il été fabriqué ?</source>
+        <target state="translated">متى تم تصنيع منتج هذه الحالة الجديدة؟</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.manufactured-on-required" datatype="html">
+        <source>Une récidive reconnue a besoin de cette date : sans elle, elle ne mesure rien.</source>
+        <target state="translated">التاريخ مطلوب للتكرار المعلن؛ بدونه لا يقيس شيئًا.</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.batch" datatype="html">
+        <source>Lot ou ordre de fabrication</source>
+        <target state="translated">الدفعة أو أمر العمل</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.batch-hint" datatype="html">
+        <source>Facultatif, s'il est connu.</source>
+        <target state="translated">اختياري إن كان معروفًا.</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-close" datatype="html">
+        <source>Fermer</source>
+        <target state="translated">إغلاق</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-loading" datatype="html">
+        <source>Lecture de l'écart…</source>
+        <target state="translated">جارٍ التحميل…</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-failed" datatype="html">
+        <source>Cet écart n'a pas pu être lu. Il a peut-être été supprimé, ou il ne vous est pas accessible.</source>
+        <target state="translated">تعذّر قراءة هذه الحالة؛ ربما حُذفت أو أنها غير متاحة لك.</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-statement" datatype="html">
+        <source>Constat</source>
+        <target state="translated">الملاحظة</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-no-statement" datatype="html">
+        <source>Aucun constat saisi.</source>
+        <target state="translated">لا توجد ملاحظة مسجّلة.</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-root-cause" datatype="html">
+        <source>Cause racine retenue</source>
+        <target state="translated">السبب الجذري المعتمد</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-no-root-cause" datatype="html">
+        <source>Aucune cause racine retenue : cet écart n'a pas été analysé jusque-là.</source>
+        <target state="translated">لم يتم تحديد سبب جذري؛ لم تُحلَّل هذه الحالة إلى هذا الحد.</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-actions" datatype="html">
+        <source>Actions nées de cet écart</source>
+        <target state="translated">الإجراءات الناتجة عن هذه الحالة</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-no-actions" datatype="html">
+        <source>Aucune action n'a été ouverte sur cet écart.</source>
+        <target state="translated">لم يتم فتح أي إجراء على هذه الحالة.</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.category" datatype="html">
+        <source>Catégorie</source>
+        <target state="translated">الفئة</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.category-required" datatype="html">
+        <source>Choisissez une catégorie.</source>
+        <target state="translated">اختر فئة.</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.nature" datatype="html">
+        <source>Nature du constat</source>
+        <target state="translated">طبيعة الملاحظة</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.nature-required" datatype="html">
+        <source>Choisissez la nature du constat.</source>
+        <target state="translated">اختر طبيعة الملاحظة.</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.nature-pick-category" datatype="html">
+        <source>Choisissez d'abord la catégorie.</source>
+        <target state="translated">اختر الفئة أولًا.</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.nature-empty" datatype="html">
+        <source>Aucune nature au catalogue : prévenez l'administrateur du compte.</source>
+        <target state="translated">لا توجد طبيعة في الكتالوج؛ أبلغ مسؤول الحساب.</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.recurrence-section" datatype="html">
+        <source>Écarts antérieurs similaires chez ce fournisseur</source>
+        <target state="translated">الحالات السابقة المشابهة لدى هذا المورّد</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.recurrence-hint" datatype="html">
+        <source>Ces écarts portent la même catégorie, la même nature et la même référence de pièce, chez ce fournisseur. Cochez ceux que vous reconnaissez comme le même problème — la gravité n'entre pas dans le rapprochement : un défaut mineur qui revient en majeur reste le même défaut.</source>
+        <target state="translated">تشترك هذه الحالات في الفئة والطبيعة ورقم القطعة لدى هذا المورّد. حدّد ما تعتبره المشكلة نفسها؛ الخطورة لا تدخل في المطابقة.</target>
       </trans-unit>
       <trans-unit id="common.retry" datatype="html">
         <source>Réessayer</source>

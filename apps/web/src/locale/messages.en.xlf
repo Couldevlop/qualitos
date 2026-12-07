@@ -19982,6 +19982,114 @@ declared income
         <source>Échec de la soumission (manifeste ou doublon)</source>
         <target state="translated">Submission failed (manifest or duplicate)</target>
       </trans-unit>
+      <trans-unit id="capa.recurrence.declared-section" datatype="html">
+        <source>Récidives déclarées</source>
+        <target state="translated">Declared recurrences</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.declared-intro" datatype="html">
+        <source>Une récidive née AVANT la clôture ne met pas la CAPA en cause : la pièce existait déjà, avec son défaut. Née APRÈS, elle établit que la CAPA n'a pas tenu. C'est le jour de FABRICATION du produit qui tranche, saisi au moment de déclarer la récidive.</source>
+        <target state="translated">A recurrence born BEFORE closure does not call the CAPA into question: the part already existed, with its defect. Born AFTER, it establishes that the CAPA did not hold. The MANUFACTURING date of the product decides, recorded when the recurrence is declared.</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.loading" datatype="html">
+        <source>Lecture des récidives…</source>
+        <target state="translated">Loading recurrences…</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.empty" datatype="html">
+        <source>Aucune CAPA n'a encore été déclarée efficace : il n'y a rien à démentir.</source>
+        <target state="translated">No CAPA has been declared effective yet: there is nothing to contradict.</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-closed" datatype="html">
+        <source>Clôturée le</source>
+        <target state="translated">Closed on</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.not-closed" datatype="html">
+        <source>Pas encore clôturée</source>
+        <target state="translated">Not closed yet</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-count" datatype="html">
+        <source>Récidives</source>
+        <target state="translated">Recurrences</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-timing" datatype="html">
+        <source>Née avant / après la clôture</source>
+        <target state="translated">Recur. before / after CAPA closure</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.before-closure" datatype="html">
+        <source>☒ avant</source>
+        <target state="translated">☒ before</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.after-closure" datatype="html">
+        <source>☒ après</source>
+        <target state="translated">☒ after</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.no-timing" datatype="html">
+        <source>—</source>
+        <target state="translated">—</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-capa" datatype="html">
+        <source>CAPA</source>
+        <target state="translated">CAPA</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-source-nc" datatype="html">
+        <source>Écart d'origine</source>
+        <target state="translated">Linked Ext NC</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.no-source-nc" datatype="html">
+        <source>Née d'un audit ou d'un risque</source>
+        <target state="translated">Born of an audit or a risk</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-recurrent-ncs" datatype="html">
+        <source>Écarts récidivants</source>
+        <target state="translated">Recurrent NCs</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.manufactured" datatype="html">
+        <source>fabriqué le</source>
+        <target state="translated">manufactured on</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.no-manufactured" datatype="html">
+        <source>· sans date de fabrication</source>
+        <target state="translated">· no manufacturing date</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.declared-count" datatype="html">
+        <source>déclarées :</source>
+        <target state="translated">declared:</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.none" datatype="html">
+        <source>Aucune</source>
+        <target state="translated">None</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-confirm" datatype="html">
+        <source>Confirmer l'efficacité</source>
+        <target state="translated">Confirm effectiveness</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.yes" datatype="html">
+        <source>Oui</source>
+        <target state="translated">Yes</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.no" datatype="html">
+        <source>Non</source>
+        <target state="translated">No</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.becomes-ineffective" datatype="html">
+        <source>Répondre « non » rend l'évaluation « inefficace ».</source>
+        <target state="translated">Answering "no" makes the evaluation "ineffective".</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.not-recordable" datatype="html">
+        <source>Le verdict ne s'enregistre que sur un dossier résolu ou clos.</source>
+        <target state="translated">The verdict can only be recorded on a resolved or closed case.</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.confirmed" datatype="html">
+        <source>Efficacité enregistrée.</source>
+        <target state="translated">Effectiveness recorded.</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.confirm-failed" datatype="html">
+        <source>Cette réponse a été refusée.</source>
+        <target state="translated">This answer was refused.</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.load-failed" datatype="html">
+        <source>Impossible de charger la mesure par récidive.</source>
+        <target state="translated">The recurrence measurement could not be loaded.</target>
+      </trans-unit>
       <trans-unit id="fivewhys.diagram.title" datatype="html">
         <source>Cascade des pourquoi</source>
         <target state="translated">Chain of whys</target>
@@ -30077,6 +30185,110 @@ declared income
       <trans-unit id="workflow.editor.start-event" datatype="html">
         <source>Début</source>
         <target state="translated">Start</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.section" datatype="html">
+        <source>Écarts antérieurs similaires trouvés</source>
+        <target state="translated">Similar previous NCs found</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.hint" datatype="html">
+        <source>Même catégorie, même nature et même produit. Merci de les relire avant de créer cette NC, et de cocher ceux qui sont le même problème.</source>
+        <target state="translated">Same category, nature and product. Please re-read them before creating this NC, and tick the ones that are the same issue.</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.same" datatype="html">
+        <source>Même écart</source>
+        <target state="translated">Same NC</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.add-batch" datatype="html">
+        <source>Ajouter un lot ou un ordre de fabrication (optionnel)</source>
+        <target state="translated">Add a lot or work order (optional)</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.review" datatype="html">
+        <source>Relire</source>
+        <target state="translated">Review</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.manufactured-on" datatype="html">
+        <source>Quand le produit de ce nouvel écart a-t-il été fabriqué ?</source>
+        <target state="translated">When was the product of this new NC manufactured?</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.manufactured-on-required" datatype="html">
+        <source>Une récidive reconnue a besoin de cette date : sans elle, elle ne mesure rien.</source>
+        <target state="translated">A declared recurrence needs this date: without it, it measures nothing.</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.batch" datatype="html">
+        <source>Lot ou ordre de fabrication</source>
+        <target state="translated">Batch or work order</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.batch-hint" datatype="html">
+        <source>Facultatif, s'il est connu.</source>
+        <target state="translated">Optional, if known.</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-close" datatype="html">
+        <source>Fermer</source>
+        <target state="translated">Close</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-loading" datatype="html">
+        <source>Lecture de l'écart…</source>
+        <target state="translated">Loading the NC…</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-failed" datatype="html">
+        <source>Cet écart n'a pas pu être lu. Il a peut-être été supprimé, ou il ne vous est pas accessible.</source>
+        <target state="translated">This NC could not be read. It may have been deleted, or it is not accessible to you.</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-statement" datatype="html">
+        <source>Constat</source>
+        <target state="translated">Statement</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-no-statement" datatype="html">
+        <source>Aucun constat saisi.</source>
+        <target state="translated">No statement recorded.</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-root-cause" datatype="html">
+        <source>Cause racine retenue</source>
+        <target state="translated">Root cause retained</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-no-root-cause" datatype="html">
+        <source>Aucune cause racine retenue : cet écart n'a pas été analysé jusque-là.</source>
+        <target state="translated">No root cause retained: this NC was not analysed that far.</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-actions" datatype="html">
+        <source>Actions nées de cet écart</source>
+        <target state="translated">Actions born of this NC</target>
+      </trans-unit>
+      <trans-unit id="nc.recurrence.summary-no-actions" datatype="html">
+        <source>Aucune action n'a été ouverte sur cet écart.</source>
+        <target state="translated">No action was opened on this NC.</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.category" datatype="html">
+        <source>Catégorie</source>
+        <target state="translated">Category</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.category-required" datatype="html">
+        <source>Choisissez une catégorie.</source>
+        <target state="translated">Choose a category.</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.nature" datatype="html">
+        <source>Nature du constat</source>
+        <target state="translated">Nature of the finding</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.nature-required" datatype="html">
+        <source>Choisissez la nature du constat.</source>
+        <target state="translated">Choose the nature of the finding.</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.nature-pick-category" datatype="html">
+        <source>Choisissez d'abord la catégorie.</source>
+        <target state="translated">Choose the category first.</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.nature-empty" datatype="html">
+        <source>Aucune nature au catalogue : prévenez l'administrateur du compte.</source>
+        <target state="translated">No nature in the catalogue: tell the account administrator.</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.recurrence-section" datatype="html">
+        <source>Écarts antérieurs similaires chez ce fournisseur</source>
+        <target state="translated">Similar previous NCs for this supplier</target>
+      </trans-unit>
+      <trans-unit id="suppliers.nc.recurrence-hint" datatype="html">
+        <source>Ces écarts portent la même catégorie, la même nature et la même référence de pièce, chez ce fournisseur. Cochez ceux que vous reconnaissez comme le même problème — la gravité n'entre pas dans le rapprochement : un défaut mineur qui revient en majeur reste le même défaut.</source>
+        <target state="translated">These NCs share the same category, nature and part number, for this supplier. Tick the ones you recognise as the same problem — severity is ignored for matching: a minor defect that comes back as major is still the same defect.</target>
       </trans-unit>
       <trans-unit id="common.retry" datatype="html">
         <source>Réessayer</source>

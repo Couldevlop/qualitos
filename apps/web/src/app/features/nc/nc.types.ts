@@ -434,6 +434,23 @@ export interface CreateNcRequest {
    * vide — nommer l'équipe à l'ouverture évite de la retaper dans le rapport.
    */
   teamMembers: TeamMemberRef[];
+  /**
+   * Les écarts antérieurs que le déclarant RECONNAÎT comme le même problème.
+   *
+   * <p>La machine propose sur le classement — catégorie, nature, produit —, la
+   * personne tranche : deux écarts peuvent partager les trois sans être le même
+   * défaut, et deux autres se répondre sans qu'aucune règle ne l'établisse.
+   */
+  recurrenceOfNcIds?: string[];
+  /**
+   * Le jour où le produit du NOUVEL écart a été fabriqué, `AAAA-MM-JJ`.
+   *
+   * <p>EXIGÉ dès qu'une récidive est reconnue : c'est lui qui dira si elle est
+   * née avant ou après la clôture de la CAPA censée l'avoir traitée, et de ce
+   * partage dépend le verdict d'efficacité. Sans lui, une récidive déclarée ne
+   * mesure rien.
+   */
+  manufacturedOn?: string;
 }
 
 export interface UpdateNcRequest {
@@ -729,4 +746,46 @@ export interface NcExportRequest {
   sheetName: string;
   /** Le nom proposé au téléchargement. */
   fileName: string;
+}
+
+/**
+ * Un écart antérieur proposé au déclarant, à cocher s'il le reconnaît.
+ *
+ * <p>Le TITRE accompagne la référence : c'est lui qui permet de reconnaître
+ * sans ouvrir la fiche. Une liste de références nues forcerait à quitter la
+ * saisie pour chaque candidat, et le geste y perdrait tout son intérêt.
+ */
+export interface SimilarNcRow {
+  id: string;
+  reference: string;
+  title: string;
+  severity?: NcSeverity | string;
+  detectedAt?: string;
+}
+
+/** Une action née d'un écart, telle que la fenêtre de relecture la montre. */
+export interface NcRecurrenceCapaLine {
+  id: string;
+  reference?: string;
+  title: string;
+  status?: string;
+}
+
+/**
+ * De quoi relire un écart antérieur SANS QUITTER la saisie : son constat, la
+ * cause racine retenue, et les actions qui en sont nées.
+ *
+ * <p>Cette fenêtre se LIT, elle ne se modifie pas — on y vient pour trancher
+ * « est-ce le même problème ? », puis on revient cocher ou non.
+ */
+export interface NcRecurrenceSummary {
+  id: string;
+  reference: string;
+  title: string;
+  description?: string;
+  severity?: NcSeverity | string;
+  status?: NcStatus | string;
+  detectedAt?: string;
+  rootCause?: string;
+  capas: NcRecurrenceCapaLine[];
 }

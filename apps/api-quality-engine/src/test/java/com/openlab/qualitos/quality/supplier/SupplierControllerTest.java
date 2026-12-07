@@ -196,7 +196,7 @@ class SupplierControllerTest {
         when(service.addNonConformity(eq(SUP), any())).thenReturn(ncResp());
         SupplierDto.CreateNonConformityRequest req = new SupplierDto.CreateNonConformityRequest(
                 "LOT-1", "issue", NonConformitySeverity.MAJOR, LocalDate.parse("2026-05-01"),
-                "PN-1", 12, true, false);
+                "PN-1", 12, true, false, null, null, null, null);
         mockMvc.perform(post("/api/v1/suppliers/{id}/non-conformities", SUP).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(om.writeValueAsString(req)))
@@ -362,7 +362,7 @@ class SupplierControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(om.writeValueAsString(new SupplierDto.CreateNonConformityRequest(
                                 "LOT-1", "issue", NonConformitySeverity.MAJOR,
-                                LocalDate.parse("2026-05-01"), "PN-1", 12, true, false))))
+                                LocalDate.parse("2026-05-01"), "PN-1", 12, true, false, null, null, null, null))))
                 .andExpect(status().isCreated());
     }
 
@@ -395,7 +395,7 @@ class SupplierControllerTest {
                 CHILD, TENANT, SUP, "acme", "Acme", "Sup-NC-2026-0001", "LOT-1", "issue",
                 NonConformitySeverity.MAJOR, NonConformityStatus.OPEN,
                 LocalDate.parse("2026-05-01"), null, null,
-                "PN-1", 12, true, false, 0L,
+                "PN-1", 12, null, null, true, false, 0L,
                 Instant.now(), Instant.now());
     }
 

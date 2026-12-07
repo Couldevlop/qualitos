@@ -53,7 +53,13 @@ describe('CapaEffectivenessComponent', () => {
     // sur une erreur qui n'a rien à voir avec ce qu'il vérifie.
     parametres = {};
     service = jasmine.createSpyObj<CapaService>('CapaService',
-      ['effectiveness', 'evaluationBoard']);
+      ['effectiveness', 'evaluationBoard', 'recurrenceMeasure',
+       'confirmRecurrenceEffectiveness']);
+    // La mesure par recidive a une reponse vide par defaut : les bancs qui ne
+    // s'y interessent pas ouvrent quand meme son onglet au passage.
+    service.recurrenceMeasure.and.returnValue(of({
+      total: 0, withRecurrenceAfterClosure: 0, rows: []
+    }));
     // `effectiveness` a elle aussi une reponse par defaut : les bancs qui ne
     // s'interessent pas a la mesure par recidive montent quand meme l'ecran, et
     // son ngOnInit l'appelle. Sans ce defaut, ils tombaient sur un mannequin

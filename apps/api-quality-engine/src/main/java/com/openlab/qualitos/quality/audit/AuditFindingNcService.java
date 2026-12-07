@@ -130,7 +130,14 @@ public class AuditFindingNcService {
                 // l'écran qui la déduit d'un constat — inventer des noms ici
                 // mettrait dans le D1 du 8D des gens qui n'ont rien accepté. La
                 // fiche se complète ensuite, et D1 dit « à saisir » entre-temps.
-                List.of()));
+                List.of(),
+                // Aucune recidive declaree : un import ne RECONNAIT pas un ecart
+                // anterieur -- c'est un jugement humain, porte devant la liste
+                // des candidats. Et sans recidive, la date de fabrication n'est
+                // pas exigee.
+                null,   // recurrenceOfNcIds
+                null    // manufacturedOn
+        ));
 
         finding.setNcId(nc.id());
         findingRepository.save(finding);

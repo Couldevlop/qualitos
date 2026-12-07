@@ -121,7 +121,7 @@ class NcControllerTest {
         when(service.create(any())).thenReturn(resp(NcStatus.OPEN));
         NcDto.CreateRequest req = new NcDto.CreateRequest(
                 "t", "Bavure constatee au poste 20", NcCategory.PRODUCT, null, NcSeverity.MAJOR,
-                Instant.now(), null, null, null, null, REPORTER, null, null, null, null, null, null, null, EQUIPE);
+                Instant.now(), null, null, null, null, REPORTER, null, null, null, null, null, null, null, EQUIPE, null, null);
         mockMvc.perform(post("/api/v1/nc").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(om.writeValueAsString(req)))
@@ -552,7 +552,7 @@ class NcControllerTest {
         when(service.create(any())).thenThrow(new MissingTenantContextException());
         NcDto.CreateRequest req = new NcDto.CreateRequest(
                 "t", "Bavure constatee au poste 20", NcCategory.PRODUCT, null, NcSeverity.MAJOR,
-                Instant.now(), null, null, null, null, REPORTER, null, null, null, null, null, null, null, EQUIPE);
+                Instant.now(), null, null, null, null, REPORTER, null, null, null, null, null, null, null, EQUIPE, null, null);
         mockMvc.perform(post("/api/v1/nc").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(om.writeValueAsString(req)))

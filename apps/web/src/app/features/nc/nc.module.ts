@@ -18,6 +18,9 @@ import {
   NcCauseAnalysisComponent
 } from './components/nc-cause-analysis/nc-cause-analysis.component';
 import { NcConvertDialogComponent } from './pages/nc-convert-dialog/nc-convert-dialog.component';
+import {
+  NcRecurrenceSummaryDialogComponent
+} from './pages/nc-recurrence-summary-dialog/nc-recurrence-summary-dialog.component';
 import { NcCreateDialogComponent } from './pages/nc-create-dialog/nc-create-dialog.component';
 import { NcDetailComponent } from './pages/nc-detail/nc-detail.component';
 import { NcEightDComponent } from './pages/nc-eightd/nc-eightd.component';
@@ -54,6 +57,7 @@ const routes: Routes = [
     // dans le D4 du rapport 8D : un composant, deux hotes (ADR 0115).
     NcCauseAnalysisComponent,
     NcConvertDialogComponent,
+    NcRecurrenceSummaryDialogComponent,
     NcCreateDialogComponent,
     NcRejectDialogComponent,
     NcReopenDialogComponent,

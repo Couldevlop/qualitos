@@ -51,6 +51,11 @@ class NcQualityTeamTest {
     @Mock org.springframework.context.ApplicationEventPublisher events;
     @Mock RecordScope scope;
     @Mock com.openlab.qualitos.quality.nonconformity.subcategory.NcSubcategoryCatalog subcategories;
+    // SANS CETTE DOUBLURE, Mockito passe `null` au constructeur : la creation
+    // d'un ecart appelle le service de recidive, et le banc tombait sur un
+    // appel sur rien -- une panne qui ne dit rien de ce qu'il verifie.
+    @Mock com.openlab.qualitos.quality.nonconformity.recurrence.application.NcRecurrenceService
+            recurrences;
     @InjectMocks NcService service;
 
     static final UUID TENANT = UUID.randomUUID();
@@ -224,7 +229,7 @@ class NcQualityTeamTest {
         return new NcDto.CreateRequest(
                 "Joint hors tolérance", "Relevé au poste 12", NcCategory.PRODUCT, null,
                 NcSeverity.MAJOR, Instant.now(), "Atelier 3", null, null, null, null, null, null, null, null, null, null,
-                null, equipe);
+                null, equipe, null, null);
     }
 
     private NcDto.UpdateRequest majEquipe(List<NcDto.TeamMemberRef> equipe) {

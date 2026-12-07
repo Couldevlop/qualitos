@@ -32,7 +32,9 @@ import {
   NcSubcategoryCatalogue,
   StartAnalysisNcRequest,
   UpdateNcRequest,
-  VisionAnalysis
+  VisionAnalysis,
+  SimilarNcRow,
+  NcRecurrenceSummary
 } from './nc.types';
 
 export interface NcListFilters {
@@ -778,4 +780,46 @@ export class NcService {
     };
     return rapport;
   }
+
+  // ---------- Récidive déclarée à la saisie ----------
+
+  /**
+   * Les écarts antérieurs de MÊME catégorie, MÊME nature et MÊME produit.
+   *
+   * <p>Un classement incomplet ne donne RIEN sans appeler le serveur : l'écran
+   * interroge à chaque choix du formulaire, et la question n'a de réponse
+   * qu'une fois les trois critères posés. L'économie compte — c'est trois
+   * appels évités sur quatre, à chaque saisie.
+   *
+   * <p>La GRAVITÉ n'entre pas dans la question, et c'est délibéré : un défaut
+   * mineur qui revient en majeur reste le même défaut, et c'est le cas qu'il
+   * importe le plus de montrer.
+   */
+  similarNcs(
+    category: NcCategory | null | undefined,
+    subcategoryCode: string | null | undefined,
+    productId: string | null | undefined,
+    excluded?: string
+  ): Observable<SimilarNcRow[]> {
+    if (!category || !subcategoryCode || !productId) {
+      return of([]);
+    }
+    let params = new HttpParams()
+      .set('category', category)
+      .set('nature', subcategoryCode)
+      .set('productId', productId);
+    if (excluded) {
+      params = params.set('excluded', excluded);
+    }
+    if (environment.useMockApi) {
+      return of([]).pipe(delay(60));
+    }
+    return this.http.get<SimilarNcRow[]>(`${this.endpoint}/recurrence/similar`, { params });
+  }
+
+  /** Ce que la fenêtre de relecture montre d'un écart antérieur. */
+  ncRecurrenceSummary(ncId: string): Observable<NcRecurrenceSummary> {
+    return this.http.get<NcRecurrenceSummary>(`${this.endpoint}/recurrence/${ncId}/summary`);
+  }
+
 }

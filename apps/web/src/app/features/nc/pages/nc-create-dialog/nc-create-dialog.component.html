@@ -112,6 +112,7 @@
          vide tant que la famille n'est pas choisie, et l'indication sous le
          champ dit quoi faire. -->
     <mat-select formControlName="subcategoryCode" required data-test="nc-nature"
+              (selectionChange)="chercherSimilaires()"
                 panelClass="qos-select-panel--lignes">
       <mat-option *ngFor="let s of subcategoryChoices" [value]="s.code">{{ s.label }}</mat-option>
     </mat-select>
@@ -148,7 +149,8 @@
 
   <mat-form-field appearance="outline" class="full">
     <mat-label i18n="@@nc.create.product">Produit concerné</mat-label>
-    <mat-select formControlName="productId" (selectionChange)="refreshSuggestions()">
+    <mat-select formControlName="productId"
+                (selectionChange)="refreshSuggestions(); chercherSimilaires()">
       <mat-option value="" i18n="@@nc.create.no-product">Aucun — cette NC ne vise pas un produit</mat-option>
       <mat-option *ngFor="let product of products" [value]="product.id">
         {{ product.code }} — {{ product.designation }}
@@ -212,6 +214,89 @@
        i18n="@@nc.create.no-suggestion">
       Aucune suggestion pour ce texte. « Aucun mode ne correspond » reste un choix valable.
     </p>
+  </div>
+
+  <!--
+    LES ECARTS ANTERIEURS SIMILAIRES. Le bloc n'apparaît qu'une fois le
+    classement complet ET des candidats trouvés : affiché vide, il poserait à
+    chaque saisie une question sans réponse.
+
+    Il est EN BAS du formulaire, comme la spécification le demande, et c'est
+    juste : la question « est-ce déjà arrivé ? » se pose après avoir décrit le
+    défaut, pas avant.
+  -->
+  <div class="recidive full" *ngIf="similaires.length" data-test="recidive-bloc">
+    <h3 class="qfd-section" i18n="@@nc.recurrence.section">
+      Écarts antérieurs similaires trouvés
+    </h3>
+
+    <p class="recidive__hint" i18n="@@nc.recurrence.hint">
+      Même catégorie, même nature et même produit. Merci de les relire avant de créer
+      cette NC, et de cocher ceux qui sont le même problème.
+    </p>
+
+    <ul class="recidive__liste">
+      <li class="candidat" *ngFor="let ligne of similaires">
+        <mat-checkbox [checked]="estReconnu(ligne.id)"
+                      (change)="basculerRecidive(ligne.id)"
+                      data-test="recidive-case">
+          <span class="candidat__meme" i18n="@@nc.recurrence.same">Même écart</span>
+        </mat-checkbox>
+
+        <div class="candidat__corps">
+          <!-- LA RÉFÉRENCE OUVRE LA RELECTURE : c'est le geste de la
+               spécification. Un bouton et non un lien : il n'y a pas d'adresse
+               derrière, et un bouton se tient au clavier comme à la souris. -->
+          <button type="button" class="candidat__reference" (click)="relire(ligne)"
+                  data-test="recidive-relire">{{ ligne.reference }}</button>
+          <!-- Le titre EN PETIT SOUS la référence : c'est lui qui fait
+               reconnaître, mais c'est la référence qu'on cite. -->
+          <span class="candidat__titre">
+            {{ ligne.title }}<ng-container *ngIf="ligne.severity"> · {{ ligne.severity | severityLabel }}</ng-container>
+          </span>
+        </div>
+      </li>
+    </ul>
+
+    <!--
+      LA DATE DE FABRICATION, exigée dès qu'une récidive est reconnue : c'est
+      elle qui dira si la récidive est née avant ou après la clôture de la CAPA
+      censée l'avoir traitée, et de ce partage dépend le verdict d'efficacité.
+      Elle n'apparaît QUE si une case est cochée -- la poser d'office aurait
+      demandé une date à tous les écarts, dont la plupart ne sont pas des
+      reprises.
+    -->
+    <div class="recidive__fabrication" *ngIf="recidiveDeclaree">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n="@@nc.recurrence.manufactured-on">
+          Quand le produit de ce nouvel écart a-t-il été fabriqué ?
+        </mat-label>
+        <input matInput [matDatepicker]="fabrication" formControlName="manufacturedOn"
+               data-test="recidive-date-fabrication" required>
+        <mat-datepicker-toggle matIconSuffix [for]="fabrication"></mat-datepicker-toggle>
+        <mat-datepicker #fabrication></mat-datepicker>
+        <mat-error *ngIf="form.controls.manufacturedOn.hasError('required')"
+                   i18n="@@nc.recurrence.manufactured-on-required">
+          Une récidive reconnue a besoin de cette date : sans elle, elle ne mesure rien.
+        </mat-error>
+      </mat-form-field>
+
+      <!-- LE LOT EST DERRIÈRE UN BOUTON : facultatif, il n'a pas à occuper une
+           place à côté d'une question obligatoire. Il se demande à qui en a un. -->
+      <button mat-stroked-button type="button" class="recidive__lot-bouton"
+              *ngIf="!lotDemande" (click)="demanderLeLot()"
+              data-test="recidive-lot-bouton">
+        <mat-icon aria-hidden="true">add</mat-icon>
+        <span i18n="@@nc.recurrence.add-batch">Ajouter un lot ou un ordre de fabrication (optionnel)</span>
+      </button>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" *ngIf="lotDemande">
+        <mat-label i18n="@@nc.recurrence.batch">Lot ou ordre de fabrication</mat-label>
+        <input matInput formControlName="batchNumber" maxlength="100"
+               data-test="recidive-lot">
+        <mat-hint i18n="@@nc.recurrence.batch-hint">Facultatif, s'il est connu.</mat-hint>
+      </mat-form-field>
+    </div>
   </div>
 
   <h3 class="qfd-section" i18n="@@nc.create.section-attachments">Pièces</h3>

@@ -4,6 +4,8 @@ import com.openlab.qualitos.quality.common.MissingTenantContextException;
 import com.openlab.qualitos.quality.common.TenantContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import com.openlab.qualitos.quality.nonconformity.NcCategory;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -47,6 +49,9 @@ class SupplierServiceTest {
     SupplierService service;
     static final UUID TENANT = UUID.randomUUID();
     static final UUID USER = UUID.randomUUID();
+    @Mock com.openlab.qualitos.quality.nonconformity.subcategory.NcSubcategoryCatalog subcategories;
+    @Mock com.openlab.qualitos.quality.supplier.ncrecurrence.application.SupplierNcRecurrenceService recurrences;
+
     static final UUID SUP = UUID.randomUUID();
     static final UUID CHILD = UUID.randomUUID();
     static final Clock CLOCK = Clock.fixed(
@@ -54,7 +59,10 @@ class SupplierServiceTest {
 
     @BeforeEach
     void setup() {
-        service = new SupplierService(supplierRepo, auditRepo, ncRepo, certRepo, scoring, documents, CLOCK);
+        // Le catalogue de natures et le module de recidive : aucun banc d'ici
+        // ne classe un ecart, mais le service les appelle a chaque creation.
+        service = new SupplierService(supplierRepo, auditRepo, ncRepo, certRepo, scoring,
+                documents, subcategories, recurrences, CLOCK);
         TenantContext.setTenantId(TENANT.toString());
     }
 
@@ -263,7 +271,7 @@ class SupplierServiceTest {
                 new SupplierDto.CreateNonConformityRequest(
                         "LOT-42", "Dim hors tolérance",
                         NonConformitySeverity.MAJOR, LocalDate.parse("2026-05-01"),
-                        "  PN-7781-A ", 120, true, null));
+                        "  PN-7781-A ", 120, true, null, null, null, null, null));
         assertThat(out.status()).isEqualTo(NonConformityStatus.OPEN);
         assertThat(out.partNumber()).isEqualTo("PN-7781-A");
         assertThat(out.partQuantity()).isEqualTo(120);
@@ -283,10 +291,74 @@ class SupplierServiceTest {
      * nom du fournisseur. Deux ecarts du meme lot ne se distinguaient plus.
      */
     @Test
-    void addNc_attribueUneReferenceSupNc() {
+    @DisplayName("une recidive reconnue prefixe la reference en Recur-")
+    void addNc_recidiveReconnue_prefixeLaReference() {
         Supplier s = supplier();
         when(supplierRepo.findById(SUP)).thenReturn(Optional.of(s));
-        when(ncRepo.countByTenantIdAndReferenceStartingWith(eq(TENANT), anyString())).thenReturn(6L);
+        when(ncRepo.countByTenantIdAndReferenceStartingWith(
+                eq(TENANT), ArgumentMatchers.startsWith("Sup-NC-"))).thenReturn(6L);
+        when(ncRepo.countByTenantIdAndReferenceStartingWith(
+                eq(TENANT), ArgumentMatchers.startsWith("Recur-Sup-NC-"))).thenReturn(0L);
+        when(ncRepo.existsByTenantIdAndReference(eq(TENANT), anyString())).thenReturn(false);
+        when(ncRepo.save(any())).thenAnswer(inv -> {
+            SupplierNonConformity nc = inv.getArgument(0);
+            nc.setId(CHILD); nc.setCreatedAt(Instant.now()); nc.setUpdatedAt(Instant.now()); return nc;
+        });
+        UUID ancien = UUID.randomUUID();
+        when(subcategories.resolve("PRD-DIM", NcCategory.PRODUCT)).thenReturn("PRD-DIM");
+
+        SupplierDto.NonConformityResponse out = service.addNonConformity(SUP,
+                new SupplierDto.CreateNonConformityRequest(
+                        "LOT-42", "Dim hors tolerance",
+                        NonConformitySeverity.MAJOR, LocalDate.parse("2026-05-01"),
+                        "PN-7781-A", 120, true, null, null,
+                        NcCategory.PRODUCT, "PRD-DIM", List.of(ancien)));
+
+        // LA REFERENCE DIT LA RECIDIVE : citee dans un courriel au fournisseur ou
+        // en reunion, elle annonce d'elle-meme que le probleme n'est pas nouveau.
+        assertThat(out.reference()).isEqualTo("Recur-Sup-NC-2026-0007");
+        assertThat(out.category()).isEqualTo(NcCategory.PRODUCT);
+        assertThat(out.natureCode()).isEqualTo("PRD-DIM");
+        verify(recurrences).declare(eq(SUP), eq(CHILD),
+                argThat(d -> d.previousNcIds().equals(List.of(ancien))));
+    }
+
+    @Test
+    @DisplayName("sans recidive reconnue, la reference reste ordinaire")
+    void addNc_sansRecidive_referenceOrdinaire() {
+        Supplier s = supplier();
+        when(supplierRepo.findById(SUP)).thenReturn(Optional.of(s));
+        when(ncRepo.countByTenantIdAndReferenceStartingWith(
+                eq(TENANT), ArgumentMatchers.startsWith("Sup-NC-"))).thenReturn(6L);
+        when(ncRepo.countByTenantIdAndReferenceStartingWith(
+                eq(TENANT), ArgumentMatchers.startsWith("Recur-Sup-NC-"))).thenReturn(0L);
+        when(ncRepo.existsByTenantIdAndReference(eq(TENANT), anyString())).thenReturn(false);
+        when(ncRepo.save(any())).thenAnswer(inv -> {
+            SupplierNonConformity nc = inv.getArgument(0);
+            nc.setId(CHILD); nc.setCreatedAt(Instant.now()); nc.setUpdatedAt(Instant.now()); return nc;
+        });
+        when(subcategories.resolve("PRD-DIM", NcCategory.PRODUCT)).thenReturn("PRD-DIM");
+
+        SupplierDto.NonConformityResponse out = service.addNonConformity(SUP,
+                new SupplierDto.CreateNonConformityRequest(
+                        "LOT-42", "Dim hors tolerance",
+                        NonConformitySeverity.MAJOR, LocalDate.parse("2026-05-01"),
+                        "PN-7781-A", 120, true, null, null,
+                        NcCategory.PRODUCT, "PRD-DIM", List.of()));
+
+        assertThat(out.reference()).isEqualTo("Sup-NC-2026-0007");
+    }
+
+    @Test
+    @DisplayName("la suite est commune aux deux formes : un numero ne se repete pas")
+    void addNc_suiteCommuneAuxDeuxFormes() {
+        Supplier s = supplier();
+        when(supplierRepo.findById(SUP)).thenReturn(Optional.of(s));
+        // Six ordinaires et trois reprises : la dixieme reference suit.
+        when(ncRepo.countByTenantIdAndReferenceStartingWith(
+                eq(TENANT), ArgumentMatchers.startsWith("Sup-NC-"))).thenReturn(6L);
+        when(ncRepo.countByTenantIdAndReferenceStartingWith(
+                eq(TENANT), ArgumentMatchers.startsWith("Recur-Sup-NC-"))).thenReturn(3L);
         when(ncRepo.existsByTenantIdAndReference(eq(TENANT), anyString())).thenReturn(false);
         when(ncRepo.save(any())).thenAnswer(inv -> {
             SupplierNonConformity nc = inv.getArgument(0);
@@ -297,7 +369,36 @@ class SupplierServiceTest {
                 new SupplierDto.CreateNonConformityRequest(
                         "LOT-42", "Dim hors tolerance",
                         NonConformitySeverity.MAJOR, LocalDate.parse("2026-05-01"),
-                        "PN-7781-A", 120, true, null));
+                        "PN-7781-A", 120, true, null, null, null, null, null));
+
+        assertThat(out.reference())
+                .as("compter le seul prefixe demande ferait deux « numero 7 de 2026 »")
+                .isEqualTo("Sup-NC-2026-0010");
+    }
+
+    @Test
+    void addNc_attribueUneReferenceSupNc() {
+        Supplier s = supplier();
+        when(supplierRepo.findById(SUP)).thenReturn(Optional.of(s));
+        // LA SUITE EST COMMUNE AUX DEUX FORMES de reference : six ordinaires
+        // emises, aucune recidive. Les deux comptes sont donc poses SEPAREMENT
+        // -- un compteur qui repondrait la meme chose a tous les prefixes
+        // laisserait passer une suite qui compte deux fois les memes ecarts.
+        when(ncRepo.countByTenantIdAndReferenceStartingWith(
+                eq(TENANT), ArgumentMatchers.startsWith("Sup-NC-"))).thenReturn(6L);
+        when(ncRepo.countByTenantIdAndReferenceStartingWith(
+                eq(TENANT), ArgumentMatchers.startsWith("Recur-Sup-NC-"))).thenReturn(0L);
+        when(ncRepo.existsByTenantIdAndReference(eq(TENANT), anyString())).thenReturn(false);
+        when(ncRepo.save(any())).thenAnswer(inv -> {
+            SupplierNonConformity nc = inv.getArgument(0);
+            nc.setId(CHILD); nc.setCreatedAt(Instant.now()); nc.setUpdatedAt(Instant.now()); return nc;
+        });
+
+        SupplierDto.NonConformityResponse out = service.addNonConformity(SUP,
+                new SupplierDto.CreateNonConformityRequest(
+                        "LOT-42", "Dim hors tolerance",
+                        NonConformitySeverity.MAJOR, LocalDate.parse("2026-05-01"),
+                        "PN-7781-A", 120, true, null, null, null, null, null));
 
         // Suite par prefixe : six references deja emises, la septieme suit.
         assertThat(out.reference()).matches("Sup-NC-\\d{4}-0007");
@@ -323,7 +424,7 @@ class SupplierServiceTest {
 
         SupplierDto.NonConformityResponse out = service.addNonConformity(SUP,
                 new SupplierDto.CreateNonConformityRequest(null, null, NonConformitySeverity.MINOR,
-                        LocalDate.parse("2026-05-01"), "PN-1", 1, null, null));
+                        LocalDate.parse("2026-05-01"), "PN-1", 1, null, null, null, null, null, null));
 
         assertThat(out.reference()).endsWith("-0002");
     }
@@ -337,12 +438,12 @@ class SupplierServiceTest {
         });
         SupplierDto.NonConformityResponse closed = service.addNonConformity(SUP,
                 new SupplierDto.CreateNonConformityRequest(null, null, NonConformitySeverity.MINOR,
-                        LocalDate.parse("2026-05-01"), "PN-1", 1, null, null, NonConformityStatus.RESOLVED));
+                        LocalDate.parse("2026-05-01"), "PN-1", 1, null, null, NonConformityStatus.RESOLVED, null, null, null));
         assertThat(closed.status()).isEqualTo(NonConformityStatus.RESOLVED);
         assertThat(closed.resolvedOn()).isNotNull();
         SupplierDto.NonConformityResponse canceled = service.addNonConformity(SUP,
                 new SupplierDto.CreateNonConformityRequest(null, null, NonConformitySeverity.MINOR,
-                        LocalDate.parse("2026-05-01"), "PN-1", 1, null, null, NonConformityStatus.REJECTED));
+                        LocalDate.parse("2026-05-01"), "PN-1", 1, null, null, NonConformityStatus.REJECTED, null, null, null));
         assertThat(canceled.status()).isEqualTo(NonConformityStatus.REJECTED);
         assertThat(canceled.resolvedOn()).isNull();
     }
@@ -360,7 +461,7 @@ class SupplierServiceTest {
 
         SupplierDto.NonConformityResponse out = service.updateNonConformity(SUP, CHILD,
                 new SupplierDto.UpdateNonConformityRequest(
-                        null, null, null, null, null, null, null, null, null, true));
+                        null, null, null, null, null, null, null, null, null, true, null, null));
 
         assertThat(nc.isEightDReceived()).isTrue();
         assertThat(nc.isEightDRequested()).isTrue();
@@ -379,7 +480,7 @@ class SupplierServiceTest {
         when(ncRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         service.updateNonConformity(SUP, CHILD, new SupplierDto.UpdateNonConformityRequest(
-                null, null, null, null, null, null, " PN-2 ", 9, false, null));
+                null, null, null, null, null, null, " PN-2 ", 9, false, null, null, null));
 
         assertThat(nc.getPartNumber()).isEqualTo("PN-2");
         assertThat(nc.getPartQuantity()).isEqualTo(9);
@@ -461,7 +562,7 @@ class SupplierServiceTest {
         when(ncRepo.findById(CHILD)).thenReturn(Optional.of(nc));
         when(ncRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
         service.updateNonConformity(SUP, CHILD, new SupplierDto.UpdateNonConformityRequest(
-                null, null, null, NonConformityStatus.RESOLVED, null, "Lot rebuté", null, null, null, null));
+                null, null, null, NonConformityStatus.RESOLVED, null, "Lot rebuté", null, null, null, null, null, null));
         assertThat(nc.getResolvedOn()).isEqualTo(LocalDate.parse("2026-05-15"));
         assertThat(nc.getResolution()).isEqualTo("Lot rebuté");
         verify(scoring).recompute(s);
@@ -475,7 +576,7 @@ class SupplierServiceTest {
         nc.setSupplierId(UUID.randomUUID()); // appartient à un autre supplier
         when(ncRepo.findById(CHILD)).thenReturn(Optional.of(nc));
         assertThatThrownBy(() -> service.updateNonConformity(SUP, CHILD,
-                new SupplierDto.UpdateNonConformityRequest(null, null, null, null, null, null, null, null, null, null)))
+                new SupplierDto.UpdateNonConformityRequest(null, null, null, null, null, null, null, null, null, null, null, null)))
                 .isInstanceOf(SupplierChildNotFoundException.class);
     }
 

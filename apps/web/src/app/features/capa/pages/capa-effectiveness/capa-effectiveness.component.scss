@@ -111,3 +111,28 @@
 
   .subtitle { margin: 0; max-width: 60ch; }
 }
+
+
+/* ---------- Mesure par récidive déclarée ---------- */
+
+/* La situation se lit d'un coup d'oeil : « après » est l'information qui
+   dément, et elle doit sauter aux yeux sans être criarde. */
+.timing {
+  display: block;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.timing--after {
+  font-weight: 600;
+  color: var(--qos-danger-fg, #b3261e);
+}
+
+.confirm-yes,
+.confirm-no {
+  min-width: 64px;
+}
+
+.confirm-no {
+  margin-left: 8px;
+}

@@ -1,4 +1,5 @@
 import { SpringPage } from '../pdca/pdca.types';
+import { NcCategory } from '../nc/nc.types';
 
 export type SupplierStatus =
   | 'PROSPECT' | 'APPROVED' | 'CONDITIONAL' | 'SUSPENDED' | 'BLACKLISTED';
@@ -99,6 +100,15 @@ export interface NonConformityResponse {
   /** Référence de la pièce touchée ; absente des NC saisies avant qu'elle soit exigée. */
   partNumber?: string;
   partQuantity?: number;
+  /**
+   * Le CLASSEMENT de l'écart : sa famille et la nature du constat.
+   *
+   * <p>Absents des écarts saisis avant qu'ils existent, et personne ne peut les
+   * classer à leur place. Un écart non classé ne se voit proposer aucune
+   * récidive -- le classement est la question, pas une case à remplir de force.
+   */
+  category?: NcCategory;
+  natureCode?: string;
   eightDRequested: boolean;
   eightDReceived: boolean;
   documentCount: number;
@@ -117,6 +127,19 @@ export interface CreateNonConformityRequest {
   detectedOn: string;
   partNumber: string;
   partQuantity: number;
+  /** La famille de l'écart, dans le même catalogue que les écarts internes. */
+  category?: NcCategory;
+  /** La nature du constat, par son code de catalogue. */
+  natureCode?: string;
+  /**
+   * Les écarts antérieurs DE CE FOURNISSEUR que le lecteur reconnaît comme le
+   * même problème.
+   *
+   * <p>Le fournisseur fait partie de la question : deux fournisseurs peuvent
+   * livrer la même pièce avec le même défaut sans que ce soit le même problème
+   * -- ce sont deux problèmes, chez deux entreprises.
+   */
+  recurrenceOfNcIds?: string[];
   eightDRequested?: boolean;
   eightDReceived?: boolean;
 }
@@ -130,6 +153,9 @@ export interface UpdateNonConformityRequest {
   resolution?: string;
   partNumber?: string;
   partQuantity?: number;
+  category?: NcCategory;
+  /** Chaîne vide = effacer le classement fin ; absent = inchangé. */
+  natureCode?: string;
   eightDRequested?: boolean;
   eightDReceived?: boolean;
 }
@@ -233,4 +259,18 @@ export interface SupplierNcExportRequest {
   sheetName: string;
   /** Le nom proposé au téléchargement. */
   fileName: string;
+}
+
+/**
+ * Un écart fournisseur antérieur proposé au lecteur, à cocher s'il le
+ * reconnaît. Le descriptif accompagne la référence : c'est lui qui permet de
+ * reconnaître sans ouvrir la fiche.
+ */
+export interface SimilarSupplierNcRow {
+  id: string;
+  reference: string;
+  description: string;
+  severity?: NonConformitySeverity | string;
+  status?: NonConformityStatus | string;
+  detectedOn?: string;
 }

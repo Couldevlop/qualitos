@@ -1,5 +1,6 @@
 package com.openlab.qualitos.quality.supplier;
 
+import com.openlab.qualitos.quality.nonconformity.NcCategory;
 import jakarta.persistence.*;
 
 import java.time.Instant;
@@ -51,6 +52,26 @@ public class SupplierNonConformity {
     /** Référence de la pièce touchée. Exigée à la saisie ; absente des NC antérieures (V150). */
     @Column(name = "part_number", length = 100)
     private String partNumber;
+
+    /**
+     * DE QUEL ORDRE est l'écart, et quelle est la NATURE du constat.
+     *
+     * <p>Les deux ensemble font le classement sur lequel se reconnaît une
+     * récidive. Le catalogue est celui des écarts internes : « cote hors
+     * spécification » désigne la même chose qu'elle vienne de l'atelier ou
+     * d'une livraison, et il est déjà paramétrable par client (§18.2 #9).
+     *
+     * <p>Nullables : les écarts déjà saisis n'ont pas été classés, et personne
+     * ne peut le faire à leur place. Un écart non classé ne se voit proposer
+     * aucune récidive — le classement est la question, pas une case à remplir
+     * de force.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "category", length = 32)
+    private NcCategory category;
+
+    @Column(name = "nature_code", length = 30)
+    private String natureCode;
 
     /** Nombre de pièces touchées, strictement positif. Même régime que {@link #partNumber}. */
     @Column(name = "part_quantity")
@@ -111,6 +132,11 @@ public class SupplierNonConformity {
     public void setLotReference(String lotReference) { this.lotReference = lotReference; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+    public NcCategory getCategory() { return category; }
+    public void setCategory(NcCategory category) { this.category = category; }
+    public String getNatureCode() { return natureCode; }
+    public void setNatureCode(String natureCode) { this.natureCode = natureCode; }
+
     public String getPartNumber() { return partNumber; }
     public void setPartNumber(String partNumber) { this.partNumber = partNumber; }
     public Integer getPartQuantity() { return partQuantity; }

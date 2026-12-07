@@ -28,6 +28,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import com.openlab.qualitos.quality.nonconformity.recurrence.domain.NcRecurrenceDeclaration;
+import com.openlab.qualitos.quality.nonconformity.recurrence.application.NcRecurrenceValidationException;
+import org.junit.jupiter.api.DisplayName;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.*;
@@ -62,6 +65,9 @@ class NcServiceTest {
      * l'état qui compte, puisque c'est lui qui fait naître le verrou.
      */
     @Mock NcRiskRevisionsPort riskRevisions;
+    /** La recidive declaree a la saisie : aucun banc d'ici n'en pose, mais le
+     *  service l'appelle a chaque creation. */
+    @Mock com.openlab.qualitos.quality.nonconformity.recurrence.application.NcRecurrenceService recurrences;
     @InjectMocks NcService service;
 
     /**
@@ -168,7 +174,7 @@ class NcServiceTest {
 
         NcDto.Response r = service.create(new NcDto.CreateRequest(
                 "Joint", "détail", NcCategory.PRODUCT, "prd-dim", NcSeverity.MAJOR,
-                Instant.now(), null, null, null, null, REPORTER, null, null, null, null, null, null, null, EQUIPE));
+                Instant.now(), null, null, null, null, REPORTER, null, null, null, null, null, null, null, EQUIPE, null, null));
 
         // Le code enregistré est celui que le catalogue rend, pas celui saisi :
         // la casse se normalise une fois pour toutes.
@@ -182,7 +188,7 @@ class NcServiceTest {
 
         assertThatThrownBy(() -> service.create(new NcDto.CreateRequest(
                 "Joint", "détail", NcCategory.PRODUCT, "PAS-UN-CODE", NcSeverity.MAJOR,
-                Instant.now(), null, null, null, null, REPORTER, null, null, null, null, null, null, null, EQUIPE)))
+                Instant.now(), null, null, null, null, REPORTER, null, null, null, null, null, null, null, EQUIPE, null, null)))
                 .isInstanceOf(NcValidationException.class);
         verify(repo, never()).saveAndFlush(any());
     }
@@ -1461,11 +1467,80 @@ class NcServiceTest {
     }
 
     // --- helpers ---
+    // --- Recidive declaree a la saisie ------------------------------------
+
+    @Test
+    @DisplayName("la recidive reconnue est enregistree pour l'ecart cree")
+    void create_recidiveReconnue_estEnregistree() {
+        UUID ancien = UUID.randomUUID();
+        LocalDate fabriqueLe = LocalDate.of(2026, 3, 17);
+        when(repo.countByTenantIdAndReferenceStartingWith(eq(TENANT), anyString())).thenReturn(0L);
+        when(repo.existsByTenantIdAndReference(eq(TENANT), anyString())).thenReturn(false);
+        when(repo.saveAndFlush(any())).thenAnswer(inv -> {
+            NonConformity nc = inv.getArgument(0);
+            nc.setId(UUID.randomUUID());
+            return nc;
+        });
+
+        service.create(new NcDto.CreateRequest(
+                "Cote hors tolerance", "detail", NcCategory.PRODUCT, "DIM", NcSeverity.MAJOR,
+                Instant.now(), "Atelier 3", null, null, null, REPORTER, null, null, null, null,
+                null, null, null, EQUIPE, List.of(ancien), fabriqueLe));
+
+        ArgumentCaptor<NcRecurrenceDeclaration> cap =
+                ArgumentCaptor.forClass(NcRecurrenceDeclaration.class);
+        verify(recurrences).declare(any(UUID.class), cap.capture());
+        assertThat(cap.getValue().previousNcIds()).containsExactly(ancien);
+        assertThat(cap.getValue().manufacturedOn())
+                .as("c'est elle qui dira si la recidive est nee avant ou apres la cloture")
+                .isEqualTo(fabriqueLe);
+    }
+
+    @Test
+    @DisplayName("une recidive reconnue sans date de fabrication n'ecrit RIEN, et sort en 400")
+    void create_recidiveSansDate_refuseeAvantToutEcriture() {
+        NcDto.CreateRequest sansDate = new NcDto.CreateRequest(
+                "Cote hors tolerance", "detail", NcCategory.PRODUCT, "DIM", NcSeverity.MAJOR,
+                Instant.now(), "Atelier 3", null, null, null, REPORTER, null, null, null, null,
+                null, null, null, EQUIPE, List.of(UUID.randomUUID()), null);
+
+        assertThatThrownBy(() -> service.create(sansDate))
+                .as("NcValidationException est la seule de ces erreurs que l'API rende en 400")
+                .isInstanceOf(NcValidationException.class)
+                .hasMessageContaining("date de fabrication");
+
+        verify(repo, never()).saveAndFlush(any());
+        verify(recurrences, never()).declare(any(), any());
+    }
+
+    @Test
+    @DisplayName("un ecart anterieur introuvable annule la creation entiere")
+    void create_ancienIntrouvable_annuleLaCreation() {
+        when(repo.countByTenantIdAndReferenceStartingWith(eq(TENANT), anyString())).thenReturn(0L);
+        when(repo.existsByTenantIdAndReference(eq(TENANT), anyString())).thenReturn(false);
+        when(repo.saveAndFlush(any())).thenAnswer(inv -> {
+            NonConformity nc = inv.getArgument(0);
+            nc.setId(UUID.randomUUID());
+            return nc;
+        });
+        doThrow(new NcRecurrenceValidationException("Un ecart anterieur reconnu est introuvable"))
+                .when(recurrences).declare(any(), any());
+
+        assertThatThrownBy(() -> service.create(new NcDto.CreateRequest(
+                "Cote hors tolerance", "detail", NcCategory.PRODUCT, "DIM", NcSeverity.MAJOR,
+                Instant.now(), "Atelier 3", null, null, null, REPORTER, null, null, null, null,
+                null, null, null, EQUIPE, List.of(UUID.randomUUID()), LocalDate.of(2026, 3, 17))))
+                .as("creer l'ecart en perdant sa recidive ferait compter une CAPA comme tenue")
+                .isInstanceOf(NcValidationException.class);
+
+        verify(events, never()).publishEvent(any(Object.class));
+    }
+
     private NcDto.CreateRequest req() {
         return new NcDto.CreateRequest(
                 "Joint torique défectueux", "détail", NcCategory.PRODUCT, null, NcSeverity.MAJOR,
                 Instant.now(), "Atelier 3", 48.85, 2.35, "https://s/p1.jpg", REPORTER, null, null, null, null, null, null, null,
-                EQUIPE);
+                EQUIPE, null, null);
     }
 
     /** La meme requete, mais signalee du dehors : une reclamation client. */
@@ -1473,7 +1548,7 @@ class NcServiceTest {
         return new NcDto.CreateRequest(
                 "Colis livre endommage", "detail", NcCategory.PRODUCT, null, NcSeverity.MAJOR,
                 Instant.now(), "Expedition", null, null, null, REPORTER, NcOrigin.EXTERNAL, null, null, null, null, null, null,
-                EQUIPE);
+                EQUIPE, null, null);
     }
 
     // ====================== Le client et le lot (D2 du 8D) ==================
@@ -1495,7 +1570,7 @@ class NcServiceTest {
         NcDto.Response r = service.create(new NcDto.CreateRequest(
                 "Joint", "detail", NcCategory.PRODUCT, null, NcSeverity.MAJOR,
                 Instant.now(), null, null, null, null, REPORTER, null, null,
-                "Acme Industrie", "L2611-08", null, null, null, EQUIPE));
+                "Acme Industrie", "L2611-08", null, null, null, EQUIPE, null, null));
 
         assertThat(r.customerName()).isEqualTo("Acme Industrie");
         assertThat(r.batchNumber()).isEqualTo("L2611-08");
@@ -1517,7 +1592,7 @@ class NcServiceTest {
         NcDto.Response r = service.create(new NcDto.CreateRequest(
                 "Joint", "detail", NcCategory.PRODUCT, null, NcSeverity.MAJOR,
                 Instant.now(), null, null, null, null, REPORTER, null, null,
-                "   ", "\t", null, null, null, EQUIPE));
+                "   ", "\t", null, null, null, EQUIPE, null, null));
 
         assertThat(r.customerName()).isNull();
         assertThat(r.batchNumber()).isNull();

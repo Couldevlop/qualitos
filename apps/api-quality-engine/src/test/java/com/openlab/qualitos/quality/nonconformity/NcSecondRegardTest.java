@@ -68,6 +68,11 @@ class NcSecondRegardTest {
     @Mock RecordScope scope;
     @Mock com.openlab.qualitos.quality.nonconformity.subcategory.NcSubcategoryCatalog subcategories;
     @Mock AuthorizationService authz;
+    // SANS CETTE DOUBLURE, Mockito passe `null` au constructeur : la creation
+    // d'un ecart appelle le service de recidive, et le banc tombait sur un
+    // appel sur rien -- une panne qui ne dit rien de ce qu'il verifie.
+    @Mock com.openlab.qualitos.quality.nonconformity.recurrence.application.NcRecurrenceService
+            recurrences;
     @InjectMocks NcService service;
 
     @BeforeEach
@@ -300,7 +305,7 @@ class NcSecondRegardTest {
                 "Joint défectueux", "détail", NcCategory.PRODUCT, null, NcSeverity.MAJOR,
                 Instant.now(), null, null, null, null, null, NcOrigin.INTERNAL, null,
                 null, null, ALI, "Ali Benali", null,
-                List.of(new NcDto.TeamMemberRef(MARIE.toString(), "Marie Durand"))));
+                List.of(new NcDto.TeamMemberRef(MARIE.toString(), "Marie Durand")), null, null));
 
         assertThat(cree.validatorId()).isEqualTo(ALI);
         assertThat(cree.validatorName()).isEqualTo("Ali Benali");
@@ -615,7 +620,7 @@ class NcSecondRegardTest {
                 "Joint défectueux", "détail", NcCategory.PRODUCT, null, NcSeverity.MAJOR,
                 Instant.now(), null, null, null, null, null, NcOrigin.INTERNAL, null,
                 null, null, valideur, nomValideur, null,
-                List.of(new NcDto.TeamMemberRef(MARIE.toString(), "Marie Durand")));
+                List.of(new NcDto.TeamMemberRef(MARIE.toString(), "Marie Durand")), null, null);
     }
 
     private NcDto.UpdateRequest modificationValideur(UUID valideur, String nomValideur) {
