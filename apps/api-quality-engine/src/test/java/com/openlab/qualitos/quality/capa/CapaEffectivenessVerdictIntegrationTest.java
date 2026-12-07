@@ -99,7 +99,7 @@ class CapaEffectivenessVerdictIntegrationTest {
         CapaDto.CaseResponse ouvert = dans(() -> capas.openCase(
                 new CapaDto.OpenCaseRequest("Remplacer le joint", "Fuite au presse-étoupe",
                         CapaType.CORRECTIVE, null, CapaCriticity.HIGH, CapaSourceType.INTERNAL,
-                        null, pilote, "Paul Pilote", LocalDate.now().plusDays(30),
+                        null, null, pilote, "Paul Pilote", LocalDate.now().plusDays(30),
                         true, verificateur, "Vera Vérificatrice",
                         "Relever le débit de fuite sur trois cycles",
                         "Aucune fuite sur trois cycles"),

@@ -140,7 +140,7 @@ class QualityObjectiveServiceTest {
                 CapaType.CORRECTIVE, null, CapaStatus.OPEN,
                 CapaSourceType.QUALITY_OBJECTIVE, null, PILOTE, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null,
-                null, null, List.of(), null, List.of());
+                null, null, List.of(), null, null, List.of());
     }
 
     static ObjectiveDto.CreateRequest creation(String target, String warning, String critical) {

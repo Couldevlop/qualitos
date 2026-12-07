@@ -51,6 +51,7 @@ class CapaServiceTest {
     /** L'historique des évaluations d'efficacité (ADR 0108). */
     @Mock com.openlab.qualitos.quality.capa.effectiveness.application.EffectivenessReviewPort reviews;
     @Mock ObjectiveRecoveryPort objectiveRecovery;
+    @Mock com.openlab.qualitos.quality.dmaic.DmaicProjectRepository dmaicProjects;
     @InjectMocks CapaService service;
 
     static final UUID TENANT = UUID.randomUUID();
@@ -1454,6 +1455,104 @@ class CapaServiceTest {
         service.deleteAction(c.getId(), a.getId());
 
         verify(actionRepo).delete(a);
+    }
+
+    // --- projet DMAIC d'origine --------------------------------------------------
+
+    /** Un projet, reduit a ce que la lecture en demande. */
+    private com.openlab.qualitos.quality.dmaic.DmaicProject projet(UUID tenant, String titre) {
+        var p = new com.openlab.qualitos.quality.dmaic.DmaicProject();
+        p.setId(UUID.randomUUID());
+        p.setTenantId(tenant);
+        p.setTitle(titre);
+        return p;
+    }
+
+    /** Un dossier ne du plan d'actions d'un projet. */
+    private CapaCase dossierDeProjet(String titre, UUID cle) {
+        CapaCase c = capa(TENANT, CapaStatus.IN_PROGRESS);
+        c.setSourceType(CapaSourceType.DMAIC_PROJECT);
+        c.setSourceRef(titre);
+        c.setSourceDmaicProjectId(cle);
+        when(caseRepo.findByIdAndTenantId(c.getId(), TENANT)).thenReturn(Optional.of(c));
+        when(ncRepo.findFirstByTenantIdAndCapaCaseIdOrderByDetectedAtAsc(TENANT, c.getId()))
+                .thenReturn(Optional.empty());
+        return c;
+    }
+
+    @Test
+    void findById_porteLeProjetDmaic_parLaCleStable() {
+        var p = projet(TENANT, "Rebuts ligne 3");
+        // Le TITRE PORTE PAR LE DOSSIER EST PERIME : le projet a ete renomme
+        // depuis. C'est tout l'objet de la cle -- par le titre, le renvoi aurait
+        // disparu au renommage, sans erreur et sans trace.
+        CapaCase c = dossierDeProjet("Rebuts ligne 3 (ancien nom)", p.getId());
+        when(dmaicProjects.findById(p.getId())).thenReturn(Optional.of(p));
+
+        CapaDto.CaseResponse r = service.findById(c.getId());
+
+        assertThat(r.sourceDmaicProject()).isNotNull();
+        assertThat(r.sourceDmaicProject().id()).isEqualTo(p.getId());
+        assertThat(r.sourceDmaicProject().title())
+                .as("le titre affiche est celui du PROJET, pas la copie perimee du dossier")
+                .isEqualTo("Rebuts ligne 3");
+        verify(dmaicProjects, never()).findByTenantIdAndTitle(any(), any());
+    }
+
+    @Test
+    void findById_neMontreAucunProjet_quandLaCleDesigneUnAutreClient() {
+        var sien = projet(OTHER, "Rebuts ligne 3");
+        CapaCase c = dossierDeProjet("Rebuts ligne 3", sien.getId());
+        when(dmaicProjects.findById(sien.getId())).thenReturn(Optional.of(sien));
+
+        // `findById` ne filtre pas par client : sans ce controle, un
+        // identifiant devine ouvrait la fiche d'un projet d'un autre client.
+        assertThat(service.findById(c.getId()).sourceDmaicProject()).isNull();
+    }
+
+    @Test
+    void findById_retombeSurLeTitre_pourLesDossiersOuvertsAvantLaCle() {
+        var p = projet(TENANT, "Rebuts ligne 3");
+        CapaCase c = dossierDeProjet(" Rebuts ligne 3 ", null);
+        when(dmaicProjects.findByTenantIdAndTitle(TENANT, "Rebuts ligne 3"))
+                .thenReturn(java.util.List.of(p));
+
+        assertThat(service.findById(c.getId()).sourceDmaicProject().id()).isEqualTo(p.getId());
+    }
+
+    @Test
+    void findById_neMontreAucunProjet_quandDeuxProjetsPortentLeMemeTitre() {
+        CapaCase c = dossierDeProjet("Rebuts ligne 3", null);
+        when(dmaicProjects.findByTenantIdAndTitle(TENANT, "Rebuts ligne 3"))
+                .thenReturn(java.util.List.of(projet(TENANT, "Rebuts ligne 3"),
+                                              projet(TENANT, "Rebuts ligne 3")));
+
+        // Rien n'impose l'unicite d'un titre. Rendre « le premier » aurait
+        // ouvert la mauvaise fiche sans que rien ne le signale.
+        assertThat(service.findById(c.getId()).sourceDmaicProject()).isNull();
+    }
+
+    @Test
+    void findById_neMontreAucunProjet_quandLeTitreNeDesigneRien() {
+        CapaCase c = dossierDeProjet("Projet supprime", null);
+        when(dmaicProjects.findByTenantIdAndTitle(TENANT, "Projet supprime"))
+                .thenReturn(java.util.List.of());
+
+        assertThat(service.findById(c.getId()).sourceDmaicProject()).isNull();
+    }
+
+    @Test
+    void findById_neChercheAucunProjet_quandLeDossierNeNaitPasDUnProjet() {
+        CapaCase c = capa(TENANT, CapaStatus.OPEN);
+        c.setSourceType(CapaSourceType.AUDIT);
+        c.setSourceRef("AUD-2026-0007");
+        when(caseRepo.findByIdAndTenantId(c.getId(), TENANT)).thenReturn(Optional.of(c));
+        when(ncRepo.findFirstByTenantIdAndCapaCaseIdOrderByDetectedAtAsc(TENANT, c.getId()))
+                .thenReturn(Optional.empty());
+
+        assertThat(service.findById(c.getId()).sourceDmaicProject()).isNull();
+        verify(dmaicProjects, never()).findByTenantIdAndTitle(any(), any());
+        verify(dmaicProjects, never()).findById(any());
     }
 
     // --- non-conformité d'origine ------------------------------------------------
@@ -3253,7 +3352,7 @@ class CapaServiceTest {
 
         service.openCase(new CapaDto.OpenCaseRequest(
                 "Recalibrer la sonde", null, CapaType.CORRECTIVE, CapaActionType.CORRECTIVE,
-                CapaCriticity.HIGH, CapaSourceType.OTHER, null, pilote, "A. Diallo",
+                CapaCriticity.HIGH, CapaSourceType.OTHER, null, null, pilote, "A. Diallo",
                 LocalDate.now().plusDays(10), true, verificateur, "B. Nour", "Relire les releves",
                 "Aucun rebut pendant 3 mois"), CapaSourceType.OTHER, null);
 
@@ -3276,7 +3375,7 @@ class CapaServiceTest {
 
         service.openCase(new CapaDto.OpenCaseRequest(
                 "Bloquer le lot", null, CapaType.CORRECTIVE, CapaActionType.CONTAINMENT,
-                CapaCriticity.HIGH, CapaSourceType.OTHER, null, pilote, "A. Diallo",
+                CapaCriticity.HIGH, CapaSourceType.OTHER, null, null, pilote, "A. Diallo",
                 LocalDate.now().plusDays(10), true, verificateur, "B. Nour", null,
                 "Aucun rebut pendant 3 mois"), CapaSourceType.OTHER, null);
 

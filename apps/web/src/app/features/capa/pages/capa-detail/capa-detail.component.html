@@ -76,6 +76,13 @@
                 <a class="nc-cell" *ngIf="c.sourceNonConformity as nc"
                    [routerLink]="['/nc', nc.id]" [matTooltip]="nc.reference"
                    data-test="capa-source-nc"> · {{ nc.title }}</a>
+              <!-- Le PROJET DMAIC d'origine est un lien, pour la meme raison que
+                   l'ecart : une action nee d'un plan d'actions se relit dans le
+                   projet qui l'a decidee, et on y retournait par le registre en
+                   recherchant le titre a la main. -->
+                <a class="nc-cell" *ngIf="c.sourceDmaicProject as p"
+                   [routerLink]="projetDmaicLien(p.id)"
+                   data-test="capa-source-dmaic"> · {{ p.title }}</a>
               </span>
             </div>
             <div class="info-item">

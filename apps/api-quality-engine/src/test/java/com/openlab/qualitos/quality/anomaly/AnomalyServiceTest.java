@@ -271,6 +271,6 @@ class AnomalyServiceTest {
                 null, null, null,
                 // verification : non tranchee sur ce dossier
                 null, null, null, null,
-                null, null, List.of(), null, List.of());
+                null, null, List.of(), null, null, List.of());
     }
 }

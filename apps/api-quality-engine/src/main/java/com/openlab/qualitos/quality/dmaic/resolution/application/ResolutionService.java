@@ -265,15 +265,25 @@ public class ResolutionService {
                 }
             }
             String synthese = switch (section) {
-                // « Synthèse des mesures » N'EST PAS EXIGEE pour avancer : la phase
-                // Mesurer se tient par ses relevés, et la synthèse se rédige
-                // souvent une fois les mesures acquises. Le champ reste à la
-                // fiche et au rapport ; il ne ferme plus la porte.
-                case MEASURE -> "-";
+                // TROIS SYNTHESES NE FERMENT PAS LA PORTE. Chacune reste a la
+                // fiche et au rapport ; aucune n'empeche d'avancer.
+                //
+                // « Synthese des mesures » : la phase Mesurer se tient par ses
+                // releves, et la synthese se redige une fois les mesures acquises.
+                //
+                // « Solutions retenues » : la phase Ameliorer se tient par son
+                // PLAN D'ACTIONS, qui dit deja ce qui est fait, par qui et pour
+                // quand. Exiger en plus une redaction libre faisait recopier le
+                // plan en prose -- une seconde ecriture de la meme chose, qui
+                // diverge des que le plan evolue.
+                //
+                // « Plan de surveillance » : la phase Controler porte deja la
+                // question « Un plan de surveillance a-t-il ete developpe ? ».
+                // Un cadre obligatoire par-dessus posait deux fois la meme
+                // question, et bloquait celui qui avait repondu « non applicable ».
+                case MEASURE, IMPROVE, CONTROL -> "-";
                 case CONTAIN -> c.containmentMeasures();
                 case ANALYZE -> c.rootCause();
-                case IMPROVE -> c.retainedSolutions();
-                case CONTROL -> c.surveillancePlan();
                 case DEFINE -> "-";
             };
             // Le confinement se tient par sa synthèse ou par une action de confinement.

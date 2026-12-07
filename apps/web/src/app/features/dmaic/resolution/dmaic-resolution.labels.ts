@@ -63,7 +63,7 @@ export const SECTION_TEXT: Readonly<Record<SheetSection, SectionText>> = {
     lead: $localize`:@@dmaic.res.section.improve-lead:Choisir la meilleure solution, ou un ensemble de solutions robustes et rentables, et piloter leur mise en place par le plan d'actions.`,
     more: $localize`:@@dmaic.res.section.improve-more:Développez autant de solutions que possible, avec des personnes aux points de vue différents, sans les juger trop tôt. Si aucune solution n'apparaît, la cause racine n'est sans doute pas trouvée. Le plan d'actions dit ce qui doit être fait, par qui et pour quand.`,
     summary: $localize`:@@dmaic.res.section.improve-summary:Solutions retenues`,
-    summaryRequired: true
+    summaryRequired: false
   },
   CONTROL: {
     letter: 'C',
@@ -71,7 +71,7 @@ export const SECTION_TEXT: Readonly<Record<SheetSection, SectionText>> = {
     lead: $localize`:@@dmaic.res.section.control-lead:Vérifier et valider que le problème est contenu dans la durée, avec un plan de surveillance qui soutient l'amélioration.`,
     more: $localize`:@@dmaic.res.section.control-more:Vérifier, c'est tester que la solution produit le résultat voulu ; valider, c'est s'assurer qu'elle résout vraiment le problème. Quand c'est acquis, l'équipe mérite d'être reconnue pour son travail.`,
     summary: $localize`:@@dmaic.res.section.control-summary:Plan de surveillance`,
-    summaryRequired: true
+    summaryRequired: false
   }
 };
 
