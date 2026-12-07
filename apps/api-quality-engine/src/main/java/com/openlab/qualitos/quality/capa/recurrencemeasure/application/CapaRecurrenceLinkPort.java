@@ -1,5 +1,7 @@
 package com.openlab.qualitos.quality.capa.recurrencemeasure.application;
 
+import com.openlab.qualitos.quality.nonconformity.recurrence.domain.ReaderScope;
+
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
@@ -14,7 +16,13 @@ import java.util.UUID;
  */
 public interface CapaRecurrenceLinkPort {
 
-    List<RecurrentNc> recurrencesOf(UUID tenantId, Collection<UUID> sourceNcIds);
+    /**
+     * @param scope la portée du lecteur : une récidive déclarée par un collègue
+     *              nommerait sinon un écart que ce lecteur n'a pas le droit de
+     *              voir, dans un tableau où il n'est pas allé le chercher.
+     */
+    List<RecurrentNc> recurrencesOf(UUID tenantId, Collection<UUID> sourceNcIds,
+                                    ReaderScope scope);
 
     /**
      * @param sourceNcId     l'écart d'origine, celui de la CAPA

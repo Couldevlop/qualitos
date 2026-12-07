@@ -20050,6 +20050,10 @@ declared income
         <source>· sans date de fabrication</source>
         <target state="translated">· no manufacturing date</target>
       </trans-unit>
+      <trans-unit id="capa.recurrence.declared-count" datatype="html">
+        <source>déclarées :</source>
+        <target state="translated">declared:</target>
+      </trans-unit>
       <trans-unit id="capa.recurrence.none" datatype="html">
         <source>Aucune</source>
         <target state="translated">None</target>
@@ -20069,6 +20073,10 @@ declared income
       <trans-unit id="capa.recurrence.becomes-ineffective" datatype="html">
         <source>Répondre « non » rend l'évaluation « inefficace ».</source>
         <target state="translated">Answering "no" makes the evaluation "ineffective".</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.not-recordable" datatype="html">
+        <source>Le verdict ne s'enregistre que sur un dossier résolu ou clos.</source>
+        <target state="translated">The verdict can only be recorded on a resolved or closed case.</target>
       </trans-unit>
       <trans-unit id="capa.recurrence.confirmed" datatype="html">
         <source>Efficacité enregistrée.</source>

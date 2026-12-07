@@ -1,5 +1,7 @@
 package com.openlab.qualitos.quality.capa.recurrencemeasure.application;
 
+import com.openlab.qualitos.quality.nonconformity.recurrence.domain.ReaderScope;
+
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -14,7 +16,13 @@ import java.util.UUID;
  */
 public interface VerifiedCapaPort {
 
-    List<VerifiedCapa> findAnsweredEffective(UUID tenantId);
+    /**
+     * @param scope ce que le lecteur a le droit de voir : un lecteur restreint
+     *              ne reçoit QUE les dossiers nés d'un écart qu'il a déclaré.
+     *              Le filtre descend jusqu'à la requête — posé en mémoire après
+     *              coup, il laisserait la base rendre les lignes.
+     */
+    List<VerifiedCapa> findAnsweredEffective(UUID tenantId, ReaderScope scope);
 
     /**
      * @param closedAt   la clôture, {@code null} si le dossier n'est pas clos.

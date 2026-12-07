@@ -20050,6 +20050,10 @@ historique 12 mois</source>
         <source>· sans date de fabrication</source>
         <target state="translated">· بدون تاريخ تصنيع</target>
       </trans-unit>
+      <trans-unit id="capa.recurrence.declared-count" datatype="html">
+        <source>déclarées :</source>
+        <target state="translated">المعلنة:</target>
+      </trans-unit>
       <trans-unit id="capa.recurrence.none" datatype="html">
         <source>Aucune</source>
         <target state="translated">لا شيء</target>
@@ -20069,6 +20073,10 @@ historique 12 mois</source>
       <trans-unit id="capa.recurrence.becomes-ineffective" datatype="html">
         <source>Répondre « non » rend l'évaluation « inefficace ».</source>
         <target state="translated">الإجابة بـ«لا» تجعل التقييم «غير فعّال».</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.not-recordable" datatype="html">
+        <source>Le verdict ne s'enregistre que sur un dossier résolu ou clos.</source>
+        <target state="translated">لا يُسجَّل الحكم إلا على ملف محلول أو مغلق.</target>
       </trans-unit>
       <trans-unit id="capa.recurrence.confirmed" datatype="html">
         <source>Efficacité enregistrée.</source>

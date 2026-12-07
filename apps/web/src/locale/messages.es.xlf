@@ -20050,6 +20050,10 @@ historial de 12 meses</target>
         <source>· sans date de fabrication</source>
         <target state="translated">· sin fecha de fabricación</target>
       </trans-unit>
+      <trans-unit id="capa.recurrence.declared-count" datatype="html">
+        <source>déclarées :</source>
+        <target state="translated">declaradas:</target>
+      </trans-unit>
       <trans-unit id="capa.recurrence.none" datatype="html">
         <source>Aucune</source>
         <target state="translated">Ninguna</target>
@@ -20069,6 +20073,10 @@ historial de 12 meses</target>
       <trans-unit id="capa.recurrence.becomes-ineffective" datatype="html">
         <source>Répondre « non » rend l'évaluation « inefficace ».</source>
         <target state="translated">Responder «no» hace que la evaluación sea «ineficaz».</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.not-recordable" datatype="html">
+        <source>Le verdict ne s'enregistre que sur un dossier résolu ou clos.</source>
+        <target state="translated">El veredicto solo se registra en un caso resuelto o cerrado.</target>
       </trans-unit>
       <trans-unit id="capa.recurrence.confirmed" datatype="html">
         <source>Efficacité enregistrée.</source>

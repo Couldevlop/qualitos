@@ -1,5 +1,6 @@
 package com.openlab.qualitos.quality.capa.recurrencemeasure.application;
 
+import com.openlab.qualitos.quality.nonconformity.recurrence.domain.ReaderScope;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,6 +27,7 @@ class RecurrenceMeasureServiceTest {
     private CapasStub capas;
     private LiensStub liens;
     private ReponsesStub reponses;
+    private PorteeStub portees;
     private RecurrenceMeasureService service;
 
     @BeforeEach
@@ -33,7 +35,8 @@ class RecurrenceMeasureServiceTest {
         capas = new CapasStub();
         liens = new LiensStub();
         reponses = new ReponsesStub();
-        service = new RecurrenceMeasureService(capas, liens, reponses, () -> TENANT);
+        portees = new PorteeStub();
+        service = new RecurrenceMeasureService(capas, liens, reponses, () -> TENANT, portees);
     }
 
     private void unDossier(Instant clotureLe) {
@@ -45,6 +48,73 @@ class RecurrenceMeasureServiceTest {
     private void uneRecidive(LocalDate fabriqueLe) {
         liens.recidives = List.of(new CapaRecurrenceLinkPort.RecurrentNc(ECART, RECIDIVE,
                 "Ext-NC-2026-0019", "La meme cote, en septembre", fabriqueLe));
+    }
+
+    @Test
+    @DisplayName("LA PORTÉE DU LECTEUR descend jusqu'aux deux requêtes")
+    void laPorteeDescendJusquAuxRequetes() {
+        UUID lecteur = UUID.randomUUID();
+        portees.portee = ReaderScope.onlyReportedBy(lecteur);
+        unDossier(CLOTURE);
+        uneRecidive(LocalDate.of(2026, 9, 2));
+
+        service.measure();
+
+        // Un filtre pose en memoire apres coup laisserait la base rendre les
+        // lignes, et la restriction ne serait qu'un rideau (ADR 0081).
+        assertThat(capas.porteeRecue).isEqualTo(portees.portee);
+        assertThat(liens.porteeRecue).isEqualTo(portees.portee);
+    }
+
+    @Test
+    @DisplayName("hors portée vaut INTROUVABLE, et non « interdit »")
+    void horsPorteeVautIntrouvable() {
+        portees.portee = ReaderScope.onlyReportedBy(UUID.randomUUID());
+        // Le port, restreint, ne rend rien a ce lecteur.
+        capas.dossiers = List.of();
+
+        // Un refus distinct revelerait l'existence du dossier.
+        assertThatThrownBy(() -> service.confirm(CAPA, false, null))
+                .isInstanceOf(RecurrenceMeasureNotFoundException.class);
+        assertThat(reponses.ecrites).isEmpty();
+    }
+
+    @Test
+    @DisplayName("un dossier encore en cours PARAÎT, mais sa réponse ne s'enregistre pas")
+    void dossierEnCours() {
+        capas.dossiers = List.of(new VerifiedCapaPort.VerifiedCapa(CAPA,
+                "Jugee efficace, dossier ouvert", "IN_PROGRESS", null,
+                ECART, "Ext-NC-2026-0011", "Cote hors tolerance"));
+        uneRecidive(LocalDate.of(2026, 9, 2));
+
+        RecurrenceMeasureDto.Row ligne = service.measure().rows().get(0);
+
+        // La specification demande TOUS LES STATUTS dans le tableau ; la fenetre
+        // des evaluations, elle, n'accepte le verdict que sur un dossier resolu
+        // ou clos. Les deux tiennent si la ligne parait en disant que la
+        // reponse ne peut pas encore etre posee.
+        assertThat(ligne.recordable()).isFalse();
+        assertThat(ligne.answerableYes()).isFalse();
+        assertThat(ligne.answerableNo()).isFalse();
+
+        assertThatThrownBy(() -> service.confirm(CAPA, false, null))
+                .isInstanceOf(RecurrenceMeasureValidationException.class)
+                .hasMessageContaining("resolu ou clos");
+        assertThat(reponses.ecrites)
+                .as("laisser la fenetre des evaluations refuser rendrait une erreur de serveur")
+                .isEmpty();
+    }
+
+    @Test
+    @DisplayName("un dossier résolu accepte la réponse")
+    void dossierResolu() {
+        capas.dossiers = List.of(new VerifiedCapaPort.VerifiedCapa(CAPA,
+                "Reprise de l'outil", "RESOLVED", CLOTURE,
+                ECART, "Ext-NC-2026-0012", "Cote hors tolerance"));
+
+        assertThat(service.measure().rows().get(0).recordable()).isTrue();
+        service.confirm(CAPA, true, null);
+        assertThat(reponses.ecrites).containsExactly(CAPA);
     }
 
     @Test
@@ -178,21 +248,35 @@ class RecurrenceMeasureServiceTest {
 
     private static final class CapasStub implements VerifiedCapaPort {
         List<VerifiedCapa> dossiers = List.of();
+        ReaderScope porteeRecue;
 
         @Override
-        public List<VerifiedCapa> findAnsweredEffective(UUID tenantId) {
+        public List<VerifiedCapa> findAnsweredEffective(UUID tenantId, ReaderScope scope) {
+            porteeRecue = scope;
             return dossiers;
         }
     }
 
     private static final class LiensStub implements CapaRecurrenceLinkPort {
         List<RecurrentNc> recidives = List.of();
+        ReaderScope porteeRecue;
         int appels;
 
         @Override
-        public List<RecurrentNc> recurrencesOf(UUID tenantId, Collection<UUID> sourceNcIds) {
+        public List<RecurrentNc> recurrencesOf(UUID tenantId, Collection<UUID> sourceNcIds,
+                                               ReaderScope scope) {
             appels++;
+            porteeRecue = scope;
             return recidives;
+        }
+    }
+
+    private static final class PorteeStub implements MeasureScopeProvider {
+        ReaderScope portee = ReaderScope.all();
+
+        @Override
+        public ReaderScope current() {
+            return portee;
         }
     }
 

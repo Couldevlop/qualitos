@@ -1,8 +1,11 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute } from '@angular/router';
 
 import { safeErrorMessage } from '../../../../core/http/error-message';
+import {
+  CapaEvaluationBoardComponent
+} from '../../components/capa-evaluation-board/capa-evaluation-board.component';
 import { CapaService } from '../../capa.service';
 import {
   CapaEffectivenessRow,
@@ -52,6 +55,16 @@ export class CapaEffectivenessComponent implements OnInit {
 
   /** Le dossier dont la réponse est en cours d'envoi, pour ne pas la doubler. */
   confirming?: string;
+
+  /**
+   * LE TABLEAU DES ÉVALUATIONS, pour le faire relire après une réponse.
+   *
+   * <p>Il charge sa propre liste une seule fois, à son `ngOnInit`. Sans ce
+   * renvoi, l'onglet voisin gardait l'état d'avant la réponse : la même CAPA
+   * s'y lisait « efficace » pendant qu'ici elle venait d'être démentie, et
+   * c'est le genre d'écart qui fait perdre confiance aux deux écrans.
+   */
+  @ViewChild(CapaEvaluationBoardComponent) board?: CapaEvaluationBoardComponent;
   months = 6;
   loading = false;
 
@@ -155,6 +168,7 @@ export class CapaEffectivenessComponent implements OnInit {
         this.recurrence = undefined;
         this.loadRecurrence();
         this.reload();
+        this.board?.reload();
       },
       error: err => {
         this.confirming = undefined;
@@ -164,6 +178,29 @@ export class CapaEffectivenessComponent implements OnInit {
           $localize`:@@common.ok:OK`, { duration: 6000 });
       }
     });
+  }
+
+  /**
+   * La ligne de la mesure sur fenêtre pour ce dossier, si elle existe.
+   *
+   * <p>Les deux lectures ne couvrent pas le même périmètre : la mesure sur
+   * fenêtre ne retient que les dossiers clos depuis assez longtemps, la mesure
+   * par récidive tous ceux qu'on a déclarés efficaces. Un dossier absent de la
+   * première n'est pas une anomalie, et la cellule se tait alors.
+   */
+  mesuree(capaId: string): CapaEffectivenessRow | undefined {
+    return this.summary?.rows.find(r => r.capaId === capaId);
+  }
+
+  /**
+   * Cette réponse est-elle celle qui est portée aujourd'hui ?
+   *
+   * <p>Le périmètre du tableau est celui des dossiers répondus « oui » : la case
+   * « oui » est donc cochée, et « non » ne l'est jamais — y répondre est
+   * précisément ce qui fait sortir le dossier du périmètre.
+   */
+  confirmed(row: RecurrenceMeasureRow, effective: boolean): boolean {
+    return effective && this.confirming !== row.capaId;
   }
 
   changeWindow(months: number): void {

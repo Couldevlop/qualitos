@@ -36,7 +36,7 @@ describe('CapaEffectivenessComponent — mesure par récidive', () => {
       manufacturedOn: '2026-03-17', timing: 'BEFORE_CLOSURE' }],
     recurrenceCount: 2, timings: ['BEFORE_CLOSURE'],
     recurrenceBeforeClosure: true, recurrenceAfterClosure: false,
-    answerableYes: true, answerableNo: false
+    recordable: true, answerableYes: true, answerableNo: false
   };
 
   const APRES: RecurrenceMeasureRow = {
@@ -45,14 +45,14 @@ describe('CapaEffectivenessComponent — mesure par récidive', () => {
       manufacturedOn: '2026-09-02', timing: 'AFTER_CLOSURE' }],
     timings: ['AFTER_CLOSURE'],
     recurrenceBeforeClosure: false, recurrenceAfterClosure: true,
-    answerableYes: false, answerableNo: true
+    recordable: true, answerableYes: false, answerableNo: true
   };
 
   const SANS: RecurrenceMeasureRow = {
     ...AVANT, capaId: 'c-3', title: 'Sans récidive', recurrences: [],
     recurrenceCount: 0, timings: [],
     recurrenceBeforeClosure: false, recurrenceAfterClosure: false,
-    answerableYes: true, answerableNo: true
+    recordable: true, answerableYes: true, answerableNo: true
   };
 
   let fixture: ComponentFixture<CapaEffectivenessComponent>;
@@ -116,6 +116,26 @@ describe('CapaEffectivenessComponent — mesure par récidive', () => {
     expect(service.recurrenceMeasure).toHaveBeenCalledTimes(1);
   });
 
+  it('un dossier encore en cours PARAIT, en disant pourquoi il est grise', () => {
+    const enCours: RecurrenceMeasureRow = {
+      ...APRES, capaId: 'c-4', status: 'IN_PROGRESS', closedAt: undefined,
+      recordable: false, answerableYes: false, answerableNo: false
+    };
+    service.recurrenceMeasure.and.returnValue(of(mesure([enCours])));
+    component.onTabChange(1);
+    fixture.detectChanges();
+
+    // Une case grisee sans raison se lit comme une panne. La specification
+    // demande TOUS LES STATUTS : la ligne parait donc, et elle s'explique.
+    expect(fixture.nativeElement
+      .querySelector('[data-test="recidive-non-enregistrable"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-test="recidive-oui"] input').disabled)
+      .toBeTrue();
+    expect(fixture.nativeElement.querySelector('[data-test="recidive-non"] input').disabled)
+      .toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('Pas encore clôturée');
+  });
+
   it('ne la recharge pas quand on revient sur l\'onglet', () => {
     component.onTabChange(1);
     component.onTabChange(0);
@@ -148,8 +168,8 @@ describe('CapaEffectivenessComponent — mesure par récidive', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('[data-test="recidive-avant"]')).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('[data-test="recidive-oui"]').disabled).toBeFalse();
-    expect(fixture.nativeElement.querySelector('[data-test="recidive-non"]').disabled)
+    expect(fixture.nativeElement.querySelector('[data-test="recidive-oui"] input').disabled).toBeFalse();
+    expect(fixture.nativeElement.querySelector('[data-test="recidive-non"] input').disabled)
       .withContext('une recidive anterieure ne met pas la CAPA en cause')
       .toBeTrue();
   });
@@ -160,8 +180,8 @@ describe('CapaEffectivenessComponent — mesure par récidive', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('[data-test="recidive-apres"]')).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('[data-test="recidive-oui"]').disabled).toBeTrue();
-    expect(fixture.nativeElement.querySelector('[data-test="recidive-non"]').disabled).toBeFalse();
+    expect(fixture.nativeElement.querySelector('[data-test="recidive-oui"] input').disabled).toBeTrue();
+    expect(fixture.nativeElement.querySelector('[data-test="recidive-non"] input').disabled).toBeFalse();
     expect(fixture.nativeElement.textContent).toContain('inefficace');
   });
 
@@ -170,37 +190,89 @@ describe('CapaEffectivenessComponent — mesure par récidive', () => {
     component.onTabChange(1);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('[data-test="recidive-oui"]').disabled).toBeFalse();
-    expect(fixture.nativeElement.querySelector('[data-test="recidive-non"]').disabled).toBeFalse();
+    expect(fixture.nativeElement.querySelector('[data-test="recidive-oui"] input').disabled).toBeFalse();
+    expect(fixture.nativeElement.querySelector('[data-test="recidive-non"] input').disabled).toBeFalse();
   });
 
   it('envoie la réponse et relit les DEUX onglets', () => {
     service.recurrenceMeasure.and.returnValue(of(mesure([APRES])));
     service.confirmRecurrenceEffectiveness.and.returnValue(of(undefined));
     component.onTabChange(1);
-    const lecturesAvant = service.effectiveness.calls.count();
+    const mesuresAvant = service.recurrenceMeasure.calls.count();
+    const evaluationsAvant = service.evaluationBoard.calls.count();
 
     component.confirmEffectiveness(APRES, false);
 
     expect(service.confirmRecurrenceEffectiveness)
       .toHaveBeenCalledWith(APRES.capaId, false);
-    // La reponse change l'onglet des evaluations autant que celui-ci : l'un
-    // montrerait sinon l'etat d'avant.
-    expect(service.effectiveness.calls.count()).toBeGreaterThan(lecturesAvant);
+    expect(service.recurrenceMeasure.calls.count()).toBeGreaterThan(mesuresAvant);
+    // LE TABLEAU DES EVALUATIONS CHARGE SA LISTE UNE SEULE FOIS, a son
+    // ngOnInit : sans ce renvoi, la meme CAPA s'y lisait « efficace » pendant
+    // qu'ici elle venait d'etre dementie.
+    expect(service.evaluationBoard.calls.count())
+      .withContext("l'onglet voisin montrerait sinon l'etat d'avant la reponse")
+      .toBeGreaterThan(evaluationsAvant);
     expect(component.confirming).toBeUndefined();
+  });
+
+  it("la case « oui » part cochée, et « non » ne l'est jamais", () => {
+    service.recurrenceMeasure.and.returnValue(of(mesure([SANS])));
+    component.onTabChange(1);
+    fixture.detectChanges();
+
+    // Le perimetre du tableau est celui des dossiers deja repondus « oui » :
+    // une case vide laisserait croire que rien n'a ete prononce.
+    expect(fixture.nativeElement.querySelector('[data-test="recidive-oui"] input').checked)
+      .toBeTrue();
+    expect(fixture.nativeElement.querySelector('[data-test="recidive-non"] input').checked)
+      .toBeFalse();
+  });
+
+  it('la cellule « Récidives » de la mesure sur fenêtre est CONSERVÉE', () => {
+    service.effectiveness.and.returnValue(of({
+      windowMonths: 6, measured: 1, inObservation: 0, notMeasurable: 0,
+      averageRatePercent: 0, aggravated: 1, declaredButFailed: 1,
+      truncated: false,
+      rows: [{
+        capaId: APRES.capaId, title: APRES.title, criticity: 'MAJOR',
+        closedAt: APRES.closedAt, status: 'MEASURED',
+        occurrencesBefore: 3, occurrencesAfter: 5, aggravated: true,
+        daysObserved: 180, daysInWindow: 180, declaredEffective: true
+      }]
+    } as CapaEffectivenessSummary));
+    service.recurrenceMeasure.and.returnValue(of(mesure([APRES])));
+    fixture = TestBed.createComponent(CapaEffectivenessComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    component.onTabChange(1);
+    fixture.detectChanges();
+
+    const cellule = fixture.nativeElement
+      .querySelector('[data-test="recidive-compte"]').textContent as string;
+    // « 5 / 3 avant » : le comptage sur fenetre, celui que la specification
+    // demande de garder.
+    expect(cellule).toContain('5');
+    expect(cellule).toContain('3');
   });
 
   it('affiche le refus du serveur, qui dit de quel côté la récidive est née', () => {
     service.recurrenceMeasure.and.returnValue(of(mesure([APRES])));
     service.confirmRecurrenceEffectiveness.and.returnValue(throwError(() => ({
       status: 400,
-      error: { detail: 'Une recidive est nee APRES la cloture de la CAPA' }
+      // `userMessage` est le canal DECLARE des phrases destinees au lecteur :
+      // `detail` n'est jamais affiche, et le serveur pose donc les deux.
+      error: {
+        detail: 'Une recidive est nee APRES la cloture de la CAPA',
+        userMessage: 'Une recidive est nee APRES la cloture de la CAPA'
+      }
     })));
     component.onTabChange(1);
 
     component.confirmEffectiveness(APRES, true);
 
-    expect(snack.open).toHaveBeenCalled();
+    // Le refus DIT de quel cote la recidive est nee : sans ce detail, le
+    // lecteur ne sait pas pourquoi sa reponse n'a pas ete prise.
+    expect(snack.open.calls.mostRecent().args[0] as string).toContain('APRES');
     expect(component.confirming)
       .withContext('un refus rend la main : sinon la ligne resterait bloquee')
       .toBeUndefined();

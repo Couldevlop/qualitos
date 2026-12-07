@@ -36,6 +36,18 @@ public final class RecurrenceMeasureDto {
                       List<RecurrentRow> recurrences, int recurrenceCount,
                       List<RecurrenceTiming> timings,
                       boolean recurrenceBeforeClosure, boolean recurrenceAfterClosure,
+                      /**
+                       * Le statut du dossier permet-il d'ENREGISTRER un verdict ?
+                       *
+                       * <p>La fenêtre des évaluations n'accepte la réponse que
+                       * sur un dossier résolu ou clos. La spécification demande
+                       * en revanche de LISTER tous les statuts : un dossier
+                       * encore en cours peut porter un « oui » qu'une récidive
+                       * dément, et c'est ce cas-là qui est le plus frais. Les
+                       * deux tiennent ensemble si la ligne paraît et dit que la
+                       * réponse ne peut pas encore être posée.
+                       */
+                      boolean recordable,
                       boolean answerableYes, boolean answerableNo) {
     }
 

@@ -2,6 +2,7 @@ package com.openlab.qualitos.quality.capa.recurrencemeasure.application;
 
 import com.openlab.qualitos.quality.capa.recurrencemeasure.domain.RecurrenceEvidence;
 import com.openlab.qualitos.quality.capa.recurrencemeasure.domain.RecurrenceTiming;
+import com.openlab.qualitos.quality.nonconformity.recurrence.domain.ReaderScope;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -26,21 +27,26 @@ public class RecurrenceMeasureService {
     private final CapaRecurrenceLinkPort links;
     private final EffectivenessAnswerPort answers;
     private final RecurrenceTenantProvider tenants;
+    private final MeasureScopeProvider scopes;
 
     public RecurrenceMeasureService(VerifiedCapaPort capas, CapaRecurrenceLinkPort links,
                                     EffectivenessAnswerPort answers,
-                                    RecurrenceTenantProvider tenants) {
+                                    RecurrenceTenantProvider tenants,
+                                    MeasureScopeProvider scopes) {
         this.capas = capas;
         this.links = links;
         this.answers = answers;
         this.tenants = tenants;
+        this.scopes = scopes;
     }
 
     public RecurrenceMeasureDto.Summary measure() {
         UUID tenantId = tenants.currentTenantId();
-        List<VerifiedCapaPort.VerifiedCapa> dossiers = capas.findAnsweredEffective(tenantId);
+        ReaderScope scope = scopes.current();
+        List<VerifiedCapaPort.VerifiedCapa> dossiers =
+                capas.findAnsweredEffective(tenantId, scope);
         Map<UUID, List<CapaRecurrenceLinkPort.RecurrentNc>> parEcart = recidivesParEcart(
-                tenantId, dossiers);
+                tenantId, dossiers, scope);
 
         List<RecurrenceMeasureDto.Row> lignes = new ArrayList<>(dossiers.size());
         int apresCloture = 0;
@@ -64,14 +70,26 @@ public class RecurrenceMeasureService {
      */
     public void confirm(UUID capaId, boolean effective, String observed) {
         UUID tenantId = tenants.currentTenantId();
-        VerifiedCapaPort.VerifiedCapa capa = capas.findAnsweredEffective(tenantId).stream()
+        ReaderScope scope = scopes.current();
+        // HORS PORTEE VAUT INTROUVABLE, et non « interdit » : un refus
+        // distinct revelerait l'existence du dossier a qui n'a pas le droit de
+        // le voir (ADR 0081).
+        VerifiedCapaPort.VerifiedCapa capa = capas.findAnsweredEffective(tenantId, scope).stream()
                 .filter(c -> c.id().equals(capaId))
                 .findFirst()
                 .orElseThrow(() -> new RecurrenceMeasureNotFoundException(
                         "Ce dossier n'est pas dans le perimetre de la mesure par recidive"));
 
         RecurrenceEvidence preuves = preuves(capa,
-                recidivesDe(recidivesParEcart(tenantId, List.of(capa)), capa));
+                recidivesDe(recidivesParEcart(tenantId, List.of(capa), scope), capa));
+        if (!enregistrable(capa.status())) {
+            // LE DIRE, PLUTOT QUE DE LAISSER LA FENETRE DES EVALUATIONS REFUSER :
+            // son refus traverserait cette route sans y etre traduit, et le
+            // lecteur recevrait une erreur de serveur pour une regle de metier.
+            throw new RecurrenceMeasureValidationException(
+                    "Le verdict d'efficacite ne s'enregistre que sur un dossier resolu ou clos ;"
+                            + " celui-ci est encore en cours");
+        }
         if (!preuves.allows(effective)) {
             throw new RecurrenceMeasureValidationException(preuves.refusal(effective));
         }
@@ -96,7 +114,7 @@ public class RecurrenceMeasureService {
     }
 
     private Map<UUID, List<CapaRecurrenceLinkPort.RecurrentNc>> recidivesParEcart(
-            UUID tenantId, List<VerifiedCapaPort.VerifiedCapa> dossiers) {
+            UUID tenantId, List<VerifiedCapaPort.VerifiedCapa> dossiers, ReaderScope scope) {
         List<UUID> ecarts = dossiers.stream()
                 .map(VerifiedCapaPort.VerifiedCapa::sourceNcId)
                 .filter(java.util.Objects::nonNull)
@@ -105,7 +123,7 @@ public class RecurrenceMeasureService {
         if (ecarts.isEmpty()) {
             return Map.of();
         }
-        return links.recurrencesOf(tenantId, ecarts).stream()
+        return links.recurrencesOf(tenantId, ecarts, scope).stream()
                 .collect(Collectors.groupingBy(CapaRecurrenceLinkPort.RecurrentNc::sourceNcId));
     }
 
@@ -120,6 +138,7 @@ public class RecurrenceMeasureService {
     private RecurrenceMeasureDto.Row ligne(VerifiedCapaPort.VerifiedCapa capa,
                                            List<CapaRecurrenceLinkPort.RecurrentNc> recidives) {
         RecurrenceEvidence preuves = preuves(capa, recidives);
+        boolean enregistrable = enregistrable(capa.status());
         List<RecurrenceMeasureDto.RecurrentRow> lignes = recidives.stream()
                 .map(r -> new RecurrenceMeasureDto.RecurrentRow(r.ncId(), r.reference(),
                         r.title(), r.manufacturedOn(), situer(capa.closedAt(), r.manufacturedOn())))
@@ -136,8 +155,21 @@ public class RecurrenceMeasureService {
                 lignes.isEmpty() ? 0 : lignes.size() + 1,
                 preuves.timings(),
                 preuves.hasRecurrenceBeforeClosure(), preuves.hasRecurrenceAfterClosure(),
-                impose.map(i -> i).orElse(true),
-                impose.map(i -> !i).orElse(true));
+                enregistrable,
+                enregistrable && impose.map(i -> i).orElse(true),
+                enregistrable && impose.map(i -> !i).orElse(true));
+    }
+
+    /**
+     * Le statut permet-il d'enregistrer le verdict d'efficacité ?
+     *
+     * <p>La fenêtre des évaluations ne l'accepte que sur un dossier RÉSOLU ou
+     * CLOS. On lit le statut par son nom plutôt que par l'énumération du module
+     * CAPA : le domaine et l'application de ce module ne doivent rien emprunter
+     * au voisin, et c'est le port qui a déjà choisi de rendre un nom.
+     */
+    private boolean enregistrable(String status) {
+        return "RESOLVED".equals(status) || "CLOSED".equals(status);
     }
 
     private RecurrenceTiming situer(Instant closedAt, LocalDate fabriqueLe) {

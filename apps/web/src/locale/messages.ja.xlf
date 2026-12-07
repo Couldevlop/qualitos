@@ -20049,6 +20049,10 @@ historique 12 mois</source>
         <source>· sans date de fabrication</source>
         <target state="translated">· 製造日なし</target>
       </trans-unit>
+      <trans-unit id="capa.recurrence.declared-count" datatype="html">
+        <source>déclarées :</source>
+        <target state="translated">宣言：</target>
+      </trans-unit>
       <trans-unit id="capa.recurrence.none" datatype="html">
         <source>Aucune</source>
         <target state="translated">なし</target>
@@ -20068,6 +20072,10 @@ historique 12 mois</source>
       <trans-unit id="capa.recurrence.becomes-ineffective" datatype="html">
         <source>Répondre « non » rend l'évaluation « inefficace ».</source>
         <target state="translated">「いいえ」と答えると評価は「無効」になります。</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.not-recordable" datatype="html">
+        <source>Le verdict ne s'enregistre que sur un dossier résolu ou clos.</source>
+        <target state="translated">判定は解決済みまたは閉鎖済みの案件にのみ記録できます。</target>
       </trans-unit>
       <trans-unit id="capa.recurrence.confirmed" datatype="html">
         <source>Efficacité enregistrée.</source>

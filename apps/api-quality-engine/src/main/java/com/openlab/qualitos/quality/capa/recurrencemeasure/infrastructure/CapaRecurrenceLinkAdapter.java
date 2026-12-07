@@ -1,6 +1,7 @@
 package com.openlab.qualitos.quality.capa.recurrencemeasure.infrastructure;
 
 import com.openlab.qualitos.quality.capa.recurrencemeasure.application.CapaRecurrenceLinkPort;
+import com.openlab.qualitos.quality.nonconformity.recurrence.domain.ReaderScope;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Tuple;
 import org.springframework.stereotype.Component;
@@ -29,8 +30,18 @@ public class CapaRecurrenceLinkAdapter implements CapaRecurrenceLinkPort {
               join NonConformity n on n.id = l.ncId and n.tenantId = l.tenantId
              where l.tenantId = :tenant
                and l.previousNcId in :sources
-             order by n.detectedAt asc
             """;
+
+    /**
+     * La restriction du lecteur, AJOUTEE A LA REQUETE et non appliquée après.
+     *
+     * <p>Le prédicat s'ajoute, au lieu d'un {@code (:p is null or …)} : un
+     * paramètre nul sans type est refusé par PostgreSQL, et c'est la convention
+     * du reste du code.
+     */
+    private static final String RESTRICTION = " and n.reporterId = :onlyReporter";
+
+    private static final String ORDRE = " order by n.detectedAt asc";
 
     private final EntityManager em;
 
@@ -39,16 +50,21 @@ public class CapaRecurrenceLinkAdapter implements CapaRecurrenceLinkPort {
     }
 
     @Override
-    public List<RecurrentNc> recurrencesOf(UUID tenantId, Collection<UUID> sourceNcIds) {
+    public List<RecurrentNc> recurrencesOf(UUID tenantId, Collection<UUID> sourceNcIds,
+                                           ReaderScope scope) {
         if (sourceNcIds == null || sourceNcIds.isEmpty()) {
             // `in :sources` sur une liste vide est refusé par certains dialectes,
             // et la réponse est de toute façon connue.
             return List.of();
         }
-        return em.createQuery(REQUETE, Tuple.class)
+        String jpql = REQUETE + (scope.restricted() ? RESTRICTION : "") + ORDRE;
+        var requete = em.createQuery(jpql, Tuple.class)
                 .setParameter("tenant", tenantId)
-                .setParameter("sources", sourceNcIds)
-                .getResultList()
+                .setParameter("sources", sourceNcIds);
+        if (scope.restricted()) {
+            requete.setParameter("onlyReporter", scope.onlyReporterId());
+        }
+        return requete.getResultList()
                 .stream()
                 .map(t -> new RecurrentNc(
                         t.get("source", UUID.class),

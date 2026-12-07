@@ -111,6 +111,10 @@ TRANSLATIONS = {
         '· 製造日なし',
         '· 无制造日期',
     ),
+    'capa.recurrence.declared-count': (
+        'déclarées :', 'declared:', 'declaradas:',
+        'المعلنة:', '宣言：', '已申明：',
+    ),
     'capa.recurrence.none': (
         'Aucune', 'None', 'Ninguna',
         'لا شيء', 'なし', '无',
@@ -132,6 +136,14 @@ TRANSLATIONS = {
         'الإجابة بـ«لا» تجعل التقييم «غير فعّال».',
         '「いいえ」と答えると評価は「無効」になります。',
         '回答“否”会使评估成为“无效”。',
+    ),
+    'capa.recurrence.not-recordable': (
+        "Le verdict ne s'enregistre que sur un dossier résolu ou clos.",
+        'The verdict can only be recorded on a resolved or closed case.',
+        'El veredicto solo se registra en un caso resuelto o cerrado.',
+        'لا يُسجَّل الحكم إلا على ملف محلول أو مغلق.',
+        '判定は解決済みまたは閉鎖済みの案件にのみ記録できます。',
+        '只能在已解决或已关闭的案件上记录裁定。',
     ),
     'capa.recurrence.confirmed': (
         'Efficacité enregistrée.',

@@ -5,8 +5,10 @@ import com.openlab.qualitos.quality.capa.CapaCaseRepository;
 import com.openlab.qualitos.quality.capa.recurrencemeasure.application.VerifiedCapaPort;
 import com.openlab.qualitos.quality.nonconformity.NonConformity;
 import com.openlab.qualitos.quality.nonconformity.NonConformityRepository;
+import com.openlab.qualitos.quality.nonconformity.recurrence.domain.ReaderScope;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -31,17 +33,27 @@ public class VerifiedCapaAdapter implements VerifiedCapaPort {
     }
 
     @Override
-    public List<VerifiedCapa> findAnsweredEffective(UUID tenantId) {
-        return capaCases.findByTenantIdAndEffectivenessVerifiedTrueOrderByClosedAtDesc(tenantId)
-                .stream()
-                .map(capa -> toPort(tenantId, capa))
-                .toList();
+    public List<VerifiedCapa> findAnsweredEffective(UUID tenantId, ReaderScope scope) {
+        List<VerifiedCapa> retenus = new ArrayList<>();
+        for (CapaCase capa : capaCases
+                .findByTenantIdAndEffectivenessVerifiedTrueOrderByClosedAtDesc(tenantId)) {
+            NonConformity source = nonConformities
+                    .findFirstByTenantIdAndCapaCaseIdOrderByDetectedAtAsc(tenantId, capa.getId())
+                    .orElse(null);
+            // UN LECTEUR RESTREINT NE VOIT QUE SES ECARTS, et donc que les
+            // dossiers nes de ses ecarts. Un dossier sans ecart d'origine -- ne
+            // d'un audit ou d'un risque -- n'est pas le sien non plus : le lui
+            // montrer nommerait une action qu'il n'a aucun titre a connaitre.
+            if (scope.restricted()
+                    && (source == null || !scope.sees(source.getReporterId()))) {
+                continue;
+            }
+            retenus.add(toPort(capa, source));
+        }
+        return retenus;
     }
 
-    private VerifiedCapa toPort(UUID tenantId, CapaCase capa) {
-        NonConformity source = nonConformities
-                .findFirstByTenantIdAndCapaCaseIdOrderByDetectedAtAsc(tenantId, capa.getId())
-                .orElse(null);
+    private VerifiedCapa toPort(CapaCase capa, NonConformity source) {
         return new VerifiedCapa(capa.getId(), capa.getTitle(),
                 capa.getStatus() == null ? null : capa.getStatus().name(),
                 capa.getClosedAt(),

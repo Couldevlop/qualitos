@@ -505,6 +505,15 @@ export interface RecurrenceMeasureRow {
   timings: RecurrenceTiming[];
   recurrenceBeforeClosure: boolean;
   recurrenceAfterClosure: boolean;
+  /**
+   * Le statut du dossier permet-il d'ENREGISTRER un verdict ?
+   *
+   * <p>La fenêtre des évaluations n'accepte la réponse que sur un dossier
+   * résolu ou clos ; le tableau, lui, liste tous les statuts. Un dossier encore
+   * en cours paraît donc, en disant que la réponse ne peut pas encore être
+   * posée — sinon la case se laissait cocher pour rien.
+   */
+  recordable: boolean;
   answerableYes: boolean;
   answerableNo: boolean;
 }
