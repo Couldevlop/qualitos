@@ -775,7 +775,7 @@ jobs:
   dast-zap:
     name: DAST (OWASP ZAP)
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     # Pas sur les forks (build Docker de l'engine = lourd, et le scan n'apporte
     # rien sur une PR externe avant revue). Push main/develop + PR du repo.
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
@@ -852,22 +852,26 @@ jobs:
           rules_file_name: '.zap/rules.tsv'
           allow_issue_writing: false
           fail_action: false
-          # -T 20 : BORNE LE SCAN LUI-MEME a 20 minutes.
+          # -T : LE DELAI D'ATTENTE DU DEMARRAGE ET DU BALAYAGE PASSIF.
           #
-          # Sans cette borne, ZAP n'a aucune limite interne : il s'arrete quand il
-          # a fini. Le meme arbre a ete scanne en 19 min sur une PR et tournait
-          # encore a 35 min sur le push de fusion correspondant (run 42036709480),
-          # ou le delai du job l'a tue — emportant avec lui le scan d'image et le
-          # deploiement de preprod, tous deux verts par ailleurs. Un scan tue ne
-          # rend AUCUN rapport : on perd la mesure en plus du temps.
+          # Attention au contresens : dans les scans empaquetes de ZAP, -T ne
+          # borne PAS le balayage actif. C'est le temps que le client accorde au
+          # demon pour demarrer et finir sa passe passive ; passe ce delai il
+          # abandonne, et un scan abandonne ne rend AUCUN rapport — on perd la
+          # mesure en plus du temps.
           #
-          # Avec -T, ZAP arrete son balayage actif au bout de 20 minutes et ECRIT
-          # SON RAPPORT. Le portail ci-dessous l'evalue normalement : une alerte
-          # HIGH deja trouvee bloque toujours. On echange une couverture de scan
-          # eventuellement incomplete — signalee dans l'artefact — contre un
-          # resultat qui existe, ce qui vaut mieux qu'une couverture complete une
-          # fois sur deux. Revue : 2027-05-05.
-          cmd_options: '-z "-Xmx5g" -T 20'
+          # A 20, la borne etait atteinte : trois scans consecutifs ont pris 18,
+          # 19 et 20 minutes, et le quatrieme (run 47814797803, fusion sur main)
+          # a franchi la limite sur le MEME arbre que deux scans verts. La
+          # specification OpenAPI pese desormais 844 Ko, et la passe passive
+          # grandit avec elle : la marge avait disparu.
+          #
+          # 30 rend cette marge sans retirer la borne, et le delai du job suit a
+          # 45 — il doit rester SUPERIEUR, sinon le job tue le scan avant que
+          # celui-ci n'ait eu le temps d'ecrire son rapport, et on retrouve
+          # l'echec qu'on voulait eviter. Le portail ci-dessous evalue
+          # normalement : une alerte HIGH bloque toujours. Revue : 2027-05-05.
+          cmd_options: '-z "-Xmx5g" -T 30'
           artifact_name: zap-api-scan-report
 
       # --- Gate : échec UNIQUEMENT sur alerte de risque HIGH (riskcode=3) ------
