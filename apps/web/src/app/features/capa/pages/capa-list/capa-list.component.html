@@ -4,20 +4,57 @@
       <h1 i18n="@@capa.list.title">CAPA</h1>
       <p i18n="@@capa.list.subtitle">Actions correctives & préventives — workflow et vérification d'efficacité.</p>
     </div>
-    <button mat-flat-button color="primary" type="button" (click)="openCreate()">
-      <mat-icon>add</mat-icon>
-      <span i18n="@@capa.list.new-capa">Nouveau CAPA</span>
-    </button>
+    <!-- PAS DE BOUTON DE CREATION ICI. Une CAPA naît d'une action portée par
+         un écart, et d'elle seule (ADR 0135) : ouverte depuis ce catalogue,
+         elle n'avait aucune source, n'apparaissait sur la fiche d'aucune NC,
+         et le registre gardait des dossiers que rien ne rattachait au constat
+         qui les justifiait. `openCreate` reste : le lien profond `?create=`,
+         suivi depuis la fiche d'un écart, passe par lui AVEC sa source. -->
   </header>
+
+  <qos-scope-note permission="capa.view.all" i18n="@@capa.list.scope">Vous voyez les dossiers que vous pilotez, que vous vérifiez, ou dont une action vous est confiée.</qos-scope-note>
 
   <mat-card class="filter-card">
     <mat-form-field appearance="outline" class="status-filter">
       <mat-label i18n="@@common.filter-by-status">Filtrer par statut</mat-label>
       <mat-select [formControl]="statusFilter">
         <mat-option [value]="''" i18n="@@common.all">Tous</mat-option>
-        <mat-option *ngFor="let s of statuses" [value]="s">{{ s }}</mat-option>
+        <mat-option *ngFor="let s of statuses" [value]="s">{{ s | statusLabel }}</mat-option>
       </mat-select>
     </mat-form-field>
+    <mat-form-field appearance="outline" class="status-filter">
+      <mat-label i18n="@@capa.list.filter-criticity">Filtrer par criticité</mat-label>
+      <mat-select [formControl]="criticityFilter" data-test="filtre-criticite">
+        <mat-option [value]="''" i18n="@@common.all">Toutes</mat-option>
+        <mat-option *ngFor="let c of criticities" [value]="c">{{ criticityLabel(c) }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <!-- CE QUI TOMBE AVANT UNE DATE. Le filtre part au serveur, qui pagine :
+         trier la colonne Échéance ne répondait que pour la page affichée. -->
+    <mat-form-field appearance="outline" class="status-filter">
+      <mat-label i18n="@@capa.list.filter-due-before">Échéance avant le</mat-label>
+      <input matInput [matDatepicker]="echeance" [formControl]="dueBeforeFilter"
+             data-test="filtre-echeance">
+      <mat-datepicker-toggle matIconSuffix [for]="echeance"
+                             i18n-aria-label="@@capa.list.filter-due-open"
+                             aria-label="Ouvrir le calendrier"></mat-datepicker-toggle>
+      <mat-datepicker #echeance></mat-datepicker>
+      <button mat-icon-button matSuffix type="button" *ngIf="dueBeforeFilter.value"
+              data-test="filtre-echeance-effacer" (click)="effacerEcheance()"
+              i18n-aria-label="@@capa.list.filter-due-clear"
+              aria-label="Retirer le filtre d'échéance">
+        <mat-icon>close</mat-icon>
+      </button>
+    </mat-form-field>
+
+    <!-- Le pilote se CHOISIT dans l'annuaire : un champ de texte libre aurait
+         fait chercher l'orthographe exacte d'un nom, et rendu une liste vide
+         pour une lettre de trop. -->
+    <qos-user-picker class="owner-filter" [formControl]="ownerFilter"
+                     data-test="filtre-pilote"
+                     i18n-label="@@capa.list.filter-owner" label="Filtrer par pilote"
+                     i18n-placeholder="@@capa.list.filter-owner-placeholder"
+                     placeholder="Toutes les personnes"></qos-user-picker>
   </mat-card>
 
   <div class="state-row" *ngIf="loading$ | async">
@@ -32,21 +69,34 @@
         <td mat-cell *matCellDef="let c">
           <div class="cell">
             <strong>{{ c.title }}</strong>
-            <small *ngIf="c.sourceRef">{{ c.sourceType }} • {{ c.sourceRef }}</small>
+            <small *ngIf="c.sourceRef">{{ sourceLabel(c.sourceType) }} • {{ sourceRefLabel(c.sourceRef) }}</small>
           </div>
         </td>
       </ng-container>
       <ng-container matColumnDef="type">
         <th mat-header-cell *matHeaderCellDef i18n="@@common.type">Type</th>
-        <td mat-cell *matCellDef="let c">{{ c.type }}</td>
+        <td mat-cell *matCellDef="let c" data-test="capa-list-natures">{{ caseTypeLabel(c) }}</td>
       </ng-container>
       <ng-container matColumnDef="criticity">
         <th mat-header-cell *matHeaderCellDef i18n="@@capa.list.col-criticity">Criticité</th>
-        <td mat-cell *matCellDef="let c"><span [class]="criticityBadge(c.criticity)">{{ c.criticity }}</span></td>
+        <td mat-cell *matCellDef="let c"><span [class]="criticityBadge(c.criticity)">{{ criticityLabel(c.criticity) }}</span></td>
       </ng-container>
       <ng-container matColumnDef="status">
         <th mat-header-cell *matHeaderCellDef i18n="@@common.status">Statut</th>
-        <td mat-cell *matCellDef="let c"><span [class]="statusBadge(c.status)">{{ c.status }}</span></td>
+        <td mat-cell *matCellDef="let c"><span [class]="statusBadge(c.status)">{{ c.status | statusLabel }}</span></td>
+      </ng-container>
+      <!-- Le pilote, par son nom : jamais l'identifiant d'un compte (ADR 0088). -->
+      <ng-container matColumnDef="owner">
+        <th mat-header-cell *matHeaderCellDef i18n="@@capa.list.col-owner">Pilote</th>
+        <td mat-cell *matCellDef="let c" data-test="capa-pilote">{{ ownerLabel(c) }}</td>
+      </ng-container>
+      <!-- Depuis quand ce dossier est ouvert : c'est ce qu'on lit a cote de son
+           echeance pour savoir s'il traine. -->
+      <ng-container matColumnDef="createdAt">
+        <th mat-header-cell *matHeaderCellDef i18n="@@common.created-at">Créé le</th>
+        <td mat-cell *matCellDef="let c" data-test="capa-cree-le">
+          {{ c.createdAt ? (c.createdAt | date) : '—' }}
+        </td>
       </ng-container>
       <ng-container matColumnDef="dueDate">
         <th mat-header-cell *matHeaderCellDef i18n="@@capa.list.col-due-date">Échéance</th>

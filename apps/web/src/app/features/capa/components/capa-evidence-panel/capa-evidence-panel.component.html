@@ -1,0 +1,57 @@
+<div class="preuves-dossier">
+
+  <div class="preuves-dossier__etat" *ngIf="chargement$ | async" role="status">
+    <mat-progress-spinner mode="indeterminate" diameter="22"></mat-progress-spinner>
+    <span i18n="@@common.loading">Chargement…</span>
+  </div>
+
+  <!-- Une panne se dit : une zone vide passerait pour « aucune preuve ». -->
+  <p class="preuves-dossier__erreur" *ngIf="erreur" data-test="preuves-dossier-erreur">{{ erreur }}</p>
+
+  <p class="preuves-dossier__coupe" *ngIf="stockageCoupe"
+     data-test="preuves-dossier-stockage-coupe"
+     i18n="@@capa.evidence.storage-disabled">
+    Le stockage des pièces jointes est désactivé sur cet environnement : aucune
+    preuve ne peut y être déposée ni relue.
+  </p>
+
+  <ng-container *ngIf="!stockageCoupe">
+    <ul class="preuves-dossier__liste" *ngIf="(pieces$ | async)?.length"
+        data-test="preuves-dossier-liste">
+      <li class="piece" *ngFor="let p of pieces$ | async">
+        <mat-icon class="piece__icone" aria-hidden="true">{{ icone(p.contentType) }}</mat-icon>
+        <a class="piece__nom" *ngIf="p.url; else sansLien" [href]="p.url"
+           target="_blank" rel="noopener noreferrer">{{ p.originalFilename || p.id }}</a>
+        <ng-template #sansLien><span class="piece__nom">{{ p.originalFilename || p.id }}</span></ng-template>
+        <span class="piece__poids">{{ poids(p.sizeBytes) }}</span>
+        <button mat-icon-button color="warn" type="button" *ngIf="!estTermine && !lectureSeule"
+                [disabled]="envoi$ | async" (click)="retirer(p)"
+                [attr.aria-label]="retirerAria(p)"
+                i18n-matTooltip="@@capa.evidence.remove-tooltip" matTooltip="Retirer cette preuve">
+          <mat-icon>close</mat-icon>
+        </button>
+      </li>
+    </ul>
+
+    <input type="file" class="preuves-dossier__selecteur" #selecteur
+           accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,.docx,.xlsx"
+           (change)="fichierChoisi($event)" aria-hidden="true" tabindex="-1">
+
+    <button mat-stroked-button color="primary" type="button" *ngIf="peutDeposer"
+            [disabled]="envoi$ | async" (click)="choisirFichier(selecteur)"
+            data-test="preuves-dossier-joindre">
+      <mat-icon aria-hidden="true">attach_file</mat-icon>
+      <span i18n="@@capa.evidence.add">Joindre une preuve</span>
+    </button>
+
+    <!-- La raison du verrou est énoncée, pas découverte au clic. Celle de
+         l'action close ne s'écrit plus : une action close se ROUVRE depuis le
+         D8 tant que le dossier est ouvert, donc le verrou n'est pas le dernier
+         mot et l'annoncer comme tel décourageait à tort. -->
+    <p class="preuves-dossier__verrou" *ngIf="!estTermine && estPlein && !sansAide"
+       i18n="@@capa.evidence.locked-full">
+      Dix preuves, c'est la limite : au-delà, un dossier ne se lit plus. Retirez-en une
+      pour en joindre une autre.
+    </p>
+  </ng-container>
+</div>

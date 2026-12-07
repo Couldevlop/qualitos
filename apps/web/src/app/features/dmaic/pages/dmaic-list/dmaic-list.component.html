@@ -2,7 +2,8 @@
   <header class="head">
     <div>
       <h1 i18n="@@dmaic.list.title">Projets DMAIC</h1>
-      <p i18n="@@dmaic.list.subtitle">Six Sigma — Define / Measure / Analyze / Improve / Control + Poka-Yoke.</p>
+      <p i18n="@@dmaic.list.subtitle">Six Sigma — Define / Measure / Analyze / Improve / Control.</p>
+      <p class="usage" i18n="@@dmaic.list.usage">Pour les réclamations clients critiques et les projets d'amélioration continue</p>
     </div>
     <button mat-flat-button color="primary" (click)="openCreate()">
       <mat-icon>add</mat-icon> <span i18n="@@dmaic.list.new-project">Nouveau projet</span>
@@ -14,7 +15,7 @@
       <mat-label i18n="@@common.status">Statut</mat-label>
       <mat-select [formControl]="statusFilter">
         <mat-option [value]="''" i18n="@@common.all">Tous</mat-option>
-        <mat-option *ngFor="let s of statuses" [value]="s">{{ s }}</mat-option>
+        <mat-option *ngFor="let s of statuses" [value]="s">{{ s | statusLabel }}</mat-option>
       </mat-select>
     </mat-form-field>
 
@@ -22,7 +23,7 @@
       <mat-label i18n="@@dmaic.list.phase">Phase</mat-label>
       <mat-select [formControl]="phaseFilter">
         <mat-option [value]="''" i18n="@@dmaic.list.all-phases">Toutes</mat-option>
-        <mat-option *ngFor="let p of phases" [value]="p">{{ p }}</mat-option>
+        <mat-option *ngFor="let p of phases" [value]="p">{{ p | statusLabel }}</mat-option>
       </mat-select>
     </mat-form-field>
   </div>
@@ -43,12 +44,12 @@
 
       <ng-container matColumnDef="phase">
         <th mat-header-cell *matHeaderCellDef i18n="@@dmaic.list.phase">Phase</th>
-        <td mat-cell *matCellDef="let p"><span [class]="phaseBadge(p.phase)">{{ p.phase }}</span></td>
+        <td mat-cell *matCellDef="let p"><span [class]="phaseBadge(p.phase)">{{ p.phase | statusLabel }}</span></td>
       </ng-container>
 
       <ng-container matColumnDef="status">
         <th mat-header-cell *matHeaderCellDef i18n="@@common.status">Statut</th>
-        <td mat-cell *matCellDef="let p"><span [class]="statusBadge(p.status)">{{ p.status }}</span></td>
+        <td mat-cell *matCellDef="let p"><span [class]="statusBadge(p.status)">{{ p.status | statusLabel }}</span></td>
       </ng-container>
 
       <ng-container matColumnDef="measureCount">

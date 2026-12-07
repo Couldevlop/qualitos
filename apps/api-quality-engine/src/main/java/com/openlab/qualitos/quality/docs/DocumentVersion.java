@@ -6,6 +6,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -35,9 +37,29 @@ public class DocumentVersion {
     @Column(name = "content_uri", length = 1024)
     private String contentUri;
 
-    /** Hash SHA-256 hex pour ancrage blockchain (32B → 64 hex chars). */
+    /**
+     * Hash SHA-256 hex pour ancrage blockchain (32B → 64 hex chars) : celui du
+     * fichier tel que déposé quand la version en porte un, celui du texte sinon.
+     */
     @Column(name = "content_hash", length = 64)
     private String contentHash;
+
+    /** Le fichier de la version, partagé avec toute autre version au même contenu (ADR 0094). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "blob_id")
+    private DocumentBlob blob;
+
+    /** Le nom d'origine du fichier, assaini ; il s'affiche et nomme le téléchargement. */
+    @Column(name = "file_name", length = 255)
+    private String fileName;
+
+    /** Quand la version a cessé de faire foi : point de départ de sa conservation. */
+    @Column(name = "obsoleted_at")
+    private Instant obsoletedAt;
+
+    /** Le fichier a été retiré au terme de sa conservation ; l'empreinte reste. */
+    @Column(name = "file_purged_at")
+    private Instant filePurgedAt;
 
     @Column(name = "change_note", columnDefinition = "TEXT")
     private String changeNote;
@@ -55,8 +77,23 @@ public class DocumentVersion {
     @Column(name = "approved_at")
     private Instant approvedAt;
 
+    /** Le dernier refus : qui, quand, pourquoi (la version est revenue en brouillon). */
+    @Column(name = "rejected_by")
+    private UUID rejectedBy;
+
+    @Column(name = "rejected_at")
+    private Instant rejectedAt;
+
+    @Column(name = "rejection_reason", length = 1000)
+    private String rejectionReason;
+
     @Column(name = "published_at")
     private Instant publishedAt;
+
+    /** Les signataires de la dernière soumission, dans l'ordre où ils signent (ADR 0099). */
+    @OneToMany(mappedBy = "version", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @OrderBy("position ASC")
+    private List<DocumentVersionSignatory> signatories = new ArrayList<>();
 
     /** Hash blockchain (rempli après ancrage). */
     @Column(name = "blockchain_tx_hash", length = 128)

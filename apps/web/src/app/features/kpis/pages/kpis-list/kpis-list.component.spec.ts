@@ -10,6 +10,7 @@ import { of, throwError } from 'rxjs';
 import { environment } from '../../../../../environments/environment';
 import { SharedModule } from '../../../../shared/shared.module';
 import { UiModule } from '../../../../shared/ui/ui.module';
+import { AuthzService } from '../../../../core/authz/authz.service';
 import { KpisService } from '../../kpis.service';
 import { KpiResponse } from '../../kpis.types';
 import { KpisListComponent } from './kpis-list.component';
@@ -26,6 +27,9 @@ describe('KpisListComponent', () => {
       declarations: [KpisListComponent],
       imports: [SharedModule, UiModule, NoopAnimationsModule],
       providers: [
+        // Tous les droits : ces bancs testent l'ecran, pas la matrice (ADR 0078).
+        // Le refus a son propre banc, en bas de fichier.
+        { provide: AuthzService, useValue: { can: () => of(true) } },
         provideHttpClient(withInterceptorsFromDi()),
         provideHttpClientTesting(),
         provideRouter([])
@@ -119,6 +123,9 @@ describe('KpisListComponent (service doublé)', () => {
       declarations: [KpisListComponent],
       imports: [SharedModule, UiModule, NoopAnimationsModule],
       providers: [
+        // Tous les droits : ces bancs testent l'ecran, pas la matrice (ADR 0078).
+        // Le refus a son propre banc, en bas de fichier.
+        { provide: AuthzService, useValue: { can: () => of(true) } },
         { provide: KpisService, useValue: svc },
         { provide: MatDialog, useValue: { open: () => ({ afterClosed: () => of(dialogResult) }) } },
         provideRouter([])
@@ -167,6 +174,37 @@ describe('KpisListComponent (service doublé)', () => {
     expect(svc.list.calls.mostRecent().args[0]).toBe(0);
   });
 
+  it('montre le KPI créé en alignant le filtre sur son statut', () => {
+    build();
+    dialogResult = { id: 'kpi-2', status: 'DRAFT' };
+    component.openCreate();
+
+    // Sans cela, le brouillon qu'on vient d'écrire serait absent de la liste
+    // d'où on l'a créé, le filtre étant posé sur « Actif » d'office.
+    expect(component.statusFilter.value).toBe('DRAFT');
+    expect(svc.list.calls.mostRecent().args[2]).toBe('DRAFT');
+  });
+
+  it('ne touche pas au filtre quand il montre déjà le statut créé', () => {
+    build();
+    dialogResult = { id: 'kpi-2', status: 'ACTIVE' };
+    const before = svc.list.calls.count();
+    component.openCreate();
+
+    expect(component.statusFilter.value).toBe('ACTIVE');
+    expect(svc.list.calls.count()).toBeGreaterThan(before);
+  });
+
+  it('ne touche pas au filtre « Tous », qui montre déjà tout', () => {
+    build();
+    component.statusFilter.setValue('');
+    dialogResult = { id: 'kpi-2', status: 'DRAFT' };
+    component.openCreate();
+
+    expect(component.statusFilter.value).toBe('');
+    expect(svc.list.calls.mostRecent().args[2]).toBeUndefined();
+  });
+
   it('ne recharge rien quand la création est annulée', () => {
     build();
     dialogResult = undefined;
@@ -187,6 +225,6 @@ describe('KpisListComponent (service doublé)', () => {
   it('retire l’indicateur de chargement une fois la réponse reçue', async () => {
     build();
     await settle();
-    expect((fixture.nativeElement as HTMLElement).querySelector('.banner-info')).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('mat-progress-bar')).toBeNull();
   });
 });

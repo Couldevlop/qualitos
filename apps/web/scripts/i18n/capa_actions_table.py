@@ -6,13 +6,6 @@ id: (fr, en, es, ar, ja, zh)
 
 TRANSLATIONS = {
     # --- colonnes -----------------------------------------------------------
-    'capa.detail.col-decided-on': (
-        'Date', 'Date', 'Fecha', 'التاريخ', '日付', '日期'),
-    'capa.detail.col-assignee': (
-        'Responsable', 'Owner', 'Responsable', 'المسؤول', '担当者', '负责人'),
-    'capa.detail.col-nc': (
-        'Non-conformité', 'Non-conformity', 'No conformidad',
-        'حالة عدم مطابقة', '不適合', '不符合项'),
     'capa.detail.col-evidence': (
         'Preuve', 'Evidence', 'Prueba', 'الدليل', '証拠', '证据'),
 
@@ -25,16 +18,6 @@ TRANSLATIONS = {
         'Faite', 'Done', 'Hecha', 'منجزة', '完了', '已完成'),
 
     # --- édition en ligne ----------------------------------------------------
-    'capa.detail.edit-title-label': (
-        "Libellé de l'action", 'Action label', 'Título de la acción',
-        'عنوان الإجراء', '対策の名称', '措施名称'),
-    'capa.detail.action-updated': (
-        'Action modifiée.', 'Action updated.', 'Acción modificada.',
-        'تم تعديل الإجراء.', '対策を更新しました。', '措施已修改。'),
-    'capa.detail.action-update-error': (
-        'Modification impossible.', 'Could not update the action.',
-        'No se pudo modificar.', 'تعذّر التعديل.',
-        '更新できませんでした。', '无法修改。'),
 
     # --- preuve rattachée à une action --------------------------------------
     'capa.action-evidence.attach': (
@@ -59,13 +42,6 @@ TRANSLATIONS = {
         'إزالة دليل الإجراء: {$title}',
         '対策の証拠を削除：{$title}',
         '移除措施的证据：{$title}'),
-    'capa.detail.edit-action-aria': (
-        "Modifier l'action : {$title}",
-        'Edit the action: {$title}',
-        'Modificar la acción: {$title}',
-        'تعديل الإجراء: {$title}',
-        '対策を編集：{$title}',
-        '修改措施：{$title}'),
     'capa.action-evidence.remove-tooltip': (
         'Retirer la preuve de cette action', "Remove this action's evidence",
         'Quitar la prueba de esta acción', 'إزالة دليل هذا الإجراء',
@@ -101,21 +77,43 @@ TRANSLATIONS = {
         'この対策はもう存在しません。ページを再読み込みしてください。',
         '该措施已不存在 — 请重新加载档案。'),
 
+    # --- suppression d'une action -------------------------------------------
+    # Une action saisie par erreur restait inscrite au registre faute de geste
+    # pour la retirer, et retenait la cloture du dossier tant qu'on ne l'avait
+    # pas menee.
+    'capa.action.remove-aria': (
+        "Supprimer l'action : {$title}",
+        'Delete the action: {$title}',
+        'Eliminar la acción: {$title}',
+        'حذف الإجراء: {$title}',
+        '対策を削除：{$title}',
+        '删除措施：{$title}'),
+    'capa.action.remove-title': (
+        'Supprimer cette action ?', 'Delete this action?',
+        '¿Eliminar esta acción?', 'حذف هذا الإجراء؟',
+        'この対策を削除しますか？', '删除该措施？'),
+    'capa.action.remove-message': (
+        "L'action et ses preuves seront retirées du dossier. La suppression est "
+        "tracée au journal, mais l'action ne se restaure pas.",
+        'The action and its evidence will be removed from the case. The deletion '
+        'is journalled, but the action cannot be restored.',
+        'La acción y sus pruebas se retirarán del expediente. La eliminación queda '
+        'registrada, pero la acción no se puede restaurar.',
+        'سيتم حذف الإجراء وأدلته من الملف. يُسجّل الحذف في السجل، '
+        'لكن لا يمكن استعادة الإجراء.',
+        '対策とその証拠がケースから削除されます。削除は記録されますが、'
+        '対策は復元できません。',
+        '该措施及其证据将从档案中移除。删除会记入日志，但措施无法恢复。'),
+    'capa.action.removed': (
+        'Action supprimée.', 'Action deleted.', 'Acción eliminada.',
+        'تم حذف الإجراء.', '対策を削除しました。', '已删除措施。'),
+    'capa.action.remove-failed': (
+        "L'action n'a pas pu être supprimée.",
+        'The action could not be deleted.',
+        'No se ha podido eliminar la acción.',
+        'تعذّر حذف الإجراء.',
+        '対策を削除できませんでした。',
+        '无法删除该措施。'),
+
     # --- boîte de dialogue d'ajout d'action ---------------------------------
-    'capa.action.decided-on': (
-        'Date de décision', 'Decision date', 'Fecha de decisión',
-        'تاريخ القرار', '決定日', '决定日期'),
-    'capa.action.decided-on-hint': (
-        "Le jour où l'action a été décidée (comité, revue), pas celui de sa saisie.",
-        'The day the action was decided (committee, review), not the day it was entered.',
-        'El día en que se decidió la acción (comité, revisión), no el de su registro.',
-        'اليوم الذي تقرّر فيه الإجراء (لجنة، مراجعة)، لا يوم إدخاله.',
-        '対策が決定された日（委員会・レビュー）であり、入力日ではありません。',
-        '措施被决定的那一天（委员会、评审），而非录入之日。'),
-    'capa.action.assignee-name': (
-        'Responsable (optionnel)', 'Owner (optional)', 'Responsable (opcional)',
-        'المسؤول (اختياري)', '担当者（任意）', '负责人（可选）'),
-    'capa.action.assignee-name-placeholder': (
-        'Ex. : Amina Dridi', 'e.g. Amina Dridi', 'Ej.: Amina Dridi',
-        'مثال: أمينة الدريدي', '例：Amina Dridi', '例：Amina Dridi'),
 }

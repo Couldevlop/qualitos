@@ -1,5 +1,7 @@
 package com.openlab.qualitos.quality.dmaic;
 
+import com.openlab.qualitos.quality.authz.domain.Permission;
+import com.openlab.qualitos.quality.authz.web.RequiresPermission;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -7,6 +9,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -64,6 +67,11 @@ public class DmaicController {
 
     // ---- Measures ----
 
+    @GetMapping("/projects/{id}/measures")
+    public List<DmaicDto.MeasureResponse> listMeasures(@PathVariable UUID id) {
+        return service.listMeasures(id);
+    }
+
     @PostMapping("/projects/{id}/measures")
     @ResponseStatus(HttpStatus.CREATED)
     public DmaicDto.MeasureResponse addMeasure(@PathVariable UUID id,
@@ -92,6 +100,18 @@ public class DmaicController {
         return service.listDevices(type, mechanism, pageable);
     }
 
+    /**
+     * Inscrire un detrompeur a la bibliotheque du client, et le deployer sur le
+     * projet designe. Un acte de pilotage : meme droit que la fiche de
+     * resolution dont l'action est issue.
+     */
+    @PostMapping("/pokayoke")
+    @ResponseStatus(HttpStatus.CREATED)
+    @RequiresPermission(Permission.DMAIC_MANAGE)
+    public DmaicDto.DeviceDetail createDevice(@Valid @RequestBody DmaicDto.CreateDeviceRequest req) {
+        return service.createDevice(req);
+    }
+
     @GetMapping("/pokayoke/{id}")
     public DmaicDto.DeviceDetail getDevice(@PathVariable UUID id) {
         return service.getDevice(id);
@@ -103,6 +123,11 @@ public class DmaicController {
     }
 
     // ---- Assignments ----
+
+    @GetMapping("/projects/{id}/pokayoke")
+    public List<DmaicDto.AssignmentResponse> listAssignments(@PathVariable UUID id) {
+        return service.listAssignments(id);
+    }
 
     @PostMapping("/projects/{id}/pokayoke")
     @ResponseStatus(HttpStatus.CREATED)

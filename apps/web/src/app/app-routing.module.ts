@@ -1,12 +1,47 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
+import { PARTNER_PATH, PLATFORM_PATH, businessRoutesGuard, partnerGuard, platformGuard }
+  from './core/auth/platform.guard';
+import { RESTRICTED_ACCESS_PATH, roleGuard } from './core/auth/role.guard';
+import { ADMIN_CONSOLE_ROLES } from './core/auth/tenant-admin';
 import { MainShellComponent } from './layout/main-shell/main-shell.component';
 
 const routes: Routes = [
   {
+    // La console de l'éditeur : sa propre coquille, hors de la coquille métier.
+    //
+    // Déclarée AVANT la route '' : celle-ci capture tout, y compris son
+    // caractère générique final, et la console n'aurait jamais été atteinte.
+    //
+    // La console ne partage rien avec la coquille métier — ni navigation, ni
+    // gardes de module, ni chip de synchronisation. C'est ce qui rend
+    // structurellement impossible d'y afficher un écran qualité, là où filtrer
+    // une navigation n'aurait fait que masquer des entrées encore atteignables
+    // par leur adresse.
+    path: PLATFORM_PATH,
+    canActivate: [platformGuard],
+    loadChildren: () => import('./platform/platform.module').then(m => m.PlatformModule)
+  },
+  {
+    // La console d'un cabinet partenaire. Declaree ici pour la meme raison que
+    // celle de l'editeur : la route '' capture tout.
+    //
+    // Un consultant n'appartient a aucun client. Sa console ne lui montre donc
+    // pas des ecrans metier mais la liste des clients qui lui ont ACCORDE un
+    // acces, et c'est depuis cette liste qu'il entre quelque part.
+    path: PARTNER_PATH,
+    canActivate: [partnerGuard],
+    loadChildren: () => import('./partner/partner.module').then(m => m.PartnerModule)
+  },
+  {
     path: '',
     component: MainShellComponent,
+    // La même frontière, dans l'autre sens : l'éditeur n'entre pas dans les
+    // écrans d'un client. Son jeton ne porte aucun client, donc ce qu'un écran
+    // métier afficherait ne serait les données de personne — ce qui est plus
+    // trompeur qu'un refus.
+    canActivate: [businessRoutesGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'home' },
       {
@@ -35,19 +70,48 @@ const routes: Routes = [
         loadChildren: () => import('./features/fives/fives.module').then(m => m.FivesModule)
       },
       {
+        path: 'apqp',
+        loadChildren: () => import('./features/apqp/apqp.module').then(m => m.ApqpModule)
+      },
+      {
+        path: 'cout-qualite',
+        loadChildren: () => import('./features/cost-of-quality/cost-of-quality.module')
+          .then(m => m.CostOfQualityModule)
+      },
+      {
+        // La dérogation client. Le module charge aussi le sélecteur de date, il
+        // ne se charge donc qu'à l'ouverture de son registre.
+        path: 'derogations',
+        loadChildren: () => import('./features/derogations/derogations.module')
+          .then(m => m.DerogationsModule)
+      },
+      {
+        // Tableau de bord du système de management intégré (docs/Tableau de bord SMI.pptx).
+        path: 'smi',
+        loadChildren: () => import('./features/smi/smi.module').then(m => m.SmiModule)
+      },
+      {
+        // Registre des parties intéressées (ISO 9001 §4.2, ADR 0104).
+        path: 'stakeholders',
+        loadChildren: () => import('./features/stakeholders/stakeholders.module')
+          .then(m => m.StakeholdersModule)
+      },
+      {
+        path: 'risques',
+        loadChildren: () => import('./features/risk-register/risk-register.module')
+          .then(m => m.RiskRegisterModule)
+      },
+      {
+        path: 'idees',
+        loadChildren: () => import('./features/ideas/ideas.module').then(m => m.IdeasModule)
+      },
+      {
         path: 'nc',
         loadChildren: () => import('./features/nc/nc.module').then(m => m.NcModule)
       },
       {
         path: 'capa',
         loadChildren: () => import('./features/capa/capa.module').then(m => m.CapaModule)
-      },
-      {
-        // Réclamations clients / Voice of Customer (§4.9). À ne pas confondre avec
-        // `/complaints-nlp`, qui est l'analyse IA d'un lot de réclamations.
-        path: 'complaints',
-        loadChildren: () =>
-          import('./features/complaints/complaints.module').then(m => m.ComplaintsModule)
       },
       {
         // Calibration & gestion des équipements (§4.10).
@@ -197,6 +261,11 @@ const routes: Routes = [
         loadChildren: () => import('./features/kpis/kpis.module').then(m => m.KpisModule)
       },
       {
+        path: 'objectifs',
+        loadChildren: () => import('./features/objectives/objectives.module')
+          .then(m => m.ObjectivesModule)
+      },
+      {
         path: 'nlq',
         loadChildren: () => import('./features/nlq/nlq.module').then(m => m.NlqModule)
       },
@@ -305,7 +374,17 @@ const routes: Routes = [
         // Console d'administration du tenant (§10.4, §16) : activation des modules,
         // et à terme les autres surfaces d'administration déjà exposées par l'API.
         path: 'admin',
+        // Garde de rôle (§16) : sans elle, une page d'administration ouverte par
+        // son adresse échouait sur une erreur générique au lieu de dire pourquoi.
+        canActivate: [roleGuard],
+        data: { roles: ADMIN_CONSOLE_ROLES },
         loadChildren: () => import('./features/admin/admin.module').then(m => m.AdminModule)
+      },
+      {
+        // Écran « accès réservé », où mène la garde de rôle.
+        path: RESTRICTED_ACCESS_PATH,
+        loadChildren: () => import('./features/restricted-access/restricted-access.module')
+          .then(m => m.RestrictedAccessModule)
       },
       {
         // File d'attente offline (§15.2-15.3) — accessible depuis le chip de
@@ -313,10 +392,15 @@ const routes: Routes = [
         path: 'offline-queue',
         loadChildren: () =>
           import('./features/offline-queue/offline-queue.module').then(m => m.OfflineQueueModule)
+      },
+      {
+        // Adresse inconnue : page dédiée dans le cadre de l'application plutôt
+        // qu'un renvoi silencieux vers l'accueil qui masquait les liens cassés.
+        path: '**',
+        loadChildren: () => import('./features/not-found/not-found.module').then(m => m.NotFoundModule)
       }
     ]
-  },
-  { path: '**', redirectTo: 'home' }
+  }
 ];
 
 @NgModule({

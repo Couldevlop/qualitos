@@ -1,68 +1,153 @@
 <qos-form-dialog
-  i18n-title="@@capa.action.title"
-  title="Ajouter une action"
-  i18n-subtitle="@@capa.action.subtitle"
-  subtitle="Définis l'action concrète à mener pour résoudre ce cas."
+  [title]="dialogTitle"
+  i18n-subtitle="@@capa.action-dialog.subtitle"
+  subtitle="Ce qu'on va faire, de quelle nature, qui en répond et pour quand."
   [formGroup]="form"
-  [submitting]="submitting"
-  [submitDisabled]="form.invalid"
-  i18n-submitLabel="@@common.add"
-  submitLabel="Ajouter"
-  submitIcon="add"
+  [submitting]="(submitting$ | async) ?? false"
+  [submitDisabled]="form.invalid || !!data.readOnly"
+  i18n-submitLabel="@@common.save"
+  submitLabel="Enregistrer"
   (submitted)="submit()"
   (cancelled)="cancel()">
 
-  <mat-form-field appearance="outline" class="full">
-    <mat-label i18n="@@capa.action.title-label">Titre de l'action</mat-label>
-    <input matInput formControlName="title" maxlength="255" required
-           i18n-placeholder="@@capa.action.title-placeholder"
-           placeholder="Ex. : Recalibrer la sonde de température hebdo">
-    <mat-error *ngIf="form.controls.title.hasError('required')" i18n="@@capa.action.title-required">Le titre est requis.</mat-error>
-    <mat-error *ngIf="form.controls.title.hasError('maxlength')" i18n="@@common.maxlength-255">255 caractères maximum.</mat-error>
-  </mat-form-field>
+  <!-- Un dossier clos ou rejete ne bouge plus : on le lit, on ne le corrige pas.
+       Le serveur tient la meme garde -- l'ecran ne fait que l'annoncer avant le
+       clic plutot qu'apres. -->
+  <p class="lecture-seule" *ngIf="data.readOnly" role="status" data-test="action-lecture-seule"
+     i18n="@@capa.action-dialog.read-only">
+    Ce dossier est terminé : son action se lit, elle ne se modifie plus.
+  </p>
 
   <mat-form-field appearance="outline" class="full">
-    <mat-label i18n="@@common.description-optional">Description (optionnel)</mat-label>
-    <textarea matInput formControlName="description" rows="3"
-              i18n-placeholder="@@capa.action.description-placeholder"
-              placeholder="Méthode, ressources nécessaires, critère de fin…"></textarea>
-  </mat-form-field>
-
-  <!-- Nature de l'action : endiguer n'est pas corriger. Un dossier qui ne porte
-       que des mesures d'endiguement ne pourra pas être clôturé — la cause
-       resterait intacte (ISO 9001 §10.2). -->
-  <mat-form-field appearance="outline" class="full">
-    <mat-label i18n="@@capa.action.action-type">Nature de l'action</mat-label>
-    <mat-select formControlName="actionType">
-      <mat-option *ngFor="let t of actionTypes" [value]="t.value">{{ t.label }}</mat-option>
-    </mat-select>
-    <mat-hint i18n="@@capa.action.action-type-hint">
-      L'endiguement arrête l'effet (trier un lot, arrêter une ligne) ; la correction supprime la cause.
-    </mat-hint>
-  </mat-form-field>
-
-  <!-- Jour de la DÉCISION, distinct de la date de saisie : c'est ce que la
-       colonne « Date » du tableau affiche (ADR 0052). -->
-  <mat-form-field appearance="outline" class="full">
-    <mat-label i18n="@@capa.action.decided-on">Date de décision</mat-label>
-    <input matInput formControlName="decidedOn" type="date">
-    <mat-hint i18n="@@capa.action.decided-on-hint">
-      Le jour où l'action a été décidée (comité, revue), pas celui de sa saisie.
-    </mat-hint>
-  </mat-form-field>
-
-  <mat-form-field appearance="outline" class="full">
-    <mat-label i18n="@@capa.action.assignee-name">Responsable (optionnel)</mat-label>
-    <input matInput formControlName="assigneeName" maxlength="255"
-           i18n-placeholder="@@capa.action.assignee-name-placeholder"
-           placeholder="Ex. : Amina Dridi">
-    <mat-error *ngIf="form.controls.assigneeName.hasError('maxlength')"
+    <mat-label i18n="@@capa.open.title-label">Intitulé de l'action</mat-label>
+    <input matInput formControlName="title" maxlength="255" required data-test="action-intitule"
+           i18n-placeholder="@@capa.create.title-placeholder"
+           placeholder="Ex. : Recalibration robot soudure cobot-3">
+    <mat-error *ngIf="form.controls.title.hasError('required')"
+               i18n="@@capa.create.title-required">Le titre est requis.</mat-error>
+    <mat-error *ngIf="form.controls.title.hasError('maxlength')"
                i18n="@@common.maxlength-255">255 caractères maximum.</mat-error>
   </mat-form-field>
 
   <mat-form-field appearance="outline" class="full">
-    <mat-label i18n="@@capa.action.due-date">Échéance (optionnel)</mat-label>
-    <input matInput formControlName="dueDate" type="date">
+    <mat-label i18n="@@common.description-optional">Description (optionnel)</mat-label>
+    <textarea matInput formControlName="description" rows="3" maxlength="4000"
+              data-test="action-description"
+              i18n-placeholder="@@capa.open.description-placeholder"
+              placeholder="Méthode, ressources, critère de fin…"></textarea>
+  </mat-form-field>
+
+  <!-- La nature separe ce qui ARRETE L'EFFET de ce qui SUPPRIME LA CAUSE : sans
+       elle, un dossier ou l'on a trie le lot suspect se lit comme un dossier ou
+       l'on a corrige la machine (ISO 9001 §10.2, 8D D3/D5/D6). -->
+  <div class="nature">
+    <span class="nature__titre" id="capa-action-nature" i18n="@@capa.action.action-type">Nature de l'action</span>
+    <mat-radio-group formControlName="actionType" class="nature__choix"
+                     aria-labelledby="capa-action-nature" data-test="action-nature">
+      <mat-radio-button *ngFor="let n of natures" [value]="n.value">{{ n.label }}</mat-radio-button>
+    </mat-radio-group>
+  </div>
+
+  <div class="row">
+    <!-- L'ÉQUIPE DU DOSSIER EN TÊTE du sélecteur : l'action revient presque
+         toujours à quelqu'un qui est déjà dessus, et l'annuaire entier reste
+         dessous pour les autres cas. -->
+    <qos-user-picker class="col" formControlName="assigneeId" data-test="action-responsable"
+                     i18n-label="@@capa.detail.single-action-assignee" label="Responsable"
+                     [suggestions]="data.team ?? []"
+                     i18n-suggestionsLabel="@@capa.action-dialog.team-suggested"
+                     suggestionsLabel="Équipe de l'écart"
+                     (userSelected)="onAssignee($event)"></qos-user-picker>
+
+    <mat-form-field appearance="outline" class="col">
+      <mat-label i18n="@@capa.action.decided-on">Date de début</mat-label>
+      <input matInput formControlName="decidedOn" type="date" data-test="action-debut">
+    </mat-form-field>
+  </div>
+
+  <div class="row">
+    <mat-form-field appearance="outline" class="col">
+      <mat-label i18n="@@capa.detail.due-date">Échéance</mat-label>
+      <input matInput formControlName="dueDate" type="date" data-test="action-echeance"
+             [class.echeance--avant-debut]="echeanceAvantDebut">
+    </mat-form-field>
+  </div>
+
+  <!-- Une échéance avant le début se SIGNALE sans bloquer l'enregistrement :
+       c'est presque toujours une faute de frappe sur l'une des deux dates, et
+       refuser la saisie ferait perdre le reste du formulaire pour un chiffre. -->
+  <p class="echeance-alerte" role="status" data-test="action-echeance-avant-debut"
+     *ngIf="echeanceAvantDebut"
+     i18n="@@capa.action-dialog.due-before-start">
+    L'échéance précède la date de début : vérifiez l'une des deux dates.
+  </p>
+
+  <!-- CE QUI EST DÉJÀ ATTENDU, en lecture et AVANT la question posée pour
+       cette action : on écrit mieux une action corrective ou préventive quand
+       on a sous les yeux la mesure que le dossier attend déjà, et savoir que
+       l'effet SERA vérifié change la façon de l'écrire. Le dossier garde les
+       siens (ADR 0073, 0108), chaque action porte les siens (ADR 0131) : les
+       deux coexistent, et les montrer ensemble est ce qui permet d'écrire la
+       seconde en connaissance de la première. À l'édition, c'est ce que CETTE
+       action a répondu qui se rappelle. Rien sous un endiguement : il ne promet
+       aucun effet. -->
+  <div class="efficacite efficacite--rappel" *ngIf="rappelDEfficacite"
+       data-test="action-efficacite-rappel">
+    <span class="efficacite__titre" i18n="@@capa.action-dialog.effectiveness-recall">Déjà attendu sur ce dossier</span>
+    <p class="efficacite__texte" *ngIf="rappelDuCritere">{{ critereRappele }}</p>
+    <p class="efficacite__texte" *ngIf="verificationDejaTranchee === true"
+       data-test="action-verification-rappel-oui"
+       i18n="@@capa.action-dialog.verification-required-yes">
+      L'efficacité sera vérifiée avant la clôture.
+    </p>
+    <p class="efficacite__texte" *ngIf="verificationDejaTranchee === false"
+       data-test="action-verification-rappel-non"
+       i18n="@@capa.action-dialog.verification-required-no">
+      Jugé sans vérification d'efficacité.
+    </p>
+  </div>
+
+  <!-- LA DEMANDE D'ÉVALUATION D'EFFICACITÉ DE CETTE ACTION, posée là où
+       l'action s'écrit, et posée pour CHACUNE (ADR 0131). Une action corrective
+       ou préventive prétend supprimer une cause : il faut dire dès maintenant
+       à quoi l'on verra qu'elle l'a supprimée, sans quoi la vérification
+       choisira après coup la mesure qui arrange (ADR 0108). Elle ne se posait
+       qu'une fois par dossier : la deuxième action et les suivantes
+       s'écrivaient sans qu'on sache jamais si leur effet serait vérifié. -->
+  <div class="efficacite" *ngIf="demandeCritere" data-test="action-efficacite-demande">
+    <mat-form-field appearance="outline" class="full">
+      <mat-label i18n="@@capa.criterion.label">Critère d'efficacité</mat-label>
+      <textarea matInput formControlName="effectivenessCriterion" rows="2" maxlength="2000"
+                data-test="action-critere-efficacite"
+                i18n-placeholder="@@capa.action-dialog.criterion-placeholder"
+                placeholder="À quoi verra-t-on que la cause a disparu ? Ex. : aucun rebut sur ce défaut pendant 3 mois"></textarea>
+      <mat-hint i18n="@@capa.action-dialog.criterion-hint">
+        Posé maintenant, il servira à juger l'efficacité de cette action ; il ne se réécrit plus ensuite.
+      </mat-hint>
+      <mat-error *ngIf="form.controls.effectivenessCriterion.hasError('maxlength')"
+                 i18n="@@common.maxlength-2000">2000 caractères maximum.</mat-error>
+    </mat-form-field>
+  </div>
+
+  <!-- LA VÉRIFICATION D'EFFICACITÉ : l'effet de CETTE action sera-t-il
+       vérifié, et par qui ? Même question qu'à l'ouverture d'un dossier
+       (ADR 0073), posée désormais pour chaque action (ADR 0131) : deux actions
+       d'un même dossier ne se vérifient pas forcément par la même personne, et
+       une réponse unique à l'ouverture laissait les suivantes sans la leur. La
+       décision du dossier, elle, reste la sienne et gouverne sa clôture. -->
+  <qos-capa-verification-fields *ngIf="demandeVerification"
+                                [group]="form"
+                                data-test="action-verification-demande"
+                                (verifierSelected)="onVerifier($event)"></qos-capa-verification-fields>
+
+  <!-- Le statut ne s'affiche qu'a l'edition : une action qui vient d'etre
+       decidee est « a faire », et proposer autre chose laisserait creer une
+       action deja terminee sans que personne ne l'ait menee. -->
+  <mat-form-field appearance="outline" class="full" *ngIf="editing">
+    <mat-label i18n="@@common.status">Statut</mat-label>
+    <mat-select formControlName="status" data-test="action-statut">
+      <mat-option *ngFor="let s of statuses" [value]="s">{{ statusLabel(s) }}</mat-option>
+    </mat-select>
   </mat-form-field>
 
 </qos-form-dialog>

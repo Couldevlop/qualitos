@@ -4,13 +4,18 @@
   [formGroup]="form"
   [submitting]="submitting"
   [submitDisabled]="form.invalid"
+  [blockedReason]="blockedReason"
   i18n-submitLabel="@@nc.create.submit"
   submitLabel="Déclarer"
   (submitted)="submit()"
   (cancelled)="cancel()">
 
-  <p class="hint" i18n="@@nc.create.hint">Saisis l'essentiel sur le terrain : la NC pourra être analysée et
+  <p class="hint" i18n="@@nc.create.hint">Saisissez l'essentiel sur le terrain : la NC pourra être analysée et
      résolue ensuite. Hors-ligne, elle est mise en attente et synchronisée au retour du réseau.</p>
+
+  <!-- Trois groupes nommés plutôt que huit champs à la file : sur le terrain,
+       on remplit ce qu'on a constaté, on le qualifie, puis on dit où. -->
+  <h3 class="qfd-section" i18n="@@nc.create.section-observation">Le constat</h3>
 
   <mat-form-field appearance="outline" class="full">
     <mat-label i18n="@@common.title">Titre</mat-label>
@@ -21,21 +26,118 @@
     <mat-error *ngIf="form.controls.title.hasError('maxlength')" i18n="@@common.maxlength-255">255 caractères maximum.</mat-error>
   </mat-form-field>
 
-  <div class="row">
-    <mat-form-field appearance="outline" class="half">
+  <!-- La description n'est plus facultative : un titre seul (« Défaut peinture »)
+       ne dit ni ce qui a été constaté, ni où, ni ce que ça a produit. Six mois
+       plus tard, personne ne peut plus instruire l'écart, et l'analyse de cause
+       racine part de rien. -->
+  <mat-form-field appearance="outline" class="full">
+    <mat-label i18n="@@common.description">Description</mat-label>
+    <textarea matInput formControlName="description" rows="3" required
+              i18n-placeholder="@@nc.create.description-placeholder"
+              placeholder="Constat, contexte, impact observé…"></textarea>
+    <mat-hint i18n="@@nc.create.description-hint">Ce qui a été constaté, où, et ce que ça a produit.</mat-hint>
+    <mat-error *ngIf="form.controls.description.hasError('required')"
+               i18n="@@nc.create.description-required">
+      Décrivez le constat : sans description, l'écart n'est pas instruisible.
+    </mat-error>
+  </mat-form-field>
+
+  <h3 class="qfd-section" i18n="@@nc.create.section-qualification">Qualification</h3>
+
+  <div class="qos-field-row">
+    <!--
+      Deux champs en cascade : la famille ici, puis les natures de cette famille
+      sur la ligne d'apres -- en pleine largeur, parce que ce sont elles qui
+      portent les libelles longs (voir le commentaire qui la precede).
+
+      La liste unique groupee par familles a ete essayee -- une question au lieu
+      de deux -- puis ecartee en recette : soixante lignes groupees se
+      parcourent toujours sur plusieurs ecrans de defilement, et les titres de
+      famille se lisent mal au milieu des options. Le filtre prealable ramene la
+      liste a ce qu'on embrasse d'un regard.
+
+      `qos-select-panel--lignes` sur les DEUX listes : un filet entre les
+      options. Sans lui, des libelles de longueurs voisines se lisent comme un
+      bloc de texte, et l'oeil ne sait plus ou commence la ligne qu'il vise.
+
+      Les choix sont memoises cote composant : un getter qui refabriquerait ses
+      objets a chaque passe de detection ferait detruire et recreer les options,
+      et la page se figerait.
+    -->
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-label i18n="@@nc.create.category">Catégorie</mat-label>
-      <mat-select formControlName="category" required>
-        <mat-option *ngFor="let c of categories" [value]="c">{{ c }}</mat-option>
+      <mat-select formControlName="category" required data-test="nc-categorie"
+                  panelClass="qos-select-panel--lignes"
+                  (selectionChange)="onCategoryChange()">
+        <mat-option *ngFor="let c of categoryChoices" [value]="c">{{ c | ncCategoryLabel }}</mat-option>
       </mat-select>
+      <mat-error *ngIf="form.controls.category.hasError('required')"
+                 i18n="@@nc.create.category-required">Choisissez une catégorie.</mat-error>
+      <mat-hint *ngIf="!categoryChoices.length" i18n="@@nc.create.nature-empty">
+        Aucune nature au catalogue : prévenez l'administrateur du compte.
+      </mat-hint>
     </mat-form-field>
 
-    <mat-form-field appearance="outline" class="half">
+    <mat-form-field appearance="outline">
       <mat-label i18n="@@nc.create.severity">Sévérité</mat-label>
       <mat-select formControlName="severity" required>
-        <mat-option *ngFor="let s of severities" [value]="s">{{ s }}</mat-option>
+        <mat-option *ngFor="let s of severities" [value]="s">{{ s | severityLabel }}</mat-option>
       </mat-select>
+      <mat-error *ngIf="form.controls.severity.hasError('required')"
+                 i18n="@@nc.create.severity-required">Choisissez une sévérité.</mat-error>
     </mat-form-field>
   </div>
+
+  <!--
+    LA NATURE SUR SA PROPRE LIGNE, et pleine largeur.
+
+    Elle partageait une ligne avec la categorie et la severite, chacune au
+    tiers : la liste deroulante prend la largeur de son champ, et un tiers de
+    dialogue repliait des libelles comme « Derive de parametre ou sortie des
+    limites de controle » sur trois lignes. Cinq options occupaient l'ecran, et
+    il fallait comparer des pavés pour distinguer deux natures voisines.
+
+    C'est le champ de ce formulaire qui porte les libelles les plus longs -- il
+    y en a une soixantaine au catalogue -- et c'est celui qui decidait d'un
+    tiers de largeur comme les deux listes a cinq mots. La largeur suit
+    desormais ce qu'on y lit.
+  -->
+  <mat-form-field appearance="outline" class="full nc-create__nature"
+                  subscriptSizing="dynamic">
+    <mat-label i18n="@@nc.create.nature">Nature de l'écart</mat-label>
+    <!-- PAS de [disabled] : sur un controle de formulaire reactif, l'attribut
+         declenche l'avertissement d'Angular et, surtout, un controle desactive
+         n'est plus valide -- `required` cesserait de jouer et le garde qui
+         bloque l'envoi laisserait passer un ecart sans nature. La liste est
+         vide tant que la famille n'est pas choisie, et l'indication sous le
+         champ dit quoi faire. -->
+    <mat-select formControlName="subcategoryCode" required data-test="nc-nature"
+              (selectionChange)="chercherSimilaires()"
+                panelClass="qos-select-panel--lignes">
+      <mat-option *ngFor="let s of subcategoryChoices" [value]="s.code">{{ s.label }}</mat-option>
+    </mat-select>
+    <mat-error *ngIf="form.controls.subcategoryCode.hasError('required')"
+               i18n="@@nc.create.nature-required">Choisissez la nature de l'écart.</mat-error>
+    <mat-hint *ngIf="!form.getRawValue().category" i18n="@@nc.create.nature-pick-category">
+      Choisissez d'abord la catégorie.
+    </mat-hint>
+  </mat-form-field>
+
+  <!-- Le D1 du 8D, nomme a l'ouverture : l'equipe qui prend l'ecart en charge.
+       Elle se retapait jusqu'ici dans le rapport, alors que la fiche sait depuis
+       le premier jour qui s'en occupe. Le declarant y est pose d'office en tete. -->
+  <h3 class="qfd-section" i18n="@@nc.create.section-team">Qui s’en occupe</h3>
+
+  <qos-user-team-picker formControlName="teamMembers"
+                        required
+                        [max]="maxTeamMembers"
+                        i18n-label="@@nc.create.team-label"
+                        label="Équipe en charge"
+                        i18n-hint="@@nc.create.team-hint"
+                        hint="Le premier nommé pilote l’écart. Cette équipe est reprise en D1 du rapport 8D."
+                        data-test="nc-team"></qos-user-team-picker>
+
+  <h3 class="qfd-section" i18n="@@nc.create.section-where">Où, et sur quoi</h3>
 
   <mat-form-field appearance="outline" class="full">
     <mat-label i18n="@@common.zone">Zone</mat-label>
@@ -46,10 +148,14 @@
   </mat-form-field>
 
   <mat-form-field appearance="outline" class="full">
-    <mat-label i18n="@@common.description-optional">Description (optionnel)</mat-label>
-    <textarea matInput formControlName="description" rows="3"
-              i18n-placeholder="@@nc.create.description-placeholder"
-              placeholder="Constat, contexte, impact observé…"></textarea>
+    <mat-label i18n="@@nc.create.product">Produit concerné</mat-label>
+    <mat-select formControlName="productId"
+                (selectionChange)="refreshSuggestions(); chercherSimilaires()">
+      <mat-option value="" i18n="@@nc.create.no-product">Aucun — cette NC ne vise pas un produit</mat-option>
+      <mat-option *ngFor="let product of products" [value]="product.id">
+        {{ product.code }} — {{ product.designation }}
+      </mat-option>
+    </mat-select>
   </mat-form-field>
 
   <div class="geo-block">
@@ -71,24 +177,6 @@
       <span class="coords">{{ form.controls.geoLat.value | number:'1.5-6' }}, {{ form.controls.geoLng.value | number:'1.5-6' }}</span>
     </p>
   </div>
-
-  <mat-form-field appearance="outline" class="full">
-    <mat-label i18n="@@nc.create.photos">Photos — URLs (une par ligne)</mat-label>
-    <textarea matInput formControlName="photoUrls" rows="3"
-              i18n-placeholder="@@nc.create.photos-placeholder"
-              placeholder="https://… (une URL par ligne)"></textarea>
-    <mat-hint i18n="@@nc.create.photos-hint">L'envoi de fichiers depuis l'appareil arrivera prochainement.</mat-hint>
-  </mat-form-field>
-
-  <mat-form-field appearance="outline" class="full">
-    <mat-label i18n="@@nc.create.product">Produit concerné</mat-label>
-    <mat-select formControlName="productId" (selectionChange)="refreshSuggestions()">
-      <mat-option value="" i18n="@@nc.create.no-product">Aucun — cette NC ne vise pas un produit</mat-option>
-      <mat-option *ngFor="let product of products" [value]="product.id">
-        {{ product.code }} — {{ product.designation }}
-      </mat-option>
-    </mat-select>
-  </mat-form-field>
 
   <!--
     Le sélecteur de mode de défaillance n'apparaît qu'APRÈS le choix d'un produit :
@@ -125,6 +213,135 @@
     <p class="dim" *ngIf="!suggesting && suggestions.length === 0"
        i18n="@@nc.create.no-suggestion">
       Aucune suggestion pour ce texte. « Aucun mode ne correspond » reste un choix valable.
+    </p>
+  </div>
+
+  <!--
+    LES ECARTS ANTERIEURS SIMILAIRES. Le bloc n'apparaît qu'une fois le
+    classement complet ET des candidats trouvés : affiché vide, il poserait à
+    chaque saisie une question sans réponse.
+
+    Il est EN BAS du formulaire, comme la spécification le demande, et c'est
+    juste : la question « est-ce déjà arrivé ? » se pose après avoir décrit le
+    défaut, pas avant.
+  -->
+  <div class="recidive full" *ngIf="similaires.length" data-test="recidive-bloc">
+    <h3 class="qfd-section" i18n="@@nc.recurrence.section">
+      Écarts antérieurs similaires trouvés
+    </h3>
+
+    <p class="recidive__hint" i18n="@@nc.recurrence.hint">
+      Même catégorie, même nature et même produit. Merci de les relire avant de créer
+      cette NC, et de cocher ceux qui sont le même problème.
+    </p>
+
+    <ul class="recidive__liste">
+      <li class="candidat" *ngFor="let ligne of similaires">
+        <mat-checkbox [checked]="estReconnu(ligne.id)"
+                      (change)="basculerRecidive(ligne.id)"
+                      data-test="recidive-case">
+          <span class="candidat__meme" i18n="@@nc.recurrence.same">Même écart</span>
+        </mat-checkbox>
+
+        <div class="candidat__corps">
+          <!-- LA RÉFÉRENCE OUVRE LA RELECTURE : c'est le geste de la
+               spécification. Un bouton et non un lien : il n'y a pas d'adresse
+               derrière, et un bouton se tient au clavier comme à la souris. -->
+          <button type="button" class="candidat__reference" (click)="relire(ligne)"
+                  data-test="recidive-relire">{{ ligne.reference }}</button>
+          <!-- Le titre EN PETIT SOUS la référence : c'est lui qui fait
+               reconnaître, mais c'est la référence qu'on cite. -->
+          <span class="candidat__titre">
+            {{ ligne.title }}<ng-container *ngIf="ligne.severity"> · {{ ligne.severity | severityLabel }}</ng-container>
+          </span>
+        </div>
+      </li>
+    </ul>
+
+    <!--
+      LA DATE DE FABRICATION, exigée dès qu'une récidive est reconnue : c'est
+      elle qui dira si la récidive est née avant ou après la clôture de la CAPA
+      censée l'avoir traitée, et de ce partage dépend le verdict d'efficacité.
+      Elle n'apparaît QUE si une case est cochée -- la poser d'office aurait
+      demandé une date à tous les écarts, dont la plupart ne sont pas des
+      reprises.
+    -->
+    <div class="recidive__fabrication" *ngIf="recidiveDeclaree">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n="@@nc.recurrence.manufactured-on">
+          Quand le produit de ce nouvel écart a-t-il été fabriqué ?
+        </mat-label>
+        <input matInput [matDatepicker]="fabrication" formControlName="manufacturedOn"
+               data-test="recidive-date-fabrication" required>
+        <mat-datepicker-toggle matIconSuffix [for]="fabrication"></mat-datepicker-toggle>
+        <mat-datepicker #fabrication></mat-datepicker>
+        <mat-error *ngIf="form.controls.manufacturedOn.hasError('required')"
+                   i18n="@@nc.recurrence.manufactured-on-required">
+          Une récidive reconnue a besoin de cette date : sans elle, elle ne mesure rien.
+        </mat-error>
+      </mat-form-field>
+
+      <!-- LE LOT EST DERRIÈRE UN BOUTON : facultatif, il n'a pas à occuper une
+           place à côté d'une question obligatoire. Il se demande à qui en a un. -->
+      <button mat-stroked-button type="button" class="recidive__lot-bouton"
+              *ngIf="!lotDemande" (click)="demanderLeLot()"
+              data-test="recidive-lot-bouton">
+        <mat-icon aria-hidden="true">add</mat-icon>
+        <span i18n="@@nc.recurrence.add-batch">Ajouter un lot ou un ordre de fabrication (optionnel)</span>
+      </button>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" *ngIf="lotDemande">
+        <mat-label i18n="@@nc.recurrence.batch">Lot ou ordre de fabrication</mat-label>
+        <input matInput formControlName="batchNumber" maxlength="100"
+               data-test="recidive-lot">
+        <mat-hint i18n="@@nc.recurrence.batch-hint">Facultatif, s'il est connu.</mat-hint>
+      </mat-form-field>
+    </div>
+  </div>
+
+  <h3 class="qfd-section" i18n="@@nc.create.section-attachments">Pièces</h3>
+
+  <div class="photos full">
+    <p class="photos__hint" i18n="@@nc.create.photos-hint">
+      Photos du constat — JPEG, PNG, WebP ou HEIC, 10 Mo et dix photos au maximum.
+      Elles sont envoyées une fois la NC déclarée.
+    </p>
+
+    <ul class="photos__list" *ngIf="photos.length">
+      <li class="photo" *ngFor="let f of photos">
+        <mat-icon class="photo__icon" aria-hidden="true">image</mat-icon>
+        <span class="photo__name">{{ f.name }}</span>
+        <span class="photo__size">{{ formatSize(f.size) }}</span>
+        <button mat-icon-button type="button"
+                [disabled]="submitting"
+                (click)="removePhoto(f)"
+                i18n-matTooltip="@@nc.create.photo-remove-tooltip" matTooltip="Retirer cette photo"
+                [attr.aria-label]="removePhotoAria(f.name)">
+          <mat-icon>close</mat-icon>
+        </button>
+      </li>
+    </ul>
+
+    <!-- Une seule entrée. Il y en avait deux, « Prendre une photo » (champ
+         `capture`) et « Choisir des photos », qui ouvraient le MÊME sélecteur de
+         fichier sur un poste fixe : deux boutons pour un seul geste, dont l'un
+         promettait un appareil photo que l'ordinateur n'a pas. Le champ sans
+         `capture` laisse de toute façon le téléphone proposer l'appareil photo
+         à côté de la galerie : on ne perd rien sur le terrain. -->
+    <input type="file" class="hidden-file" #galleryInput multiple [accept]="acceptedPhotoTypes"
+           (change)="onPhotosSelected($event)" aria-hidden="true" tabindex="-1">
+    <div class="photos__actions">
+      <button mat-stroked-button color="primary" type="button"
+              [disabled]="submitting || photos.length >= maxPhotos"
+              (click)="galleryInput.click()" data-test="nc-photo-ajouter">
+        <mat-icon aria-hidden="true">add_photo_alternate</mat-icon>
+        <span i18n="@@nc.create.photo-choose">Ajouter des photos</span>
+      </button>
+    </div>
+
+    <p class="photos__progress" *ngIf="submitting && photos.length" role="status">
+      <ng-container i18n="@@nc.create.photo-progress">Envoi des photos</ng-container>
+      {{ uploaded }} / {{ photos.length }}
     </p>
   </div>
 

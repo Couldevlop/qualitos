@@ -101,3 +101,113 @@ export const ASSIGNABLE_ROLES = [
 ] as const;
 
 export type AssignableRole = typeof ASSIGNABLE_ROLES[number];
+
+// ---------- comptes : invitation et création de client (ADR 0079) ----------
+
+export interface InviteRequest {
+  email: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  roles: string[];
+}
+
+/**
+ * Le membre invité, et comment il entrera. Le mot de passe provisoire n'est
+ * rendu qu'une fois : rien ne le relira plus tard, ni le serveur ni l'écran.
+ */
+export interface InviteResponse {
+  user: TenantUser;
+  temporaryPassword: string | null;
+  invitationSent: boolean;
+}
+
+export type TenantPlan = 'STARTER' | 'PRO' | 'ENTERPRISE';
+
+export interface TenantSummary {
+  id: string;
+  slug: string;
+  name: string;
+  plan: TenantPlan;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Ce que l'editeur peut corriger sur un client deja cree.
+ *
+ * <p>Le repere (`slug`) n'y figure pas : il nomme le client dans les URL, les
+ * jetons et les journaux, et le changer rendrait illisible tout ce qui a deja
+ * ete ecrit sous l'ancien. L'etat (`active`) y figure, parce que suspendre et
+ * reactiver sont la meme ecriture vue des deux cotes.
+ */
+export interface TenantUpdateRequest {
+  name: string;
+  plan: TenantPlan;
+  active?: boolean;
+}
+
+export interface TenantPage {
+  content: TenantSummary[];
+  totalElements: number;
+  totalPages: number;
+  number: number;
+  size: number;
+}
+
+export interface OnboardRequest {
+  name: string;
+  slug: string;
+  plan: TenantPlan;
+  modules: string[];
+  admin: { email: string; firstName?: string | null; lastName?: string | null };
+}
+
+export interface ModuleOutcome {
+  code: string;
+  activated: boolean;
+  message: string | null;
+}
+
+export interface OnboardResponse {
+  tenant: TenantSummary;
+  admin: TenantUser;
+  temporaryPassword: string | null;
+  invitationSent: boolean;
+  modules: ModuleOutcome[];
+}
+
+/**
+ * Les quatre thèmes livrés. Liste fermée côté serveur (`TenantTheme`) : un
+ * éditeur de jetons libre laisserait composer un espace illisible, et le
+ * serveur refuse de toute façon un code inconnu.
+ */
+export type TenantTheme = 'DENSE_LIGHT' | 'AIRY_LIGHT' | 'DARK' | 'HIGH_CONTRAST';
+
+/** L'identité d'un client telle qu'on la pose. Un champ vide se pose à `null`. */
+export interface TenantIdentityRequest {
+  slogan: string | null;
+  legalName: string | null;
+  legalForm: string | null;
+  registrationNumber: string | null;
+  vatNumber: string | null;
+  addressLine1: string | null;
+  addressLine2: string | null;
+  postalCode: string | null;
+  city: string | null;
+  countryCode: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  primaryColor: string | null;
+  secondaryColor: string | null;
+  themeCode: TenantTheme;
+}
+
+/**
+ * L'identité telle qu'elle revient. Les octets du logo n'y sont pas : l'écran
+ * apprend qu'il en existe un et le demande à la route dédiée, qui a un cache.
+ */
+export interface TenantIdentityResponse extends Omit<TenantIdentityRequest, 'themeCode'> {
+  themeCode: TenantTheme;
+  logoAvailable: boolean;
+}

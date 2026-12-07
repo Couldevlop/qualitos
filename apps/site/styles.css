@@ -1,0 +1,961 @@
+/* ==========================================================================
+   QualitOS — site de présentation
+   --------------------------------------------------------------------------
+   La page est une FEUILLE DE RELEVÉ. Les filets ne décorent pas : ils bornent,
+   comme une limite de tolérance borne une mesure. L'orange ne colore pas : il
+   signale, comme un point hors limites signale une dérive. C'est le vocabulaire
+   du métier qu'on présente, et il tient le dessin de bout en bout.
+   ========================================================================== */
+
+/* ---------- jetons ---------- */
+:root {
+  /* Les trois couleurs du logo, et rien de plus. */
+  --marine: #12305f;
+  --marine-sombre: #0b1e3f;
+  --bleu: #1f62c4;
+  --bleu-clair: #e8effa;
+  --signal: #f5901f;
+  /* ASSOMBRI de #b9690a, qui donnait 3,57:1 sur le bleu pale des cartes --
+     sous les 4,5:1 qu'exige WCAG 2.2 AA pour du texte de 13 a 15 px. Cette
+     teinte sert de TEXTE (fonction d'un metier, role d'un profil), pas
+     d'accent decoratif : elle doit se lire, pas se deviner. A #a05a08 elle
+     donne 4,60:1 sur ce bleu et 5,30:1 sur blanc. */
+  --signal-sombre: #a05a08;
+
+  --encre: #0f1d33;
+  --encre-douce: #42536e;
+  --papier: #ffffff;
+  /* Releve de #f2f5fa. L'ecart avec le blanc valait trois pour cent :
+     l'alternance etait dans le code et pas dans l'oeil, et dix sections
+     defilaient sur un fond unique. Assez fonce pour qu'on passe une
+     frontiere, assez clair pour que --encre-douce y reste lisible. */
+  --papier-froid: #e9eff8;
+  --filet: #c9d6e8;
+  --filet-fort: #9db4d4;
+
+  --mesure: 72ch;
+
+  /* Échelle typographique : quarte juste (1.333), posée une fois. */
+  --t-xs: 0.8125rem;
+  --t-s: 0.9375rem;
+  --t-base: 1.0625rem;
+  --t-m: 1.25rem;
+  --t-l: 1.5rem;
+  /* Le palier haut tient le plus long titre de section (62 caracteres) sur UNE
+     ligne dans l'enveloppe de 1200 px : a 2.9rem il y debordait. */
+  --t-xl: clamp(1.9rem, 3.2vw, 2.6rem);
+  --t-xxl: clamp(2.1rem, 4.4vw, 3.5rem);
+
+  --pas: 1.25rem;
+  /* RESSERRE de clamp(3rem, 5.5vw, 5.25rem). Sur un ecran large, deux
+     sections voisines mettaient 168 px de vide entre elles -- plus que la
+     hauteur de trois lignes de texte -- et il fallait defiler sans rien lire
+     entre deux idees. Le blanc separe ; passe une certaine largeur il ne
+     separe plus, il interrompt. */
+  --marge-section: clamp(2.25rem, 3.6vw, 3.5rem);
+
+  --police-titre: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --police-texte: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  /* Le mono ne sert QU'aux nombres et aux références de clause : une valeur
+     mesurée s'aligne en colonne, un libellé non. */
+  --police-nombre: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+}
+
+/* ---------- socle ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+body {
+  margin: 0;
+  background: var(--papier);
+  color: var(--encre);
+  font-family: var(--police-texte);
+  font-size: var(--t-base);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--police-titre);
+  color: var(--marine);
+  line-height: 1.08;
+  letter-spacing: -0.022em;
+  margin: 0;
+  text-wrap: balance;
+}
+
+p { margin: 0 0 1em; max-width: var(--mesure); }
+p:last-child { margin-bottom: 0; }
+
+a { color: var(--bleu); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { color: var(--marine); }
+
+:focus-visible {
+  outline: 3px solid var(--signal);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+img { max-width: 100%; height: auto; }
+
+.num {
+  font-family: var(--police-nombre);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+.saut-contenu {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  padding: 0.75rem 1.25rem;
+  background: var(--marine);
+  color: #fff;
+  z-index: 100;
+}
+.saut-contenu:focus { left: 0; }
+
+.enveloppe {
+  width: min(100% - 2.5rem, 1200px);
+  margin-inline: auto;
+}
+
+/* scroll-margin : l'entete est collante. Sans cette marge, suivre une ancre
+   depose le titre de la section DESSOUS, et on croit avoir atterri trop loin. */
+.section { padding-block: var(--marge-section); scroll-margin-top: 5rem; }
+.section--froide { background: var(--papier-froid); }
+.section--marine {
+  background: var(--marine-sombre);
+  color: #dbe5f4;
+}
+.section--marine h2,
+.section--marine h3 { color: #fff; }
+.section--marine a { color: #9dc0f5; }
+
+/* ---------- en-tête ---------- */
+.entete {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  /* Opaque, et sans flou. Au-dessus d'une section marine, un blanc a 94 %
+     laissait remonter le texte defile : une salissure, pas une transparence. */
+  background: #fff;
+  border-bottom: 1px solid var(--filet);
+}
+
+.entete__barre {
+  display: flex;
+  align-items: center;
+  gap: var(--pas);
+  min-height: 4.25rem;
+}
+
+/* LA SIGNATURE COURT SOUS L'ENSEMBLE, pas a cote du nom.
+   Posee en deuxieme colonne, elle mesurait 205 px la ou le sceau et le nom
+   n'en prenaient que 147 : le bloc de marque occupait pres de 260 px et
+   poussait les huit entrees du menu contre le bouton de demonstration, qui
+   finissait colle au bord. Sous l'ensemble, le bloc se regle sur la plus
+   large des deux lignes -- une cinquantaine de pixels rendus au menu -- et
+   le sceau se centre au-dessus de son propre texte. */
+.marque {
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  margin-right: auto;
+  text-decoration: none;
+}
+.marque__haut { display: flex; align-items: center; gap: 0.6rem; }
+/* Le fichier d'origine est le verrouillage complet : hexagone, nom et cinq
+   pictogrammes, pour 1,2 Mo. Reduit a la taille d'une barre, rien n'y etait
+   lisible et le nom y etait dit deux fois. On sert donc l'hexagone seul,
+   decoupe une fois pour toutes (assets/qualitos-marque.png, 67 ko) plutot que
+   de faire telecharger l'affiche entiere pour en montrer un sixieme.
+   width/height sont poses sur la balise : la place est reservee avant que
+   l'image n'arrive, et la page ne saute pas. */
+.marque__sceau { flex: none; width: 2.75rem; height: 2.75rem; }
+.pied__barre .marque__sceau { width: 3rem; height: 3rem; background: #fff; border-radius: 10px; }
+.marque__nom {
+  font-family: var(--police-titre);
+  font-weight: 700;
+  font-size: 1.3rem;
+  letter-spacing: -0.03em;
+  color: var(--marine);
+}
+.marque__nom b { color: var(--signal); font-weight: 700; }
+.marque__suite {
+  display: block;
+  text-align: center;
+  font-family: var(--police-texte);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--encre-douce);
+  text-transform: uppercase;
+}
+
+.nav { display: flex; align-items: center; gap: 1.6rem; }
+.nav a {
+  color: var(--encre);
+  font-size: var(--t-s);
+  font-weight: 500;
+  text-decoration: none;
+  padding-block: 0.4rem;
+  border-bottom: 2px solid transparent;
+}
+.nav a:hover { border-bottom-color: var(--signal); color: var(--marine); }
+/* La section qu'on lit. Le meme filet que le survol, en plus affirme : le
+   menu repond ainsi a « ou suis-je ? » sans introduire une troisieme couleur. */
+.nav a.nav__lien--actif { border-bottom-color: var(--signal); color: var(--marine); font-weight: 600; }
+/* Le bouton de demande de demo garde son apparence : il appelle une action,
+   il ne situe pas la lecture. */
+.nav a.bouton.nav__lien--actif { border-bottom-color: transparent; }
+
+.nav__bascule {
+  display: none;
+  border: 1px solid var(--filet-fort);
+  background: #fff;
+  border-radius: 4px;
+  padding: 0.55rem 0.8rem;
+  font: inherit;
+  font-size: var(--t-s);
+  cursor: pointer;
+}
+
+/* ---------- boutons ---------- */
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1.5rem;
+  border: 2px solid transparent;
+  border-radius: 3px;
+  font-family: var(--police-texte);
+  font-size: var(--t-s);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.bouton--signal {
+  background: var(--signal);
+  color: #20150a;
+  border-color: var(--signal);
+}
+.bouton--signal:hover { background: var(--signal-sombre); border-color: var(--signal-sombre); color: #fff; }
+/* CIBLE TACTILE : 24 px de haut au minimum (WCAG 2.2, 2.5.8). Poses en
+   ligne dans un paragraphe, le courriel et le telephone tombaient a 19 px --
+   un doigt les manque, et ce sont les deux seuls moyens de joindre
+   quelqu'un sans remplir le formulaire. */
+a[href^='mailto:'],
+a[href^='tel:'] {
+  display: inline-block;
+  padding-block: 0.2rem;
+}
+
+.bouton--trait {
+  background: transparent;
+  color: var(--marine);
+  border-color: var(--filet-fort);
+}
+.bouton--trait:hover { border-color: var(--marine); color: var(--marine); background: var(--bleu-clair); }
+.section--marine .bouton--trait { color: #fff; border-color: #51719e; }
+
+.relance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.1rem;
+  margin: 1.6rem 0 0;
+  padding-top: 1.3rem;
+  border-top: 1px solid #2c4877;
+  font-size: var(--t-m);
+  color: #cdd9ec;
+  max-width: none;
+}
+.section--marine .bouton--trait:hover { background: rgba(255, 255, 255, 0.08); border-color: #fff; }
+
+/* ==========================================================================
+   HÉROS — le titre vit DANS une bande de tolérance
+   ========================================================================== */
+.heros {
+  position: relative;
+  padding-block: clamp(2rem, 3.4vw, 3rem) clamp(1.5rem, 2.6vw, 2.25rem);
+  background:
+    linear-gradient(180deg, var(--papier) 0%, var(--papier-froid) 100%);
+  overflow: hidden;
+}
+
+/* Le quadrillage d'une feuille de relevé, très en retrait. */
+.heros::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(31, 98, 196, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(31, 98, 196, 0.055) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 35%, transparent 100%);
+  pointer-events: none;
+}
+
+.heros__contenu { position: relative; }
+
+/* PLUS DE FILET AU-DESSUS. Il fermait l'accroche par le haut, juste sous
+   l'en-tete, et faisait du premier mot de la page le contenu d'une boite
+   plutot que son ouverture. Celui du bas reste : il ne ferme rien, il
+   separe ce qu'on affirme de ce qu'on montre. */
+.bande {
+  position: relative;
+  padding-block: 0 clamp(1.5rem, 2.6vw, 2.25rem);
+  border-bottom: 1px solid var(--filet-fort);
+}
+
+
+.heros h1 {
+  font-size: var(--t-xxl);
+  font-weight: 700;
+  /* LA COUPURE EST POSEE A LA MAIN, une seule, et la borne doit la laisser
+     tenir. A 21ch, la premiere moitie se brisait en deux et l'accroche
+     sortait sur TROIS lignes au lieu des deux voulues : la borne decidait
+     d'une coupure que le texte avait deja decidee. 36ch laisse passer la
+     plus longue des deux moitiees, et les telephones etroits replient
+     naturellement. */
+  max-width: 36ch;
+  margin-bottom: 0.95rem;
+}
+.heros h1 em {
+  font-style: normal;
+  color: var(--signal);
+}
+/* Le nom du produit, en italique : il se remarque dans l'accroche sans prendre
+   la couleur de signal, qui reste au verbe — l'accent principal du titre. */
+.heros h1 .nom-produit { font-style: italic; }
+
+.heros__chapo {
+  font-size: var(--t-m);
+  color: var(--encre-douce);
+  max-width: 56ch;
+  margin-bottom: 1.5rem;
+}
+
+/* La chaîne : construite une fois, c'est le seul mouvement de la page. */
+.chaine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.6rem 1.15rem;
+  list-style: none;
+  margin: 1.4rem 0 0;
+  padding: 0;
+}
+
+/* Un maillon : la boite et son mot. Les deux extremites sont teintees -- le
+   depart en signal, l'arrivee en bleu de norme -- et le ventre de la chaine
+   reste neutre. Teinter les six donnerait un arc-en-ciel ou rien ne ressort ;
+   n'en teinter aucun ne dirait pas que la chaine va de quelque part vers
+   quelque part. */
+.chaine__maillon {
+  position: relative;
+  flex: 1 1 8.5rem;
+  background: var(--papier);
+  border: 1.5px solid var(--filet-fort);
+  border-radius: 10px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+/* Le remplissage est porte par le LIEN, pas par le maillon : sinon seul le
+   mot serait cliquable et le reste de la boite, qui a pourtant l'air d'un
+   bouton, resterait mort sous le curseur. */
+.chaine__maillon a {
+  display: block;
+  padding: 0.65rem 0.5rem;
+  text-align: center;
+  font-size: var(--t-s);
+  font-weight: 600;
+  color: var(--encre);
+  text-decoration: none;
+}
+.chaine__maillon:hover { border-color: var(--bleu); background: var(--bleu-clair); }
+.chaine__maillon--depart:hover { border-color: var(--signal-sombre); background: #fce4c4; }
+.chaine__maillon--depart {
+  background: #fdf0de;
+  border-color: var(--signal);
+}
+.chaine__maillon--depart a { color: var(--signal-sombre); }
+.chaine__maillon--fin {
+  background: var(--bleu-clair);
+  border-color: var(--bleu);
+}
+.chaine__maillon--fin a { color: var(--marine); }
+
+/* Le trait court DANS la gouttiere, pas dans la boite : pose en absolu sur la
+   largeur du gap, il relie sans rien pousser. */
+.chaine__maillon + .chaine__maillon::before {
+  content: '';
+  position: absolute;
+  left: -1.15rem;
+  width: 1.15rem;
+  top: 50%;
+  border-top: 1.5px dotted var(--filet-fort);
+}
+
+.chaine__bouts {
+  display: flex;
+  justify-content: space-between;
+  /* Le heros borne ses paragraphes a 52 ch pour la mesure de lecture. Ces
+     deux mentions ne sont pas un paragraphe : elles reperent les DEUX BOUTS
+     de la chaine, et doivent donc tomber sous le premier et sous le dernier
+     maillon, pas se serrer dans la moitie gauche. */
+  max-width: none;
+  gap: 1rem;
+  margin: 0.55rem 0 0;
+  /* LE MONO EST RESERVE AUX NOMBRES ET AUX REFERENCES DE CLAUSE. Ces deux
+     mentions ne sont ni l'un ni l'autre : elles portent l'idee la plus forte
+     de la figure -- a quoi la chaine repond aux deux bouts -- et etaient le
+     plus petit texte de la page. */
+  font-size: var(--t-s);
+  color: var(--encre-douce);
+}
+
+/* UN SEUL MOUVEMENT, et il raconte quelque chose : la chaine se construit de
+   gauche a droite, maillon apres maillon, dans l'ordre meme ou un ecart la
+   parcourt. Pas un effet par section -- celui-ci, une fois, a l'arrivee. */
+.chaine__maillon { opacity: 0; animation: paraitre 0.45s ease forwards; }
+.chaine__maillon:nth-child(1) { animation-delay: 0.25s; }
+.chaine__maillon:nth-child(2) { animation-delay: 0.38s; }
+.chaine__maillon:nth-child(3) { animation-delay: 0.51s; }
+.chaine__maillon:nth-child(4) { animation-delay: 0.64s; }
+.chaine__maillon:nth-child(5) { animation-delay: 0.77s; }
+.chaine__maillon:nth-child(6) { animation-delay: 0.9s; }
+.chaine__bouts { opacity: 0; animation: paraitre 0.45s ease 1.05s forwards; }
+
+
+@keyframes paraitre { to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .chaine__maillon,
+  .chaine__bouts { opacity: 1; animation: none; }
+}
+
+/* La couverture, en pied de héros : des colonnes séparées par des filets,
+   pas une chaîne de mots reliés par des points médians. */
+.couverture-rapide {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  margin-top: 2rem;
+  border-top: 1px solid var(--filet);
+}
+.couverture-rapide div {
+  padding: 1.1rem 1.1rem 0 0;
+  border-right: 1px solid var(--filet);
+}
+.couverture-rapide div:last-child { border-right: 0; }
+.couverture-rapide dt {
+  font-family: var(--police-titre);
+  font-weight: 700;
+  font-size: var(--t-base);
+  color: var(--marine);
+  margin-bottom: 0.15rem;
+}
+.couverture-rapide dd {
+  margin: 0;
+  font-size: var(--t-xs);
+  color: var(--encre-douce);
+  line-height: 1.45;
+}
+
+/* ---------- titres de section ---------- */
+/* LA MESURE DE 62ch EST CELLE DU PARAGRAPHE, pas celle du titre. Posee sur le
+   bloc, elle valait 62 caracteres du corps de texte -- soit 632 px -- et le
+   titre, trois fois plus gros, y tenait sur deux ou trois lignes. Un titre de
+   section se lit d'un coup : il prend la largeur de l'enveloppe, et c'est le
+   paragraphe qui garde sa longueur de ligne confortable. */
+.titre-section { margin-bottom: 1.35rem; }
+.titre-section h2 { font-size: var(--t-xl); font-weight: 700; margin-bottom: 0.6rem; }
+.titre-section p { font-size: var(--t-m); color: var(--encre-douce); max-width: 62ch; }
+.section--marine .titre-section p { color: #a9bcd8; }
+
+/* ---------- le constat : deux colonnes qui s'opposent ---------- */
+.constat { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1.5rem, 2.4vw, 2.5rem); align-items: start; }
+
+.liste-constat { list-style: none; margin: 0; padding: 0; }
+
+/* Le filet de gauche porte l'information que des numeros ne portaient pas :
+   la colonne du constat est grise, celle de la reponse est orange. Rien a lire,
+   la couleur dit de quel cote de la page on se trouve. */
+.liste-constat li {
+  padding: 0.7rem 0 0.7rem 1.1rem;
+  border-bottom: 1px solid var(--filet);
+  border-left: 2px solid var(--filet-fort);
+}
+.liste-constat li:first-child { border-top: 1px solid var(--filet); }
+.liste-constat--reponse li { border-left-color: var(--signal); }
+.liste-constat strong { color: var(--marine); font-weight: 600; }
+.liste-constat span { color: var(--encre-douce); font-size: var(--t-s); }
+
+/* ---------- le référentiel commun ---------- */
+.referentiel { display: grid; grid-template-columns: 1fr 1.05fr; gap: clamp(1.5rem, 2.4vw, 2.5rem); align-items: center; }
+.referentiel svg { width: 100%; height: auto; }
+
+.chaine { list-style: none; margin: 1.25rem 0 0; padding: 0; }
+.chaine li {
+  padding: 0.85rem 0 0.85rem 1.4rem;
+  border-left: 2px solid var(--filet);
+  font-size: var(--t-s);
+  color: var(--encre-douce);
+}
+.chaine li strong { color: var(--marine); font-weight: 600; display: block; font-size: var(--t-base); }
+.chaine li:nth-child(odd) { border-left-color: var(--bleu); }
+.chaine li:nth-child(even) { border-left-color: var(--signal); }
+
+/* ---------- grille de modules ---------- */
+.modules-famille { margin-top: 1.5rem; }
+.modules-famille:first-of-type { margin-top: 1.1rem; }
+.modules-famille > h3 {
+  font-size: var(--t-s);
+  font-weight: 700;
+  color: var(--marine);
+  margin: 0 0 0.55rem;
+}
+
+.modules {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+  gap: 0;
+  border-left: 1px solid var(--filet);
+}
+/* LE FILET DU HAUT EST SUR LA CARTE, pas sur la grille. Porte par la grille,
+   il traversait les colonnes vides : une famille de deux cartes sur quatre
+   colonnes tirait un trait dans le vide, et la rangee avait l'air d'un
+   tableau inacheve. Sur la carte, il ne couvre que ce qui existe. */
+.module {
+  padding: 1.2rem;
+  border-top: 1px solid var(--filet);
+  border-right: 1px solid var(--filet);
+  border-bottom: 1px solid var(--filet);
+  background: var(--papier);
+}
+.module h4 { font-size: var(--t-base); font-weight: 700; margin-bottom: 0.45rem; }
+.module p { font-size: var(--t-s); color: var(--encre-douce); margin: 0; }
+.module__clause {
+  display: block;
+  margin-top: 0.75rem;
+  font-family: var(--police-nombre);
+  font-size: var(--t-xs);
+  color: var(--bleu);
+}
+/* Le mono est reserve aux nombres et aux references de clause (CLAUDE.md
+   §15.1). « Modele PAF » n'est ni l'un ni l'autre : c'est un nom de modele,
+   et il se compose dans la police de texte. */
+.module__clause--mot { font-family: var(--police-texte); font-weight: 600; }
+
+/* ---------- normes ---------- */
+.normes-grille { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(1.5rem, 2.4vw, 2.5rem); }
+
+/* ALIGNEE EN HAUT. La feuille de route voisine compte dix-neuf etapes ;
+   sans cette ligne, les sept familles s'etiraient pour l'egaler et prenaient
+   113 px de pas pour deux lignes de texte chacune. Une liste se lit par son
+   propre rythme, pas par celui de sa voisine. */
+.familles-normes { display: grid; gap: 0.7rem; align-content: start; }
+.famille-norme { border-top: 2px solid var(--signal); padding-top: 0.6rem; }
+.famille-norme h3 { font-size: var(--t-s); font-weight: 700; color: #fff; margin-bottom: 0.3rem; }
+.famille-norme p { font-size: var(--t-s); color: #a9bcd8; margin: 0; }
+
+.etapes-certif { list-style: none; margin: 0; padding: 0; counter-reset: etape; }
+/* Ici la numérotation dit quelque chose : une certification EST une séquence,
+   et l'ordre des étapes est contraignant. */
+.etapes-certif li {
+  counter-increment: etape;
+  display: grid;
+  grid-template-columns: 2.6rem 1fr auto;
+  gap: 1rem;
+  align-items: baseline;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: var(--t-s);
+}
+.etapes-certif li::before {
+  content: counter(etape, decimal-leading-zero);
+  font-family: var(--police-nombre);
+  font-size: var(--t-xs);
+  color: var(--signal);
+}
+.etapes-certif .duree { font-family: var(--police-nombre); font-size: var(--t-xs); color: #8aa3c6; }
+
+/* ---------- IA ---------- */
+/* DEUX COLONNES, ET NON QUATRE. Le titre d'un exemple est une phrase -- « Elle
+   repond en francais a vos questions de donnees » -- et il lui faut 411 px au
+   corps du texte. Dans une colonne de 282 px il se brisait en deux ; la
+   colonne s'elargit plutot que la phrase ne se raccourcisse. */
+.ia-exemples { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1.1rem 1.5rem; }
+.ia-exemple { border-top: 2px solid var(--bleu); padding-top: 0.75rem; }
+.ia-exemple h3 { font-size: var(--t-base); margin-bottom: 0.5rem; }
+.ia-exemple p { font-size: var(--t-s); color: var(--encre-douce); }
+.ia-exemple q {
+  display: block;
+  margin-top: 0.75rem;
+  padding-left: 1rem;
+  border-left: 2px solid var(--signal);
+  font-size: var(--t-s);
+  color: var(--marine);
+  font-style: italic;
+  quotes: '«\00a0' '\00a0»';
+}
+
+/* ---------- par métier ---------- */
+.metiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(265px, 1fr)); gap: 0; border-left: 1px solid var(--filet); }
+.metier { padding: 1.3rem; border-right: 1px solid var(--filet); }
+/* Au palier au-dessus, « Directeur qualite et conformite » demandait 287 px
+   dans une colonne qui en offre 258, et passait sur deux lignes ; les quatre
+   postes tiennent a rester cote a cote. */
+.metier h3 { font-size: var(--t-base); margin-bottom: 0.3rem; }
+.metier__sous { font-size: var(--t-xs); color: var(--signal-sombre); margin-bottom: 1rem; font-weight: 600; }
+.metier ul { list-style: none; margin: 0; padding: 0; }
+.metier li {
+  font-size: var(--t-s);
+  color: var(--encre-douce);
+  padding: 0.5rem 0 0.5rem 1.35rem;
+  position: relative;
+}
+.metier li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 1.05em;
+  width: 0.7rem;
+  height: 1px;
+  background: var(--signal);
+}
+
+/* ---------- déploiement ---------- */
+.deploiements { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.25rem; }
+.deploiement { border: 1px solid var(--filet); padding: 1.3rem; background: #fff; }
+.deploiement h3 { font-size: var(--t-m); margin-bottom: 0.6rem; }
+.deploiement p { font-size: var(--t-s); color: var(--encre-douce); }
+.deploiement--retenu { border-color: var(--signal); border-width: 2px; }
+
+.socle-securite { list-style: none; margin: 1.3rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem 1.75rem; }
+.socle-securite li { font-size: var(--t-s); color: var(--encre-douce); padding-top: 0.8rem; border-top: 1px solid var(--filet); }
+.socle-securite strong { display: block; color: var(--marine); font-weight: 600; }
+
+/* ---------- qui construit ---------- */
+.equipe { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(1.5rem, 2.4vw, 2.5rem); align-items: start; }
+
+.profil h3 { font-size: var(--t-l); color: var(--marine); margin: 0 0 0.3rem; }
+.profil__role { color: var(--signal-sombre); font-size: var(--t-s); font-weight: 500; margin: 0 0 1rem; }
+
+.profil__parcours { list-style: none; margin: 0 0 1rem; padding: 0; }
+.profil__parcours li {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.55rem 0 0.55rem 1.1rem;
+  border-left: 2px solid var(--filet-fort);
+  border-bottom: 1px solid var(--filet);
+  font-size: var(--t-s);
+  color: var(--encre);
+}
+/* Le poste en cours porte le filet de la marque : c'est la seule ligne du
+   parcours qui parle au present. */
+.profil__parcours li:first-child { border-left-color: var(--bleu); border-top: 1px solid var(--filet); }
+.profil__parcours .ou { color: var(--encre-douce); font-size: var(--t-xs); }
+
+/* Une liste de competences n'a pas de "poste en cours" : le filet de marque de
+   la premiere ligne n'aurait rien a y distinguer. */
+.profil__parcours--traits li:first-child { border-left-color: var(--filet-fort); }
+
+.profil__titres { font-size: var(--t-xs); color: var(--encre-douce); max-width: 46ch; margin: 0; }
+
+/* ---------- FAQ ---------- */
+.faq { max-width: 860px; }
+.faq details {
+  border-bottom: 1px solid var(--filet);
+}
+.faq details:first-of-type { border-top: 1px solid var(--filet); }
+.faq summary {
+  cursor: pointer;
+  padding: 1rem 2.5rem 1rem 0;
+  font-family: var(--police-titre);
+  font-weight: 600;
+  font-size: var(--t-m);
+  color: var(--marine);
+  list-style: none;
+  position: relative;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after {
+  content: '';
+  position: absolute;
+  right: 0.5rem;
+  top: 1.75rem;
+  width: 0.8rem;
+  height: 2px;
+  background: var(--signal);
+}
+.faq summary::before {
+  content: '';
+  position: absolute;
+  right: 0.89rem;
+  top: 1.35rem;
+  width: 2px;
+  height: 0.8rem;
+  background: var(--signal);
+  transition: transform 160ms ease;
+}
+.faq details[open] summary::before { transform: scaleY(0); }
+.faq details p { padding-bottom: 1.15rem; color: var(--encre-douce); }
+
+/* ---------- contact ---------- */
+.contact { display: grid; grid-template-columns: 1fr 1.15fr; gap: clamp(1.5rem, 2.4vw, 2.5rem); align-items: start; }
+
+/* Le titre de l'appel vit dans une COLONNE, pas dans l'enveloppe entiere : a la
+   taille d'un titre de section il y passait sur deux lignes. Son palier haut est
+   celui qui tient « Voyons-le sur vos propres cas » sur une ligne dans la
+   colonne. */
+.contact h2 { font-size: clamp(1.5rem, 2.2vw, 2.1rem); margin-bottom: 1rem; }
+
+.coordonnees { list-style: none; margin: 1.5rem 0 0; padding: 0; }
+.coordonnees li { padding: 0.8rem 0; border-top: 1px solid rgba(255, 255, 255, 0.14); }
+.coordonnees .intitule { display: block; font-size: var(--t-xs); color: #8aa3c6; margin-bottom: 0.2rem; }
+.coordonnees a { font-size: var(--t-m); color: #fff; text-decoration: none; border-bottom: 2px solid var(--signal); }
+.coordonnees a:hover { color: var(--signal); }
+
+.formulaire { background: #fff; padding: clamp(1.75rem, 3vw, 2.5rem); border-radius: 4px; }
+/* LE TITRE DU FORMULAIRE ETAIT BLANC SUR BLANC, donc invisible. La bande
+   est marine et ses h3 sont blancs ; la carte du formulaire, elle, est
+   blanche, et cette regle ne reposait pas la couleur. « Demander une
+   demonstration » existait dans le document, se lisait au lecteur d'ecran
+   et ne se voyait pas a l'oeil -- sur le seul formulaire de la page. */
+.formulaire h3 { font-size: var(--t-l); color: var(--marine); margin-bottom: 0.4rem; }
+.formulaire > p { font-size: var(--t-s); color: var(--encre-douce); margin-bottom: 1.25rem; }
+
+.champs { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; }
+.champ { display: flex; flex-direction: column; gap: 0.35rem; }
+.champ--large { grid-column: 1 / -1; }
+.champ label { font-size: var(--t-s); font-weight: 600; color: var(--marine); }
+.champ .aide { font-size: var(--t-xs); color: var(--encre-douce); font-weight: 400; }
+.champ input,
+.champ select,
+.champ textarea {
+  /* width/min-width : un champ a une largeur intrinseque heritee de l'epoque
+     des formulaires en colonnes (une vingtaine de caracteres). Sans ces deux
+     lignes, c'est elle qui fixe la largeur minimale de la colonne, et le
+     formulaire deborde l'ecran d'un telephone au lieu de s'y plier. */
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  font-size: var(--t-s);
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--filet-fort);
+  border-radius: 3px;
+  background: #fff;
+  color: var(--encre);
+}
+.champ textarea { resize: vertical; min-height: 7rem; }
+.champ input:focus-visible,
+.champ select:focus-visible,
+.champ textarea:focus-visible { border-color: var(--bleu); }
+
+/* Hors de l'ecran, et non display:none : certains automates ignorent les
+   champs caches par la feuille de style, mais remplissent ceux-ci. */
+.piege { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+.formulaire__pied { margin-top: 1.6rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.formulaire__pied .bouton { flex: 0 0 auto; }
+.formulaire__note { font-size: var(--t-xs); color: var(--encre-douce); margin: 0; max-width: 34ch; }
+
+.retour {
+  margin-top: 1.25rem;
+  padding: 0.9rem 1.1rem;
+  border-left: 3px solid var(--signal);
+  background: #fff6ea;
+  font-size: var(--t-s);
+  color: var(--encre);
+}
+.retour[hidden] { display: none; }
+
+/* ---------- pied ---------- */
+.pied {
+  border-top: 1px solid var(--filet);
+  padding-block: 2rem;
+  font-size: var(--t-s);
+  color: var(--encre-douce);
+}
+.pied__plan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.6rem;
+  padding-bottom: 1.5rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--filet);
+}
+
+/*
+ * Le pied est sur PAPIER, pas sur marine.
+ *
+ * Ses liens avaient garde les couleurs d'un pied sombre : bleu tres pale au
+ * repos, blanc au survol -- donc effaces au moment precis ou l'on vise, et le
+ * filet separateur, blanc lui aussi, n'existait pas. Ils reprennent ici l'encre
+ * du document, et le survol FONCE au lieu d'eclaircir.
+ */
+.pied__plan a {
+  color: var(--encre-douce);
+  text-decoration: none;
+  font-size: var(--t-s);
+  padding-block: 0.3rem;
+  transition: color 140ms ease;
+}
+.pied__plan a:hover,
+.pied__plan a:focus-visible {
+  color: var(--marine);
+  text-decoration: underline;
+}
+
+.pied__barre p { margin: 0; }
+.pied__barre { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; justify-content: space-between; }
+.pied a { color: var(--encre-douce); }
+
+/* ---------- adaptation ---------- */
+
+/* ==========================================================================
+   LES ÉCRANS — ce qui s'achète se regarde
+   ========================================================================== */
+/* La page disait tout du produit et n'en montrait rien : trois images en tout,
+   dont un favicon et un logo. Un acheteur de QMS veut voir l'ecran avant de
+   demander une demo, et ceux qui comparent ouvrent deux onglets.
+
+   Les captures sont REELLES -- prises sur une instance peuplee, avec des
+   mesures, des montants et des causes qui existent. Pas des maquettes : c'est
+   la seule preuve qu'un editeur puisse donner tant qu'il n'a pas de logos
+   clients a aligner. */
+.galerie {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1.25rem, 2.2vw, 2rem);
+  margin-top: 1.4rem;
+}
+
+/* Le premier ecran tient toute la largeur : c'est la carte de controle, celle
+   que le heros dessine en SVG douze ecrans plus haut. Le dessin promet, la
+   capture tient -- et les deux se repondent. */
+.galerie__piece--large { grid-column: 1 / -1; }
+
+.ecran { margin: 0; }
+
+.ecran img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--papier);
+  /* Deux ombres : une courte qui pose l'ecran sur le fond, une longue et
+     diffuse qui l'en decolle. Une seule ombre grise donne la vignette de
+     gabarit que tout le monde reconnait. */
+  box-shadow:
+    0 1px 2px rgba(5, 14, 30, 0.4),
+    0 22px 48px -20px rgba(5, 14, 30, 0.75);
+}
+
+
+/* LA LEGENDE PREND LA LARGEUR DE SA FIGURE. Plafonnee a 54 caracteres, elle se
+   brisait en deux sous une capture large de 1200 px et laissait la moitie de la
+   rangee vide : une premiere ligne a 93 %, une seconde a 71 %, et du blanc a
+   droite des deux. Elle tient maintenant sur une ligne sous les captures
+   larges, et remplit sa ligne avant de passer a la suivante sous les captures
+   en colonne. Pas de `text-wrap: balance` : il egalise les deux lignes, donc il
+   VIDE la premiere -- l'inverse de ce qu'on cherche. */
+.ecran figcaption {
+  margin-top: 0.85rem;
+  font-size: var(--t-s);
+  line-height: 1.55;
+}
+
+/* La legende DIT ce qu'on regarde, elle ne le nomme pas : « carte de
+   controle » est deja ecrit dans l'image. */
+.ecran figcaption b { font-weight: 600; color: #fff; }
+/* SUR FOND CLAIR, les reglages d'au-dessus ne tiennent pas : un filet blanc
+   disparait et une ombre calculee pour du marine fait une tache grise. */
+.ecran--clair { margin: 1.4rem 0 0; }
+.ecran--clair img {
+  border-color: var(--filet-fort);
+  box-shadow:
+    0 1px 2px rgba(18, 48, 95, 0.08),
+    0 18px 36px -24px rgba(18, 48, 95, 0.35);
+}
+.ecran--clair figcaption { color: var(--encre-douce); }
+.ecran--clair figcaption b { color: var(--encre); }
+
+
+@media (max-width: 960px) {
+  .constat, .referentiel, .normes-grille, .contact, .equipe { grid-template-columns: 1fr; }
+  .couverture-rapide { grid-template-columns: repeat(2, 1fr); }
+  .couverture-rapide div:nth-child(2n) { border-right: 0; }
+  .couverture-rapide div { border-bottom: 1px solid var(--filet); padding-bottom: 1rem; }
+}
+
+@media (max-width: 1040px) {
+  .nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    background: #fff;
+    border-bottom: 1px solid var(--filet);
+    padding: 0.5rem 1.25rem 1.25rem;
+  }
+  .nav--ouverte { display: flex; }
+  /* 44 px de haut au minimum : c'est la taille d'un doigt, pas celle d'un mot. */
+  .nav a { min-height: 44px; display: flex; align-items: center; border-bottom: 1px solid var(--filet); }
+  .nav .bouton { margin-top: 0.75rem; justify-content: center; }
+  .nav__bascule { display: inline-flex; min-height: 44px; }
+  .champs { grid-template-columns: 1fr; }
+  .couverture-rapide { grid-template-columns: 1fr; }
+  .couverture-rapide div { border-right: 0; }
+  .metiers, .modules { border-left: 0; }
+  .metier, .module { border-right: 0; }
+}
+
+/* ---------- tres petits ecrans ---------- */
+@media (max-width: 860px) {
+  /* Deux captures cote a cote sur un telephone ne montrent plus rien : on
+     deroule. */
+  .galerie { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 760px) {
+  /* Repliee, la chaine n'a plus de gouttiere horizontale a traverser : un
+     trait pendrait en debut de rangee, reliant deux maillons qui ne se
+     suivent pas. L'ordre de lecture suffit. */
+  .chaine__maillon + .chaine__maillon::before { display: none; }
+  .chaine__bouts { flex-direction: column; gap: 0.2rem; }
+}
+
+@media (max-width: 560px) {
+  /* Sans bordure laterale, le retrait interieur n'aligne plus rien : il
+     decale juste le texte par rapport au reste de la page. */
+  .metier, .module { padding-inline: 0; }
+  .metiers, .modules { gap: 1.25rem; }
+  .deploiement { padding: 1.1rem; }
+  .formulaire { padding: 1.25rem; }
+  .etapes-certif li { gap: 0.6rem; font-size: var(--t-xs); }
+  /* Les libelles de limite deviennent illisibles sous 560 px et chevauchent le
+     titre : les filets suffisent a dire la bande. Le titre, lui, reste. */
+  .pied__barre { flex-direction: column; align-items: flex-start; gap: 1rem; }
+  /* La signature sous le nom se brisait en trois lignes dans une barre de
+     telephone : elle encombrait plus qu'elle ne disait. */
+  .marque__suite { display: none; }
+  /* Un appel a l'action prend toute la largeur : la cible est le pouce. */
+}
+
+@media (max-width: 380px) {
+  :root { --t-xxl: 2.1rem; --t-xl: 1.65rem; }
+  .enveloppe { width: min(100% - 1.75rem, 1200px); }
+}

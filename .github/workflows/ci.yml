@@ -3,7 +3,8 @@ name: CI
 # Pipeline conforme à CLAUDE.md §14.2 :
 # commit → lint → SAST → tests (>85%) → SCA → build → image scan → ...
 # Cette étape couvre : lint, tests unitaires + couverture JaCoCo, SAST (Semgrep), SCA (OWASP DC).
-# Le scan d'image conteneur et la signature Cosign sont déclenchés sur main/develop uniquement.
+# Le scan d'image conteneur tourne sur develop ; sur main, il fait partie du job
+# deploy-preprod, qui construit, scanne et publie les images une fois tout vert.
 
 on:
   push:
@@ -46,6 +47,65 @@ jobs:
       - name: Build & test (with JaCoCo coverage gate)
         run: mvn -B -ntp verify -DskipITs
 
+      # LE DEFAUT DE `JAR_SOURCE` DOIT DESIGNER UNE ETAPE LOCALE.
+      #
+      # S il ne la designe pas, Docker le prend pour une IMAGE EXTERNE a
+      # telecharger : la construction depuis les sources casse, et le nom
+      # resolu sort du depot. Le cas s est produit des l ecriture de ce
+      # mecanisme -- une image nommait son etape Maven `builder` quand
+      # l argument valait `build` -- et il ne se serait vu qu a la
+      # prochaine construction depuis les sources, soit au prochain scan
+      # d images de `develop`. Le nom de l etape et le defaut de
+      # l argument sont couples : ils se verifient ensemble.
+      - name: Verifier la provenance par defaut des images Java
+        run: |
+          for sv in api-core api-quality-engine api-iot-hub; do
+            f="apps/$sv/Dockerfile"
+            d=$(grep "^ARG JAR_SOURCE=" "$f" | cut -d= -f2)
+            if [ -z "$d" ]; then
+              echo "::error::$f ne declare pas ARG JAR_SOURCE."
+              exit 1
+            fi
+            if ! grep -qF " AS $d" "$f"; then
+              echo "::error::$f : le defaut JAR_SOURCE=$d ne designe aucune etape de ce fichier."
+              exit 1
+            fi
+            echo "$f : defaut $d, etape locale presente."
+          done
+
+      # LES JARS JAVA, pour les jobs qui construisent les images.
+      #
+      # Ils sont deja construits ICI, avec un cache Maven chaud (setup-java).
+      # Les jobs d'images les reconstruisaient DANS Docker, a froid : des
+      # centaines de requetes en rafale vers Maven Central, qui a fini par
+      # repondre « 429 Too Many Requests » et bloquer la publication -- donc le
+      # deploiement de la preprod. L'en-tete des Dockerfile Java porte
+      # l'historique des trois incidents.
+      #
+      # Un seul jar par module, verifie : un glob qui en ramene deux donnerait
+      # une image au contenu indetermine, et le defaut se decouvrirait en ligne.
+      - name: Rassembler les jars Java
+        run: |
+          mkdir -p ci/jar
+          for s in api-core api-quality-engine api-iot-hub; do
+            n=$(ls apps/"$s"/target/*.jar 2>/dev/null | wc -l)
+            if [ "$n" != "1" ]; then
+              echo "::error::apps/$s/target porte $n jar(s) au lieu d'un seul."
+              exit 1
+            fi
+            cp apps/"$s"/target/*.jar "ci/jar/$s.jar"
+          done
+          ls -l ci/jar/
+
+      - name: Publier les jars Java
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: java-jars
+          path: ci/jar/
+          if-no-files-found: error
+          # Un seul jour : ces jars ne servent qu'aux jobs du meme run.
+          retention-days: 1
+
       - name: Upload JaCoCo reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -86,6 +146,98 @@ jobs:
           curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz | tar -xz gitleaks
           ./gitleaks git --log-opts="--all" --redact -v
 
+  # ---------------------------------------------------------------------------
+  # Installation on-premise (ADR 0083) : les scripts qui posent QualitOS chez un
+  # client ne s'éprouvent pas en préproduction — ce banc les déroule contre un
+  # faux cluster, vérifie que la préproduction SaaS se déploie toujours à
+  # l'identique, et rend le chart dans les trois éditions.
+  # ---------------------------------------------------------------------------
+  infra-onprem:
+    name: Installation on-premise (scripts + chart)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: ShellCheck
+        run: |
+          shellcheck --version
+          shellcheck -x -S warning infra/onprem/*.sh infra/onprem/compose/*.sh infra/onprem/bundle/*.sh infra/onprem/tests/run-tests.sh infra/k8s/deploy.sh infra/k8s/auto-deploy.sh infra/k8s/site/deploy.sh infra/k8s/deps/render-realm.sh
+
+      - name: Bit d'exécution des scripts de déploiement
+        run: |
+          # POURQUOI CE CONTRÔLE. infra/k8s/site/deploy.sh a été livré en 100644,
+          # parce qu'il a été créé depuis un poste Windows où le bit d'exécution
+          # n'existe pas. Le minuteur du nœud l'appelait en `./…` : « Permission
+          # denied », avalé par le `||` qui protège le déploiement de
+          # l'application d'une panne de la page vitrine. Résultat : déploiement
+          # annoncé « terminé », site jamais mis en ligne, et une seule ligne
+          # dans le journal du minuteur pour le dire.
+          #
+          # Un mode de fichier ne se voit pas à la relecture d'un diff. Il se
+          # vérifie ici, ou il se découvre en production.
+          manque=0
+          for f in infra/k8s/deploy.sh infra/k8s/auto-deploy.sh infra/k8s/site/deploy.sh; do
+            mode=$(git ls-files -s "$f" | awk '{print $1}')
+            if [ "$mode" != "100755" ]; then
+              echo "::error file=$f::mode $mode au lieu de 100755 — git update-index --chmod=+x $f"
+              manque=1
+            fi
+          done
+          [ "$manque" = "0" ]
+
+      - name: Bancs des scripts (faux cluster)
+        run: bash infra/onprem/tests/run-tests.sh
+
+      - name: Rendu du chart — préproduction, production, on-premise
+        run: |
+          helm version --short
+          helm lint infra/k8s/qualitos -f infra/k8s/qualitos/values-preprod.yaml --set global.imageTag=0
+          helm template q infra/k8s/qualitos -f infra/k8s/qualitos/values-preprod.yaml --set global.imageTag=0 > /dev/null
+          helm template q infra/k8s/qualitos -f infra/k8s/qualitos/values-prod.yaml --set global.imageTag=0 > /dev/null
+          QOS_HOST=qualitos.example.local QOS_REGISTRY=registry.example.local/qualitos QOS_TLS_MODE=secret bash infra/onprem/site-values.sh > /tmp/site.yaml
+          helm template q infra/k8s/qualitos -f infra/k8s/qualitos/values-onprem.yaml -f /tmp/site.yaml --set global.imageTag=0 > /tmp/onprem.yaml
+          # Par défaut, aucune annotation « snippet » : un ingress-nginx récent la refuserait.
+          if grep -n "snippet" /tmp/onprem.yaml; then
+            echo "::error::le rendu on-premise porte une annotation snippet par défaut"
+            exit 1
+          fi
+          # Une installation chez un client ne doit rien porter de la plateforme de l'éditeur.
+          if grep -nE "openlabconsulting|svc\.cluster\.local|ghcr\.io" /tmp/onprem.yaml; then
+            echo "::error::le rendu on-premise porte encore une adresse de la plateforme SaaS"
+            exit 1
+          fi
+
+      - name: Realm Keycloak — tenant_id déclaré dans le profil utilisateur
+        run: |
+          # Sans cette déclaration, Keycloak supprime tenant_id à la création d'un
+          # compte : l'invitation d'un membre rend un compte sans client.
+          python3 infra/keycloak/user_profile.py --check infra/keycloak/realm-export.json
+
+      - name: Guide de revue — la page se reconstruit depuis son Markdown
+        run: |
+          # docs/revue-manuelle.html n'est pas versionnée (règle .gitignore :
+          # ce qui se versionne s'écrit en Markdown). Elle s'engendre donc à la
+          # demande — et ce qui s'engendre à la demande doit encore s'engendrer.
+          # Une tournure du guide que la conversion ne sait pas lire s'apprend
+          # ici, pas devant la personne qui relit.
+          python3 scripts/revue-manuelle-html.py
+
+      - name: Mode léger — parité avec le chart, compose valide
+        run: |
+          # Le rendu on-premise de l'étape précédente sert de référence (ADR 0084).
+          python3 infra/onprem/tests/compose_parity.py /tmp/onprem.yaml infra/onprem/compose/docker-compose.yml
+          cd infra/onprem/compose
+          touch postgres-init.sh minio-init.sh backup.sh backup-offsite.sh proxy.conf
+          for v in POSTGRES_PASSWORD NLQ_RO_PASSWORD KEYCLOAK_ADMIN_PASSWORD MINIO_ROOT_PASSWORD \
+                   STORAGE_S3_SECRET_KEY AI_CLIENT_SECRET KEYCLOAK_PROVISIONER_SECRET QOS_OLLAMA_BASE_URL \
+                   QOS_OLLAMA_MODEL QOS_OLLAMA_HOSTNAME QOS_IMG_POSTGRES QOS_IMG_KEYCLOAK QOS_IMG_QDRANT \
+                   QOS_IMG_OLLAMA QOS_IMG_MINIO QOS_IMG_MC QOS_IMG_NGINX; do echo "$v=x"; done > ci.env
+          printf 'QOS_HOST=q.example.local\nQOS_REGISTRY=r.example.local\nQOS_VERSION=0\n' >> ci.env
+          docker compose --env-file ci.env --profile ollama --profile hors-site config --quiet
+
   sast-semgrep:
     name: SAST (Semgrep)
     runs-on: ubuntu-latest
@@ -103,7 +255,11 @@ jobs:
           python-version: '3.12'
 
       - name: Install Semgrep
-        run: pip install --quiet semgrep==1.145.0
+        # Dépendances transitives ÉPINGLÉES (via mcp) : une version de pydantic
+        # publiée le 2026-10-09, incompatible avec la pydantic-settings résolue,
+        # faisait planter Semgrep à l'import (ImportError eval_type_backport) —
+        # la passe bloquante échouait sans avoir rien analysé. Combinaison vérifiée.
+        run: pip install --quiet semgrep==1.145.0 pydantic==2.13.4 pydantic-core==2.46.4 pydantic-settings==2.14.0
 
       # Passe COMPLÈTE, informative : toutes sévérités, ne bloque pas. Sert de
       # rapport de fond (INFO/WARNING) sans transformer chaque nit en échec de CI.
@@ -391,13 +547,13 @@ jobs:
         run: |
           docker run --rm --user root --entrypoint /bin/sh \
             -v "$PWD/apps/ai-service:/src:ro" \
-            cgr.dev/chainguard/python:latest-dev -c '
+            cgr.dev/chainguard/python:latest-dev@sha256:79cf63d11b9c9b0858e6b73eeff5a80d258ee590b99407cb4dd4690a90b257fc -c '
               set -eu
               python -V
               mkdir -p /w && cd /w && cp -r /src/. . && rm -rf .venv .pytest_cache
               python -m pip install --quiet --no-cache-dir --only-binary=:all: \
                 "fastapi>=0.115" \
-                "uvicorn[standard]>=0.32" \
+                "uvicorn>=0.32" "uvloop>=0.21" "httptools>=0.6" "websockets>=13" \
                 "pydantic>=2.9" \
                 "httpx>=0.27" \
                 "sqlglot>=25.5" \
@@ -415,6 +571,62 @@ jobs:
             '
 
   # ---------------------------------------------------------------------------
+  # Tests du service Vision 5S. Ils n'étaient exécutés nulle part : une
+  # régression n'apparaissait qu'au build d'image. Même principe que le job
+  # précédent : on teste dans l'image de base du runtime (Python 3.14, épinglée
+  # comme dans apps/ai-vision-5s/Dockerfile — onnxruntime n'a pas de roue 3.15),
+  # avec les versions figées de requirements-dev.txt. Seuil de couverture (85 %)
+  # porté par [tool.pytest.ini_options] de pyproject.toml.
+  # ---------------------------------------------------------------------------
+  ai-vision-5s-tests:
+    name: Vision 5S tests (pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Tests (dans l'image de base du runtime)
+        run: |
+          docker run --rm --user root --entrypoint /bin/sh \
+            -v "$PWD/apps/ai-vision-5s:/src:ro" \
+            cgr.dev/chainguard/python:latest-dev@sha256:c07959e43e3edece176d20c32428a53014379790169af4ea5de1dc47277eba75 -c '
+              set -eu
+              python -V
+              mkdir -p /w && cd /w && cp -r /src/. . && rm -rf .venv .pytest_cache
+              python -m pip install --quiet --no-cache-dir --only-binary=:all: -r requirements-dev.txt
+              python -m pytest -p no:cacheprovider
+            '
+
+  # ---------------------------------------------------------------------------
+  # Tests du formulaire de contact du site (apps/site-contact). Il est PUBLIC et
+  # SANS AUTHENTIFICATION : c'est précisément le genre de service dont une
+  # régression ne se voit pas — un piège à robots qui cesse de piéger, une
+  # limite de débit qui laisse tout passer, une injection d'en-tête qui rouvre.
+  # ---------------------------------------------------------------------------
+  site-contact-tests:
+    name: Formulaire de contact (pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # Dans l'image de base du runtime, comme les deux jobs précédents :
+      # l'interpréteur testé est celui qui sera livré.
+      - name: Tests (dans l'image de base du runtime)
+        run: |
+          docker run --rm --user root --entrypoint /bin/sh             -v "$PWD/apps/site-contact:/src:ro"             cgr.dev/chainguard/python:latest-dev@sha256:79cf63d11b9c9b0858e6b73eeff5a80d258ee590b99407cb4dd4690a90b257fc -c '
+              set -eu
+              python -V
+              mkdir -p /w && cd /w && cp -r /src/. . && rm -rf .pytest_cache
+              python -m pip install --quiet --no-cache-dir --only-binary=:all: -r requirements-dev.txt
+              python -m pytest -p no:cacheprovider --cov=app --cov-report=term-missing --cov-fail-under=98
+            '
+
+  # ---------------------------------------------------------------------------
   # Scan d'images conteneur (§14.2 ; règle §18.2.1 : aucune CVE Critique/Haute).
   # Build Docker + Trivy, uniquement sur push main/develop (étape lourde).
   # ignore-unfixed : ne bloque pas sur les CVE sans correctif disponible amont.
@@ -425,7 +637,10 @@ jobs:
     # 50 min : l'image web compile désormais les 6 locales (AOT ×6, ~15-20 min
     # de build Docker) avant le scan.
     timeout-minutes: 50
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+    # Pas sur `main` : le job deploy-preprod (cd-preprod.yml) y construit et
+    # scanne exactement ces images avant de les publier. Les construire ici
+    # aussi doublait ~20 min de build Docker par commit.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     strategy:
       fail-fast: false
       matrix:
@@ -484,7 +699,13 @@ jobs:
   # ---------------------------------------------------------------------------
   e2e-smoke:
     name: E2E smoke (Playwright)
-    runs-on: ubuntu-latest
+    # Runner EPINGLE, volontairement. `ubuntu-latest` est passe a Ubuntu 26.04 le
+    # 2026-11-05 et `playwright install` s'y arrete net : « ERROR: Playwright does
+    # not support chromium on ubuntu26.04-x64 » (version verrouillee : 1.60.0).
+    # Le job echouait donc pour une raison etrangere au code, et bloquait le
+    # deploiement de preproduction. A rouvrir quand Playwright annonce 26.04 :
+    # monter la version et revenir a ubuntu-latest. Revue : 2026-12-15.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
 
     defaults:
@@ -505,8 +726,24 @@ jobs:
         # versions exactes livrées, pas contre une résolution recalculée.
         run: npm ci --no-audit --no-fund
 
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+      - name: Install Playwright browser
+        # Le navigateur vient du CDN Playwright : c'est la seule partie dont le
+        # job ne peut pas se passer, et elle doit faire echouer l'etape.
+        run: npx playwright install chromium
+
+      - name: Install system fonts (best effort)
+        # `--with-deps` a ete scinde volontairement. Les bibliotheques que Chromium
+        # reclame sont deja dans l'image du runner ; ce que cette etape ajoute,
+        # ce sont des POLICES (fonts-*, xfonts-*). Or le miroir apt du runner
+        # tombe par periodes (« Temporary failure resolving
+        # 'azure.archive.ubuntu.com' », apt sort en 100) : le 2026-11-11, une
+        # panne d'une heure a fait echouer la CI de `main` deux fois de suite et
+        # saute le deploiement de preproduction, pour une raison etrangere au
+        # code. Les tests de fumee lisent le DOM et du texte, pas des pixels :
+        # une police de repli ne change pas leur verdict. L'etape reste donc
+        # informative, et c'est « Run smoke tests » qui juge.
+        continue-on-error: true
+        run: npx playwright install-deps chromium
 
       - name: Run smoke tests
         run: npm run e2e
@@ -578,6 +815,12 @@ jobs:
           echo "GET /v3/api-docs -> HTTP $code ($(wc -c < /tmp/openapi.json) octets)"
           test "$code" = "200"
 
+      # Laisse une trace de ce qui reste AVANT le scan. Quand le runner meurt en
+      # cours de route, son journal s'arrête net et il ne reste rien à lire :
+      # cette ligne est la seule mesure dont on disposera la prochaine fois.
+      - name: Mémoire disponible avant le scan
+        run: free -m
+
       # --- Scan API (actif, ciblé OpenAPI) -----------------------------------
       # On ne scanne QUE l'API via sa spec OpenAPI : la racine HTTP renvoie 401
       # (auth requise) — un baseline/spider y est inutile et échoue (« spider error
@@ -588,6 +831,19 @@ jobs:
       # écrit son rapport par défaut (report_json.json) et le relit ensuite ; un nom
       # custom casse l'action (« report_json.json does not exist »).
       # allow_issue_writing:false : pas de création d'issue GitHub.
+      # -z "-Xmx5g" : zap.sh prend par défaut 1/4 de la mémoire du runner (~3 Go
+      # utiles sur 16), et l'add-on insights arrête ZAP à 95 % du tas
+      # (insights.memHigh / insights.exitAuto) : le scan actif de la spec OpenAPI,
+      # qui grossit à chaque module, s'interrompait sans rapport. Un -Xmx passé en
+      # option ZAP est repris par zap.sh comme taille de tas.
+      #
+      # 5 Go et pas 8 : à 8, les runs 42204518362 et 42211177109 sont morts au
+      # même endroit, vers la 14e minute de scan, sur « The runner has received a
+      # shutdown signal » — ce n'est pas ZAP qui s'arrête, c'est la VM. Le total
+      # demandé dépassait ses 16 Go : 8 pour ZAP, jusqu'à 4 pour l'engine, plus
+      # le tmpfs de Postgres, qui est de la RAM. L'engine est désormais borné à
+      # 1 Go et le tmpfs à 512 Mo (docker-compose.dast.yml) ; avec 5 Go ici, le
+      # budget tient, tas d'insights compris.
       - name: ZAP API scan (OpenAPI /v3/api-docs)
         uses: zaproxy/action-api-scan@77dfa9a647bb0f583e39d4df8531634d6ddd8df4 # v0.9.0
         with:
@@ -596,6 +852,22 @@ jobs:
           rules_file_name: '.zap/rules.tsv'
           allow_issue_writing: false
           fail_action: false
+          # -T 20 : BORNE LE SCAN LUI-MEME a 20 minutes.
+          #
+          # Sans cette borne, ZAP n'a aucune limite interne : il s'arrete quand il
+          # a fini. Le meme arbre a ete scanne en 19 min sur une PR et tournait
+          # encore a 35 min sur le push de fusion correspondant (run 42036709480),
+          # ou le delai du job l'a tue — emportant avec lui le scan d'image et le
+          # deploiement de preprod, tous deux verts par ailleurs. Un scan tue ne
+          # rend AUCUN rapport : on perd la mesure en plus du temps.
+          #
+          # Avec -T, ZAP arrete son balayage actif au bout de 20 minutes et ECRIT
+          # SON RAPPORT. Le portail ci-dessous l'evalue normalement : une alerte
+          # HIGH deja trouvee bloque toujours. On echange une couverture de scan
+          # eventuellement incomplete — signalee dans l'artefact — contre un
+          # resultat qui existe, ce qui vaut mieux qu'une couverture complete une
+          # fois sur deux. Revue : 2027-05-05.
+          cmd_options: '-z "-Xmx5g" -T 20'
           artifact_name: zap-api-scan-report
 
       # --- Gate : échec UNIQUEMENT sur alerte de risque HIGH (riskcode=3) ------
@@ -631,3 +903,80 @@ jobs:
           path: dast-stack.log
           if-no-files-found: warn
           retention-days: 7
+
+  # ---------------------------------------------------------------------------
+  # Périmètre perf : le gate k6 ne tourne que si le moteur (ou ce qu'il charge
+  # au démarrage) a changé — même filtre que l'ancien déclencheur `paths`.
+  # ---------------------------------------------------------------------------
+  changes:
+    name: Périmètre modifié
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      perf: ${{ steps.diff.outputs.perf }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Fichiers modifiés
+        id: diff
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # Premier push d'une branche : `before` vaut 0000… — on joue la prudence.
+          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "perf=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if git diff --name-only "$BASE" HEAD | grep -qE '^(apps/api-quality-engine/|\.github/workflows/perf-k6\.yml$|docker-compose\.dev\.yml$|infra/keycloak/)'; then
+            echo "perf=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "perf=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  perf-k6:
+    name: Perf
+    # `build-test` EN PLUS de `changes` : ce job consomme le jar qu'il publie.
+    # Il attend donc la construction au lieu de tourner en parallele -- ce qu'il
+    # passait de toute facon a recompiler le moteur dans Docker, en plus long et
+    # en dependant de Maven Central.
+    needs: [changes, build-test]
+    if: needs.changes.outputs.perf == 'true'
+    uses: ./.github/workflows/perf-k6.yml
+    with:
+      jar-artifact: java-jars
+    permissions:
+      contents: read
+
+  # ---------------------------------------------------------------------------
+  # Déploiement continu préprod : construit, scanne (bloquant) et publie les
+  # images UNIQUEMENT si tous les contrôles ci-dessus sont verts. Le cluster tire
+  # ensuite les images de ce commit (infra/k8s/auto-deploy.sh).
+  # `!cancelled()` + test des résultats : un job sauté (perf hors périmètre,
+  # OWASP DC désactivé) n'empêche pas le déploiement, un job rouge si.
+  # ---------------------------------------------------------------------------
+  deploy-preprod:
+    name: CD préprod
+    needs:
+      - build-test
+      - secrets-scan
+      - infra-onprem
+      - sast-semgrep
+      - sca-trivy-deps
+      - sca-owasp
+      - frontend-build
+      - ai-service-tests
+      - ai-vision-5s-tests
+      - site-contact-tests
+      - e2e-smoke
+      - dast-zap
+      - perf-k6
+    if: >-
+      !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    uses: ./.github/workflows/cd-preprod.yml
+    permissions:
+      contents: read
+      packages: write
+      id-token: write

@@ -12,6 +12,14 @@ global:
   # quelle version tourne. La CI ne publie d'images que sur un tag vX.Y.Z.
   imageTag: ""
   imagePullPolicy: IfNotPresent
+  # NOEUD UNIQUE, memoire deja reservee : on arrete l'ancien pod avant de creer
+  # le nouveau. Sans cela le pod supplementaire reste Pending faute de memoire
+  # a reserver, et le deploiement n'aboutit pas (cf. commentaire du template).
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   # Pas de imagePullSecrets : les paquets GHCR du projet sont publics,
   # verifie par un tirage anonyme depuis le noeud. En declarer un
   # inscrirait un jeton dans le cluster sans rien apporter.
@@ -87,8 +95,10 @@ ingress:
     # more_set_headers l'emporte), sans toucher à la config partagée des autres
     # projets. `unsafe-inline`/`unsafe-eval` sont CONSERVÉS : l'application tourne
     # avec aujourd'hui ; les retirer demande une vérification applicative dédiée.
+    # `blob:` en img-src, frame-src et object-src : l'aperçu de la GED (ADR 0094)
+    # affiche un PDF ou une image lus en mémoire, jamais une adresse extérieure.
     nginx.ingress.kubernetes.io/configuration-snippet: |
-      more_set_headers "Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
+      more_set_headers "Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob:; object-src 'self' blob:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
   host: preprod.qualitos.openlabconsulting.com
   tls:
     enabled: true
@@ -122,11 +132,33 @@ services:
     replicas: 1
     env:
       DB_URL: jdbc:postgresql://postgres.qualitos-preprod.svc.cluster.local:5432/qualitos_core
+      QUALITY_ENGINE_BASE_URL: http://api-quality-engine.qualitos-preprod.svc.cluster.local:8082
+      # Comptes de connexion (ADR 0079) : l'API d'administration Keycloak par
+      # l'adresse INTERNE — le WAF de l'ingress refuse ses écritures.
+      IDENTITY_KEYCLOAK_URL: http://keycloak.qualitos-preprod.svc.cluster.local:8080/auth
+      # Le receptacle de courriel vit DANS la grappe : son nom resout vers une
+      # adresse privee, que MailHostPolicy refuse en edition SaaS pour ne pas
+      # faire du reglage de messagerie un scanner de reseau interne (SSRF,
+      # §11.1 A10). Cette surcharge leve la regle ICI, et ici seulement, pour
+      # qu'une organisation de recette puisse designer le receptacle comme elle
+      # designerait un vrai serveur. Contrepartie assumee sur cet
+      # environnement : un administrateur de client y peut sonder le reseau de
+      # la grappe. Le drapeau existe deja pour l'on-premise, ou un relais
+      # interne est le cas normal.
+      QUALITOS_MAIL_ALLOW_INTERNAL_HOSTS: "true"
+    # KEYCLOAK_PROVISIONER_SECRET, lu dans Keycloak par deploy.sh.
+    # qualitos-api-core-secrets : QUALITOS_SECRET_KEY, la cle des secrets
+    # relisibles (ADR 0127). Engendree UNE FOIS par deploy.sh et jamais
+    # regeneree : une cle neuve rendrait indechiffrables les mots de passe
+    # SMTP deja enregistres.
+    extraSecretRefs: [qualitos-api-core-identity, qualitos-api-core-secrets]
   api-quality-engine:
     replicas: 1
     env:
       DB_URL: jdbc:postgresql://postgres.qualitos-preprod.svc.cluster.local:5432/qualitos_quality
       AI_SERVICE_URL: http://ai-service.qualitos-preprod.svc.cluster.local:8085
+      CORE_BASE_URL: http://api-core.qualitos-preprod.svc.cluster.local:8081
+      WEB_BASE_URL: https://preprod.qualitos.openlabconsulting.com
       # Mode bearer OBLIGATOIRE : l'ai-service valide reellement les jetons ici,
       # et rejette X-Dev-Claims. Sans ce reglage, toutes les fonctions d'IA
       # repondent 502 — c'est la panne constatee au premier deploiement.
@@ -139,6 +171,9 @@ services:
       AI_TOKEN_URI: https://preprod.qualitos.openlabconsulting.com/auth/realms/qualitos/protocol/openid-connect/token
       AI_CLIENT_ID: api-quality-engine-ai
       QUALITOS_KAFKA_ENABLED: "false"
+      # Isolation des clients par la base (ADR 0086). Retour arrière : "false",
+      # pris en compte au redémarrage suivant, sans migration.
+      QUALITOS_RLS_ENABLED: "true"
       # Stockage objet des pièces jointes (photos de NC §4.3, preuves CAPA §4.2).
       # Tant qu'il est coupé, les deux répondent 503 : l'écran annonce alors que
       # le stockage est désactivé sur cet environnement — franc, mais muet.
@@ -159,7 +194,7 @@ services:
     # Troisième Secret : les clés du stockage objet, dérivées du secret MinIO par
     # deploy.sh. Séparé pour la même raison — faire tourner une clé de stockage
     # ne doit pas obliger à toucher aux mots de passe de base.
-    extraSecretRefs: [qualitos-api-quality-engine-ai, qualitos-api-quality-engine-storage]
+    extraSecretRefs: [qualitos-api-quality-engine-ai, qualitos-api-quality-engine-storage, qualitos-api-quality-engine-db]
   api-iot-hub:
     replicas: 1
     env:
@@ -223,3 +258,9 @@ services:
 
 autoscaling:
   enabled: false
+
+# Le receptacle de courriel : allume ICI et nulle part ailleurs. Il retient les
+# messages au lieu de les remettre, ce qui est exactement ce qu'on veut d'un
+# environnement de recette, et exactement ce qu'on ne veut pas ailleurs.
+mailcatcher:
+  enabled: true

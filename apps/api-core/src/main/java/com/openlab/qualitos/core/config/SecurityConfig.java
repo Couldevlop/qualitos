@@ -1,6 +1,10 @@
 package com.openlab.qualitos.core.config;
 
 import com.openlab.qualitos.core.security.TenantJwtFilter;
+import com.openlab.qualitos.core.user.MemberProvisioning;
+import com.openlab.qualitos.core.user.MemberProvisioningFilter;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -35,6 +39,7 @@ import java.util.stream.Collectors;
  *   <li>OAuth2 Resource Server avec JWT Keycloak.</li>
  *   <li>/api/v1/tenants réservé ROLE_SUPER_ADMIN.</li>
  *   <li>/api/v1/users réservé ROLE_ADMIN + ROLE_SUPER_ADMIN.</li>
+ *   <li>/api/v1/directory : lecture seule pour tout utilisateur authentifié (ADR 0091).</li>
  *   <li>/actuator/health public.</li>
  * </ul>
  */
@@ -83,7 +88,8 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    TenantJwtFilter tenantJwtFilter,
                                                    @org.springframework.beans.factory.annotation.Qualifier("corsConfigurationSource")
-                                                   CorsConfigurationSource corsSource) throws Exception {
+                                                   CorsConfigurationSource corsSource,
+                                                   ObjectProvider<MemberProvisioning> provisioning) throws Exception {
         http
             .cors(cors -> cors.configurationSource(corsSource))
             .csrf(AbstractHttpConfigurer::disable)
@@ -103,6 +109,12 @@ public class SecurityConfig {
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 // Gestion des tenants : Super Admin uniquement
                 .requestMatchers("/api/v1/tenants/**").hasRole("SUPER_ADMIN")
+                // Piste d'audit de la plateforme : l'éditeur, et lui seul. Nommée
+                // ici et pas laissée au « reste » : c'est le journal des actes de
+                // l'éditeur sur les dossiers de TOUS les clients, et le jour où
+                // quelqu'un voudra l'ouvrir à un autre rôle, la décision doit se
+                // prendre dans ce fichier, visible en revue.
+                .requestMatchers("/api/v1/platform-audit/**").hasRole("SUPER_ADMIN")
                 // Gestion des utilisateurs : Admin + Super Admin + Admin DU TENANT.
                 // ADMIN_TENANT était absent : un administrateur de tenant ne pouvait
                 // ni voir son équipe ni lui attribuer un rôle, alors que c'est
@@ -111,6 +123,19 @@ public class SecurityConfig {
                 // celle de l'organisation : le service lit le tenant dans le JWT.
                 .requestMatchers("/api/v1/users/**")
                     .hasAnyRole("ADMIN", "ADMIN_TENANT", "SUPER_ADMIN")
+                // Annuaire en lecture restreinte (ADR 0091) : tout membre authentifié
+                // de son client, en LECTURE seule. Nommé ici plutôt que laissé au
+                // « reste » : élargir ce chemin doit se voir dans ce fichier.
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/directory/**").authenticated()
+                .requestMatchers("/api/v1/directory/**").denyAll()
+                // Cabinets partenaires. Les trois chemins sont nommes ici, et pas
+                // laisses au « reste » : la frontiere entre qui CONSTITUE un
+                // portefeuille, qui ACCORDE un acces et qui en BENEFICIE doit se lire
+                // dans ce fichier, pas seulement dans trois @PreAuthorize disperses.
+                .requestMatchers("/api/v1/partner-firms/**").hasRole("SUPER_ADMIN")
+                .requestMatchers("/api/v1/partner-access/**")
+                    .hasAnyRole("ADMIN", "ADMIN_TENANT")
+                .requestMatchers("/api/v1/partner/**").hasRole("CONSULTANT")
                 // Tout le reste nécessite une authentification
                 .anyRequest().authenticated()
             )
@@ -119,7 +144,10 @@ public class SecurityConfig {
             )
             // TenantJwtFilter s'exécute AVANT l'authentification Spring Security
             // pour peupler TenantContext avant que les services ne soient appelés
-            .addFilterBefore(tenantJwtFilter, UsernamePasswordAuthenticationFilter.class);
+            .addFilterBefore(tenantJwtFilter, UsernamePasswordAuthenticationFilter.class)
+            // L'annuaire se remplit à la première connexion (ADR 0093) : APRÈS la
+            // validation du jeton, jamais sur un jeton refusé.
+            .addFilterAfter(new MemberProvisioningFilter(provisioning), BearerTokenAuthenticationFilter.class);
 
         return http.build();
     }

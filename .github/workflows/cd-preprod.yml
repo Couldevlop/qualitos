@@ -15,9 +15,13 @@ name: CD préproduction
 # ne peut pas s'appuyer sur `latest` : deux déploiements successifs seraient
 # indiscernables, et un retour arrière impossible à désigner.
 
+# Plus de déclencheur `push` propre : ce workflow est APPELÉ par la CI (job
+# `deploy-preprod` de ci.yml), une fois tous les contrôles verts sur `main`.
+# Auparavant, CI et CD partaient en parallèle sur le même commit : les images
+# étaient construites deux fois (image-scan de la CI, puis ici) et publiées même
+# quand la CI échouait. Un commit = un seul pipeline, qui ne publie que du vert.
 on:
-  push:
-    branches: [main]
+  workflow_call:
   # Permet de rejouer un déploiement sans nouveau commit (reprise après incident).
   workflow_dispatch:
     inputs:
@@ -50,11 +54,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { service: api-core,           context: ., dockerfile: apps/api-core/Dockerfile }
-          - { service: api-quality-engine, context: ., dockerfile: apps/api-quality-engine/Dockerfile }
-          - { service: api-iot-hub,        context: ., dockerfile: apps/api-iot-hub/Dockerfile }
+          - { service: api-core,           context: ., dockerfile: apps/api-core/Dockerfile, jar: true }
+          - { service: api-quality-engine, context: ., dockerfile: apps/api-quality-engine/Dockerfile, jar: true }
+          - { service: api-iot-hub,        context: ., dockerfile: apps/api-iot-hub/Dockerfile, jar: true }
           - { service: ai-service,         context: apps/ai-service, dockerfile: apps/ai-service/Dockerfile }
           - { service: web,                context: apps/web,        dockerfile: apps/web/Dockerfile }
+          # Site de présentation (qualitos.fr) et son formulaire. Déployés dans
+          # leur propre namespace par infra/k8s/site/deploy.sh.
+          - { service: site,               context: apps/site,         dockerfile: apps/site/Dockerfile }
+          - { service: site-contact,       context: apps/site-contact, dockerfile: apps/site-contact/Dockerfile }
 
     steps:
       - name: Checkout
@@ -68,9 +76,31 @@ jobs:
         # étiquette qui n'a jamais été publiée.
         run: echo "tag=main-$(git rev-parse --short=12 HEAD)" >> "$GITHUB_OUTPUT"
 
+      # Le jar deja construit, pour les trois images Java. Voir l'en-tete de
+      # leur Dockerfile : on ne recompile plus dans Docker, afin de ne plus
+      # dependre de Maven Central au moment de publier une image.
+      - name: Recuperer les jars Java
+        if: matrix.jar
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: java-jars
+          path: ci/jar
+
+      - name: Verifier le jar apporte
+        if: matrix.jar
+        run: |
+          if [ ! -s "ci/jar/${{ matrix.service }}.jar" ]; then
+            echo "::error::ci/jar/${{ matrix.service }}.jar est absent ou vide."
+            ls -lR ci 2>/dev/null || true
+            exit 1
+          fi
+          ls -l "ci/jar/${{ matrix.service }}.jar"
+
       - name: Build image
         run: >
-          docker build -t "$IMAGE_PREFIX/${{ matrix.service }}:${{ steps.meta.outputs.tag }}"
+          docker build
+          ${{ matrix.jar && '--build-arg JAR_SOURCE=prebuilt' || '' }}
+          -t "$IMAGE_PREFIX/${{ matrix.service }}:${{ steps.meta.outputs.tag }}"
           -f ${{ matrix.dockerfile }} ${{ matrix.context }}
 
       # Règle §18.2.6 : aucun déploiement sans scan vert. Le scan est BLOQUANT,

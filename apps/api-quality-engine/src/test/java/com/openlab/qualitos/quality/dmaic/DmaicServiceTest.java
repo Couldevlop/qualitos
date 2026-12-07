@@ -6,6 +6,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -21,6 +22,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -149,9 +151,65 @@ class DmaicServiceTest {
         DmaicProject p = project(DmaicStatus.ACTIVE, DmaicPhase.CONTROL);
         when(projectRepo.findByIdAndTenantId(p.getId(), TENANT)).thenReturn(Optional.of(p));
         when(projectRepo.save(p)).thenReturn(p);
+        service.setPhaseGate(gate(phase -> List.of(), List.of()));
         service.advancePhase(p.getId());
         assertThat(p.getStatus()).isEqualTo(DmaicStatus.COMPLETED);
         assertThat(p.getCompletedAt()).isNotNull();
+    }
+
+    @Test
+    void advance_control_sansVerrou_completes() {
+        // Aucun verrou branché (test unitaire du service seul) : rien ne s'oppose.
+        DmaicProject p = project(DmaicStatus.ACTIVE, DmaicPhase.CONTROL);
+        when(projectRepo.findByIdAndTenantId(p.getId(), TENANT)).thenReturn(Optional.of(p));
+        when(projectRepo.save(p)).thenReturn(p);
+        service.advancePhase(p.getId());
+        assertThat(p.getStatus()).isEqualTo(DmaicStatus.COMPLETED);
+    }
+
+    @Test
+    void advance_control_actionsInachevees_neClotPas() {
+        // Clore, c'est déclarer le problème résolu : une action à 60 % l'interdit.
+        DmaicProject p = project(DmaicStatus.ACTIVE, DmaicPhase.CONTROL);
+        when(projectRepo.findByIdAndTenantId(p.getId(), TENANT)).thenReturn(Optional.of(p));
+        service.setPhaseGate(gate(phase -> List.of(),
+                List.of("Action à 60 % : « Changer l'outil »", "Plan de surveillance")));
+        // La LISTE voyage, pas seulement son premier élément : un projet bloqué
+        // par deux points se soldait sinon deux fois, à l'aveugle.
+        assertThatThrownBy(() -> service.advancePhase(p.getId()))
+                .isInstanceOf(DmaicGateException.class)
+                .hasMessageContaining("2 point(s) à solder")
+                .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.type(DmaicGateException.class))
+                .extracting(DmaicGateException::reasons, org.assertj.core.api.InstanceOfAssertFactories.list(String.class))
+                .containsExactly("Action à 60 % : « Changer l'outil »", "Plan de surveillance");
+        assertThat(p.getStatus()).isEqualTo(DmaicStatus.ACTIVE);
+        assertThat(p.getPhase()).isEqualTo(DmaicPhase.CONTROL);
+        verify(projectRepo, never()).save(any());
+    }
+
+    @Test
+    void advance_incompletePhase_isBlocked() {
+        DmaicProject p = project(DmaicStatus.ACTIVE, DmaicPhase.DEFINE);
+        when(projectRepo.findByIdAndTenantId(p.getId(), TENANT)).thenReturn(Optional.of(p));
+        service.setPhaseGate(gate(phase -> phase == DmaicPhase.DEFINE ? List.of("Qui est concerné ?") : List.of(), List.of()));
+        assertThatThrownBy(() -> service.advancePhase(p.getId()))
+                .isInstanceOf(DmaicGateException.class)
+                .hasMessageContaining("1 réponse(s) manquante(s)")
+                .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.type(DmaicGateException.class))
+                .extracting(DmaicGateException::reasons, org.assertj.core.api.InstanceOfAssertFactories.list(String.class))
+                .containsExactly("Qui est concerné ?");
+        assertThat(p.getPhase()).isEqualTo(DmaicPhase.DEFINE);
+        verify(projectRepo, never()).save(any());
+    }
+
+    @Test
+    void advance_completePhase_passesTheGate() {
+        DmaicProject p = project(DmaicStatus.ACTIVE, DmaicPhase.MEASURE);
+        when(projectRepo.findByIdAndTenantId(p.getId(), TENANT)).thenReturn(Optional.of(p));
+        when(projectRepo.save(p)).thenReturn(p);
+        service.setPhaseGate(gate(phase -> List.of(), List.of()));
+        service.advancePhase(p.getId());
+        assertThat(p.getPhase()).isEqualTo(DmaicPhase.ANALYZE);
     }
 
     @Test
@@ -285,6 +343,28 @@ class DmaicServiceTest {
     }
 
     @Test
+    void listMeasures_returnsProjectMeasuresInRecordOrder() {
+        DmaicProject p = project(DmaicStatus.COMPLETED, DmaicPhase.CONTROL);
+        ProcessMeasure m1 = measure(p, 15.0); ProcessMeasure m2 = measure(p, 16.0);
+        when(projectRepo.findByIdAndTenantId(p.getId(), TENANT)).thenReturn(Optional.of(p));
+        when(measureRepo.findByProjectIdOrderByRecordedAtAsc(p.getId())).thenReturn(List.of(m1, m2));
+
+        List<DmaicDto.MeasureResponse> r = service.listMeasures(p.getId());
+
+        assertThat(r).extracting(DmaicDto.MeasureResponse::value).containsExactly(15.0, 16.0);
+        assertThat(r).allSatisfy(m -> assertThat(m.projectId()).isEqualTo(p.getId()));
+    }
+
+    @Test
+    void listMeasures_projectOfAnotherTenant_throws() {
+        UUID id = UUID.randomUUID();
+        when(projectRepo.findByIdAndTenantId(id, TENANT)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.listMeasures(id))
+                .isInstanceOf(DmaicProjectNotFoundException.class);
+        verifyNoInteractions(measureRepo);
+    }
+
+    @Test
     void computeCapability_delegates() {
         DmaicProject p = project(DmaicStatus.ACTIVE, DmaicPhase.MEASURE);
         p.setSpecLowerLimit(10.0); p.setSpecUpperLimit(20.0); p.setSpecTarget(15.0);
@@ -300,11 +380,25 @@ class DmaicServiceTest {
         assertThat(r).isSameAs(expected);
     }
 
+    @Test
+    void computeCapability_ignoresAMeasureWithoutValue() {
+        DmaicProject p = project(DmaicStatus.ACTIVE, DmaicPhase.MEASURE);
+        ProcessMeasure m1 = measure(p, 15.0); ProcessMeasure sansValeur = measure(p, null);
+        when(projectRepo.findByIdAndTenantId(p.getId(), TENANT)).thenReturn(Optional.of(p));
+        when(measureRepo.findByProjectIdOrderByRecordedAtAsc(p.getId())).thenReturn(List.of(m1, sansValeur));
+        DmaicDto.CapabilityResponse expected = new DmaicDto.CapabilityResponse(
+                1, 15.0, 0.0, 15.0, 15.0, null, null, null,
+                null, null, null, null, null, "ok", List.of());
+        when(calculator.compute(List.of(15.0), null, null, null)).thenReturn(expected);
+
+        assertThat(service.computeCapability(p.getId())).isSameAs(expected);
+    }
+
     // --- devices ---
     @Test
     void listDevices_noFilter() {
         Pageable p = PageRequest.of(0, 10);
-        when(deviceRepo.findAll(p)).thenReturn(new PageImpl<>(List.of(device("DEV-1", PokaYokeType.PREVENTION))));
+        when(deviceRepo.findVisible(TENANT, p)).thenReturn(new PageImpl<>(List.of(device("DEV-1", PokaYokeType.PREVENTION))));
         Page<DmaicDto.DeviceSummary> r = service.listDevices(null, null, p);
         assertThat(r.getContent()).hasSize(1);
     }
@@ -312,32 +406,32 @@ class DmaicServiceTest {
     @Test
     void listDevices_byType() {
         Pageable p = PageRequest.of(0, 10);
-        when(deviceRepo.findByType(PokaYokeType.DETECTION, p))
+        when(deviceRepo.findVisibleByType(TENANT, PokaYokeType.DETECTION, p))
                 .thenReturn(new PageImpl<>(List.of(device("DEV-DET", PokaYokeType.DETECTION))));
         service.listDevices(PokaYokeType.DETECTION, null, p);
-        verify(deviceRepo).findByType(PokaYokeType.DETECTION, p);
+        verify(deviceRepo).findVisibleByType(TENANT, PokaYokeType.DETECTION, p);
     }
 
     @Test
     void listDevices_byMechanism() {
         Pageable p = PageRequest.of(0, 10);
-        when(deviceRepo.findByMechanism(PokaYokeMechanism.SENSOR, p))
+        when(deviceRepo.findVisibleByMechanism(TENANT, PokaYokeMechanism.SENSOR, p))
                 .thenReturn(new PageImpl<>(List.of(device("DEV-SENSOR", PokaYokeType.DETECTION))));
         service.listDevices(null, PokaYokeMechanism.SENSOR, p);
-        verify(deviceRepo).findByMechanism(PokaYokeMechanism.SENSOR, p);
+        verify(deviceRepo).findVisibleByMechanism(TENANT, PokaYokeMechanism.SENSOR, p);
     }
 
     @Test
     void getDevice_byId() {
         PokaYokeDevice d = device("X", PokaYokeType.PREVENTION);
-        when(deviceRepo.findById(d.getId())).thenReturn(Optional.of(d));
+        when(deviceRepo.findVisibleById(d.getId(), TENANT)).thenReturn(Optional.of(d));
         assertThat(service.getDevice(d.getId()).id()).isEqualTo(d.getId());
     }
 
     @Test
     void getDevice_notFound() {
         UUID id = UUID.randomUUID();
-        when(deviceRepo.findById(id)).thenReturn(Optional.empty());
+        when(deviceRepo.findVisibleById(id, TENANT)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.getDevice(id))
                 .isInstanceOf(PokaYokeDeviceNotFoundException.class);
     }
@@ -345,24 +439,182 @@ class DmaicServiceTest {
     @Test
     void getDeviceByCode_found() {
         PokaYokeDevice d = device("PY-ABC", PokaYokeType.PREVENTION);
-        when(deviceRepo.findByCode("PY-ABC")).thenReturn(Optional.of(d));
+        when(deviceRepo.findVisibleByCode("PY-ABC", TENANT)).thenReturn(Optional.of(d));
         assertThat(service.getDeviceByCode("PY-ABC").code()).isEqualTo("PY-ABC");
     }
 
     @Test
     void getDeviceByCode_notFound() {
-        when(deviceRepo.findByCode("nope")).thenReturn(Optional.empty());
+        when(deviceRepo.findVisibleByCode("nope", TENANT)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.getDeviceByCode("nope"))
                 .isInstanceOf(PokaYokeDeviceNotFoundException.class);
     }
 
+    // --- une action devient un detrompeur de la bibliotheque -----------------
+
+    /**
+     * « Une action DMAIC devient un detrompeur inscrit a la bibliotheque,
+     * reutilisable sur une autre ligne. »
+     *
+     * <p>Ce que ces bancs tiennent : le dispositif inscrit appartient au client
+     * et jamais au catalogue partage — la solution d'un seul n'a pas a
+     * s'afficher chez tous ; son code est attribue par le serveur, unique la ou
+     * cohabitent le catalogue et les bibliotheques ; et quand un projet est
+     * designe, le dispositif y est deploye dans le meme mouvement, sans quoi la
+     * bibliotheque se remplirait de solutions que personne n'a posees.
+     */
+    private DmaicDto.CreateDeviceRequest demandeDispositif(UUID projectId) {
+        return new DmaicDto.CreateDeviceRequest(
+                "  Gabarit de montage asymetrique  ", " Le capot ne rentre que dans le bon sens. ",
+                PokaYokeType.PREVENTION, PokaYokeMechanism.PHYSICAL_SHAPE,
+                "manufacturing", "ligne 2", "low",
+                " Projet DMAIC DM-2026-004 - action du 2026-11-02 ", projectId);
+    }
+
+    private PokaYokeDevice capteDispositif() {
+        when(deviceRepo.save(any())).thenAnswer(inv -> {
+            PokaYokeDevice d = inv.getArgument(0);
+            d.setId(UUID.randomUUID());
+            d.setCreatedAt(Instant.now());
+            d.setUpdatedAt(Instant.now());
+            return d;
+        });
+        return null;
+    }
+
+    @Test
+    void createDevice_appartientAuClientEtCiteSonOrigine() {
+        capteDispositif();
+
+        DmaicDto.DeviceDetail r = service.createDevice(demandeDispositif(null));
+
+        ArgumentCaptor<PokaYokeDevice> c = ArgumentCaptor.forClass(PokaYokeDevice.class);
+        verify(deviceRepo).save(c.capture());
+        assertThat(c.getValue().getTenantId()).isEqualTo(TENANT);
+        assertThat(c.getValue().getSourceReference())
+                .isEqualTo("Projet DMAIC DM-2026-004 - action du 2026-11-02");
+        assertThat(r.own()).isTrue();
+        assertThat(r.sourceReference()).isEqualTo("Projet DMAIC DM-2026-004 - action du 2026-11-02");
+    }
+
+    @Test
+    void createDevice_rogneLesBordsEtLaisseLesChampsVidesANull() {
+        capteDispositif();
+
+        service.createDevice(new DmaicDto.CreateDeviceRequest(
+                " Gabarit ", "   ", PokaYokeType.DETECTION, PokaYokeMechanism.SENSOR,
+                "", null, "  ", " origine ", null));
+
+        ArgumentCaptor<PokaYokeDevice> c = ArgumentCaptor.forClass(PokaYokeDevice.class);
+        verify(deviceRepo).save(c.capture());
+        assertThat(c.getValue().getName()).isEqualTo("Gabarit");
+        // Une chaine vide n'est pas une valeur : elle se lirait comme un champ
+        // renseigne alors que personne n'a rien ecrit.
+        assertThat(c.getValue().getDescription()).isNull();
+        assertThat(c.getValue().getApplicableIndustries()).isNull();
+        assertThat(c.getValue().getExamples()).isNull();
+        assertThat(c.getValue().getImplementationCost()).isNull();
+    }
+
+    @Test
+    void createDevice_numeroteLeCodeDansLaBibliothequeDuClient() {
+        capteDispositif();
+        when(deviceRepo.countByTenantId(TENANT)).thenReturn(4L);
+        when(deviceRepo.existsByCode(any())).thenReturn(false);
+
+        DmaicDto.DeviceDetail r = service.createDevice(demandeDispositif(null));
+
+        assertThat(r.code()).isEqualTo("PY-" + TENANT.toString().substring(0, 8).toUpperCase() + "-005");
+    }
+
+    @Test
+    void createDevice_passeUnCodeDejaPris() {
+        // Un dispositif supprime laisse un trou que le compteur ne voit pas :
+        // le code attendu est deja pris, et l'ecriture echouerait au lieu de se
+        // decaler.
+        capteDispositif();
+        when(deviceRepo.countByTenantId(TENANT)).thenReturn(1L);
+        String prefixe = "PY-" + TENANT.toString().substring(0, 8).toUpperCase();
+        when(deviceRepo.existsByCode(prefixe + "-002")).thenReturn(true);
+        when(deviceRepo.existsByCode(prefixe + "-003")).thenReturn(false);
+
+        assertThat(service.createDevice(demandeDispositif(null)).code())
+                .isEqualTo(prefixe + "-003");
+    }
+
+    @Test
+    void createDevice_deploieLeDispositifSurLeProjetDesigne() {
+        capteDispositif();
+        DmaicProject p = project(DmaicStatus.ACTIVE, DmaicPhase.IMPROVE);
+        when(projectRepo.findByIdAndTenantId(p.getId(), TENANT)).thenReturn(Optional.of(p));
+        when(deviceRepo.findVisibleById(any(), eq(TENANT))).thenAnswer(inv -> {
+            PokaYokeDevice d = new PokaYokeDevice();
+            d.setId(inv.getArgument(0));
+            d.setCode("PY-X");
+            d.setName("Gabarit");
+            d.setType(PokaYokeType.PREVENTION);
+            d.setMechanism(PokaYokeMechanism.PHYSICAL_SHAPE);
+            d.setTenantId(TENANT);
+            return Optional.of(d);
+        });
+        when(assignmentRepo.save(any())).thenAnswer(inv -> {
+            PokaYokeAssignment a = inv.getArgument(0);
+            a.setId(UUID.randomUUID());
+            a.setCreatedAt(Instant.now());
+            a.setUpdatedAt(Instant.now());
+            return a;
+        });
+
+        service.createDevice(demandeDispositif(p.getId()));
+
+        ArgumentCaptor<PokaYokeAssignment> c = ArgumentCaptor.forClass(PokaYokeAssignment.class);
+        verify(assignmentRepo).save(c.capture());
+        assertThat(c.getValue().getProject().getId()).isEqualTo(p.getId());
+        assertThat(c.getValue().getStatus()).isEqualTo(PokaYokeAssignmentStatus.PROPOSED);
+        assertThat(c.getValue().getNote()).isEqualTo("Projet DMAIC DM-2026-004 - action du 2026-11-02");
+    }
+
+    @Test
+    void createDevice_sansClientNEcritRien() {
+        TenantContext.clear();
+
+        assertThatThrownBy(() -> service.createDevice(demandeDispositif(null)))
+                .isInstanceOf(MissingTenantContextException.class);
+        verify(deviceRepo, never()).save(any());
+    }
+
     // --- assignments ---
+    @Test
+    void listAssignments_returnsProjectAssignments() {
+        DmaicProject p = project(DmaicStatus.COMPLETED, DmaicPhase.CONTROL);
+        PokaYokeAssignment a = assignment(p, PokaYokeAssignmentStatus.VERIFIED);
+        when(projectRepo.findByIdAndTenantId(p.getId(), TENANT)).thenReturn(Optional.of(p));
+        when(assignmentRepo.findByProjectId(p.getId())).thenReturn(List.of(a));
+
+        List<DmaicDto.AssignmentResponse> r = service.listAssignments(p.getId());
+
+        assertThat(r).singleElement().satisfies(x -> {
+            assertThat(x.id()).isEqualTo(a.getId());
+            assertThat(x.status()).isEqualTo(PokaYokeAssignmentStatus.VERIFIED);
+            assertThat(x.deviceCode()).isEqualTo(a.getDevice().getCode());
+        });
+    }
+
+    @Test
+    void listAssignments_projectOfAnotherTenant_throws() {
+        UUID id = UUID.randomUUID();
+        when(projectRepo.findByIdAndTenantId(id, TENANT)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.listAssignments(id))
+                .isInstanceOf(DmaicProjectNotFoundException.class);
+        verifyNoInteractions(assignmentRepo);
+    }
+
     @Test
     void assign_success() {
         DmaicProject p = project(DmaicStatus.ACTIVE, DmaicPhase.IMPROVE);
         PokaYokeDevice d = device("PY-1", PokaYokeType.PREVENTION);
         when(projectRepo.findByIdAndTenantId(p.getId(), TENANT)).thenReturn(Optional.of(p));
-        when(deviceRepo.findById(d.getId())).thenReturn(Optional.of(d));
+        when(deviceRepo.findVisibleById(d.getId(), TENANT)).thenReturn(Optional.of(d));
         when(assignmentRepo.save(any())).thenAnswer(inv -> {
             PokaYokeAssignment a = inv.getArgument(0);
             a.setId(UUID.randomUUID());
@@ -389,7 +641,7 @@ class DmaicServiceTest {
         DmaicProject p = project(DmaicStatus.ACTIVE, DmaicPhase.IMPROVE);
         UUID did = UUID.randomUUID();
         when(projectRepo.findByIdAndTenantId(p.getId(), TENANT)).thenReturn(Optional.of(p));
-        when(deviceRepo.findById(did)).thenReturn(Optional.empty());
+        when(deviceRepo.findVisibleById(did, TENANT)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.assignDevice(p.getId(),
                 new DmaicDto.AssignPokaYokeRequest(did, null)))
                 .isInstanceOf(PokaYokeDeviceNotFoundException.class);
@@ -476,6 +728,25 @@ class DmaicServiceTest {
     }
 
     // --- helpers ---
+    /**
+     * Un verrou de phases dont on choisit les deux réponses : ce qui manque à une
+     * phase, et ce qui empêche de clore.
+     */
+    private static DmaicPhaseGate gate(java.util.function.Function<DmaicPhase, List<String>> manque,
+                                       List<String> empecheClore) {
+        return new DmaicPhaseGate() {
+            @Override
+            public List<String> missing(java.util.UUID projectId, DmaicPhase phase) {
+                return manque.apply(phase);
+            }
+
+            @Override
+            public List<String> blockingCompletion(java.util.UUID projectId) {
+                return empecheClore;
+            }
+        };
+    }
+
     private DmaicProject project(DmaicStatus status, DmaicPhase phase) {
         DmaicProject p = new DmaicProject();
         p.setId(UUID.randomUUID());
@@ -488,7 +759,7 @@ class DmaicServiceTest {
         return p;
     }
 
-    private ProcessMeasure measure(DmaicProject p, double value) {
+    private ProcessMeasure measure(DmaicProject p, Double value) {
         ProcessMeasure m = new ProcessMeasure();
         m.setId(UUID.randomUUID());
         m.setProject(p);

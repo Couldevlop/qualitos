@@ -1,4 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { MatNativeDateModule } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
@@ -8,6 +11,10 @@ import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { SharedModule } from '../../../../shared/shared.module';
+import { DirectoryService } from '../../../../core/directory/directory.service';
+import { UserPickerModule } from '../../../../shared/user-picker/user-picker.module';
+import { FiveWhysSharedModule } from '../../../five-whys/five-whys-shared.module';
+import { IshikawaSharedModule } from '../../../ishikawa/ishikawa-shared.module';
 import { UiModule } from '../../../../shared/ui/ui.module';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ConnectivityService } from '../../../../core/offline/connectivity.service';
@@ -16,8 +23,33 @@ import { FiveWhysAnalysis } from '../../../five-whys/five-whys.types';
 import { IshikawaService } from '../../../ishikawa/ishikawa.service';
 import { IshikawaDiagramResponse } from '../../../ishikawa/ishikawa.types';
 import { NcService } from '../../nc.service';
+import { CapaService } from '../../../capa/capa.service';
+import { ProductsService } from '../../../products/products.service';
 import { NcPhoto, NcResponse, NcStatus, VisionAnalysis } from '../../nc.types';
-import { NcDetailComponent } from './nc-detail.component';
+import { NcDetailComponent, TYPES_DE_PIECE_ACCEPTES } from './nc-detail.component';
+import {
+  CapaActionsDialogComponent
+} from '../../../capa/pages/capa-actions-dialog/capa-actions-dialog.component';
+import {
+  CapaCreateDialogComponent, CapaCreateDialogData
+} from '../../../capa/pages/capa-create-dialog/capa-create-dialog.component';
+import { AuthzService } from '../../../../core/authz/authz.service';
+import {
+  NcCauseAnalysisStubModule
+} from '../../components/nc-cause-analysis/testing/nc-cause-analysis.stub';
+import {
+  CapaActionPanelStubComponent, CapaActionPanelStubModule
+} from '../../../capa/components/capa-action-panel/testing/capa-action-panel.stub';
+import { CapaEvidencePanelStubModule } from '../../../capa/components/capa-evidence-panel/testing/capa-evidence-panel.stub';
+
+/**
+ * Un annuaire muet : ces bancs ne portent pas sur le choix des personnes, et
+ * un sélecteur sans annuaire doit rester inoffensif.
+ */
+const ANNUAIRE_MUET = {
+  search: () => of({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 }),
+  getByAccount: () => throwError(() => ({ status: 404 }))
+};
 
 function buildFiveWhys(overrides: Partial<FiveWhysAnalysis> = {}): FiveWhysAnalysis {
   return {
@@ -87,19 +119,31 @@ describe('NcDetailComponent — section photos', () => {
 
   beforeEach(async () => {
     svc = jasmine.createSpyObj<NcService>('NcService', [
-      'getNc', 'listPhotos', 'uploadPhoto', 'deletePhoto', 'analyzePhotoVision'
+      'getEightDReport', 
+      'getNc', 'listPhotos', 'uploadPhoto', 'deletePhoto', 'analyzePhotoVision', 'subcategories'
     ]);
+    svc.subcategories.and.returnValue(of({ entries: [], defaults: true }));
+    // Le D8 lit le rapport 8D pour n'en tirer que les remerciements : un
+    // rapport vide suffit ici, la discipline n'est pas le sujet de ces bancs.
+    svc.getEightDReport.and.returnValue(of({} as any));
     connectivity = new FakeConnectivity();
 
     await TestBed.configureTestingModule({
       declarations: [NcDetailComponent],
-      imports: [SharedModule, UiModule, NoopAnimationsModule],
+      imports: [SharedModule, UiModule, UserPickerModule, FiveWhysSharedModule,
+                IshikawaSharedModule, NoopAnimationsModule, MatDatepickerModule, MatNativeDateModule,
+                CapaActionPanelStubModule, CapaEvidencePanelStubModule, NcCauseAnalysisStubModule],
       providers: [
+        { provide: DirectoryService, useValue: ANNUAIRE_MUET },
+        // Tous les droits : ces bancs testent l'écran, pas la matrice (ADR 0078).
+        { provide: AuthzService, useValue: { can: () => of(true) } },
         { provide: NcService, useValue: svc },
         { provide: ConnectivityService, useValue: connectivity },
         { provide: AuthService, useValue: { snapshot: () => ({ userId: 'u1' }) } },
         { provide: FiveWhysService, useValue: fiveWhysSpy() },
         { provide: IshikawaService, useValue: ishikawaSpy() },
+        { provide: CapaService, useValue: { updateCase: () => of({}) } },
+        { provide: ProductsService, useValue: { list: () => of([]) } },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { paramMap: convertToParamMap({ id: 'nc-1' }) } }
@@ -238,7 +282,7 @@ describe('NcDetailComponent — section photos', () => {
   it('affiche l’invite initiale tant qu’aucune analyse n’a tourné', () => {
     setup(buildNc(), []);
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('.vision-card')).toBeTruthy();
+    expect(el.querySelector('.vision-block')).toBeTruthy();
     expect(el.querySelector('.vision-scores')).toBeNull();
   });
 
@@ -439,24 +483,49 @@ describe('NcDetailComponent — workflow et escalade CAPA', () => {
       .and.returnValue({ afterClosed: () => of(answer) } as never);
   }
 
+  /**
+   * La fenêtre de clôture répond les deux décisions qu'on lui dicte.
+   *
+   * <p>`undefined` = on renonce. La fenêtre a son propre banc : ici on ne
+   * mesure que le BRANCHEMENT — la fiche l'ouvre-t-elle, et passe-t-elle sa
+   * réponse au serveur ?
+   */
+  function clotureRepond(reponse: { pfmeaImpacted: boolean; controlPlanImpacted: boolean }
+                         | undefined): jasmine.Spy {
+    return spyOn(TestBed.inject(MatDialog), 'open')
+      .and.returnValue({ afterClosed: () => of(reponse) } as never);
+  }
+
   beforeEach(async () => {
     routeId = UUID;
     currentUser = { userId: 'u1' };
     svc = jasmine.createSpyObj<NcService>('NcService', [
-      'getNc', 'listPhotos', 'startAnalysis', 'defineAction', 'close', 'cancel',
-      'escalateToCapa', 'uploadPhoto', 'deletePhoto', 'analyzePhotoVision'
+      'getEightDReport', 
+      'getNc', 'listPhotos', 'startAnalysis', 'defineAction', 'resolve', 'close', 'cancel',
+      'escalateToCapa', 'uploadPhoto', 'deletePhoto', 'analyzePhotoVision', 'subcategories'
     ]);
+    svc.subcategories.and.returnValue(of({ entries: [], defaults: true }));
+    // Le D8 lit le rapport 8D pour n'en tirer que les remerciements : un
+    // rapport vide suffit ici, la discipline n'est pas le sujet de ces bancs.
+    svc.getEightDReport.and.returnValue(of({} as any));
     svc.listPhotos.and.returnValue(of([]));
 
     await TestBed.configureTestingModule({
       declarations: [NcDetailComponent],
-      imports: [SharedModule, UiModule, NoopAnimationsModule],
+      imports: [SharedModule, UiModule, UserPickerModule, FiveWhysSharedModule,
+                IshikawaSharedModule, NoopAnimationsModule, MatDatepickerModule, MatNativeDateModule,
+                CapaActionPanelStubModule, CapaEvidencePanelStubModule, NcCauseAnalysisStubModule],
       providers: [
+        { provide: DirectoryService, useValue: ANNUAIRE_MUET },
+        // Tous les droits : ces bancs testent l'écran, pas la matrice (ADR 0078).
+        { provide: AuthzService, useValue: { can: () => of(true) } },
         { provide: NcService, useValue: svc },
         { provide: ConnectivityService, useValue: new FakeConnectivity() },
         { provide: AuthService, useValue: { snapshot: () => currentUser } },
         { provide: FiveWhysService, useValue: fiveWhysSpy() },
         { provide: IshikawaService, useValue: ishikawaSpy() },
+        { provide: CapaService, useValue: { updateCase: () => of({}) } },
+        { provide: ProductsService, useValue: { list: () => of([]) } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => routeId } } } }
       ]
     }).compileComponents();
@@ -502,13 +571,86 @@ describe('NcDetailComponent — workflow et escalade CAPA', () => {
 
   it('route chaque action vers sa transition serveur', () => {
     setup();
-    svc.defineAction.and.returnValue(of(buildNc({ status: 'ACTION_DEFINED' })));
-    component.defineAction();
-    expect(svc.defineAction).toHaveBeenCalledWith(UUID);
-
+    clotureRepond({ pfmeaImpacted: false, controlPlanImpacted: false });
     svc.close.and.returnValue(of(buildNc({ status: 'CLOSED' })));
-    component.close();
-    expect(svc.close).toHaveBeenCalledWith(UUID);
+    component.close(buildNc({ status: 'RESOLVED' }));
+    expect(svc.close).toHaveBeenCalledWith(
+      UUID, { pfmeaImpacted: false, controlPlanImpacted: false });
+  });
+
+  /**
+   * CLORE PASSE PAR LA QUESTION, et la réponse voyage jusqu'au serveur.
+   *
+   * <p>Un écart traité enseigne quelque chose à l'analyse des risques du
+   * produit, et l'IATF 16949 en fait une exigence. La clôture ne demandait
+   * rien : l'écart se refermait sans que personne n'ait eu à se prononcer, et
+   * le PFMEA restait muet sur un défaut survenu pour de bon.
+   */
+  it('porte au serveur ce que la fenêtre a tranché', () => {
+    setup();
+    clotureRepond({ pfmeaImpacted: true, controlPlanImpacted: false });
+    svc.close.and.returnValue(of(buildNc({ status: 'CLOSED' })));
+
+    component.close(buildNc({ status: 'RESOLVED' }));
+
+    expect(svc.close).toHaveBeenCalledWith(
+      UUID, { pfmeaImpacted: true, controlPlanImpacted: false });
+  });
+
+  /** Renoncer à la fenêtre ne clôt rien : on n'a rien tranché. */
+  it('ne clôt rien si l’on renonce à la question', () => {
+    setup();
+    clotureRepond(undefined);
+
+    component.close(buildNc({ status: 'RESOLVED' }));
+
+    expect(svc.close).not.toHaveBeenCalled();
+  });
+
+  /**
+   * LES RÉPONSES DÉJÀ DONNÉES SONT REPASSÉES À LA FENÊTRE : une clôture retenue
+   * par le verrou qu'elles ont posé n'a pas à les redemander.
+   */
+  it('repasse à la fenêtre ce que la fiche porte déjà', () => {
+    setup();
+    const ouvre = clotureRepond(undefined);
+
+    component.close(buildNc({
+      status: 'RESOLVED', pfmeaImpacted: true, controlPlanImpacted: false
+    }));
+
+    expect(ouvre.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({
+      data: jasmine.objectContaining({ pfmeaImpacted: true, controlPlanImpacted: false })
+    }));
+  });
+
+  /**
+   * UN REFUS QUI S'EXPLIQUE SE LIT, et la fiche se relit derrière.
+   *
+   * <p>Le serveur énumère ses motifs : « le PFMEA attend sa révision » dit quoi
+   * faire, là où un 409 nu se traduisait par « rechargez la page » — un conseil
+   * faux, puisque recharger ne révise rien. La fiche relue porte ensuite le même
+   * motif dans son bandeau, sans quoi le bouton resterait allumé au-dessus d'un
+   * verrou qu'on vient d'annoncer.
+   */
+  it('affiche les motifs que le serveur énumère, et relit la fiche', () => {
+    setup();
+    const snackSpy = spyOn(TestBed.inject(MatSnackBar), 'open');
+    clotureRepond({ pfmeaImpacted: true, controlPlanImpacted: false });
+    svc.close.and.returnValue(throwError(() => new HttpErrorResponse({
+      status: 409,
+      error: {
+        detail: 'IllegalStateException: risk analysis not revised',
+        userMessage: 'La clôture attend la révision de 1 document(s).',
+        reasons: ['Le PFMEA du produit attend sa révision pour cet écart.']
+      }
+    })));
+
+    component.close(buildNc({ status: 'RESOLVED' }));
+
+    expect(snackSpy).toHaveBeenCalledWith(
+      'Le PFMEA du produit attend sa révision pour cet écart.', 'OK', { duration: 6000 });
+    expect(svc.getNc).toHaveBeenCalled();
   });
 
   it('ignore une seconde transition tant que la première est en vol', () => {
@@ -529,7 +671,8 @@ describe('NcDetailComponent — workflow et escalade CAPA', () => {
       status: 409, error: { detail: 'IllegalStateException: NC not RESOLVED' }
     })));
 
-    component.close();
+    clotureRepond({ pfmeaImpacted: false, controlPlanImpacted: false });
+    component.close(buildNc({ status: 'RESOLVED' }));
 
     expect(snackSpy).toHaveBeenCalledWith(
       'État incompatible — rechargez la page.', 'OK', { duration: 4000 });
@@ -555,87 +698,363 @@ describe('NcDetailComponent — workflow et escalade CAPA', () => {
     expect(svc.cancel).not.toHaveBeenCalled();
   });
 
-  it('escalade en CAPA avec le pilote issu de la session', () => {
+  // « Créer une CAPA » ouvre LA fenêtre commune (ADR 0088), source verrouillée
+  // sur la NC : le dossier, son action unique et le lien partent d'une écriture.
+
+  const DEMANDE = {
+    title: 'Bavure', type: 'CORRECTIVE' as const, criticity: 'HIGH' as const,
+    ownerId: 'kc-1', ownerName: 'a@b.c', dueDate: '2099-01-01'
+  };
+
+  /** La doublure de la fenêtre rejoue la validation par la route fournie, ou se ferme sans rien. */
+  function fenetre(demande: typeof DEMANDE | undefined): jasmine.Spy {
+    return spyOn(TestBed.inject(MatDialog), 'open').and.callFake(
+      ((_c: unknown, config: { data: CapaCreateDialogData }) => ({
+        afterClosed: () => (demande ? config.data.open!(demande) : of(undefined))
+      })) as never);
+  }
+
+  it('ouvre la fenêtre commune, source verrouillée sur la NC, criticité tirée de la gravité', () => {
     setup();
-    confirmWith(true);
-    const snackSpy = spyOn(TestBed.inject(MatSnackBar), 'open');
-    svc.escalateToCapa.and.returnValue(of(buildNc({ capaCaseId: 'capa-1' })));
+    svc.escalateToCapa.and.returnValue(of(buildNc({ capaCaseId: 'capa-9' })));
+    const openSpy = fenetre(DEMANDE);
 
-    component.escalateToCapa();
+    component.openCapa(buildNc({ id: UUID, reference: 'NC-2026-1001', title: 'Bavure', severity: 'CRITICAL',
+      capaCaseId: undefined }));
 
-    expect(svc.escalateToCapa).toHaveBeenCalledWith(UUID, { ownerId: 'u1' });
-    expect(snackSpy).toHaveBeenCalled();
+    expect(openSpy.calls.mostRecent().args[0]).toBe(CapaCreateDialogComponent);
+    const data = openSpy.calls.mostRecent().args[1]!.data as CapaCreateDialogData;
+    expect(data.source).toEqual({ type: 'NON_CONFORMITY', reference: 'NC-2026-1001' });
+    // Le type et la criticite sont des DONNEES, deduites de l'ecart : les
+    // retaper serait du recopiage. Le titre et la description, non : recopier le
+    // constat donnait un dossier qui redisait le probleme au lieu de nommer ce
+    // qu'on va faire, et le champ pre-rempli se validait tel quel.
+    expect(data.prefill).toEqual(jasmine.objectContaining({ type: 'CORRECTIVE', criticity: 'CRITICAL' }));
+    expect(data.prefill!.title).toBeUndefined();
+    expect(data.prefill!.description).toBeUndefined();
+    // Le dossier part par la route de la NC, qui le rattache.
+    expect(svc.escalateToCapa).toHaveBeenCalledWith(UUID, DEMANDE);
     expect(svc.getNc).toHaveBeenCalledTimes(1);
   });
 
-  it('refuse l\'escalade sans session plutôt que de créer une CAPA sans pilote', () => {
-    setup();
-    currentUser = null;
-    const openSpy = confirmWith(true);
-    const snackSpy = spyOn(TestBed.inject(MatSnackBar), 'open');
+  // « Définir action » ne faisait que franchir une étape du cycle de vie :
+  // l'écart passait à « action définie » sans qu'aucune action n'existe nulle
+  // part. Définir l'action, c'est l'écrire — et il y en a plusieurs (ADR 0115).
 
-    component.escalateToCapa();
+  it("« Ajouter des actions » ouvre la fenêtre de création quand il n'y a pas de dossier", () => {
+    setup();
+    svc.escalateToCapa.and.returnValue(of(buildNc({ capaCaseId: 'capa-9' })));
+    const openSpy = fenetre(DEMANDE);
+
+    component.addActions(buildNc({ id: UUID, reference: 'NC-2026-1001', title: 'Bavure',
+      severity: 'MAJOR', status: 'UNDER_ANALYSIS', capaCaseId: undefined }));
+
+    expect(openSpy.calls.mostRecent().args[0]).toBe(CapaCreateDialogComponent);
+    const data = openSpy.calls.mostRecent().args[1]!.data as CapaCreateDialogData;
+    expect(data.source).toEqual({ type: 'NON_CONFORMITY', reference: 'NC-2026-1001' });
+    expect(data.prefill).toEqual(jasmine.objectContaining({ criticity: 'HIGH' }));
+    // C'est la route de la NC qui ouvre le dossier : elle le rattache ET fait
+    // avancer l'écart, d'un seul geste côté serveur.
+    expect(svc.escalateToCapa).toHaveBeenCalledWith(UUID, DEMANDE);
+  });
+
+  it("« Ajouter des actions » ne franchit plus l'étape toute seule", () => {
+    setup();
+    svc.escalateToCapa.and.returnValue(of(buildNc({ capaCaseId: 'capa-9' })));
+    fenetre(DEMANDE);
+
+    component.addActions(buildNc({ id: UUID, status: 'UNDER_ANALYSIS', capaCaseId: undefined }));
+
+    expect(svc.defineAction).not.toHaveBeenCalled();
+  });
+
+  /**
+   * Avec un dossier, le bouton n'y navigue plus : il ouvre la fenêtre qui liste
+   * ses actions, là où l'écart se lit. Quitter la fiche pour ajouter une action
+   * faisait perdre le constat, les photos et la cause de vue.
+   */
+  it("« Ajouter des actions » ouvre la liste des actions du dossier existant", () => {
+    setup();
+    const openSpy = spyOn(TestBed.inject(MatDialog), 'open')
+      .and.returnValue({ afterClosed: () => of(false) } as never);
+
+    component.addActions(buildNc({ id: UUID, reference: 'NC-2026-1001',
+      status: 'ACTION_DEFINED', capaCaseId: 'capa-7' }));
+
+    expect(openSpy.calls.mostRecent().args[0]).toBe(CapaActionsDialogComponent);
+    expect(openSpy.calls.mostRecent().args[1]!.data)
+      .toEqual({ capaCaseId: 'capa-7', reference: 'NC-2026-1001' });
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(svc.escalateToCapa).not.toHaveBeenCalled();
+  });
+
+  // Une action qui a bougé change le statut de l'écart côté serveur : la fiche
+  // afficherait l'état d'avant si elle ne se relisait pas.
+  it('relit la fiche quand une action a bougé dans la fenêtre', () => {
+    setup();
+    spyOn(TestBed.inject(MatDialog), 'open')
+      .and.returnValue({ afterClosed: () => of(true) } as never);
+
+    component.addActions(buildNc({ id: UUID, capaCaseId: 'capa-7' }));
+
+    expect(svc.getNc).toHaveBeenCalledTimes(1);
+  });
+
+  it('ne relit pas la fiche quand la fenêtre se ferme sans rien changer', () => {
+    setup();
+    spyOn(TestBed.inject(MatDialog), 'open')
+      .and.returnValue({ afterClosed: () => of(false) } as never);
+
+    component.addActions(buildNc({ id: UUID, capaCaseId: 'capa-7' }));
+
+    expect(svc.getNc).not.toHaveBeenCalled();
+  });
+
+  /**
+   * Un dossier terminé s'ouvre quand même : relire ce qui reste ouvert est
+   * légitime après la clôture. Sans dossier, c'est la création qui s'ouvre, et
+   * la garde est celle du serveur : il ouvre le dossier quel que soit le statut
+   * et ne fait avancer l'écart que s'il était en analyse. Le bouton a un temps
+   * exigé « en analyse » — garde héritée de l'ancien « Définir action », qui
+   * franchissait une étape du cycle de vie — et elle empêchait d'ouvrir une
+   * CAPA sur un écart tout juste signalé.
+   */
+  it('ouvre les actions dès qu’un dossier existe, quel que soit l’état de l’écart', () => {
+    setup();
+
+    expect(component.canAddActions(buildNc({ status: 'CLOSED', capaCaseId: 'capa-7' }))).toBeTrue();
+    expect(component.canAddActions(buildNc({ status: 'OPEN', capaCaseId: undefined }))).toBeTrue();
+    expect(component.canAddActions(buildNc({ status: 'UNDER_ANALYSIS', capaCaseId: undefined }))).toBeTrue();
+    // Termine et sans dossier : il n'y a plus rien a ouvrir.
+    expect(component.canAddActions(buildNc({ status: 'CLOSED', capaCaseId: undefined }))).toBeFalse();
+    expect(component.canAddActions(buildNc({ status: 'CANCELLED', capaCaseId: undefined }))).toBeFalse();
+  });
+
+  /**
+   * Ouvrir une CAPA de plus est un autre geste que lire celles qui existent :
+   * un ecart termine n'attend plus d'action, et en decider une la laisserait
+   * bloquer une cloture deja prononcee. L'ecran 8D tient le meme critere.
+   */
+  it('refuse une CAPA de plus sur un ecart termine, dossier ou pas', () => {
+    setup();
+
+    expect(component.accepteUneCapaDePlus(buildNc({ status: 'OPEN' }))).toBeTrue();
+    expect(component.accepteUneCapaDePlus(buildNc({ status: 'UNDER_ANALYSIS' }))).toBeTrue();
+    expect(component.accepteUneCapaDePlus(buildNc({ status: 'ACTION_DEFINED' }))).toBeTrue();
+    // Le dossier existant ne rouvre pas le droit d'en ouvrir un nouveau.
+    expect(component.accepteUneCapaDePlus(buildNc({ status: 'CLOSED', capaCaseId: 'capa-7' }))).toBeFalse();
+    expect(component.accepteUneCapaDePlus(buildNc({ status: 'CANCELLED' }))).toBeFalse();
+    expect(component.accepteUneCapaDePlus(buildNc({ status: 'REJECTED' }))).toBeFalse();
+  });
+
+  it('propose la criticité selon la gravité de l\'écart', () => {
+    expect(NcDetailComponent.criticityOf('MINOR')).toBe('LOW');
+    expect(NcDetailComponent.criticityOf('MAJOR')).toBe('HIGH');
+    expect(NcDetailComponent.criticityOf('CRITICAL')).toBe('CRITICAL');
+  });
+
+  it('ouvre la CAPA existante au lieu d\'en proposer une seconde', () => {
+    setup();
+    const openSpy = spyOn(TestBed.inject(MatDialog), 'open');
+
+    component.openCapa(buildNc({ capaCaseId: 'capa-1' }));
 
     expect(openSpy).not.toHaveBeenCalled();
     expect(svc.escalateToCapa).not.toHaveBeenCalled();
-    expect(snackSpy).toHaveBeenCalled();
+    expect(router.navigate).toHaveBeenCalledWith(['/capa', 'capa-1']);
   });
 
-  it('n\'escalade pas quand la confirmation est refusée', () => {
+  it('signale une réponse sans lien plutôt que d\'annoncer un dossier introuvable', (done) => {
     setup();
-    confirmWith(false);
-    component.escalateToCapa();
+    svc.escalateToCapa.and.returnValue(of(buildNc({ capaCaseId: undefined })));
+    let data: CapaCreateDialogData | undefined;
+    spyOn(TestBed.inject(MatDialog), 'open').and.callFake(((_c: unknown, config: { data: CapaCreateDialogData }) => {
+      data = config.data;
+      return { afterClosed: () => of(undefined) };
+    }) as never);
+
+    component.openCapa(buildNc({ capaCaseId: undefined }));
+    data!.open!(DEMANDE).subscribe({
+      next: () => fail('pas de lien, pas de dossier annoncé'),
+      error: () => done()
+    });
+  });
+
+  it('ne recharge pas la fiche quand la fenêtre est refermée sans rien créer', () => {
+    setup();
+    fenetre(undefined);
+
+    component.openCapa(buildNc({ capaCaseId: undefined }));
+
     expect(svc.escalateToCapa).not.toHaveBeenCalled();
-  });
-
-  it('signale l\'échec d\'escalade et réarme les actions', () => {
-    setup();
-    confirmWith(true);
-    const snackSpy = spyOn(TestBed.inject(MatSnackBar), 'open');
-    svc.escalateToCapa.and.returnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
-
-    component.escalateToCapa();
-
-    expect(snackSpy).toHaveBeenCalledWith(
-      'Erreur serveur — réessayez dans un instant.', 'OK', { duration: 4000 });
-    expect(component.acting$.value).toBeFalse();
     expect(svc.getNc).not.toHaveBeenCalled();
   });
 
-  it('ouvre le dialogue de résolution sur la NC courante et recharge après résolution', () => {
+  it('ne fait rien pendant qu\'une autre action est en vol', () => {
     setup();
-    const openSpy = spyOn(TestBed.inject(MatDialog), 'open')
-      .and.returnValue({ afterClosed: () => of(buildNc({ status: 'RESOLVED' })) } as never);
+    const openSpy = spyOn(TestBed.inject(MatDialog), 'open');
+    component.acting$.next(true);
 
-    component.openResolve(buildNc({ id: UUID, reference: 'NC-2026-1001' }));
+    component.openCapa(buildNc({ capaCaseId: undefined }));
 
-    expect(openSpy.calls.mostRecent().args[1]?.data)
-      .toEqual({ ncId: UUID, reference: 'NC-2026-1001' });
+    expect(openSpy).not.toHaveBeenCalled();
+  });
+
+  // Le lien vers le dossier a quitté l'en-tête pour la carte de l'action : on y
+  // va désormais pour ce que l'en-tête ne disait pas, l'avancement.
+  // La DISCIPLINE D5 existe toujours -- c'est une etape du traitement 8D. Ce
+  // qui change, c'est son contenu : sans dossier, l'invite a en ouvrir un, et
+  // aucun tableau d'actions.
+  it('garde la discipline D5 et n’y met aucun tableau tant qu’il n’y a pas de dossier', () => {
+    setup(buildNc({ capaCaseId: undefined }));
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-test="capa-action"]')).not.toBeNull();
+    expect(el.querySelector('qos-capa-action-panel')).toBeNull();
+    expect(el.querySelector('[data-test="capa-action-vide"]')).not.toBeNull();
+  });
+
+  /**
+   * UN SEUL bouton d'actions dans l'en-tête. Ils étaient deux, côte à côte,
+   * pour le même geste : « Ajouter des actions » et « Ajouter une CAPA »
+   * ouvraient la même fenêtre de création sans dossier, et avec un dossier l'un
+   * listait ses actions quand l'autre y naviguait.
+   *
+   * <p>Son libellé suit l'état, parce que les deux états ne promettent pas la
+   * même chose : sans dossier il n'y a rien à lire, et la première action
+   * s'écrit avec le dossier qui la portera ; avec, on vient voir ce qui reste.
+   */
+  it('ne garde qu\u2019un bouton d\u2019actions, dont le libellé suit l\u2019état', () => {
+    setup(buildNc({ capaCaseId: undefined }));
+    fixture.detectChanges();
+    let el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-test="definir-action"]')).toBeNull();
+    expect(el.querySelector('[data-test="creer-capa"]')!.textContent).toContain('Nouvelle action');
+
+    setup(buildNc({ capaCaseId: '99999999-9999-9999-9999-999999999999' }));
+    fixture.detectChanges();
+    el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-test="definir-action"]')).toBeNull();
+    expect(el.querySelector('[data-test="creer-capa"]')!.textContent).toContain('Voir les actions');
+  });
+
+  it('ne montre jamais l’identifiant brut du dossier, ni de lien vers lui', () => {
+    setup(buildNc({ capaCaseId: '99999999-9999-9999-9999-999999999999' }));
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    // LE LIEN EST PARTI : chaque ligne du tableau EST une CAPA (ADR 0135), et
+    // proposer d'aller la voir ailleurs renvoyait au meme endroit.
+    expect(el.querySelector('[data-test^="capa-dossier-"]'))
+      .withContext('plus de bouton « Voir la CAPA » au-dessus du tableau')
+      .toBeNull();
+    // L'identifiant reste un repere de banc : il ne se LIT nulle part.
+    expect(el.textContent).not.toContain('99999999-9999');
+  });
+
+  it('confie le dossier au panneau d’action, qui n’a que l’identifiant', () => {
+    setup(buildNc({ capaCaseId: '99999999-9999-9999-9999-999999999999' }));
+    fixture.detectChanges();
+    const panneau = fixture.debugElement
+      .query(By.directive(CapaActionPanelStubComponent)).componentInstance as CapaActionPanelStubComponent;
+    expect(panneau.capaCaseIds).toEqual(['99999999-9999-9999-9999-999999999999']);
+  });
+
+  /**
+   * UNE SEULE LIGNE PAR ACTION. Les trois tableaux portaient la colonne
+   * « Nature de l'action » alors que chacun ne montre qu'une nature : le mot se
+   * répétait sur toutes les lignes, et la place qu'il prenait manquait à
+   * l'intitulé, qui se repliait — chaque action tenait deux lignes.
+   */
+  it('ne demande la colonne « Nature » à aucun des trois tableaux d’actions', () => {
+    setup(buildNc({ capaCaseId: '99999999-9999-9999-9999-999999999999' }));
+    fixture.detectChanges();
+    const panneaux = fixture.debugElement
+      .queryAll(By.directive(CapaActionPanelStubComponent))
+      .map(d => d.componentInstance as CapaActionPanelStubComponent);
+
+    expect(panneaux.length).toBe(3);
+    panneaux.forEach(p => expect(p.colonneNature).toBeFalse());
+  });
+
+  /**
+   * LA PREUVE SE DÉPOSE AU D6, ET LÀ SEULEMENT pour une action qui traite la
+   * cause. Le D7 portait lui aussi une colonne « Preuve » : la même pièce
+   * s'attachait donc à deux endroits sur un seul écran, et celui qui la
+   * cherchait devait regarder les deux. Le D3 garde la sienne : un geste de
+   * confinement prouve qu'IL a été fait, ce que le D6 ne démontre pas — le
+   * D6 démontre que le problème a CESSÉ, ce qu'un endiguement ne prétend pas.
+   */
+  it('montre la colonne « Preuve » au D3 et au D7, jamais au D5', () => {
+    setup(buildNc({ capaCaseId: '99999999-9999-9999-9999-999999999999' }));
+    fixture.detectChanges();
+    const parNature = new Map<string, CapaActionPanelStubComponent>();
+    fixture.debugElement.queryAll(By.directive(CapaActionPanelStubComponent))
+      .map(d => d.componentInstance as CapaActionPanelStubComponent)
+      .forEach(p => parNature.set(p.natures[0], p));
+
+    expect(parNature.get('CONTAINMENT')!.colonnePreuve).toBeTrue();
+    // Une disposition préventive évite que le problème survienne AILLEURS : sa
+    // preuve atteste qu'elle a été prise, non que celui-ci a cessé. Elle se
+    // dépose donc sur sa ligne, comme celle d'un endiguement, et le D6 n'a
+    // plus à rendre compte, sous la même rubrique, d'un effet et d'une
+    // précaution.
+    expect(parNature.get('PREVENTIVE')!.colonnePreuve).toBeTrue();
+    expect(parNature.get('CORRECTIVE')!.colonnePreuve).toBeFalse();
+  });
+
+  // Faire avancer l'action depuis la fiche change son statut ET celui de l'écart
+  // côté serveur : une fiche qui ne se relit pas afficherait l'état d'avant.
+  it('relit la fiche quand le panneau annonce un changement', () => {
+    setup(buildNc({ capaCaseId: '99999999-9999-9999-9999-999999999999' }));
+    fixture.detectChanges();
+    svc.getNc.calls.reset();
+    const panneau = fixture.debugElement
+      .query(By.directive(CapaActionPanelStubComponent)).componentInstance as CapaActionPanelStubComponent;
+
+    panneau.changed.emit();
+
     expect(svc.getNc).toHaveBeenCalledTimes(1);
   });
 
-  it('ne recharge pas la fiche quand la résolution est abandonnée', () => {
-    setup();
-    spyOn(TestBed.inject(MatDialog), 'open')
-      .and.returnValue({ afterClosed: () => of(undefined) } as never);
+  /**
+   * LA RESOLUTION NE RECLAME PLUS RIEN. Une fenetre exigeait une note de
+   * resolution avant chaque passage, alors que ce qui a resolu l'ecart est deja
+   * ecrit, et mieux : les actions menees au D5 et au D7, les preuves de leur
+   * efficacite au D6. Le banc verifie qu'AUCUNE fenetre ne s'ouvre -- sans quoi
+   * remettre le dialogue passerait inapercu.
+   */
+  it('résout sans ouvrir de fenêtre, et recharge la fiche', () => {
+    setup(buildNc({ status: 'ACTION_DEFINED' }));
+    svc.getNc.calls.reset();
+    svc.resolve.and.returnValue(of(buildNc({ status: 'RESOLVED' })));
+    const openSpy = spyOn(TestBed.inject(MatDialog), 'open');
 
-    component.openResolve(buildNc());
+    component.openResolve(buildNc({ id: UUID, status: 'ACTION_DEFINED' }));
 
-    expect(svc.getNc).not.toHaveBeenCalled();
+    expect(openSpy).not.toHaveBeenCalled();
+    expect(svc.resolve).toHaveBeenCalledWith(UUID, {});
+    expect(svc.getNc).toHaveBeenCalledTimes(1);
   });
 
+  /**
+   * Les TRANSITIONS du workflow restent exclusives : un état, un pas suivant.
+   * Le bouton d'actions, lui, n'est pas une transition — il ouvre un dossier ou
+   * liste ce qui reste — et il est donc offert sur les quatre états vivants.
+   */
   it('n\'autorise qu\'une seule transition par état du workflow', () => {
     setup();
     const statuses: NcStatus[] =
       ['OPEN', 'UNDER_ANALYSIS', 'ACTION_DEFINED', 'RESOLVED', 'CLOSED', 'CANCELLED'];
-    const allowed = statuses.map(s => [
-      component.canStartAnalysis(s), component.canDefineAction(s),
-      component.canResolve(s), component.canClose(s)
+    const transitions = statuses.map(s => [
+      component.canStartAnalysis(s), component.canResolve(s), component.canClose(s)
     ].filter(Boolean).length);
+    expect(transitions).toEqual([1, 0, 1, 1, 0, 0]);
 
-    expect(allowed).toEqual([1, 1, 1, 1, 0, 0]);
+    // Le bouton d'actions suit la garde du serveur : tant que l'écart vit.
+    const actions = statuses.map(s => component.canAddActions(buildNc({ status: s })));
+    expect(actions).toEqual([true, true, true, true, false, false]);
+
     expect(component.canStartAnalysis('OPEN')).toBeTrue();
-    expect(component.canDefineAction('UNDER_ANALYSIS')).toBeTrue();
     expect(component.canResolve('ACTION_DEFINED')).toBeTrue();
     expect(component.canClose('RESOLVED')).toBeTrue();
   });
@@ -704,19 +1123,31 @@ describe('NcDetailComponent — entrée 5 Pourquoi', () => {
   async function configure(existing: FiveWhysAnalysis[]): Promise<void> {
     fiveWhys = fiveWhysSpy(existing);
     ishikawa = ishikawaSpy();
-    svc = jasmine.createSpyObj<NcService>('NcService', ['getNc', 'listPhotos']);
+    svc = jasmine.createSpyObj<NcService>('NcService', [
+      'getEightDReport', 'getNc', 'listPhotos', 'subcategories']);
     svc.listPhotos.and.returnValue(of([]));
+    svc.subcategories.and.returnValue(of({ entries: [], defaults: true }));
+    // Le D8 lit le rapport 8D pour n'en tirer que les remerciements : un
+    // rapport vide suffit ici, la discipline n'est pas le sujet de ces bancs.
+    svc.getEightDReport.and.returnValue(of({} as any));
 
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
       declarations: [NcDetailComponent],
-      imports: [SharedModule, UiModule, NoopAnimationsModule],
+      imports: [SharedModule, UiModule, UserPickerModule, FiveWhysSharedModule,
+                IshikawaSharedModule, NoopAnimationsModule, MatDatepickerModule, MatNativeDateModule,
+                CapaActionPanelStubModule, CapaEvidencePanelStubModule, NcCauseAnalysisStubModule],
       providers: [
+        { provide: DirectoryService, useValue: ANNUAIRE_MUET },
+        // Tous les droits : ces bancs testent l'écran, pas la matrice (ADR 0078).
+        { provide: AuthzService, useValue: { can: () => of(true) } },
         { provide: NcService, useValue: svc },
         { provide: ConnectivityService, useValue: new FakeConnectivity() },
         { provide: AuthService, useValue: { snapshot: () => ({ userId: 'u1' }) } },
         { provide: FiveWhysService, useValue: fiveWhys },
         { provide: IshikawaService, useValue: ishikawa },
+        { provide: CapaService, useValue: { updateCase: () => of({}) } },
+        { provide: ProductsService, useValue: { list: () => of([]) } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: UUID }) } } }
       ]
     }).compileComponents();
@@ -860,19 +1291,31 @@ describe('NcDetailComponent — entrée Ishikawa', () => {
 
   async function configure(existing: IshikawaDiagramResponse[]): Promise<void> {
     ishikawa = ishikawaSpy(existing);
-    svc = jasmine.createSpyObj<NcService>('NcService', ['getNc', 'listPhotos']);
+    svc = jasmine.createSpyObj<NcService>('NcService', [
+      'getEightDReport', 'getNc', 'listPhotos', 'subcategories']);
     svc.listPhotos.and.returnValue(of([]));
+    svc.subcategories.and.returnValue(of({ entries: [], defaults: true }));
+    // Le D8 lit le rapport 8D pour n'en tirer que les remerciements : un
+    // rapport vide suffit ici, la discipline n'est pas le sujet de ces bancs.
+    svc.getEightDReport.and.returnValue(of({} as any));
 
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
       declarations: [NcDetailComponent],
-      imports: [SharedModule, UiModule, NoopAnimationsModule],
+      imports: [SharedModule, UiModule, UserPickerModule, FiveWhysSharedModule,
+                IshikawaSharedModule, NoopAnimationsModule, MatDatepickerModule, MatNativeDateModule,
+                CapaActionPanelStubModule, CapaEvidencePanelStubModule, NcCauseAnalysisStubModule],
       providers: [
+        { provide: DirectoryService, useValue: ANNUAIRE_MUET },
+        // Tous les droits : ces bancs testent l'écran, pas la matrice (ADR 0078).
+        { provide: AuthzService, useValue: { can: () => of(true) } },
         { provide: NcService, useValue: svc },
         { provide: ConnectivityService, useValue: new FakeConnectivity() },
         { provide: AuthService, useValue: { snapshot: () => ({ userId: 'u1' }) } },
         { provide: FiveWhysService, useValue: fiveWhysSpy() },
         { provide: IshikawaService, useValue: ishikawa },
+        { provide: CapaService, useValue: { updateCase: () => of({}) } },
+        { provide: ProductsService, useValue: { list: () => of([]) } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: UUID }) } } }
       ]
     }).compileComponents();
@@ -952,3 +1395,289 @@ describe('NcDetailComponent — entrée Ishikawa', () => {
   });
 });
 
+/**
+ * « Une non-conformite devient un PDCA ou un projet DMAIC selon sa gravite. »
+ *
+ * <p>La CAPA traite l'ecart lui-meme ; le cycle ou le projet traite ce que
+ * l'ecart revele. Ce banc tient le chemin : la fenetre s'ouvre avec le contexte
+ * de l'ecart, l'ecran emmene la ou le travail se fait, et un ecart deja traite
+ * renvoie au dossier existant au lieu d'en proposer un second.
+ */
+describe('NcDetailComponent — conversion en cycle ou en projet', () => {
+  let fixture: ComponentFixture<NcDetailComponent>;
+  let component: NcDetailComponent;
+  let svc: jasmine.SpyObj<NcService>;
+  let router: Router;
+
+  const UUID = '55555555-5555-5555-5555-555555555555';
+
+  function setup(nc: NcResponse = buildNc({ id: UUID })): void {
+    svc.getNc.and.returnValue(of(nc));
+    fixture = TestBed.createComponent(NcDetailComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  }
+
+  function fenetreRend(choix: unknown): jasmine.Spy {
+    return spyOn(TestBed.inject(MatDialog), 'open')
+      .and.returnValue({ afterClosed: () => of(choix) } as never);
+  }
+
+  beforeEach(async () => {
+    svc = jasmine.createSpyObj<NcService>('NcService',
+      ['getEightDReport', 'getNc', 'listPhotos', 'subcategories', 'convert']);
+    svc.subcategories.and.returnValue(of({ entries: [], defaults: true }));
+    // Le D8 lit le rapport 8D pour n'en tirer que les remerciements : un
+    // rapport vide suffit ici, la discipline n'est pas le sujet de ces bancs.
+    svc.getEightDReport.and.returnValue(of({} as any));
+    svc.listPhotos.and.returnValue(of([]));
+
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      declarations: [NcDetailComponent],
+      imports: [SharedModule, UiModule, UserPickerModule, FiveWhysSharedModule,
+                IshikawaSharedModule, NoopAnimationsModule, MatDatepickerModule, MatNativeDateModule,
+                CapaActionPanelStubModule, CapaEvidencePanelStubModule, NcCauseAnalysisStubModule],
+      providers: [
+        { provide: DirectoryService, useValue: ANNUAIRE_MUET },
+        { provide: AuthzService, useValue: { can: () => of(true) } },
+        { provide: NcService, useValue: svc },
+        { provide: ConnectivityService, useValue: new FakeConnectivity() },
+        { provide: AuthService, useValue: { snapshot: () => ({ userId: 'u1' }) } },
+        { provide: FiveWhysService, useValue: fiveWhysSpy() },
+        { provide: IshikawaService, useValue: ishikawaSpy() },
+        { provide: CapaService, useValue: { updateCase: () => of({}) } },
+        { provide: ProductsService, useValue: { list: () => of([]) } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => UUID } } } }
+      ]
+    }).compileComponents();
+
+    router = TestBed.inject(Router);
+    spyOn(router, 'navigate').and.resolveTo(true);
+  });
+
+  it("ouvre la fenetre avec la reference, le titre et la gravite de l'ecart", () => {
+    const ouvre = fenetreRend(undefined);
+    setup(buildNc({ id: UUID, reference: 'NC-2026-0007', title: 'Bavure', severity: 'CRITICAL' }));
+
+    component.convert(buildNc({
+      id: UUID, reference: 'NC-2026-0007', title: 'Bavure', severity: 'CRITICAL'
+    }));
+
+    expect(ouvre.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({
+      data: { reference: 'NC-2026-0007', title: 'Bavure', severity: 'CRITICAL' }
+    }));
+  });
+
+  it("n'ecrit rien quand on renonce", () => {
+    fenetreRend(undefined);
+    setup();
+
+    component.convert(buildNc({ id: UUID }));
+
+    expect(svc.convert).not.toHaveBeenCalled();
+  });
+
+  it('ouvre le cycle et emmene dessus', () => {
+    fenetreRend({ method: 'PDCA', pilotId: 'u9', dueDate: null });
+    svc.convert.and.returnValue(of(buildNc({ id: UUID, pdcaCycleId: 'cycle-1' })));
+    setup();
+
+    component.convert(buildNc({ id: UUID }));
+
+    expect(svc.convert).toHaveBeenCalledWith(UUID,
+      { method: 'PDCA', pilotId: 'u9', dueDate: null });
+    // S'arreter sur la fiche obligerait a retrouver a la main un dossier qu'on
+    // vient de creer.
+    expect(router.navigate).toHaveBeenCalledWith(['/pdca', 'cycle-1']);
+  });
+
+  it('ouvre le projet et emmene dessus', () => {
+    fenetreRend({ method: 'DMAIC', pilotId: 'u9', dueDate: '2027-03-01' });
+    svc.convert.and.returnValue(of(buildNc({ id: UUID, dmaicProjectId: 'projet-1' })));
+    setup();
+
+    component.convert(buildNc({ id: UUID, severity: 'CRITICAL' }));
+
+    expect(router.navigate).toHaveBeenCalledWith(['/dmaic', 'projet-1']);
+  });
+
+  it('renvoie au cycle existant sans rien ouvrir de second', () => {
+    // Deux chantiers sur le meme ecart le traiteraient deux fois, et chacun
+    // compterait dans les indicateurs.
+    const ouvre = fenetreRend(undefined);
+    setup(buildNc({ id: UUID, pdcaCycleId: 'cycle-2' }));
+
+    component.convert(buildNc({ id: UUID, pdcaCycleId: 'cycle-2' }));
+
+    expect(ouvre).not.toHaveBeenCalled();
+    expect(svc.convert).not.toHaveBeenCalled();
+    expect(router.navigate).toHaveBeenCalledWith(['/pdca', 'cycle-2']);
+  });
+
+  it('renvoie au projet existant', () => {
+    const ouvre = fenetreRend(undefined);
+    setup(buildNc({ id: UUID, dmaicProjectId: 'projet-2' }));
+
+    component.convert(buildNc({ id: UUID, dmaicProjectId: 'projet-2' }));
+
+    expect(ouvre).not.toHaveBeenCalled();
+    expect(router.navigate).toHaveBeenCalledWith(['/dmaic', 'projet-2']);
+  });
+
+  it('libere le bouton et le dit quand le serveur refuse', () => {
+    fenetreRend({ method: 'PDCA', pilotId: 'u9', dueDate: null });
+    svc.convert.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
+    const message = spyOn(TestBed.inject(MatSnackBar), 'open');
+    setup();
+
+    component.convert(buildNc({ id: UUID }));
+
+    expect(component.acting$.value).toBeFalse();
+    expect(message).toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('affiche le renvoi vers le cycle dans la fiche', () => {
+    fenetreRend(undefined);
+    setup(buildNc({ id: UUID, pdcaCycleId: 'cycle-3' }));
+
+    expect((fixture.nativeElement as HTMLElement)
+      .querySelector('[data-test="lien-pdca"]')).not.toBeNull();
+    expect((fixture.nativeElement as HTMLElement)
+      .querySelector('[data-test="lien-dmaic"]')).toBeNull();
+  });
+});
+
+/**
+ * LES PIÈCES DU CONSTAT. Le champ n'acceptait que des images : la lettre de
+ * réclamation du client, le rapport de laboratoire, le bon de livraison
+ * n'avaient aucune place sur la fiche. Et une pièce qui n'est pas une image
+ * rendue dans une balise `img` ne donne qu'une vignette cassée.
+ */
+describe('NcDetailComponent — les pièces du constat', () => {
+
+  it('accepte les documents autant que les images', () => {
+    ['application/pdf', 'image/jpeg', 'image/png', '.docx', '.xlsx']
+      .forEach(t => expect(TYPES_DE_PIECE_ACCEPTES)
+        .withContext(t + ' refusé au dépôt').toContain(t));
+  });
+
+  it('distingue une image d’un document, et nomme le document par son icône', () => {
+    const c = NcDetailComponent.prototype;
+
+    expect(c.estUneImage({ contentType: 'image/png' } as never)).toBeTrue();
+    expect(c.estUneImage({ contentType: 'application/pdf' } as never)).toBeFalse();
+    expect(c.estUneImage({} as never)).toBeFalse();
+
+    expect(c.iconeDuType('application/pdf')).toBe('picture_as_pdf');
+    expect(c.iconeDuType(
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')).toBe('table_chart');
+    expect(c.iconeDuType(
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'))
+      .toBe('description');
+    expect(c.iconeDuType(undefined)).toBe('insert_drive_file');
+  });
+});
+
+/**
+ * UN MOTIF NE DOIT PAS ETEINDRE LA FENETRE OU IL SE REPOND.
+ *
+ * <p>La mise a jour d'un document se declare DANS la fenetre de cloture, et
+ * nulle part ailleurs. Si ce motif eteint le bouton, l'ecart est enferme : on
+ * ne peut plus ni le clore, ni corriger la reponse qui le retient -- alors que
+ * l'encart conseille justement de la corriger. C'est le verrou sans cle que
+ * l'ADR 0148 avait supprime, et qu'on rouvrirait la.
+ *
+ * <p>Les motifs qui se levent AILLEURS, eux, doivent bien l'eteindre.
+ */
+describe('NcDetailComponent — le bouton de cloture reste atteignable', () => {
+  let fixture: ComponentFixture<NcDetailComponent>;
+  let component: NcDetailComponent;
+  let svc: jasmine.SpyObj<NcService>;
+
+  const UUID = '66666666-6666-6666-6666-666666666666';
+
+  function setup(nc: NcResponse): void {
+    svc.getNc.and.returnValue(of(nc));
+    fixture = TestBed.createComponent(NcDetailComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  }
+
+  function avecMotifs(...codes: string[]): NcResponse {
+    return buildNc({
+      id: UUID,
+      blockers: codes.map(code => ({ code, count: 1 })) as never
+    });
+  }
+
+  beforeEach(async () => {
+    svc = jasmine.createSpyObj<NcService>('NcService',
+      ['getEightDReport', 'getNc', 'listPhotos', 'subcategories', 'convert']);
+    svc.subcategories.and.returnValue(of({ entries: [], defaults: true }));
+    svc.getEightDReport.and.returnValue(of({} as any));
+    svc.listPhotos.and.returnValue(of([]));
+
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      declarations: [NcDetailComponent],
+      imports: [SharedModule, UiModule, UserPickerModule, FiveWhysSharedModule,
+                IshikawaSharedModule, NoopAnimationsModule, MatDatepickerModule, MatNativeDateModule,
+                CapaActionPanelStubModule, CapaEvidencePanelStubModule, NcCauseAnalysisStubModule],
+      providers: [
+        { provide: DirectoryService, useValue: ANNUAIRE_MUET },
+        { provide: AuthzService, useValue: { can: () => of(true) } },
+        { provide: NcService, useValue: svc },
+        { provide: ConnectivityService, useValue: new FakeConnectivity() },
+        { provide: AuthService, useValue: { snapshot: () => ({ userId: 'u1' }) } },
+        { provide: FiveWhysService, useValue: fiveWhysSpy() },
+        { provide: IshikawaService, useValue: ishikawaSpy() },
+        { provide: CapaService, useValue: { updateCase: () => of({}) } },
+        { provide: ProductsService, useValue: { list: () => of([]) } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => UUID } } } }
+      ]
+    }).compileComponents();
+  });
+
+  it('laisse le bouton atteignable quand seule la mise a jour du PFMEA manque', () => {
+    const nc = avecMotifs('PFMEA_UPDATE_REQUIRED');
+    setup(nc);
+
+    expect(component.blocked(nc)).toBeFalse();
+  });
+
+  it('laisse le bouton atteignable quand seule la mise a jour du plan manque', () => {
+    const nc = avecMotifs('CONTROL_PLAN_UPDATE_REQUIRED');
+    setup(nc);
+
+    expect(component.blocked(nc)).toBeFalse();
+  });
+
+  /**
+   * Une revision EN ATTENTE se tranche dans l'onglet des revisions : proposer
+   * la cloture serait proposer un geste qu'on sait repousse.
+   */
+  it('eteint le bouton sur un motif qui se leve ailleurs', () => {
+    const nc = avecMotifs('PFMEA_REVISION_REQUIRED');
+    setup(nc);
+
+    expect(component.blocked(nc)).toBeTrue();
+  });
+
+  /** Un motif qui se leve ailleurs l'emporte, meme accompagne. */
+  it('eteint le bouton des qu’un motif se leve ailleurs, meme melange', () => {
+    const nc = avecMotifs('PFMEA_UPDATE_REQUIRED', 'OPEN_ACTIONS');
+    setup(nc);
+
+    expect(component.blocked(nc)).toBeTrue();
+  });
+
+  /** Les deux motifs restent annonces : ce n'est pas l'encart qu'on allege. */
+  it('nomme quand meme les motifs dans l’infobulle', () => {
+    const nc = avecMotifs('PFMEA_UPDATE_REQUIRED');
+    setup(nc);
+
+    expect(component.blockersHint(nc)).toContain('PFMEA');
+  });
+});

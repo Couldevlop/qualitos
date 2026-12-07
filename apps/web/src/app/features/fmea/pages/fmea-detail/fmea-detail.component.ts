@@ -18,6 +18,9 @@ import {
 } from '../../fmea.types';
 import { FmeaEditDialogComponent } from '../fmea-edit-dialog/fmea-edit-dialog.component';
 import { FmeaItemDialogComponent } from '../fmea-item-dialog/fmea-item-dialog.component';
+import {
+  FmeaReferenceDialogComponent
+} from '../fmea-reference-dialog/fmea-reference-dialog.component';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -92,6 +95,18 @@ export class FmeaDetailComponent implements OnInit {
       }),
       shareReplay({ bufferSize: 1, refCount: true })
     );
+  }
+
+  /**
+   * Ouvre le référentiel de cotation (barèmes S/O/D et exemple de PFMEA).
+   * Purement documentaire : il ne modifie rien, d'où l'absence de suite au
+   * `afterClosed()`.
+   */
+  openReference(): void {
+    this.dialog.open(FmeaReferenceDialogComponent, {
+      autoFocus: 'first-tabbable', restoreFocus: true,
+      panelClass: ['qos-dialog-panel', 'qos-dialog-panel--wide']
+    });
   }
 
   openEdit(p: FmeaProjectResponse): void {
@@ -210,6 +225,6 @@ export class FmeaDetailComponent implements OnInit {
   private fail(err: unknown, fallback: string): void {
     // eslint-disable-next-line no-console
     console.warn('[fmea-detail] action failed', (err as any)?.status, (err as any)?.error?.title);
-    this.snack.open(safeErrorMessage(err, fallback), 'OK', { duration: 4000 });
+    this.snack.open(safeErrorMessage(err, fallback), $localize`:@@common.ok:OK`, { duration: 4000 });
   }
 }

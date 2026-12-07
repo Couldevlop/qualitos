@@ -50,7 +50,10 @@ public class SecurityConfig {
         cfg.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE","OPTIONS"));
         cfg.setAllowedHeaders(List.of("Authorization","Content-Type","Accept","X-Requested-With","X-Tenant-Id","X-Correlation-Id"));
         cfg.setExposedHeaders(List.of("Location","X-Correlation-Id",
-                "Content-Disposition","X-Export-Verification-Code","X-Export-Sha256","X-Export-Anchor-Ref"));
+                "Content-Disposition","X-Export-Verification-Code","X-Export-Sha256","X-Export-Anchor-Ref",
+                // Le PDF du rapport 8D porte son empreinte et son code de vérification
+                // dans les en-têtes : sans exposition CORS, le front les lirait vides.
+                "X-EightD-Sha256","X-EightD-Verification-Code"));
         cfg.setAllowCredentials(true);
         cfg.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
@@ -113,6 +116,11 @@ public class SecurityConfig {
                 // des faits d'intégrité (booléen + empreinte), jamais de données tenant.
                 .requestMatchers(org.springframework.http.HttpMethod.GET,
                         "/api/v1/dashboards/public/exports/*/verify").permitAll()
+                // Vérification PUBLIQUE d'un rapport 8D signé (QR code du PDF) : même
+                // modèle que les deux précédentes — le code opaque EST l'autorité, et la
+                // réponse ne rend que des faits d'intégrité, jamais le contenu du rapport.
+                .requestMatchers(org.springframework.http.HttpMethod.GET,
+                        "/api/v1/nc/public/8d/*/verify").permitAll()
 
                 // --- H1 (OWASP A01) : durcissement des endpoints SENSIBLES ---
                 // On cible les actions d'ADMINISTRATION (plateforme/tenant), d'INTÉGRITÉ
@@ -145,6 +153,15 @@ public class SecurityConfig {
                 // LECTURE (GET), indispensable pour savoir de quoi il dispose.
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/tenant-modules/**")
                     .hasRole("SUPER_ADMIN")
+
+                // Surface PLATEFORME : l'éditeur ouvre et ferme des modules pour un
+                // client désigné par le chemin (conséquence technique d'un abonnement
+                // enregistré dans api-core). SUPER_ADMIN sur TOUTES les méthodes, la
+                // lecture comprise : « quel module pour quel client » est le catalogue
+                // clients de l'éditeur, et un admin de tenant n'a pas à le parcourir.
+                // Verrou d'URL en plus du @PreAuthorize de classe : une annotation
+                // oubliée sur une méthode future ne doit pas ouvrir la surface.
+                .requestMatchers("/api/v1/platform/**").hasRole("SUPER_ADMIN")
 
                 // Clés API (création/révocation) : Admin Tenant / Super Admin.
                 .requestMatchers("/api/v1/api-keys/**").hasAnyRole("ADMIN", "ADMIN_TENANT", "SUPER_ADMIN")
@@ -226,6 +243,52 @@ public class SecurityConfig {
                 // simple de supprimer SON propre commentaire (l'autorisation fine 403
                 // est appliquée dans DashboardAnnotationService).
                 .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/v1/dashboards/annotations/**")
+                    .authenticated()
+                // Boîte à idées : déposer et voter sont ouverts à tout authentifié
+                // (c'en est le principe), l'arbitrage est porté par @PreAuthorize sur
+                // le contrôleur. On nomme la surface ici pour qu'elle ne tombe pas
+                // dans la règle DELETE générique : retirer SA voix n'est pas une
+                // suppression de ressource qualité, et la réserver au manager
+                // qualité viderait le vote de son sens.
+                .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/v1/ideas/*/vote")
+                    .authenticated()
+                // Brouillon de demande de changement (MOC, ADR 0087) : son demandeur
+                // doit pouvoir le supprimer, et c'est le service qui en décide —
+                // brouillon seulement (409 sinon), demandeur ou change.analyze (403
+                // sinon), sous @RequiresPermission(change.request) sur le contrôleur.
+                // Sans cette ligne, la règle générique ci-dessous répondait 403 sans
+                // corps au demandeur « user » avant même que la règle métier soit lue.
+                // Un seul segment (« * ») : la ligne n'ouvre que DELETE /changes/{id},
+                // aucune sous-ressource ; le paramétrage (/changes/settings) n'expose
+                // pas de DELETE et le segment n'étant pas un identifiant, il n'atteint
+                // aucune suppression.
+                .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/v1/changes/*")
+                    .authenticated()
+                // Études SPC (ADR 0096) : la suppression relève de l'action spc.manage,
+                // réglable par le client dans sa matrice des droits et vérifiée par
+                // @RequiresPermission sur le contrôleur. Sans cette ligne, la règle
+                // générique ci-dessous refusait le directeur qualité, à qui la
+                // plateforme accorde pourtant spc.manage par défaut.
+                .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/v1/spc/studies/*")
+                    .authenticated()
+                // Études Gage R&R (ADR 0097) : même règle, même action spc.manage.
+                .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/v1/spc/gage-rr/*")
+                    .authenticated()
+                // Matrice de compétences (ADR 0098) : retirer un opérateur ou une
+                // compétence relève de l'action training.manage, vérifiée par
+                // @RequiresPermission. Même raison que pour les études SPC : la règle
+                // générique refuserait le directeur qualité, à qui la plateforme
+                // l'accorde. Un seul segment : aucune sous-ressource n'en profite.
+                .requestMatchers(org.springframework.http.HttpMethod.DELETE,
+                        "/api/v1/training/competencies/matrix/operators/*",
+                        "/api/v1/training/competencies/matrix/skills/*")
+                    .authenticated()
+                // Photos de la fiche de résolution DMAIC (ADR 0101) : retirer une
+                // photo relève de l'action dmaic.manage, vérifiée par
+                // @RequiresPermission, réglable par le client. Un emplacement
+                // précis seulement : la fiche elle-même n'expose aucun DELETE.
+                .requestMatchers(org.springframework.http.HttpMethod.DELETE,
+                        "/api/v1/dmaic/projects/*/resolution/photos/*")
                     .authenticated()
                 // Suppression générique de ressource qualité : Manager Qualité ou plus.
                 .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/v1/**")

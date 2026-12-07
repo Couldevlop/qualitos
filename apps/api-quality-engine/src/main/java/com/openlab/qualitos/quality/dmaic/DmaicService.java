@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -20,6 +21,8 @@ public class DmaicService {
     private final PokaYokeDeviceRepository deviceRepository;
     private final PokaYokeAssignmentRepository assignmentRepository;
     private final CapabilityCalculator capabilityCalculator;
+    /** La fiche de résolution, qui dit ce qui manque à une phase ; absente : pas de verrou. */
+    private DmaicPhaseGate phaseGate;
 
     public DmaicService(DmaicProjectRepository projectRepository,
                         ProcessMeasureRepository measureRepository,
@@ -31,6 +34,11 @@ public class DmaicService {
         this.deviceRepository = deviceRepository;
         this.assignmentRepository = assignmentRepository;
         this.capabilityCalculator = capabilityCalculator;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setPhaseGate(DmaicPhaseGate phaseGate) {
+        this.phaseGate = phaseGate;
     }
 
     // ===== Projects =====
@@ -98,9 +106,25 @@ public class DmaicService {
         if (p.getStatus() != DmaicStatus.ACTIVE) {
             throw new DmaicStateException("Only ACTIVE projects can advance phase");
         }
+        // Une phase dont le questionnaire n'est pas rempli bloque la suivante.
+        List<String> manque = phaseGate == null ? List.of() : phaseGate.missing(id, p.getPhase());
+        if (!manque.isEmpty()) {
+            throw new DmaicGateException("La phase n'est pas complète : " + manque.size()
+                    + " réponse(s) manquante(s).", manque);
+        }
         DmaicPhase next = p.getPhase().next();
         if (next == null) {
-            // Transition CONTROL -> COMPLETED
+            // Transition CONTROL -> COMPLETED. Clore, ce n'est pas avancer d'un
+            // cran de plus : c'est déclarer le problème résolu. Il y faut toute la
+            // fiche renseignée ET toutes les actions à 100 % — un projet clos sur
+            // un plan d'actions à 60 % affirme une résolution que rien ne soutient.
+            List<String> empeche = phaseGate == null ? List.of() : phaseGate.blockingCompletion(id);
+            if (!empeche.isEmpty()) {
+                // La LISTE voyage, pas seulement son premier élément : un projet
+                // bloqué par cinq points se soldait sinon cinq fois, à l'aveugle.
+                throw new DmaicGateException("Le projet ne peut pas être clos : " + empeche.size()
+                        + " point(s) à solder.", empeche);
+            }
             p.setStatus(DmaicStatus.COMPLETED);
             p.setCompletedAt(Instant.now());
         } else {
@@ -149,6 +173,13 @@ public class DmaicService {
 
     // ===== Measures =====
 
+    @Transactional(readOnly = true)
+    public List<DmaicDto.MeasureResponse> listMeasures(UUID projectId) {
+        loadProject(projectId);
+        return measureRepository.findByProjectIdOrderByRecordedAtAsc(projectId).stream()
+                .map(this::toMeasureResponse).toList();
+    }
+
     public DmaicDto.MeasureResponse addMeasure(UUID projectId, DmaicDto.AddMeasureRequest req) {
         DmaicProject p = loadProject(projectId);
         if (p.getStatus() != DmaicStatus.ACTIVE) {
@@ -176,7 +207,7 @@ public class DmaicService {
     public DmaicDto.CapabilityResponse computeCapability(UUID projectId) {
         DmaicProject p = loadProject(projectId);
         List<Double> values = measureRepository.findByProjectIdOrderByRecordedAtAsc(projectId).stream()
-                .map(ProcessMeasure::getValue).toList();
+                .map(ProcessMeasure::getValue).filter(Objects::nonNull).toList();
         return capabilityCalculator.compute(values,
                 p.getSpecLowerLimit(), p.getSpecUpperLimit(), p.getSpecTarget());
     }
@@ -186,34 +217,102 @@ public class DmaicService {
     @Transactional(readOnly = true)
     public Page<DmaicDto.DeviceSummary> listDevices(PokaYokeType type, PokaYokeMechanism mechanism,
                                                     Pageable pageable) {
+        UUID tenantId = requireTenantId();
         Page<PokaYokeDevice> page;
         if (type != null) {
-            page = deviceRepository.findByType(type, pageable);
+            page = deviceRepository.findVisibleByType(tenantId, type, pageable);
         } else if (mechanism != null) {
-            page = deviceRepository.findByMechanism(mechanism, pageable);
+            page = deviceRepository.findVisibleByMechanism(tenantId, mechanism, pageable);
         } else {
-            page = deviceRepository.findAll(pageable);
+            page = deviceRepository.findVisible(tenantId, pageable);
         }
         return page.map(d -> new DmaicDto.DeviceSummary(
                 d.getId(), d.getCode(), d.getName(), d.getType(), d.getMechanism(),
-                d.getApplicableIndustries(), d.getImplementationCost()));
+                d.getApplicableIndustries(), d.getImplementationCost(),
+                d.getTenantId() != null, d.getSourceReference()));
     }
 
     @Transactional(readOnly = true)
     public DmaicDto.DeviceDetail getDevice(UUID id) {
-        PokaYokeDevice d = deviceRepository.findById(id)
+        PokaYokeDevice d = deviceRepository.findVisibleById(id, requireTenantId())
                 .orElseThrow(() -> new PokaYokeDeviceNotFoundException(id));
         return toDeviceDetail(d);
     }
 
     @Transactional(readOnly = true)
     public DmaicDto.DeviceDetail getDeviceByCode(String code) {
-        PokaYokeDevice d = deviceRepository.findByCode(code)
+        PokaYokeDevice d = deviceRepository.findVisibleByCode(code, requireTenantId())
                 .orElseThrow(() -> new PokaYokeDeviceNotFoundException(code));
         return toDeviceDetail(d);
     }
 
+    /**
+     * Inscrire un detrompeur a la bibliotheque du client — ce qu'une action
+     * d'amelioration devient quand elle a fait la preuve qu'elle empeche
+     * l'erreur : une solution reutilisable sur une autre ligne.
+     *
+     * <p>Le dispositif appartient au client, jamais au catalogue partage : la
+     * solution d'un seul n'a pas a s'afficher chez tous. Son code est attribue
+     * ici, parce qu'il doit rester unique la ou cohabitent le catalogue de la
+     * plateforme et les bibliotheques de chaque client.
+     *
+     * <p>Quand un projet est designe, le dispositif y est deploye dans le meme
+     * mouvement : inscrire sans deployer laisserait l'action a moitie faite, et
+     * la bibliotheque se remplirait de solutions que personne n'a posees.
+     */
+    public DmaicDto.DeviceDetail createDevice(DmaicDto.CreateDeviceRequest req) {
+        UUID tenantId = requireTenantId();
+        PokaYokeDevice d = new PokaYokeDevice();
+        d.setTenantId(tenantId);
+        d.setCode(nextDeviceCode(tenantId));
+        d.setName(req.name().trim());
+        d.setDescription(blankToNull(req.description()));
+        d.setType(req.type());
+        d.setMechanism(req.mechanism());
+        d.setApplicableIndustries(blankToNull(req.applicableIndustries()));
+        d.setExamples(blankToNull(req.examples()));
+        d.setImplementationCost(blankToNull(req.implementationCost()));
+        d.setSourceReference(req.sourceReference().trim());
+        PokaYokeDevice saved = deviceRepository.save(d);
+
+        if (req.projectId() != null) {
+            assignDevice(req.projectId(), new DmaicDto.AssignPokaYokeRequest(
+                    saved.getId(), saved.getSourceReference()));
+        }
+        return toDeviceDetail(saved);
+    }
+
+    /**
+     * Le prochain code libre de la bibliotheque du client.
+     *
+     * <p>Le compteur donne le numero attendu ; la boucle le passe tant qu'il est
+     * pris, parce qu'un dispositif supprime laisse un trou que le compteur ne
+     * voit pas, et qu'un code deja pris ferait echouer l'ecriture plutot que de
+     * se decaler.
+     */
+    private String nextDeviceCode(UUID tenantId) {
+        String prefixe = "PY-" + tenantId.toString().substring(0, 8).toUpperCase();
+        long n = deviceRepository.countByTenantId(tenantId) + 1;
+        String code = prefixe + "-" + String.format("%03d", n);
+        while (deviceRepository.existsByCode(code)) {
+            n++;
+            code = prefixe + "-" + String.format("%03d", n);
+        }
+        return code;
+    }
+
+    private static String blankToNull(String v) {
+        return v == null || v.isBlank() ? null : v.trim();
+    }
+
     // ===== Assignments =====
+
+    @Transactional(readOnly = true)
+    public List<DmaicDto.AssignmentResponse> listAssignments(UUID projectId) {
+        loadProject(projectId);
+        return assignmentRepository.findByProjectId(projectId).stream()
+                .map(this::toAssignmentResponse).toList();
+    }
 
     public DmaicDto.AssignmentResponse assignDevice(UUID projectId,
                                                     DmaicDto.AssignPokaYokeRequest req) {
@@ -222,7 +321,7 @@ public class DmaicService {
         if (p.getStatus() != DmaicStatus.ACTIVE) {
             throw new DmaicStateException("Poka-Yoke assignment only on ACTIVE projects");
         }
-        PokaYokeDevice d = deviceRepository.findById(req.deviceId())
+        PokaYokeDevice d = deviceRepository.findVisibleById(req.deviceId(), tenantId)
                 .orElseThrow(() -> new PokaYokeDeviceNotFoundException(req.deviceId()));
 
         PokaYokeAssignment a = new PokaYokeAssignment();
@@ -323,6 +422,7 @@ public class DmaicService {
                 d.getType(), d.getMechanism(),
                 d.getApplicableIndustries(), d.getExamples(),
                 d.getImplementationCost(),
+                d.getTenantId() != null, d.getSourceReference(),
                 d.getCreatedAt(), d.getUpdatedAt());
     }
 

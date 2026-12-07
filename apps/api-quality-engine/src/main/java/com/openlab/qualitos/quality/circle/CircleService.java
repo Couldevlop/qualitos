@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openlab.qualitos.quality.aigateway.AiGatewayClient;
 import com.openlab.qualitos.quality.aigateway.AiCompletionResult;
 import com.openlab.qualitos.quality.aigateway.AiTranscriptionResult;
+import com.openlab.qualitos.quality.common.CurrentUser;
 import com.openlab.qualitos.quality.common.MissingTenantContextException;
 import com.openlab.qualitos.quality.common.TenantContext;
 import org.slf4j.Logger;
@@ -241,16 +242,38 @@ public class CircleService {
     // ===== Proposals =====
 
     public CircleDto.ProposalResponse addProposal(UUID circleId, CircleDto.ProposalRequest req) {
+        return addProposal(circleId, req, null);
+    }
+
+    /**
+     * Deposer une idee nee d'ailleurs — d'un audit 5S, par exemple (§3.6).
+     *
+     * <p>L'origine n'est pas un champ de la requete : elle est construite par le
+     * module qui porte l'idee. Un « vient de » que l'appelant ecrirait lui-meme
+     * rattacherait une idee a n'importe quoi, ce qu'une piste d'audit doit
+     * precisement empecher (§18.2) — meme raison que pour l'auteur.
+     *
+     * @param originRef l'origine citee, ou {@code null} pour une idee deposee
+     *                  de la main de quelqu'un
+     */
+    public CircleDto.ProposalResponse addProposal(UUID circleId, CircleDto.ProposalRequest req,
+                                                  String originRef) {
         QualityCircle c = loadCircle(circleId);
         if (c.getStatus() != CircleStatus.ACTIVE) {
             throw new CircleStateException("Proposals can only be added to ACTIVE circles");
         }
         CircleProposal p = new CircleProposal();
         p.setCircle(c);
+        // Portee par la ligne depuis la V125 : une creation hors cercle (module
+        // idees) n'a pas de cercle pour la deduire, donc on ne s'y appuie plus ici
+        // non plus, meme quand le cercle est connu.
+        p.setTenantId(c.getTenantId());
         p.setTitle(req.title());
         p.setDescription(req.description());
-        p.setProposedBy(req.proposedBy());
+        p.setProposedBy(CurrentUser.requireUserId());
+        p.setProposedByName(CurrentUser.displayName().orElse(null));
         p.setStatus(ProposalStatus.PROPOSED);
+        p.setOriginRef(originRef);
         if (req.meetingId() != null) {
             CircleMeeting m = loadMeeting(circleId, req.meetingId());
             p.setMeeting(m);
@@ -275,11 +298,14 @@ public class CircleService {
         if (p.getStatus() != ProposalStatus.UNDER_REVIEW) {
             throw new CircleStateException("Only UNDER_REVIEW proposals can be approved");
         }
-        if (req.validatedBy().equals(p.getProposedBy())) {
+        UUID validator = CurrentUser.requireUserId();
+        if (validator.equals(p.getProposedBy())) {
+            // La garde ne valait rien tant que les deux valeurs venaient du même
+            // appelant : elle comparait ce qu'il avait écrit à ce qu'il avait écrit.
             throw new CircleStateException("Validator cannot be the proposer");
         }
         p.setStatus(ProposalStatus.APPROVED);
-        p.setValidatedBy(req.validatedBy());
+        p.setValidatedBy(validator);
         p.setValidatedAt(Instant.now());
         return toProposalResponse(proposalRepository.save(p));
     }
@@ -292,7 +318,7 @@ public class CircleService {
             throw new CircleStateException("Only PROPOSED or UNDER_REVIEW proposals can be rejected");
         }
         p.setStatus(ProposalStatus.REJECTED);
-        p.setValidatedBy(req.validatedBy());
+        p.setValidatedBy(CurrentUser.requireUserId());
         p.setValidatedAt(Instant.now());
         p.setRejectionReason(req.reason());
         return toProposalResponse(proposalRepository.save(p));
@@ -510,7 +536,7 @@ public class CircleService {
                 p.getTitle(), p.getDescription(), p.getStatus(),
                 p.getProposedBy(), p.getValidatedBy(), p.getValidatedAt(),
                 p.getImplementedAt(), p.getMeasuredAt(),
-                p.getImpactNote(), p.getRejectionReason(),
+                p.getImpactNote(), p.getRejectionReason(), p.getOriginRef(),
                 p.getCreatedAt(), p.getUpdatedAt());
     }
 }

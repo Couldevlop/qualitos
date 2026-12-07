@@ -1,0 +1,153 @@
+/* Un référentiel se consulte : large, lisible, et sans rien à saisir.
+   La LARGEUR n'est pas déclarée ici : elle appartient au panneau
+   (`qos-dialog-panel--wide`, styles.scss). Fixée à l'intérieur, elle débordait
+   d'une surface plus étroite qui rogne — le tableau perdait ses deux bords.
+   Le contenu remplit ce qu'on lui donne. */
+.ref-dialog {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  /* Cette enveloppe s'intercale entre la surface du dialogue et ses trois parties
+     (en-tête, contenu, actions). La mise en page globale dimensionne les ENFANTS
+     DIRECTS de la surface : elle ne voit donc que cette div, et sans borne celle-ci
+     grandit au-delà des 88vh de la surface — qui rogne, étant en `overflow: hidden`.
+     Le bouton « Fermer » se retrouvait coupé par le bas.
+
+     `100%` et non une seconde hauteur en vh : deux plafonds concurrents finissent
+     par se contredire. Celui de la surface fait autorité, on s'y conforme. */
+  min-height: 0;
+  max-height: 100%;
+}
+
+/* L'en-tête porte le retrait, et le titre ne le porte plus.
+   Material inset le `mat-dialog-title` de son côté ; le sous-titre, lui, est un
+   frère qui n'héritait de rien — les deux textes commençaient donc à deux
+   abscisses différentes, à vingt-quatre pixels l'un de l'autre. Un seul bloc
+   décide de la marge, ce qui aligne aussi le contenu en dessous. */
+.ref-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: var(--qos-space-5) var(--qos-space-6) var(--qos-space-4);
+}
+
+.ref-title {
+  margin: 0;
+  padding: 0;              /* le retrait appartient à `.ref-head` */
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.ref-subtitle {
+  margin: 4px 0 0;
+  max-width: 68ch;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--qos-text-muted, #6b7280);
+}
+
+.ref-head button {
+  margin-left: auto;
+  flex: none;
+}
+
+/* Retrait horizontal aligné sur l'en-tête, aucun retrait en haut : les onglets
+   doivent toucher le filet du titre. */
+.ref-content {
+  padding: 0 var(--qos-space-6) var(--qos-space-5);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Le défilement appartient au tableau, pas au dialogue : l'en-tête et les
+   onglets doivent rester en place pendant qu'on parcourt le barème. */
+.table-scroll {
+  overflow: auto;
+  max-height: 56vh;
+  margin-top: 12px;
+}
+
+.ref-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.ref-table th,
+.ref-table td {
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--qos-border, rgba(0, 0, 0, 0.08));
+  vertical-align: top;
+  line-height: 1.5;
+}
+
+.ref-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--qos-bg-elevated, #fff);
+  font-weight: 600;
+  color: var(--qos-text-muted, #6b7280);
+  white-space: nowrap;
+}
+
+.ref-table td.strong { font-weight: 600; }
+
+.ref-table .num {
+  text-align: center;
+  width: 1%;
+  white-space: nowrap;
+}
+
+/* Onze colonnes à 140 px chacune réclamaient 1 540 px dans un dialogue qui en
+   offre 1 132 : le RPN -- le seul chiffre qui hiérarchise le tableau -- sortait
+   du cadre et ne se découvrait qu'après un défilement horizontal que rien ne
+   signalait. Vu de l'utilisateur, il était absent.
+
+   Les colonnes de score n'ont jamais eu besoin de 140 px (elles portent un
+   chiffre) : les exclure et resserrer les colonnes de texte ramène le tableau
+   sous la largeur disponible. Le défilement reste possible sur un écran étroit,
+   il n'est simplement plus la condition pour voir le RPN. */
+.ref-table--example td:not(.num) { min-width: 118px; }
+
+/* Onze colonnes réclamaient encore 1 153 px pour 1 120 disponibles (mesuré sur
+   la préproduction) : le RPN était revenu dans le cadre, mais « Responsable »
+   se faisait rogner. Les gouttières de CE tableau — le plus dense des quatre
+   onglets — passent de 12 à 8 px : onze colonnes, deux côtés, 88 px rendus.
+   Les barèmes, eux, gardent leur respiration. */
+.ref-table--example th,
+.ref-table--example td { padding-left: 8px; padding-right: 8px; }
+
+/* Une pastille par score : un barème se lit d'abord par la couleur. */
+.score {
+  display: inline-block;
+  min-width: 26px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 12px;
+  text-align: center;
+}
+
+.score--critical { background: rgba(220, 38, 38, 0.12); color: #b91c1c; }
+.score--high     { background: rgba(234, 88, 12, 0.12); color: #c2410c; }
+.score--medium   { background: rgba(202, 138, 4, 0.14); color: #a16207; }
+.score--low      { background: rgba(22, 163, 74, 0.12); color: #15803d; }
+
+.rpn { font-weight: 700; }
+.rpn--high { color: #c2410c; }
+.rpn--critical { color: #b91c1c; }
+
+.example-title {
+  margin: 14px 0 0;
+  font-weight: 600;
+}
+
+.example-hint {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--qos-text-muted, #6b7280);
+}

@@ -2,7 +2,8 @@
 
   <header class="page-header">
     <div class="title-block">
-      <button mat-icon-button (click)="goBack()" i18n-matTooltip="@@capa.detail.back-tooltip" matTooltip="Retour à la liste">
+      <button mat-icon-button (click)="goBack()" i18n-matTooltip="@@capa.detail.back-tooltip" matTooltip="Retour à la liste"
+              aria-label="Retour à la liste" i18n-aria-label="@@capa.detail.back-tooltip">
         <mat-icon>arrow_back</mat-icon>
       </button>
       <div>
@@ -14,28 +15,26 @@
 
     <ng-container *ngIf="case$ | async as c">
       <div class="actions" *ngIf="c">
-        <button mat-stroked-button color="warn" (click)="deleteCase(c.title)"
+        <button mat-stroked-button color="warn" (click)="deleteCase(c.title)" *qosCan="'capa.delete'"
                 i18n-matTooltip="@@capa.detail.delete-tooltip" matTooltip="Supprimer le cas">
           <mat-icon>delete</mat-icon> <span i18n="@@common.delete">Supprimer</span>
         </button>
-        <button mat-stroked-button (click)="openEdit(c)" i18n-matTooltip="@@common.edit" matTooltip="Modifier">
+        <button mat-stroked-button (click)="openEdit(c)" *qosCan="'capa.edit'" i18n-matTooltip="@@common.edit" matTooltip="Modifier">
           <mat-icon>edit</mat-icon> <span i18n="@@common.edit">Modifier</span>
         </button>
-        <button mat-stroked-button (click)="reject()"
+        <button mat-stroked-button (click)="reject()" *qosCan="'capa.reject'"
                 [disabled]="(acting$ | async) || !canReject(c.status)"
                 i18n-matTooltip="@@capa.detail.reject-tooltip" matTooltip="Rejeter le cas">
           <mat-icon>block</mat-icon> <span i18n="@@capa.detail.reject">Rejeter</span>
         </button>
-        <button mat-stroked-button color="primary" (click)="start()"
-                [disabled]="(acting$ | async) || !canStart(c.status)"
-                i18n-matTooltip="@@capa.detail.start-tooltip" matTooltip="Démarrer le traitement">
-          <mat-icon>play_arrow</mat-icon> <span i18n="@@capa.detail.start">Démarrer</span>
-        </button>
-        <button mat-flat-button color="primary" (click)="resolve()"
-                [disabled]="(acting$ | async) || !canResolve(c.status)"
-                i18n-matTooltip="@@capa.detail.resolve-tooltip" matTooltip="Marquer résolu">
-          <mat-icon>check</mat-icon> <span i18n="@@capa.detail.resolve">Résoudre</span>
-        </button>
+        <!-- Ni « Démarrer » ni « Résoudre » : le statut du dossier se déduit de
+             ses actions (ADR 0117). Les deux boutons ne décidaient rien, le
+             serveur refusant déjà la résolution tant qu'une action restait à
+             faire — on demandait à un humain de recopier une conclusion déjà
+             tirée, et le pilote qui finissait sa dernière action voyait son
+             dossier rester « en cours ». Restent les deux décisions qui, elles,
+             ne se déduisent de rien : renoncer, et juger l'efficacité.
+        -->
       </div>
     </ng-container>
   </header>
@@ -58,23 +57,30 @@
           <div class="info-grid">
             <div class="info-item">
               <span class="info-label" i18n="@@common.status">Statut</span>
-              <span [class]="statusBadge(c.status)">{{ c.status }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label" i18n="@@common.type">Type</span>
-              <span class="info-value">{{ c.type }}</span>
+              <span [class]="statusBadge(c.status)">{{ c.status | statusLabel }}</span>
             </div>
             <div class="info-item">
               <span class="info-label" i18n="@@capa.detail.criticity">Criticité</span>
-              <span [class]="criticityBadge(c.criticity)">{{ c.criticity }}</span>
+              <span [class]="criticityBadge(c.criticity)">{{ criticityLabel(c.criticity) }}</span>
             </div>
+            <!-- L'écart d'origine est celui du DOSSIER : il s'écrit une fois ici,
+                 et non répété à l'identique sur chaque ligne d'action. -->
             <div class="info-item">
               <span class="info-label" i18n="@@capa.detail.source">Source</span>
-              <span class="info-value">{{ c.sourceType }}<span *ngIf="c.sourceRef"> · {{ c.sourceRef }}</span></span>
+              <!-- L'ecart d'origine est un LIEN vers sa fiche. Il s'affichait en
+                   texte : pour relire le constat, le pilote retournait au
+                   registre et recherchait la reference a la main, alors que le
+                   dossier sait exactement de quelle fiche il est ne. -->
+              <span class="info-value">
+                {{ sourceLabel(c) }}<span *ngIf="c.sourceRef"> · {{ sourceRefLabel(c.sourceRef) }}</span>
+                <a class="nc-cell" *ngIf="c.sourceNonConformity as nc"
+                   [routerLink]="['/nc', nc.id]" [matTooltip]="nc.reference"
+                   data-test="capa-source-nc"> · {{ nc.title }}</a>
+              </span>
             </div>
             <div class="info-item">
               <span class="info-label" i18n="@@capa.detail.owner">Pilote</span>
-              <span class="info-value">{{ c.ownerId }}</span>
+              <span class="info-value" data-test="capa-pilote">{{ ownerLabel(c) }}</span>
             </div>
             <div class="info-item" *ngIf="c.dueDate">
               <span class="info-label" i18n="@@capa.detail.due-date">Échéance</span>
@@ -84,11 +90,50 @@
               <span class="info-label" i18n="@@capa.detail.resolved-at">Résolu le</span>
               <span class="info-value">{{ c.resolvedAt | date:'medium' }}</span>
             </div>
+            <!-- Le critère AVANT le constat, dans l'ordre où ils existent :
+                 on pose la cible, puis on dit si elle est atteinte. -->
+            <div class="info-item full" *ngIf="c.effectivenessCriterion"
+                 data-test="critere-efficacite">
+              <span class="info-label" i18n="@@capa.criterion.label">Critère d'efficacité</span>
+              <span class="info-value">{{ c.effectivenessCriterion }}</span>
+            </div>
             <div class="info-item" *ngIf="c.effectivenessVerified != null">
               <span class="info-label" i18n="@@capa.detail.effectiveness">Efficacité</span>
               <span [class]="c.effectivenessVerified ? 'badge badge-resolved' : 'badge badge-rejected'">
                 {{ effectivenessLabel(c.effectivenessVerified) }}
               </span>
+            </div>
+            <!-- L'EXIGENCE de verification, distincte du constat qu'elle a eu lieu.
+                 Affichee meme quand la reponse est « non » : dire non est une
+                 decision, et c'est la premiere question d'un auditeur.
+
+                 « Vérification CONFIÉE », et non « vérification d'efficacité » :
+                 ce champ dit qu'une personne a ete DESIGNEE pour verifier, ce
+                 qui est un choix pris a l'ouverture. Le verdict d'efficacite,
+                 lui, est du par TOUT dossier avant sa cloture (ISO 9001 10.2,
+                 ADR 0108). Sous le meme nom, l'en-tete annoncait « Non exigee »
+                 au-dessus d'un bandeau qui reclamait « Vérification
+                 d'efficacite requise », sur le meme ecran. -->
+            <div class="info-item" *ngIf="c.verificationRequired != null"
+                 data-test="verification-exigee">
+              <span class="info-label" i18n="@@capa.verification.assigned">Vérification confiée</span>
+              <span [class]="c.verificationRequired ? 'badge badge-open' : 'badge'">
+                <ng-container *ngIf="c.verificationRequired; else pasDeVerification"
+                              i18n="@@common.yes">Oui</ng-container>
+                <ng-template #pasDeVerification>
+                  <span i18n="@@common.no">Non</span>
+                </ng-template>
+              </span>
+            </div>
+            <div class="info-item" *ngIf="c.verificationAssigneeName"
+                 data-test="verification-qui">
+              <span class="info-label" i18n="@@capa.verification.assignee">Vérification confiée à</span>
+              <span class="info-value">{{ c.verificationAssigneeName }}</span>
+            </div>
+            <div class="info-item full" *ngIf="c.verificationInstructions"
+                 data-test="verification-consignes">
+              <span class="info-label" i18n="@@capa.verification.instructions">Instructions de vérification</span>
+              <span class="info-value">{{ c.verificationInstructions }}</span>
             </div>
             <div class="info-item">
               <span class="info-label" i18n="@@capa.detail.updated">MAJ</span>
@@ -109,13 +154,64 @@
             </ul>
           </div>
 
-          <div class="effectiveness-block" *ngIf="canVerifyEffectiveness(c.status)">
+          <!-- LE BLOC D'EFFICACITE DISPARAISSAIT SANS UN MOT. Ajouter une
+               action a un dossier resolu le ramene en traitement (c'est juste :
+               il reste du travail), et la question d'efficacite, visible
+               l'instant d'avant, s'effacait de l'ecran. On croyait a une perte
+               de fonction, alors qu'elle est seulement REPORTEE -- et cette
+               phrase dit a quelle condition elle revient. -->
+          <div class="effectiveness-pending" *ngIf="effectivenessPending(c)"
+               data-test="efficacite-reportee" role="status">
+            <mat-icon aria-hidden="true">schedule</mat-icon>
+            <span>{{ effectivenessPendingLabel(c) }}</span>
+          </div>
+
+          <!-- AUCUNE VÉRIFICATION PROMISE : le dossier se clôt sur le constat que
+               l'action a été menée, et le journal le dit ainsi. Réclamer un
+               verdict ici revenait à faire déclarer une efficacité que personne
+               n'avait constatée, sur un critère que personne n'avait mesuré — et
+               un dossier d'endiguement, à qui la question n'est jamais posée, ne
+               pouvait alors pas se fermer du tout. -->
+          <div class="effectiveness-block"
+               *ngIf="canVerifyEffectiveness(c.status) && !verificationPromise(c)"
+               data-test="capa-cloture-directe">
+            <p class="effectiveness-prompt">
+              <mat-icon>task_alt</mat-icon>
+              <span i18n="@@capa.detail.no-verification-prompt">Aucune vérification d'efficacité n'a été demandée sur ce dossier : il se clôt sur le constat que l'action a été menée.</span>
+            </p>
+            <div class="effectiveness-actions" *qosCan="'capa.verify'">
+              <button mat-flat-button color="primary" type="button"
+                      (click)="cloturerSansVerification()"
+                      [disabled]="(acting$ | async) || blocksClosure(c)"
+                      [matTooltip]="closureTooltip(c)"
+                      data-test="capa-cloturer">
+                <mat-icon>check_circle</mat-icon>
+                <span i18n="@@capa.detail.close-case">Clôturer</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="effectiveness-block"
+               *ngIf="canVerifyEffectiveness(c.status) && verificationPromise(c)">
             <p class="effectiveness-prompt">
               <mat-icon>fact_check</mat-icon>
               <span><strong i18n="@@capa.detail.effectiveness-required">Vérification d'efficacité requise.</strong>
               <ng-container i18n="@@capa.detail.effectiveness-prompt">Les actions ont-elles produit l'effet attendu (ISO 9001 §10.2) ?</ng-container></span>
             </p>
-            <div class="effectiveness-actions">
+            <!--
+              Ces deux boutons ne connaissent que « oui » et « non ». L'écran
+              d'évaluation, lui, sait dire « partiellement » — l'état d'une action
+              qui a réduit le problème sans l'effacer — et rend le verdict contre
+              le critère posé à l'avance (ADR 0108). Le lien est là pour que
+              personne ne doive trancher à la hache faute de savoir où aller.
+            -->
+            <p class="effectiveness-nuance">
+              <a routerLink="/capa/efficacite" [queryParams]="{ capa: c.id }"
+                 i18n="@@capa.detail.evaluate-link">
+                Évaluer contre le critère, avec un verdict nuancé
+              </a>
+            </p>
+            <div class="effectiveness-actions" *qosCan="'capa.verify'">
               <button mat-stroked-button color="warn" type="button"
                       (click)="verifyEffectiveness(false)"
                       [disabled]="acting$ | async">
@@ -137,253 +233,77 @@
         </mat-card-content>
       </mat-card>
 
-      <mat-card class="actions-card">
-        <mat-card-header class="actions-header">
-          <mat-card-title i18n="@@capa.detail.actions-count">Actions ({{ c.actions.length }})</mat-card-title>
-          <button mat-flat-button color="primary" type="button"
-                  (click)="openAddAction()"
-                  [disabled]="isTerminal(c.status)">
-            <mat-icon>add</mat-icon> <span i18n="@@capa.detail.add-action">Ajouter une action</span>
-          </button>
-          <button mat-stroked-button color="primary" type="button" class="ia-btn"
-                  (click)="suggestActions()" [disabled]="suggesting || isTerminal(c.status)"
-                  [attr.aria-busy]="suggesting"
-                  i18n-matTooltip="@@capa.detail.suggest-tooltip" matTooltip="Suggérer des actions par l'IA">
-            <mat-icon aria-hidden="true">auto_awesome</mat-icon>
-            {{ suggesting ? analysingLabel : suggestLabel }}
-          </button>
+      <!--
+        L'AVANCEMENT — et non une liste d'actions.
+
+        Une CAPA EST une action : elle naît avec la sienne, dont l'intitulé, la
+        nature, le responsable et l'échéance sont ceux du dossier (ADR 0088).
+        Le tableau des actions montrait donc, le plus souvent, UNE ligne qui
+        répétait mot pour mot l'en-tête au-dessus d'elle — une liste d'actions à
+        l'intérieur d'une action.
+
+        Ce qu'il portait d'irremplaçable reste : faire avancer le travail. Le
+        statut du dossier s'en déduit (ADR 0117), et sans ce bouton un dossier
+        ouvert hors d'un écart serait resté « ouvert » pour toujours.
+
+        La liste, elle, vit là où elle a un sens : sur la fiche d'un ÉCART, qui
+        peut légitimement porter plusieurs CAPA.
+      -->
+      <mat-card class="avancement-card" data-test="avancement-card">
+        <mat-card-header>
+          <mat-card-title i18n="@@capa.detail.progress-title">Avancement</mat-card-title>
         </mat-card-header>
         <mat-card-content>
-          <div class="suggest-box" *ngIf="suggesting || suggestions.length"
-               role="region" i18n-aria-label="@@capa.detail.suggestions-region" aria-label="Actions suggérées par l'IA" aria-live="polite">
-            <div class="suggest-head">
-              <mat-icon aria-hidden="true">auto_awesome</mat-icon>
-              <span class="suggest-title" i18n="@@capa.detail.suggestions-title">Actions suggérées par l'IA</span>
-              <span class="spacer"></span>
-              <button mat-icon-button *ngIf="suggestions.length && !suggesting"
-                      (click)="dismissSuggestions()"
-                      i18n-aria-label="@@capa.detail.hide-suggestions" aria-label="Masquer les suggestions"
-                      i18n-matTooltip="@@capa.detail.hide" matTooltip="Masquer">
-                <mat-icon aria-hidden="true">close</mat-icon>
+
+          <!-- LE cas normal : le dossier porte son action, et c'est lui qu'on
+               fait avancer. Son intitulé n'est pas répété ici — il est le titre
+               de la fiche, et sa nature, son responsable et son échéance sont
+               dans l'en-tête juste au-dessus. -->
+          <ng-container *ngIf="uniqueAction(c) as action">
+            <div class="avancement">
+              <span [class]="actionBadge(action.status)" data-test="avancement-statut">
+                {{ actionStatusLabel(action.status) }}
+              </span>
+              <p class="hint" i18n="@@capa.detail.progress-hint">
+                Le statut du dossier se déduit de ce travail : le démarrer le met en cours,
+                le terminer le résout.
+              </p>
+              <button mat-flat-button color="primary" type="button" data-test="avancement-avancer"
+                      *ngIf="action.status !== 'DONE'"
+                      (click)="advance(c)" [disabled]="!canAdvance(c)">
+                <mat-icon aria-hidden="true">play_arrow</mat-icon>
+                <span>{{ advanceLabel(c) }}</span>
               </button>
             </div>
-            <div class="suggest-loading" *ngIf="suggesting" role="status" aria-live="polite">
-              <mat-progress-spinner mode="indeterminate" diameter="26"
-                                    i18n-aria-label="@@capa.detail.generating-aria" aria-label="Génération des actions en cours"></mat-progress-spinner>
-              <span i18n="@@capa.detail.generating">Génération des actions… (peut prendre ~1 min sur CPU)</span>
-            </div>
-            <ul class="suggest-list" *ngIf="suggestions.length">
-              <li *ngFor="let s of suggestions">
-                <span class="sug-label">{{ s.title }}</span>
-                <button mat-stroked-button color="primary" class="sug-add"
-                        (click)="addSuggestion(s)"
-                        [disabled]="addingKey === s.title || isTerminal(c.status)"
-                        [attr.aria-label]="'Ajouter l\'action : ' + s.title">
-                  <mat-icon aria-hidden="true">add</mat-icon> {{ addingKey === s.title ? '…' : addLabel }}
-                </button>
-              </li>
-            </ul>
-          </div>
-          <!-- Un sélecteur de fichier UNIQUE pour toutes les lignes : un par
-               action multiplierait les nœuds sans rien apporter. L'action visée
-               est mémorisée au clic. -->
-          <input type="file" class="hidden-file" #actionEvidenceInput
-                 accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,.docx,.xlsx"
-                 (change)="onActionEvidenceSelected($event)"
-                 aria-hidden="true" tabindex="-1">
+          </ng-container>
 
-          <div class="actions-table-scroll" *ngIf="c.actions.length > 0">
-          <table mat-table [dataSource]="c.actions" class="actions-table">
-            <ng-container matColumnDef="title">
-              <th mat-header-cell *matHeaderCellDef i18n="@@capa.detail.col-action">Action</th>
-              <td mat-cell *matCellDef="let a">
-                <ng-container *ngIf="!isEditing(a.id); else titleEdit">
-                  <strong>{{ a.title }}</strong>
-                </ng-container>
-                <ng-template #titleEdit>
-                  <div [formGroup]="editForm">
-                    <mat-form-field appearance="outline" class="inline-field inline-field--title"
-                                    subscriptSizing="dynamic">
-                      <mat-label i18n="@@capa.detail.edit-title-label">Libellé de l'action</mat-label>
-                      <input matInput formControlName="title" maxlength="255" required
-                             (keydown)="onEditKeydown($event)"
-                             #inlineTitle>
-                      <mat-error *ngIf="editForm.controls.title.hasError('required')"
-                                 i18n="@@capa.action.title-required">Le titre est requis.</mat-error>
-                    </mat-form-field>
-                  </div>
-                </ng-template>
-              </td>
-            </ng-container>
-
-            <!-- La NATURE de l'action : endiguer n'est pas corriger. Sans cette
-                 colonne, un dossier qui a seulement trié le lot suspect se lit
-                 comme un dossier qui a corrigé la machine. -->
-            <ng-container matColumnDef="actionType">
-              <th mat-header-cell *matHeaderCellDef i18n="@@capa.detail.col-action-type">Nature</th>
-              <td mat-cell *matCellDef="let a">
-                <ng-container *ngIf="!isEditing(a.id); else typeEdit">
-                  <span class="action-type" [ngClass]="'action-type--' + (a.actionType || 'CORRECTIVE').toLowerCase()">
-                    {{ actionTypeLabel(a.actionType || 'CORRECTIVE') }}
-                  </span>
-                </ng-container>
-                <ng-template #typeEdit>
-                  <div [formGroup]="editForm">
-                    <mat-form-field appearance="outline" class="inline-field" subscriptSizing="dynamic">
-                      <mat-label i18n="@@capa.detail.edit-action-type-label">Nature</mat-label>
-                      <mat-select formControlName="actionType">
-                        <mat-option *ngFor="let t of actionTypes" [value]="t.value">{{ t.label }}</mat-option>
-                      </mat-select>
-                    </mat-form-field>
-                  </div>
-                </ng-template>
-              </td>
-            </ng-container>
-
-            <!-- Date de la DÉCISION, pas de la saisie : « — » quand l'action est
-                 antérieure à cette colonne, plutôt qu'une date reconstituée. -->
-            <ng-container matColumnDef="decidedOn">
-              <th mat-header-cell *matHeaderCellDef i18n="@@capa.detail.col-decided-on">Date</th>
-              <td mat-cell *matCellDef="let a">{{ a.decidedOn ? (a.decidedOn | date) : '—' }}</td>
-            </ng-container>
-
-            <ng-container matColumnDef="assignee">
-              <th mat-header-cell *matHeaderCellDef i18n="@@capa.detail.col-assignee">Responsable</th>
-              <td mat-cell *matCellDef="let a">{{ a.assigneeName || '—' }}</td>
-            </ng-container>
-
-            <!-- L'écart d'origine est celui du dossier : toutes les actions en
-                 procèdent, la colonne le rappelle ligne à ligne. -->
-            <ng-container matColumnDef="nonConformity">
-              <th mat-header-cell *matHeaderCellDef i18n="@@capa.detail.col-nc">Non-conformité</th>
-              <td mat-cell *matCellDef="let a">
-                <span class="nc-cell" *ngIf="c.sourceNonConformity as nc; else noNc"
-                      [matTooltip]="nc.reference">
-                  {{ nc.title }}
-                </span>
-                <ng-template #noNc><span class="muted">—</span></ng-template>
-              </td>
-            </ng-container>
-
-            <ng-container matColumnDef="evidence">
-              <th mat-header-cell *matHeaderCellDef i18n="@@capa.detail.col-evidence">Preuve</th>
-              <td mat-cell *matCellDef="let a"
-                  [class.evidence-busy]="(busyEvidenceActionId$ | async) === a.id">
-                <ng-container *ngIf="actionEvidence(a.id) as e; else noActionEvidence">
-                  <a class="action-evidence" *ngIf="e.url; else noActionLink"
-                     [href]="e.url" target="_blank" rel="noopener noreferrer"
-                     [matTooltip]="e.originalFilename || e.id">
-                    <mat-icon aria-hidden="true">{{ evidenceIcon(e.contentType) }}</mat-icon>
-                    <span class="action-evidence__name">{{ e.originalFilename || e.id }}</span>
-                  </a>
-                  <ng-template #noActionLink>
-                    <span class="action-evidence">
-                      <mat-icon aria-hidden="true">{{ evidenceIcon(e.contentType) }}</mat-icon>
-                      <span class="action-evidence__name">{{ e.originalFilename || e.id }}</span>
-                    </span>
-                  </ng-template>
-                  <button mat-icon-button color="warn" type="button" class="evidence-remove"
-                          *ngIf="!isTerminal(c.status)"
-                          [disabled]="(busyEvidenceActionId$ | async) === a.id"
-                          (click)="removeActionEvidence(a.id, e)"
-                          i18n-matTooltip="@@capa.action-evidence.remove-tooltip"
-                          matTooltip="Retirer la preuve de cette action"
-                          [attr.aria-label]="removeEvidenceAria(a.title)">
-                    <mat-icon>close</mat-icon>
-                  </button>
-                </ng-container>
-                <ng-template #noActionEvidence>
-                  <button mat-stroked-button type="button" class="attach-btn"
-                          *ngIf="canAttachActionEvidence(a.id, c.status); else noEvidenceMark"
-                          (click)="triggerActionEvidencePicker(actionEvidenceInput, a.id)"
-                          [attr.aria-label]="attachEvidenceAria(a.title)">
-                    <mat-icon aria-hidden="true">attach_file</mat-icon>
-                    <span i18n="@@capa.action-evidence.attach">Joindre</span>
-                  </button>
-                  <ng-template #noEvidenceMark><span class="muted">—</span></ng-template>
-                </ng-template>
-              </td>
-            </ng-container>
-
-            <ng-container matColumnDef="status">
-              <th mat-header-cell *matHeaderCellDef i18n="@@common.status">Statut</th>
-              <td mat-cell *matCellDef="let a">
-                <ng-container *ngIf="!isEditing(a.id); else statusEdit">
-                  <!-- La date de complétion vit dans l'infobulle du badge : une
-                       colonne de plus pour une information qui ne sert qu'une
-                       fois l'action faite repousserait le reste hors de l'écran. -->
-                  <span [class]="actionBadge(a.status)"
-                        [matTooltip]="a.completedAt ? (a.completedAt | date:'medium') : ''">
-                    {{ actionStatusLabel(a.status) }}
-                  </span>
-                </ng-container>
-                <ng-template #statusEdit>
-                  <div [formGroup]="editForm">
-                    <mat-form-field appearance="outline" class="inline-field"
-                                    subscriptSizing="dynamic">
-                      <mat-label i18n="@@common.status">Statut</mat-label>
-                      <mat-select formControlName="status" (keydown)="onEditKeydown($event)">
-                        <mat-option *ngFor="let s of editableStatuses" [value]="s">
-                          {{ actionStatusLabel(s) }}
-                        </mat-option>
-                      </mat-select>
-                    </mat-form-field>
-                  </div>
-                </ng-template>
-              </td>
-            </ng-container>
-
-            <ng-container matColumnDef="dueDate">
-              <th mat-header-cell *matHeaderCellDef i18n="@@capa.detail.col-due-date">Échéance</th>
-              <td mat-cell *matCellDef="let a">{{ a.dueDate ? (a.dueDate | date) : '—' }}</td>
-            </ng-container>
-
-            <ng-container matColumnDef="rowActions">
-              <th mat-header-cell *matHeaderCellDef i18n="@@capa.detail.col-advance">Avancement</th>
-              <td mat-cell *matCellDef="let a">
-                <div class="row-actions" *ngIf="!isEditing(a.id); else editControls">
-                  <button mat-stroked-button color="primary" type="button"
-                          *ngIf="a.status !== 'DONE'"
-                          [disabled]="!canAdvanceAction(a, c.status)"
-                          (click)="advanceAction(a)">
-                    <mat-icon>{{ a.status === 'PENDING' ? 'play_arrow' : 'check' }}</mat-icon>
-                    <span>{{ advanceActionLabel(a.status) }}</span>
-                  </button>
-                  <mat-icon *ngIf="a.status === 'DONE'" class="action-done" aria-hidden="true"
-                            i18n-matTooltip="@@capa.detail.action-done-tooltip"
-                            matTooltip="Action terminée">check_circle</mat-icon>
-                  <button mat-stroked-button type="button" class="edit-btn"
-                          [disabled]="!canEditAction(c.status)"
-                          (click)="startEdit(a)"
-                          [attr.aria-label]="editActionAria(a.title)">
-                    <mat-icon>edit</mat-icon> <span i18n="@@common.edit">Modifier</span>
-                  </button>
-                </div>
-                <ng-template #editControls>
-                  <div class="row-actions">
-                    <button mat-flat-button color="primary" type="button"
-                            [disabled]="savingEdit || editForm.invalid"
-                            (click)="saveEdit()">
-                      <mat-icon>check</mat-icon> <span i18n="@@common.save">Enregistrer</span>
-                    </button>
-                    <button mat-stroked-button type="button"
-                            [disabled]="savingEdit"
-                            (click)="cancelEdit()">
-                      <mat-icon>close</mat-icon> <span i18n="@@common.cancel">Annuler</span>
-                    </button>
-                  </div>
-                </ng-template>
-              </td>
-            </ng-container>
-
-            <tr mat-header-row *matHeaderRowDef="actionColumns"></tr>
-            <tr mat-row *matRowDef="let row; columns: actionColumns;"
-                [class.row-editing]="isEditing(row.id)"></tr>
-          </table>
-          </div>
-          <p class="empty" *ngIf="c.actions.length === 0" i18n="@@capa.detail.actions-empty">
-            Aucune action. Clique sur <strong>Ajouter une action</strong> pour démarrer.
+          <!-- Un dossier SANS action : ouvert par l'ancien point d'entrée, avant
+               qu'une CAPA naisse avec la sienne. Il restera « ouvert » quoi
+               qu'on fasse, et le taire laisserait chercher un bouton qui
+               n'existe pas. -->
+          <p class="hint" *ngIf="actionCount(c) === 0" data-test="avancement-sans-action"
+             i18n="@@capa.detail.progress-none">
+            Ce dossier ne porte aucun travail : il a été ouvert avant que l'ouverture
+            d'une CAPA crée le sien. Il restera ouvert tant qu'aucune action ne lui est
+            rattachée depuis la fiche de l'écart d'origine.
           </p>
+
+          <!-- PLUSIEURS actions : possible depuis la fiche d'un écart (ADR 0115).
+               On ne les énumère pas — ce serait remettre ici la liste qu'on
+               vient d'en retirer — on dit combien, et où elles se traitent. -->
+          <ng-container *ngIf="actionCount(c) > 1">
+            <p class="hint" data-test="avancement-plusieurs"
+               i18n="@@capa.detail.progress-many">
+              Ce dossier porte {{ actionCount(c) }} travaux, ajoutés depuis la fiche
+              de l'écart. Ils s'y lisent et s'y avancent, là où ils ont été décidés.
+            </p>
+            <a mat-stroked-button *ngIf="c.sourceNonConformity as nc"
+               [routerLink]="['/nc', nc.id]" data-test="avancement-vers-ecart">
+              <mat-icon aria-hidden="true">open_in_new</mat-icon>
+              <span i18n="@@capa.detail.progress-open-nc">Ouvrir la fiche de l'écart</span>
+            </a>
+          </ng-container>
+
         </mat-card-content>
       </mat-card>
 

@@ -21,7 +21,7 @@ import {
   CirclesProposalDialogComponent,
   CirclesProposalDialogData
 } from '../circles-proposal-dialog/circles-proposal-dialog.component';
-import { ApproveProposalRequest, CircleProposalResponse, CircleResponse, CircleStatus } from '../../circles.types';
+import { CircleProposalResponse, CircleResponse, CircleStatus } from '../../circles.types';
 import {
   CirclesMemberDialogComponent,
   CirclesMemberDialogData
@@ -38,8 +38,6 @@ import {
   CirclesImpactDialogComponent,
   CirclesImpactDialogData
 } from '../circles-impact-dialog/circles-impact-dialog.component';
-import { AuthService } from '../../../../core/auth/auth.service';
-
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 @Component({
@@ -74,8 +72,7 @@ export class CirclesDetailComponent implements OnInit {
     private readonly router: Router,
     private readonly circles: CirclesService,
     private readonly dialog: MatDialog,
-    private readonly snack: MatSnackBar,
-    private readonly auth: AuthService
+    private readonly snack: MatSnackBar
   ) {}
 
   ngOnInit(): void {
@@ -138,7 +135,7 @@ export class CirclesDetailComponent implements OnInit {
           console.warn('[circles-detail] delete failed', err?.status, err?.error?.title);
           this.snack.open(
             safeErrorMessage(err, $localize`:@@circles.detail.delete-error:Erreur lors de la suppression.`),
-            'OK', { duration: 4000 }
+            $localize`:@@common.ok:OK`, { duration: 4000 }
           );
         }
       });
@@ -186,8 +183,11 @@ export class CirclesDetailComponent implements OnInit {
       .subscribe();
   }
 
-  openAddMember(): void {
-    const data: CirclesMemberDialogData = { circleId: this.circleId };
+  openAddMember(c?: CircleResponse): void {
+    const data: CirclesMemberDialogData = {
+      circleId: this.circleId,
+      memberIds: (c?.members ?? []).map(m => m.userId)
+    };
     this.dialog
       .open(CirclesMemberDialogComponent, {
         data,
@@ -216,15 +216,15 @@ export class CirclesDetailComponent implements OnInit {
       error: err => {
         // eslint-disable-next-line no-console
         console.warn('[circles-detail] reviewProposal failed', err?.status);
-        this.snack.open(safeErrorMessage(err, $localize`:@@circles.proposal.action-error:Erreur lors de l'action.`), 'OK', { duration: 4000 });
+        this.snack.open(safeErrorMessage(err, $localize`:@@circles.proposal.action-error:Erreur lors de l'action.`), $localize`:@@common.ok:OK`, { duration: 4000 });
       }
     });
   }
 
   approveProposal(proposalId: string): void {
-    const validatedBy = this.auth.snapshot()?.userId ?? '';
-    const body: ApproveProposalRequest = { validatedBy };
-    this.circles.approveProposal(this.circleId, proposalId, body).subscribe({
+    // L'arbitre est l'utilisateur connecte, lu du jeton cote serveur : plus rien a
+    // fournir ici que le corps vide attendu par le contrat.
+    this.circles.approveProposal(this.circleId, proposalId, {}).subscribe({
       next: () => {
         this.snack.open($localize`:@@circles.proposal.approved:Proposition approuvée.`, $localize`:@@common.ok:OK`, { duration: 2000 });
         this.reload$.next();
@@ -232,7 +232,7 @@ export class CirclesDetailComponent implements OnInit {
       error: err => {
         // eslint-disable-next-line no-console
         console.warn('[circles-detail] approveProposal failed', err?.status);
-        this.snack.open(safeErrorMessage(err, $localize`:@@circles.proposal.action-error:Erreur lors de l'action.`), 'OK', { duration: 4000 });
+        this.snack.open(safeErrorMessage(err, $localize`:@@circles.proposal.action-error:Erreur lors de l'action.`), $localize`:@@common.ok:OK`, { duration: 4000 });
       }
     });
   }
@@ -244,8 +244,7 @@ export class CirclesDetailComponent implements OnInit {
       .afterClosed()
       .subscribe(reason => {
         if (!reason) return;
-        const validatedBy = this.auth.snapshot()?.userId ?? '';
-        this.circles.rejectProposal(this.circleId, p.id, { validatedBy, reason }).subscribe({
+        this.circles.rejectProposal(this.circleId, p.id, { reason }).subscribe({
           next: () => {
             this.snack.open($localize`:@@circles.proposal.rejected:Proposition rejetée.`, $localize`:@@common.ok:OK`, { duration: 2000 });
             this.reload$.next();
@@ -253,7 +252,7 @@ export class CirclesDetailComponent implements OnInit {
           error: err => {
             // eslint-disable-next-line no-console
             console.warn('[circles-detail] rejectProposal failed', err?.status);
-            this.snack.open(safeErrorMessage(err, $localize`:@@circles.proposal.action-error:Erreur lors de l'action.`), 'OK', { duration: 4000 });
+            this.snack.open(safeErrorMessage(err, $localize`:@@circles.proposal.action-error:Erreur lors de l'action.`), $localize`:@@common.ok:OK`, { duration: 4000 });
           }
         });
       });
@@ -268,7 +267,7 @@ export class CirclesDetailComponent implements OnInit {
       error: err => {
         // eslint-disable-next-line no-console
         console.warn('[circles-detail] implementProposal failed', err?.status);
-        this.snack.open(safeErrorMessage(err, $localize`:@@circles.proposal.action-error:Erreur lors de l'action.`), 'OK', { duration: 4000 });
+        this.snack.open(safeErrorMessage(err, $localize`:@@circles.proposal.action-error:Erreur lors de l'action.`), $localize`:@@common.ok:OK`, { duration: 4000 });
       }
     });
   }
@@ -288,7 +287,7 @@ export class CirclesDetailComponent implements OnInit {
           error: err => {
             // eslint-disable-next-line no-console
             console.warn('[circles-detail] recordImpact failed', err?.status);
-            this.snack.open(safeErrorMessage(err, $localize`:@@circles.proposal.action-error:Erreur lors de l'action.`), 'OK', { duration: 4000 });
+            this.snack.open(safeErrorMessage(err, $localize`:@@circles.proposal.action-error:Erreur lors de l'action.`), $localize`:@@common.ok:OK`, { duration: 4000 });
           }
         });
       });
@@ -320,7 +319,7 @@ export class CirclesDetailComponent implements OnInit {
         console.warn('[circles-detail] transition failed', action, err?.status, err?.error?.title);
         this.snack.open(
           safeErrorMessage(err, $localize`:@@circles.detail.transition-error:Erreur lors de la transition.`),
-          'OK', { duration: 4000 }
+          $localize`:@@common.ok:OK`, { duration: 4000 }
         );
       }
     });

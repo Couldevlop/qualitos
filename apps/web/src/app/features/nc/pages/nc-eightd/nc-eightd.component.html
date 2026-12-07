@@ -1,0 +1,279 @@
+<div class="qos-page">
+
+  <header class="page-header">
+    <div class="title-block">
+      <button mat-icon-button (click)="retour()"
+              i18n-matTooltip="@@nc.8d.back-tooltip" matTooltip="Retour à la non-conformité">
+        <mat-icon>arrow_back</mat-icon>
+      </button>
+      <div>
+        <h1 i18n="@@nc.8d.title">Rapport 8D</h1>
+        <p class="eyebrow" i18n="@@nc.8d.eyebrow">Huit disciplines · Agrégé depuis le dossier · Signé et ancré à l'émission</p>
+      </div>
+    </div>
+
+    <ng-container *ngIf="report$ | async as rapport">
+      <div class="actions" *ngIf="rapport">
+        <button mat-stroked-button *ngIf="saisieOuverte(rapport)" (click)="enregistrer()"
+                data-test="enregistrer" [disabled]="acting$ | async">
+          <mat-icon>save</mat-icon> <span i18n="@@common.save">Enregistrer</span>
+        </button>
+        <!-- UN SEUL BOUTON POUR SORTIR LE RAPPORT. La barre en portait trois
+             voisins — « Émettre », « Enregistrer en PDF », « Exporter » — dont
+             deux produisaient un document et un le figeait : il fallait
+             connaître le modèle pour savoir lequel prendre, et le plus
+             engageant des trois, celui qui signe et ancre, était offert au
+             même rang que les autres. « Exporter » pose désormais la question
+             que l'utilisateur se pose vraiment : pour relire, ou pour
+             opposer ? L'émission n'a pas disparu — elle est devenue la version
+             finale, et ne s'atteint plus qu'en sachant ce qu'elle engage. -->
+        <button mat-flat-button color="primary" (click)="exporter(rapport)"
+                data-test="exporter" [disabled]="acting$ | async"
+                i18n-matTooltip="@@nc.8d.export-tooltip-choice"
+                matTooltip="Le rapport en brouillon, ou sa version finale signée et ancrée">
+          <mat-icon>picture_as_pdf</mat-icon> <span i18n="@@nc.8d.export">Exporter</span>
+        </button>
+      </div>
+    </ng-container>
+  </header>
+
+  <div class="state-row" *ngIf="loading$ | async">
+    <mat-progress-spinner mode="indeterminate" diameter="32"></mat-progress-spinner>
+    <span i18n="@@common.loading">Chargement…</span>
+  </div>
+
+  <div class="state-row error" *ngIf="error$ | async as err">
+    <mat-icon>error_outline</mat-icon>
+    <span>{{ err }}</span>
+  </div>
+
+  <ng-container *ngIf="report$ | async as rapport">
+    <ng-container *ngIf="rapport">
+
+      <mat-card class="info-card">
+        <mat-card-content>
+          <h2 class="nc-title">{{ rapport.ncReference }} — {{ rapport.ncTitle }}</h2>
+          <div class="badges">
+            <span class="badge" [class.issued]="rapport.status === 'ISSUED'">
+              <span *ngIf="rapport.status === 'ISSUED'" i18n="@@nc.8d.status-issued">Émis</span>
+              <span *ngIf="rapport.status === 'DRAFT'" i18n="@@nc.8d.status-draft">Brouillon</span>
+            </span>
+            <span class="badge partial" *ngIf="rapport.partial" data-test="badge-partiel"
+                  i18n="@@nc.8d.partial-badge">Partiel</span>
+          </div>
+
+          <!-- Un rapport partiel le dit, et dit lesquelles de ses disciplines sont
+               vides : c'est plus honnête qu'un document aux cases blanches. -->
+          <p class="partial-note" *ngIf="rapport.partial">
+            <span i18n="@@nc.8d.partial-note">Disciplines sans contenu :</span>
+            <span class="codes">{{ rapport.missingCodes.join(', ') }}</span>
+          </p>
+
+          <p class="sealed" *ngIf="rapport.seal as sceau" data-test="sceau">
+            <mat-icon inline>lock</mat-icon>
+            <span i18n="@@nc.8d.sealed">Contenu figé, signé (Ed25519 + ML-DSA-65) et ancré.</span>
+            <span class="mono">{{ sceau.sha256Hex }}</span>
+          </p>
+        </mat-card-content>
+      </mat-card>
+
+
+      <mat-card class="discipline-card" *ngFor="let discipline of rapport.disciplines"
+                [class.sans-source]="!discipline.sourced" data-test="discipline">
+        <mat-card-content>
+          <h3>
+            <span class="code">{{ discipline.code }}</span>
+            <span class="titre">{{ discipline.title }}</span>
+          </h3>
+          <!-- IL NE RESTE QU'A LA DISCIPLINE VIDE : servie, elle annoncait
+               « Agrege depuis : 3 dossiers CAPA » au-dessus du tableau de ces
+               memes actions, et repoussait d'une ligne ce qu'on vient lire. -->
+          <p class="source" [class.manquante]="!discipline.sourced"
+             *ngIf="discipline.sourceLabel"
+             data-test="discipline-source">{{ discipline.sourceLabel }}</p>
+
+          <!-- Le texte agrege, SAUF la ou une figure le dit en mieux. Le D5
+               enumerait le dossier et ses actions juste au-dessus du tableau
+               qui porte ces memes actions -- nature, porteur, echeance,
+               avancement, preuve -- et qui, lui, se manoeuvre ; le D4
+               annoncait la cause retenue juste au-dessus du schema qui montre
+               comment on y arrive et qui la porte deja dans sa derniere case.
+               Deux lectures du meme fait, dont une inerte, et c'est l'inerte
+               qui venait en premier. Le document emis, lui, garde tout : il
+               trace les schemas du D4 (ADR 0122), mais n'a pas de tableau.
+               Un seul appel a `lignesVisibles`, dont le resultat est nomme. -->
+          <!-- CE QUE LA DISCIPLINE MONTRE EN COLONNES, tel que le document
+               emis le porte : l'equipe du D1. L'ecran le REND et ne le
+               refabrique pas -- une liste de noms ici et un tableau dans le PDF
+               finiraient par diverger. Les tableaux d'ACTIONS, eux, se
+               manoeuvrent plus bas : celui-la serait un doublon inerte. -->
+          <!-- LA FICHE : un libelle a gauche, sa valeur en regard. Le D2
+               alignait sept phrases « Reference : … », « Gravite : … », et la
+               valeur cherchee ne se trouvait qu'en lisant chaque debut de
+               ligne. En deux colonnes, les libelles se survolent. -->
+          <dl class="fiche" *ngIf="discipline.fields.length > 0"
+              [attr.data-test]="'8d-fiche-' + discipline.code">
+            <ng-container *ngFor="let champ of discipline.fields">
+              <dt>{{ champ.label }}</dt>
+              <dd>{{ champ.value }}</dd>
+            </ng-container>
+          </dl>
+
+          <table class="table-fige" *ngFor="let tableau of tableauxFiges(discipline)"
+                 [attr.data-test]="'8d-tableau-' + discipline.code">
+            <caption *ngIf="tableau.caption">{{ tableau.caption }}</caption>
+            <thead>
+              <tr><th *ngFor="let colonne of tableau.columns" scope="col">{{ colonne }}</th></tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let rang of tableau.rows">
+                <td *ngFor="let cellule of rang">{{ cellule }}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <ng-container *ngIf="lignesVisibles(discipline) as lignes">
+            <ul class="lignes" *ngIf="lignes.length > 0">
+              <li *ngFor="let ligne of lignes">{{ ligne }}</li>
+            </ul>
+          </ng-container>
+
+          <!-- D8 : LA SEULE SAISIE QUI RESTE, et elle est dans sa discipline.
+               Les trois champs vivaient dans un cadre en haut de page, loin de
+               ce qu'ils renseignaient : on ecrivait l'equipe dans un formulaire
+               et on la relisait vingt lignes plus bas. L'equipe et
+               l'endiguement viennent desormais de la fiche et de son dossier ;
+               la reconnaissance, elle, n'a aucune source -- personne d'autre ne
+               sait ce que l'equipe merite qu'on dise. -->
+          <div class="saisie-dans-la-discipline" [formGroup]="form"
+               *ngIf="discipline.code === 'D8' && saisieOuverte(rapport)">
+            <mat-form-field appearance="outline" class="full">
+              <mat-label i18n="@@nc.8d.recognition-label">D8 — Reconnaissance de l'équipe</mat-label>
+              <textarea matInput formControlName="recognition" rows="2" maxlength="4000"
+                        data-test="8d-recognition"
+                        i18n-placeholder="@@nc.8d.recognition-placeholder"
+                        placeholder="Ce que l'équipe a appris, et ce qui mérite d'être dit"></textarea>
+            </mat-form-field>
+          </div>
+
+          <!-- UNE RUBRIQUE VIDE SE LAISSE VIDE. « Non renseigné. » s'inscrivait
+               sous chaque discipline sans contenu : un constat de manque, répété,
+               dans un document qu'on relit avant de le remettre. L'absence se
+               voit ; l'annoncer n'ajoute rien et fait lire un rapport comme un
+               formulaire à trous. Ce qui MANQUE VRAIMENT reste dit là où c'est
+               utile : le bandeau « Partiel » nomme les disciplines sans contenu,
+               et chaque discipline garde son libellé de provenance. -->
+
+          <!-- D4 : le RAISONNEMENT, et non sa seule conclusion. C'est ce qu'un
+               auditeur vient regarder (ADR 0115), et c'est pourquoi le schema
+               remplace ici la ligne de texte au lieu de la suivre. -->
+          <ng-container *ngIf="estCauseRacine(discipline.code)">
+            <div class="vivant" *ngIf="((fiveWhys$ | async)?.length || (ishikawa$ | async)?.length)"
+                 data-test="8d-analyse-de-cause">
+              <!-- La note du D4 disait « le PDF ne porte que le texte », et c'etait
+                   vrai quand elle a ete ecrite. Le document emis trace desormais
+                   l'arete et la descente (ADR 0122) : laisser cette phrase
+                   dissuadait d'ouvrir le PDF pour y chercher ce qui s'y trouve. -->
+              <!-- EN LECTURE : la cause se travaille dans l'Ishikawa et les 5
+                   Pourquoi, qui sont leurs propres ecrans. Le rapport la DONNE
+                   A LIRE -- c'est ce qu'un auditeur vient y chercher --, et les
+                   boutons qui ouvraient ou concluaient l'analyse depuis ici
+                   faisaient du document un formulaire de plus. -->
+              <qos-nc-cause-analysis [fiveWhys]="(fiveWhys$ | async) ?? []"
+                                     [ishikawa]="(ishikawa$ | async) ?? []"
+                                     [lectureSeule]="true"></qos-nc-cause-analysis>
+              <!-- La note du D4 : l'hypothese ecartee, et pourquoi. Aucune
+                   figure ne la dit, et le texte agrege du D4 est masque ici des
+                   qu'une figure est chargee -- elle se lirait donc dans le PDF
+                   et nulle part a l'ecran. -->
+              <div class="note-analyse" *ngIf="noteDAnalyse$ | async as note"
+                   data-test="8d-note-analyse">
+                <span class="info-label" i18n="@@nc.8d.d4-comment">Commentaires</span>
+                <p>{{ note }}</p>
+              </div>
+            </div>
+          </ng-container>
+
+          <!-- D6 : LA PREUVE, et non une action de plus. Cette discipline
+               portait le tableau des actions preventives -- qui est le D7 :
+               on ajoutait donc une action de prevention sous le titre
+               « Implementation and evidence », et rien n'y deposait la piece
+               qui demontre que le probleme a cesse (ISO 9001 10.2). La fiche
+               de l'ecart faisait deja cette difference. -->
+          <ng-container *ngIf="montreLesPreuves(discipline.code)">
+            <div class="vivant" *ngIf="(dossiersAPreuve$ | async)?.length"
+                 data-test="8d-preuves">
+              <qos-capa-evidence-panel *ngFor="let dossier of (dossiersAPreuve$ | async)"
+                                       [capaCaseId]="dossier.id"
+                                       [sansAide]="true"
+                                       [lectureSeule]="true"
+                                       [statut]="$any(dossier.status)"></qos-capa-evidence-panel>
+            </div>
+            <div class="vivant" *ngIf="(dossiersAPreuve$ | async)?.length === 0"
+                 data-test="8d-preuves-vide">
+              <p class="vivant-note" i18n="@@nc.8d.evidence-empty">
+                Les preuves se déposeront ici dès qu'un dossier CAPA sera ouvert
+                sur l'écart : elles s'attachent au dossier.
+              </p>
+            </div>
+          </ng-container>
+
+          <!-- D3, D5 et D6 : le tableau des actions de LEUR nature, ou on les
+               lit, on les avance et on en ajoute sans quitter le rapport. Un
+               tableau par dossier CAPA de l'ecart : le rapport n'en montrait
+               qu'un -- celui que porte le lien de la fiche -- et les actions
+               d'un dossier ouvert depuis la liste CAPA n'y paraissaient pas,
+               alors que le document emis les porte. -->
+          <ng-container *ngIf="montreLesActions(discipline.code)">
+            <div class="vivant" *ngIf="(capaCaseIds$ | async)?.length"
+                 [attr.data-test]="'8d-actions-' + discipline.code">
+              <!-- Ce tableau se manoeuvre ; celui du PDF est arrete. La note
+                   disait « le PDF ne porte que le texte » : c'etait vrai, le
+                   document emis porte desormais le meme tableau, fige a
+                   l'emission (ADR 0124). -->
+              <!-- UN SEUL TABLEAU par discipline : un panneau par dossier en
+                   donnait autant, empiles, et l'action ecrite depuis la section
+                   CAPA -- qui ouvre un nouveau dossier, une CAPA naissant avec
+                   son action -- paraissait dans un second tableau au lieu de
+                   rejoindre ses pareilles. -->
+              <qos-capa-action-panel [capaCaseIds]="(idsDesDossiers$ | async) ?? []"
+                                     [source]="source"
+                                     [colonneNature]="false"
+                                     [colonnePreuve]="montreLaColonnePreuve(discipline.code)"
+                                     [ajoutAutorise]="false"
+                                     [lectureSeule]="true"
+                                     [natures]="naturesDe(discipline.code)"
+                                     (changed)="reload()"></qos-capa-action-panel>
+            </div>
+            <!-- SANS dossier, la discipline restait muette sous son texte
+                 agrege : on ne savait pas si le tableau n'existait pas ou s'il
+                 etait vide. Il tient a une seule chose, et on le dit, avec la
+                 porte pour y aller.
+                 `?.length === 0` et non une simple negation : `undefined` veut
+                 dire « l'ecart n'a pas encore repondu », et ce bloc affirmerait
+                 alors qu'aucun dossier n'existe -- le temps d'une requete, ou
+                 pour de bon si elle echoue. Tant qu'on ne sait pas, on se
+                 tait. -->
+            <div class="vivant" *ngIf="(capaCaseIds$ | async)?.length === 0"
+                 [attr.data-test]="'8d-actions-vide-' + discipline.code">
+              <p class="vivant-note" i18n="@@nc.8d.actions-empty">
+                Les actions de cette discipline se liront et s'avanceront ici dès
+                qu'un dossier CAPA sera ouvert sur l'écart.
+              </p>
+              <!-- `retour()` et non un `routerLink` : l'en-tete du rapport
+                   emmene deja a la fiche par ce chemin, et deux facons de
+                   nommer la meme destination finissent par diverger. -->
+              <button mat-stroked-button type="button" (click)="retour()"
+                      data-test="8d-vers-ecart">
+                <mat-icon>open_in_new</mat-icon>
+                <span i18n="@@nc.8d.go-to-nc">Ouvrir la fiche de l'écart</span>
+              </button>
+            </div>
+          </ng-container>
+        </mat-card-content>
+      </mat-card>
+
+    </ng-container>
+  </ng-container>
+
+</div>

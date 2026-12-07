@@ -1,5 +1,7 @@
 package com.openlab.qualitos.quality.aigateway;
 
+import com.openlab.qualitos.quality.airouting.InMemoryTenantAiPolicyRepository;
+
 import com.openlab.qualitos.quality.ai.guard.AiGuard;
 import com.openlab.qualitos.quality.ai.guard.AiGuardProperties;
 import com.openlab.qualitos.quality.ai.guard.TokenBucketAiGuard;
@@ -60,7 +62,7 @@ class AiGatewayClientTest {
             }
             exchange.close();
         });
-        return new AiGatewayClient("http://localhost:" + port, 2000, 5000, "dev-claims", newGuard(), unusedTokenProvider());
+        return new AiGatewayClient("http://localhost:" + port, 2000, 5000, "dev-claims", newGuard(), unusedTokenProvider(), InMemoryTenantAiPolicyRepository.noPolicy());
     }
 
     /**
@@ -108,7 +110,7 @@ class AiGatewayClientTest {
     @Test
     void complete_missingTenant_throws() {
         TenantContext.clear();
-        AiGatewayClient c = new AiGatewayClient("http://localhost:" + port, 2000, 5000, "dev-claims", newGuard(), unusedTokenProvider());
+        AiGatewayClient c = new AiGatewayClient("http://localhost:" + port, 2000, 5000, "dev-claims", newGuard(), unusedTokenProvider(), InMemoryTenantAiPolicyRepository.noPolicy());
         assertThatThrownBy(() -> c.complete("s", "u", 10))
                 .isInstanceOf(MissingTenantContextException.class);
     }
@@ -130,6 +132,13 @@ class AiGatewayClientTest {
     }
 
     @Test
+    void askNlq_unprocessable_isUntranslatableNotOutage() {
+        AiGatewayClient c = clientReturning(422, "{\"detail\":\"table not in allow-list: pdca_cycle\"}");
+        assertThatThrownBy(() -> c.askNlq("q", 10))
+                .isInstanceOf(NlqUntranslatableException.class);
+    }
+
+    @Test
     void askNlq_serverError_throws() {
         AiGatewayClient c = clientReturning(503, "down");
         assertThatThrownBy(() -> c.askNlq("q", 10))
@@ -139,7 +148,7 @@ class AiGatewayClientTest {
     @Test
     void askNlq_missingTenant_throws() {
         TenantContext.clear();
-        AiGatewayClient c = new AiGatewayClient("http://localhost:" + port, 2000, 5000, "dev-claims", newGuard(), unusedTokenProvider());
+        AiGatewayClient c = new AiGatewayClient("http://localhost:" + port, 2000, 5000, "dev-claims", newGuard(), unusedTokenProvider(), InMemoryTenantAiPolicyRepository.noPolicy());
         assertThatThrownBy(() -> c.askNlq("q", 10))
                 .isInstanceOf(MissingTenantContextException.class);
     }
@@ -170,8 +179,40 @@ class AiGatewayClientTest {
     @Test
     void detectSpc_missingTenant_throws() {
         TenantContext.clear();
-        AiGatewayClient c = new AiGatewayClient("http://localhost:" + port, 2000, 5000, "dev-claims", newGuard(), unusedTokenProvider());
+        AiGatewayClient c = new AiGatewayClient("http://localhost:" + port, 2000, 5000, "dev-claims", newGuard(), unusedTokenProvider(), InMemoryTenantAiPolicyRepository.noPolicy());
         assertThatThrownBy(() -> c.detectSpc(List.of(1.0), null, null))
+                .isInstanceOf(MissingTenantContextException.class);
+    }
+
+    @Test
+    void forecastSpc_success_returnsRawMap() {
+        AiGatewayClient c = clientReturning(200,
+                "{\"n\":4,\"will_breach\":true,\"first_breach_step\":3,"
+                        + "\"side\":\"upper\",\"limits\":{\"ucl\":13.0},\"points\":[]}");
+        Map<String, Object> resp = c.forecastSpc(List.of(10.0, 10.6, 11.2, 11.8), 12, null, null, null);
+        assertThat(resp.get("will_breach")).isEqualTo(true);
+        assertThat(resp.get("first_breach_step")).isEqualTo(3);
+    }
+
+    @Test
+    void forecastSpc_emptyBody_throws() {
+        AiGatewayClient c = clientReturning(200, "");
+        assertThatThrownBy(() -> c.forecastSpc(List.of(1.0, 2.0, 3.0, 4.0), null, null, null, null))
+                .isInstanceOf(AiGatewayException.class);
+    }
+
+    @Test
+    void forecastSpc_serverError_throws() {
+        AiGatewayClient c = clientReturning(500, "boom");
+        assertThatThrownBy(() -> c.forecastSpc(List.of(1.0, 2.0, 3.0, 4.0), null, null, null, null))
+                .isInstanceOf(AiGatewayException.class);
+    }
+
+    @Test
+    void forecastSpc_missingTenant_throws() {
+        TenantContext.clear();
+        AiGatewayClient c = new AiGatewayClient("http://localhost:" + port, 2000, 5000, "dev-claims", newGuard(), unusedTokenProvider(), InMemoryTenantAiPolicyRepository.noPolicy());
+        assertThatThrownBy(() -> c.forecastSpc(List.of(1.0, 2.0, 3.0, 4.0), null, null, null, null))
                 .isInstanceOf(MissingTenantContextException.class);
     }
 
@@ -203,7 +244,7 @@ class AiGatewayClientTest {
     @Test
     void detectAnomaly_missingTenant_throws() {
         TenantContext.clear();
-        AiGatewayClient c = new AiGatewayClient("http://localhost:" + port, 2000, 5000, "dev-claims", newGuard(), unusedTokenProvider());
+        AiGatewayClient c = new AiGatewayClient("http://localhost:" + port, 2000, 5000, "dev-claims", newGuard(), unusedTokenProvider(), InMemoryTenantAiPolicyRepository.noPolicy());
         assertThatThrownBy(() -> c.detectAnomaly(List.of(List.of(1.0)), null, null, null))
                 .isInstanceOf(MissingTenantContextException.class);
     }
@@ -245,7 +286,7 @@ class AiGatewayClientTest {
     @Test
     void forecastKpi_missingTenant_throws() {
         TenantContext.clear();
-        AiGatewayClient c = new AiGatewayClient("http://localhost:" + port, 2000, 5000, "dev-claims", newGuard(), unusedTokenProvider());
+        AiGatewayClient c = new AiGatewayClient("http://localhost:" + port, 2000, 5000, "dev-claims", newGuard(), unusedTokenProvider(), InMemoryTenantAiPolicyRepository.noPolicy());
         assertThatThrownBy(() -> c.forecastKpi(List.of(1.0, 2.0, 3.0, 4.0), 10.0, null, null, null))
                 .isInstanceOf(MissingTenantContextException.class);
     }
@@ -277,7 +318,7 @@ class AiGatewayClientTest {
     @Test
     void clusterNc_missingTenant_throws() {
         TenantContext.clear();
-        AiGatewayClient c = new AiGatewayClient("http://localhost:" + port, 2000, 5000, "dev-claims", newGuard(), unusedTokenProvider());
+        AiGatewayClient c = new AiGatewayClient("http://localhost:" + port, 2000, 5000, "dev-claims", newGuard(), unusedTokenProvider(), InMemoryTenantAiPolicyRepository.noPolicy());
         assertThatThrownBy(() -> c.clusterNc(List.of("a b", "a c"), null, null))
                 .isInstanceOf(MissingTenantContextException.class);
     }
@@ -303,7 +344,7 @@ class AiGatewayClientTest {
     @Test
     void explainAnomaly_missingTenant_throws() {
         TenantContext.clear();
-        AiGatewayClient c = new AiGatewayClient("http://localhost:" + port, 2000, 5000, "dev-claims", newGuard(), unusedTokenProvider());
+        AiGatewayClient c = new AiGatewayClient("http://localhost:" + port, 2000, 5000, "dev-claims", newGuard(), unusedTokenProvider(), InMemoryTenantAiPolicyRepository.noPolicy());
         assertThatThrownBy(() -> c.explainAnomaly(List.of(List.of(1.0, 2.0)), 0))
                 .isInstanceOf(MissingTenantContextException.class);
     }
@@ -336,7 +377,7 @@ class AiGatewayClientTest {
     @Test
     void analyzeComplaints_missingTenant_throws() {
         TenantContext.clear();
-        AiGatewayClient c = new AiGatewayClient("http://localhost:" + port, 2000, 5000, "dev-claims", newGuard(), unusedTokenProvider());
+        AiGatewayClient c = new AiGatewayClient("http://localhost:" + port, 2000, 5000, "dev-claims", newGuard(), unusedTokenProvider(), InMemoryTenantAiPolicyRepository.noPolicy());
         assertThatThrownBy(() -> c.analyzeComplaints(List.of("test"), null))
                 .isInstanceOf(MissingTenantContextException.class);
     }
@@ -369,7 +410,7 @@ class AiGatewayClientTest {
     @Test
     void mockAudit_missingTenant_throws() {
         TenantContext.clear();
-        AiGatewayClient c = new AiGatewayClient("http://localhost:" + port, 2000, 5000, "dev-claims", newGuard(), unusedTokenProvider());
+        AiGatewayClient c = new AiGatewayClient("http://localhost:" + port, 2000, 5000, "dev-claims", newGuard(), unusedTokenProvider(), InMemoryTenantAiPolicyRepository.noPolicy());
         assertThatThrownBy(() -> c.mockAudit(Map.of("standard_code", "iso-9001"), 1))
                 .isInstanceOf(MissingTenantContextException.class);
     }

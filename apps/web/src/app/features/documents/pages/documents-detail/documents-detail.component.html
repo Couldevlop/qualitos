@@ -1,5 +1,5 @@
 <ng-container *ngIf="document$ | async as d; else fallback">
-  <section class="documents-detail">
+  <section class="documents-detail qos-page">
 
     <header class="head">
       <div class="meta">
@@ -12,13 +12,20 @@
         </h1>
         <div class="meta-row">
           <span class="dim">{{ typeLabel(d.type) }}</span>
-          <span [class]="statusBadge(d.status)">{{ d.status }}</span>
+          <span class="status" [attr.data-status]="displayStatus(d)">{{ statusLabels[displayStatus(d)] }}</span>
           <mat-icon *ngIf="d.mandatoryRead" class="lock" matTooltip="Lecture obligatoire" i18n-matTooltip="@@documents.detail.mandatory-read-tooltip">verified_user</mat-icon>
         </div>
         <p *ngIf="d.description" class="desc">{{ d.description }}</p>
+        <dl class="facts">
+          <div><dt i18n="@@documents.panel.folder">Dossier</dt><dd>{{ folderName(d.folderId) ?? '—' }}</dd></div>
+          <div><dt i18n="@@documents.filter.process">Processus</dt><dd>{{ processName(d.processId) ?? '—' }}</dd></div>
+          <div><dt i18n="@@documents.list.col-owner">Propriétaire</dt><dd><qos-person-name [accountId]="d.ownerId"></qos-person-name></dd></div>
+          <div><dt i18n="@@documents.list.col-review">Prochaine revue</dt>
+            <dd [class.overdue]="displayStatus(d) === 'REVIEW_OVERDUE'">{{ d.nextReviewDate ? (d.nextReviewDate | date:'mediumDate') : '—' }}</dd></div>
+        </dl>
       </div>
 
-      <div class="toolbar">
+      <div class="toolbar" *qosCan="'document.edit'">
         <button mat-stroked-button (click)="openEdit(d)">
           <mat-icon>edit</mat-icon> <span i18n="@@common.edit">Modifier</span>
         </button>
@@ -32,6 +39,10 @@
         </button>
       </div>
     </header>
+
+    <!-- La version en revue et son circuit, ou la raison du dernier refus. -->
+    <qos-document-circuit *ngFor="let v of attention(d); trackBy: trackById" [version]="v"
+                          (changed)="refresh()"></qos-document-circuit>
 
     <mat-card class="versions-card">
       <mat-card-header><mat-card-title><span i18n="@@documents.detail.versions-title">Versions</span> ({{ d.versions.length }})</mat-card-title></mat-card-header>
@@ -48,7 +59,37 @@
 
           <ng-container matColumnDef="status">
             <th mat-header-cell *matHeaderCellDef i18n="@@common.status">Statut</th>
-            <td mat-cell *matCellDef="let v"><span [class]="versionBadge(v.status)">{{ v.status }}</span></td>
+            <td mat-cell *matCellDef="let v"><span [class]="versionBadge(v.status)">{{ versionLabel(v.status) }}</span></td>
+          </ng-container>
+
+          <ng-container matColumnDef="file">
+            <th mat-header-cell *matHeaderCellDef i18n="@@documents.detail.col-file">Fichier</th>
+            <td mat-cell *matCellDef="let v" class="file-cell">
+              <ng-container *ngIf="v.file as f; else noFile">
+                <span *ngIf="f.purged; else live" class="dim" i18n="@@documents.detail.file-purged">Retiré (conservation échue)</span>
+                <ng-template #live>
+                  <button mat-button type="button" class="file-link" (click)="download(v)" [title]="f.fileName">
+                    <mat-icon>download</mat-icon>
+                    <span class="file-name">{{ f.fileName }}</span>
+                  </button>
+                  <span class="dim">{{ size(f.sizeBytes) }}</span>
+                </ng-template>
+              </ng-container>
+              <ng-template #noFile><span class="dim">—</span></ng-template>
+
+              <ng-container *qosCan="'document.edit'">
+                <ng-container *ngIf="v.status === 'DRAFT' && d.status !== 'ARCHIVED'">
+                  <mat-progress-bar *ngIf="uploading?.versionId === v.id" mode="determinate"
+                                    [value]="uploading?.progress ?? 0" class="upload-bar"></mat-progress-bar>
+                  <label class="attach" *ngIf="uploading?.versionId !== v.id">
+                    <input #picker type="file" (change)="uploadFile(v, picker)" [disabled]="!!uploading">
+                    <mat-icon aria-hidden="true">{{ v.file ? 'swap_horiz' : 'attach_file' }}</mat-icon>
+                    <span *ngIf="v.file; else attachLabel" i18n="@@documents.detail.replace-file">Remplacer</span>
+                    <ng-template #attachLabel><span i18n="@@documents.detail.attach-file">Joindre</span></ng-template>
+                  </label>
+                </ng-container>
+              </ng-container>
+            </td>
           </ng-container>
 
           <ng-container matColumnDef="changeNote">
@@ -58,33 +99,48 @@
 
           <ng-container matColumnDef="authorId">
             <th mat-header-cell *matHeaderCellDef i18n="@@documents.detail.col-author">Auteur</th>
-            <td mat-cell *matCellDef="let v"><code class="dim">{{ v.authorId }}</code></td>
+            <td mat-cell *matCellDef="let v"><qos-person-name [accountId]="v.authorId"></qos-person-name></td>
           </ng-container>
 
           <ng-container matColumnDef="updatedAt">
             <th mat-header-cell *matHeaderCellDef i18n="@@documents.detail.col-updated">Mis à jour</th>
-            <td mat-cell *matCellDef="let v">{{ v.updatedAt }}</td>
+            <td mat-cell *matCellDef="let v">{{ v.updatedAt | date:'medium' }}</td>
           </ng-container>
 
           <ng-container matColumnDef="actions">
             <th mat-header-cell *matHeaderCellDef i18n="@@documents.detail.col-workflow">Workflow</th>
             <td mat-cell *matCellDef="let v" class="actions">
+              <ng-container *qosCan="'document.submit'">
               <button mat-icon-button *ngIf="v.status === 'DRAFT'" (click)="submitForReview(v)"
-                      matTooltip="Soumettre à revue" i18n-matTooltip="@@documents.detail.submit-review-tooltip">
+                      data-test="soumettre" matTooltip="Soumettre à signature" i18n-matTooltip="@@documents.detail.submit-review-tooltip"
+                      i18n-aria-label="@@documents.detail.submit-review-tooltip" aria-label="Soumettre à signature">
                 <mat-icon>send</mat-icon>
               </button>
-              <button mat-icon-button *ngIf="v.status === 'IN_REVIEW'" (click)="approve(v)"
-                      matTooltip="Approuver" i18n-matTooltip="@@documents.detail.approve-tooltip">
+              </ng-container>
+              <ng-container *qosCan="'document.approve'">
+              <button mat-icon-button *ngIf="legacyReview(v)" (click)="approve(v)"
+                      matTooltip="Approuver" i18n-matTooltip="@@documents.detail.approve-tooltip"
+                      i18n-aria-label="@@documents.detail.approve-tooltip" aria-label="Approuver">
                 <mat-icon>verified</mat-icon>
               </button>
+              <button mat-icon-button *ngIf="legacyReview(v)" (click)="reject(v)" data-test="refuser"
+                      matTooltip="Refuser" i18n-matTooltip="@@documents.detail.reject-tooltip"
+                      i18n-aria-label="@@documents.detail.reject-tooltip" aria-label="Refuser">
+                <mat-icon>undo</mat-icon>
+              </button>
+              </ng-container>
+              <ng-container *qosCan="'document.publish'">
               <button mat-icon-button *ngIf="v.status === 'APPROVED'" (click)="publish(v)"
                       matTooltip="Publier" i18n-matTooltip="@@documents.detail.publish-tooltip" color="primary">
                 <mat-icon>publish</mat-icon>
               </button>
+              </ng-container>
+              <ng-container *qosCan="'document.acknowledge'">
               <button mat-icon-button *ngIf="v.status === 'PUBLISHED' && d.mandatoryRead"
                       (click)="acknowledge(v)" matTooltip="Acquitter la lecture" i18n-matTooltip="@@documents.detail.acknowledge-tooltip">
                 <mat-icon>task_alt</mat-icon>
               </button>
+              </ng-container>
               <span *ngIf="v.blockchainTxHash" matTooltip="Ancré blockchain" i18n-matTooltip="@@documents.detail.anchored-tooltip" class="chain">
                 <mat-icon>link</mat-icon>
               </span>
@@ -101,7 +157,7 @@
 </ng-container>
 
 <ng-template #fallback>
-  <section class="documents-detail">
+  <section class="documents-detail qos-page">
     <div *ngIf="loading$ | async" class="banner banner-info" i18n="@@common.loading">Chargement…</div>
     <div *ngIf="error$ | async as err" class="banner banner-error" role="alert">{{ err }}</div>
   </section>

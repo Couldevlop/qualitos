@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { catalogLabel } from '../../../../core/catalogs/catalog-overrides';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -9,11 +10,10 @@ import { deferredView } from '../../../../core/rx/deferred-view';
 import { safeErrorMessage } from '../../../../core/http/error-message';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../../shared/ui/confirm-dialog/confirm-dialog.component';
 import { FishboneBranchInput } from '../../components/ishikawa-fishbone/ishikawa-fishbone.layout';
+import { BranchView, buildBranchViews, toFishboneBranches } from '../../ishikawa-branches';
 import { IshikawaService } from '../../ishikawa.service';
 import {
   CauseCategory,
-  IshikawaActionResponse,
-  IshikawaActionStatus,
   IshikawaCauseResponse,
   IshikawaDiagramResponse,
   IshikawaStatus,
@@ -30,18 +30,6 @@ import {
 
 // OWASP A03 — refuse malformed route params client-side.
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-interface CauseNode {
-  cause: IshikawaCauseResponse;
-  children: CauseNode[];
-}
-
-interface BranchView {
-  category: CauseCategory;
-  label: string;
-  /** Top-level causes only (no parentId); children nested via tree(). */
-  roots: CauseNode[];
-}
 
 @Component({
   selector: 'qos-ishikawa-detail',
@@ -63,28 +51,23 @@ export class IshikawaDetailComponent implements OnInit {
   addingKey: string | null = null;
   converting = false;
 
-  // ---- Plan d'actions (§3.5) --------------------------------------------------
-  //
-  // Un diagramme s'arrêtait aux causes : les décisions prises devant lui vivaient
-  // dans un compte rendu, un tableur, une mémoire. Le tableau les ramène là où
-  // elles ont été prises, et se modifie cellule par cellule.
-
-  actions: IshikawaActionResponse[] = [];
-  actionsLoading = false;
-  /** Intitulé de l'action en cours de saisie dans la ligne d'ajout. */
-  newActionLabel = '';
-  newActionResponsible = '';
-  newActionDecidedOn = '';
-  /** Action dont le libellé est en cours d'édition (une seule à la fois). */
-  editingId: string | null = null;
-  editLabel = '';
-  /** Ligne en attente de réponse du serveur : évite le double envoi. */
-  pendingActionId: string | null = null;
-
-  readonly actionStatuses: IshikawaActionStatus[] = ['TODO', 'IN_PROGRESS', 'DONE'];
-
   private diagramId = '';
   private readonly reload$ = new BehaviorSubject<void>(undefined);
+
+  /**
+   * La non-conformite dont ce diagramme est issu, s'il en vient d'une.
+   *
+   * <p>Lu au chargement et relu a chaque rechargement : c'est ce qui permet au
+   * bouton de retour de ramener a la fiche qu'on etait en train de traiter.
+   * `null` pour un diagramme cree hors de toute NC.
+   */
+  ncOrigine: string | null = null;
+
+  /** Les deux libelles du bouton de retour, traduits a la construction. */
+  readonly retourVersNcLibelle =
+    $localize`:@@ishikawa.detail.back-to-nc:Retour à la non-conformité`;
+  readonly retourVersListeLibelle =
+    $localize`:@@ishikawa.detail.back-tooltip:Retour à la liste`;
 
   /** Arbre des branches mémorisé (cf. `branches`), indexé par référence. */
   private branchCache: {
@@ -135,162 +118,34 @@ export class IshikawaDetailComponent implements OnInit {
           this.errorState$.next(safeErrorMessage(err, $localize`:@@ishikawa.detail.not-found:Diagramme introuvable.`));
           return of(null);
         }),
+        // L'origine est retenue ICI : `goBack` repond a un clic et n'a pas de
+        // point d'accroche sur le flux au moment ou il s'execute.
+        tap(diagramme => (this.ncOrigine = diagramme?.ncId ?? null)),
         finalize(() => this.loadingState$.next(false))
       )),
       shareReplay({ bufferSize: 1, refCount: true })
     );
     this.reload$.next();
-    this.loadActions();
   }
 
-  // ---- Plan d'actions ---------------------------------------------------------
-
-  private loadActions(): void {
-    this.actionsLoading = true;
-    this.ishikawa.listActions(this.diagramId).subscribe({
-      next: list => { this.actions = list; this.actionsLoading = false; },
-      error: () => {
-        this.actionsLoading = false;
-        this.snack.open(
-          $localize`:@@ishikawa.actions.load-failed:Impossible de charger le plan d'actions.`,
-          $localize`:@@common.ok:OK`, { duration: 4000 });
-      }
-    });
-  }
-
-  addAction(): void {
-    const label = this.newActionLabel.trim();
-    if (!label) {
-      return;   // une ligne muette n'apporte rien au plan
-    }
-    this.ishikawa.addAction(this.diagramId, {
-      label,
-      responsible: this.newActionResponsible.trim() || undefined,
-      decidedOn: this.newActionDecidedOn || undefined
-    }).subscribe({
-      next: created => {
-        this.actions = [...this.actions, created];
-        // On vide la ligne de saisie : sans cela, un second clic recréerait la
-        // même action à l'identique.
-        this.newActionLabel = '';
-        this.newActionResponsible = '';
-        this.newActionDecidedOn = '';
-      },
-      error: () => this.snack.open(
-        $localize`:@@ishikawa.actions.add-failed:Ajout de l'action refusé.`,
-        $localize`:@@common.ok:OK`, { duration: 4000 })
-    });
-  }
-
-  startEdit(action: IshikawaActionResponse): void {
-    this.editingId = action.id;
-    this.editLabel = action.label;
-  }
-
-  cancelEdit(): void {
-    this.editingId = null;
-    this.editLabel = '';
-  }
-
-  /** Valide la cellule : n'envoie que si le texte a réellement changé. */
-  commitEdit(action: IshikawaActionResponse): void {
-    const label = this.editLabel.trim();
-    if (!label) {
-      this.snack.open(
-        $localize`:@@ishikawa.actions.label-required:L'intitulé de l'action est obligatoire.`,
-        $localize`:@@common.ok:OK`, { duration: 4000 });
-      return;
-    }
-    if (label === action.label) {
-      this.cancelEdit();   // un clic à côté ne doit pas produire un appel inutile
-      return;
-    }
-    this.pendingActionId = action.id;
-    this.ishikawa.updateAction(action.id, { label }).subscribe({
-      next: updated => {
-        this.replace(updated);
-        this.pendingActionId = null;
-        this.cancelEdit();
-      },
-      error: () => {
-        this.pendingActionId = null;
-        this.cancelEdit();
-        this.snack.open(
-          $localize`:@@ishikawa.actions.update-failed:Modification refusée.`,
-          $localize`:@@common.ok:OK`, { duration: 4000 });
-      }
-    });
-  }
-
-  changeStatus(action: IshikawaActionResponse, status: IshikawaActionStatus): void {
-    const previous = action.status;
-    action.status = status;   // réponse immédiate à l'œil
-    this.pendingActionId = action.id;
-    this.ishikawa.updateAction(action.id, { status }).subscribe({
-      next: updated => { this.replace(updated); this.pendingActionId = null; },
-      error: () => {
-        // Laisser « fait » à l'écran alors que rien n'est enregistré serait pire
-        // que l'erreur : l'utilisateur croirait son action close.
-        action.status = previous;
-        this.pendingActionId = null;
-        this.snack.open(
-          $localize`:@@ishikawa.actions.update-failed:Modification refusée.`,
-          $localize`:@@common.ok:OK`, { duration: 4000 });
-      }
-    });
-  }
-
-  changeResponsible(action: IshikawaActionResponse, responsible: string): void {
-    const value = responsible.trim();
-    if (value === (action.responsible ?? '')) {
-      return;
-    }
-    this.ishikawa.updateAction(action.id, { responsible: value }).subscribe({
-      next: updated => this.replace(updated),
-      error: () => this.snack.open(
-        $localize`:@@ishikawa.actions.update-failed:Modification refusée.`,
-        $localize`:@@common.ok:OK`, { duration: 4000 })
-    });
-  }
-
-  changeDecidedOn(action: IshikawaActionResponse, value: string): void {
-    // Le champ date natif rend déjà AAAA-MM-JJ : aucune conversion, donc aucun
-    // décalage de fuseau à craindre. Une date effacée ne déclenche rien.
-    if (!value || value === (action.decidedOn ?? '')) {
-      return;
-    }
-    this.ishikawa.updateAction(action.id, { decidedOn: value }).subscribe({
-      next: updated => this.replace(updated),
-      error: () => this.snack.open(
-        $localize`:@@ishikawa.actions.update-failed:Modification refusée.`,
-        $localize`:@@common.ok:OK`, { duration: 4000 })
-    });
-  }
-
-  deleteAction(action: IshikawaActionResponse): void {
-    this.ishikawa.deleteAction(action.id).subscribe({
-      next: () => { this.actions = this.actions.filter(a => a.id !== action.id); },
-      error: () => this.snack.open(
-        $localize`:@@ishikawa.actions.delete-failed:Suppression refusée.`,
-        $localize`:@@common.ok:OK`, { duration: 4000 })
-    });
-  }
-
-  actionStatusLabel(status: IshikawaActionStatus): string {
-    const labels: Record<IshikawaActionStatus, string> = {
-      TODO: $localize`:@@ishikawa.actions.todo:À faire`,
-      IN_PROGRESS: $localize`:@@ishikawa.actions.in-progress:En cours`,
-      DONE: $localize`:@@ishikawa.actions.done:Fait`
-    };
-    return labels[status];
-  }
-
-  private replace(updated: IshikawaActionResponse): void {
-    this.actions = this.actions.map(a => (a.id === updated.id ? updated : a));
-  }
-
-
+  /**
+   * Revenir la ou l'on etait avant d'ouvrir ce diagramme.
+   *
+   * <p>Un Ishikawa part presque toujours d'un ecart deja constate : on l'ouvre
+   * depuis une fiche de non-conformite, on cherche les causes, et on veut
+   * revenir a CETTE fiche pour la traiter. Ramener a la liste de tous les
+   * diagrammes faisait perdre le fil -- il fallait retrouver sa NC a la main,
+   * dans un ecran qui ne parle meme pas de non-conformites.
+   *
+   * <p>Le diagramme porte l'identifiant de la NC dont il est issu ; quand il
+   * l'a, c'est la qu'on retourne. Un diagramme cree hors de toute NC n'a pas
+   * cette origine et retombe sur la liste, faute de mieux.
+   */
   goBack(): void {
+    if (this.ncOrigine) {
+      this.router.navigate(['/nc', this.ncOrigine]);
+      return;
+    }
     this.router.navigate(['/ishikawa']);
   }
 
@@ -321,7 +176,7 @@ export class IshikawaDetailComponent implements OnInit {
           console.warn('[ishikawa-detail] delete failed', err?.status, err?.error?.title);
           this.snack.open(
             safeErrorMessage(err, $localize`:@@common.error-delete:Erreur lors de la suppression.`),
-            'OK', { duration: 4000 }
+            $localize`:@@common.ok:OK`, { duration: 4000 }
           );
         }
       });
@@ -361,6 +216,25 @@ export class IshikawaDetailComponent implements OnInit {
   }
 
   /** Add a sub-cause (5-Whys child) of an existing cause. */
+  /**
+   * Une cause a été activée SUR LE DESSIN (clic, « Entrée », barre d'espace).
+   *
+   * <p>Le diagramme n'émet qu'un identifiant : il ne connaît ni le dialogue, ni
+   * l'arbre complet — il ne dessine que le premier niveau. C'est donc ici qu'on
+   * retrouve la cause, dans les données déjà chargées.
+   *
+   * <p>Une cause introuvable est ignorée en silence, et c'est voulu : le seul
+   * cas où cela arrive est une activation qui arrive après un rechargement qui
+   * l'a supprimée. Ouvrir un dialogue sur une cause disparue, ou afficher une
+   * erreur pour un clic devenu sans objet, serait pire que ne rien faire.
+   */
+  onCauseActivate(d: IshikawaDiagramResponse, causeId: string): void {
+    const cause = d.causes.find(c => c.id === causeId);
+    if (cause) {
+      this.openAddSubCause(d, cause);
+    }
+  }
+
   openAddSubCause(d: IshikawaDiagramResponse, parent: IshikawaCauseResponse): void {
     const data: IshikawaCauseDialogData = {
       diagramId: d.id,
@@ -405,7 +279,7 @@ export class IshikawaDetailComponent implements OnInit {
           console.warn('[ishikawa-detail] convertToPdca failed', err?.status);
           this.snack.open(
             safeErrorMessage(err, $localize`:@@ishikawa.detail.convert-error:Échec de la conversion en PDCA.`),
-            'Fermer', { duration: 4000 });
+            $localize`:@@common.close:Fermer`, { duration: 4000 });
         }
       });
   }
@@ -427,7 +301,7 @@ export class IshikawaDetailComponent implements OnInit {
         console.warn('[ishikawa-detail] suggestCauses failed', err?.status);
         this.snack.open(
           safeErrorMessage(err, $localize`:@@ishikawa.detail.suggest-unavailable:Suggestion IA indisponible (ai-service / Ollama).`),
-          'Fermer', { duration: 4000 });
+          $localize`:@@common.close:Fermer`, { duration: 4000 });
       }
     });
   }
@@ -448,7 +322,7 @@ export class IshikawaDetailComponent implements OnInit {
       },
       error: err => {
         this.addingKey = null;
-        this.snack.open(safeErrorMessage(err, $localize`:@@common.add-failed:Ajout impossible.`), 'Fermer', { duration: 3500 });
+        this.snack.open(safeErrorMessage(err, $localize`:@@common.add-failed:Ajout impossible.`), $localize`:@@common.close:Fermer`, { duration: 3500 });
       }
     });
   }
@@ -458,7 +332,8 @@ export class IshikawaDetailComponent implements OnInit {
   }
 
   categoryLabel(c: CauseCategory): string {
-    return this.CATEGORY_LABELS[c] ?? c;
+    // Le mot du client passe devant (ADR 0111).
+    return catalogLabel('ishikawa-category', c) ?? this.CATEGORY_LABELS[c] ?? c;
   }
 
   /**
@@ -475,7 +350,7 @@ export class IshikawaDetailComponent implements OnInit {
     if (this.branchCache && this.branchCache.source === d) {
       return this.branchCache.view;
     }
-    const view = this.computeBranches(d);
+    const view = buildBranchViews(d);
     this.branchCache = { source: d, view, bones: toFishboneBranches(view) };
     return view;
   }
@@ -490,66 +365,8 @@ export class IshikawaDetailComponent implements OnInit {
     return this.branchCache!.bones;
   }
 
-  private computeBranches(d: IshikawaDiagramResponse): BranchView[] {
-    const order: { value: CauseCategory; label: string }[] = [
-      { value: 'METHODS',      label: 'Méthodes' },
-      { value: 'MANPOWER',     label: 'Main-d\'œuvre' },
-      { value: 'MACHINES',     label: 'Machines' },
-      { value: 'MATERIALS',    label: 'Matières' },
-      { value: 'MEASUREMENTS', label: 'Mesures' },
-      { value: 'ENVIRONMENT',  label: 'Milieu' }
-    ];
-    if (d.mode === 'SEVEN_M' || d.mode === 'EIGHT_M') {
-      order.push({ value: 'MANAGEMENT', label: 'Management' });
-    }
-    if (d.mode === 'EIGHT_M') {
-      order.push({ value: 'MONEY', label: 'Moyens financiers' });
-    }
-    const byParent = new Map<string, IshikawaCauseResponse[]>();
-    for (const c of d.causes) {
-      const key = c.parentId ?? '__root__';
-      const arr = byParent.get(key);
-      if (arr) arr.push(c); else byParent.set(key, [c]);
-    }
-    const buildNode = (c: IshikawaCauseResponse): CauseNode => ({
-      cause: c,
-      children: (byParent.get(c.id) ?? []).map(buildNode)
-    });
-    return order.map(o => ({
-      category: o.value,
-      label: o.label,
-      roots: (byParent.get('__root__') ?? [])
-        .filter(c => c.category === o.value)
-        .map(buildNode)
-    }));
-  }
-
   statusBadge(status: IshikawaStatus): string {
     return 'badge badge-' + status.toLowerCase();
   }
 
-  scoreClass(score?: number): string {
-    if (score === undefined || score === null) return 'score score-none';
-    if (score >= 0.7) return 'score score-high';
-    if (score >= 0.4) return 'score score-mid';
-    return 'score score-low';
-  }
-}
-
-/** Réduit l'arbre de causes à ce que le dessin sait représenter. */
-function toFishboneBranches(view: BranchView[]): FishboneBranchInput[] {
-  return view.map(b => ({
-    key: b.category,
-    label: b.label,
-    causes: b.roots.map(n => ({
-      id: n.cause.id,
-      label: n.cause.label,
-      descendants: countDescendants(n)
-    }))
-  }));
-}
-
-/** Nombre de sous-causes, tous niveaux confondus — le dessin n'en montre que le compte. */
-function countDescendants(node: CauseNode): number {
-  return node.children.reduce((sum, child) => sum + 1 + countDescendants(child), 0);
 }

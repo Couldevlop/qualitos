@@ -1,0 +1,69 @@
+<section class="validation">
+  <p class="validation__resume" *ngIf="assessed && detail.validations.length" data-test="resume">{{ summary }}</p>
+  <p class="validation__note" *ngIf="!assessed && !legacy" i18n="@@moc.validation.not-assessed">Les validateurs requis seront connus une fois les huit domaines d'impact évalués.</p>
+  <p class="validation__note" *ngIf="legacy" i18n="@@moc.validation.legacy">Demande antérieure au MOC : ses décisions sont consignées dans l'historique.</p>
+  <p class="validation__note" *ngIf="detail.validations.length && detail.validations[0].preview" data-test="apercu"
+     i18n="@@moc.validation.preview">Aperçu : la liste des validateurs sera figée à la soumission à validation.</p>
+
+  <ul class="cartes">
+    <li *ngFor="let v of detail.validations; let i = index; trackBy: trackCard" class="carte"
+        [attr.data-test]="'carte-' + i">
+      <div class="carte__tete">
+        <h4 class="carte__role">{{ v.roleLabel }}</h4>
+        <span class="etat etat--{{ v.decision }}" *ngIf="!v.preview" [attr.data-test]="'etat-' + i">
+          {{ decisionLabel(v.decision) }}<ng-container *ngIf="v.decidedAt"> · {{ v.decidedAt | date:'dd/MM/yyyy HH:mm' }}</ng-container>
+        </span>
+      </div>
+
+      <p class="carte__qui" *ngIf="v.decidedByName">
+        <ng-container *ngIf="v.decision === 'APPROVED'" i18n="@@moc.validation.approved-by">Approuvé par {{ v.decidedByName // i18n(ph="name") }}</ng-container>
+        <ng-container *ngIf="v.decision === 'REJECTED'" i18n="@@moc.validation.rejected-by">Rejeté par {{ v.decidedByName // i18n(ph="name") }}</ng-container>
+      </p>
+      <p class="carte__commentaire" *ngIf="v.comment">{{ v.comment }}</p>
+
+      <p class="carte__titulaires" *ngIf="v.holders.length && (v.decision === 'PENDING' || v.preview)">
+        <ng-container *ngIf="v.preview || v.canDecide" i18n="@@moc.validation.holders">Titulaires : {{ holdersText(v) // i18n(ph="names") }}</ng-container>
+        <ng-container *ngIf="!v.preview && !v.canDecide" i18n="@@moc.validation.waiting-for">En attente de : {{ holdersText(v) // i18n(ph="names") }}</ng-container>
+      </p>
+      <p class="carte__alerte" *ngIf="!v.holders.length && v.decision === 'PENDING'" i18n="@@moc.validation.no-holder">Aucun titulaire : l'administrateur doit en nommer un dans les paramètres MOC.</p>
+      <p class="carte__alerte" *ngIf="v.heldByMe && detail.requestedByMe && v.decision === 'PENDING' && !v.preview"
+         i18n="@@moc.validation.self">Vous êtes le demandeur : vous ne pouvez pas valider votre propre demande.</p>
+
+      <div class="carte__decision" *ngIf="v.canDecide">
+        <!-- Deux choix d'emblée ; le motif ne se demande qu'au refus. -->
+        <div class="carte__boutons" *ngIf="!isRejecting(v)">
+          <button mat-flat-button type="button" class="bouton-ok" (click)="approve(v)" [disabled]="busy !== null"
+                  [attr.data-test]="'approuver-' + i">
+            <span i18n="@@moc.validation.approve">Approuver</span>
+          </button>
+          <button mat-flat-button type="button" class="bouton-refus" (click)="startReject(v)"
+                  [disabled]="busy !== null" [attr.data-test]="'rejeter-' + i">
+            <span i18n="@@moc.validation.reject">Rejeter</span>
+          </button>
+        </div>
+
+        <ng-container *ngIf="isRejecting(v)">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="carte__champ">
+            <mat-label i18n="@@moc.validation.reject-reason">Motif du refus (obligatoire)</mat-label>
+            <textarea matInput rows="3" #champ [value]="comment(v)" [attr.maxlength]="commentMax"
+                      (input)="setComment(v, $any($event.target).value)" [attr.data-test]="'commentaire-' + i"
+                      [attr.data-carte]="v.id" [attr.aria-invalid]="missingReason(v)"
+                      [attr.aria-describedby]="missingReason(v) ? 'motif-' + v.id : null"></textarea>
+          </mat-form-field>
+          <p class="carte__erreur" *ngIf="missingReason(v)" role="alert" [id]="'motif-' + v.id"
+             [attr.data-test]="'motif-requis-' + i" i18n="@@moc.validation.reject-hint">Un refus doit être motivé par un commentaire</p>
+          <div class="carte__boutons">
+            <button mat-flat-button type="button" class="bouton-refus" (click)="reject(v, champ)"
+                    [disabled]="busy !== null" [attr.data-test]="'confirmer-rejet-' + i">
+              <span i18n="@@moc.validation.reject-confirm">Confirmer le rejet</span>
+            </button>
+            <button mat-stroked-button type="button" (click)="cancelReject(v)" [disabled]="busy !== null"
+                    [attr.data-test]="'annuler-rejet-' + i">
+              <span i18n="@@common.cancel">Annuler</span>
+            </button>
+          </div>
+        </ng-container>
+      </div>
+    </li>
+  </ul>
+</section>

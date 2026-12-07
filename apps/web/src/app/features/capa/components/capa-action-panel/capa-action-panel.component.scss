@@ -1,0 +1,243 @@
+// L'action se lit en une ligne : son intitulé, ses champs, et le geste qui la
+// fait avancer — bouton à droite tant que la largeur le permet, sous les champs
+// ensuite, au lieu de comprimer les libellés.
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.action-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qos-space-3);
+  min-width: 0;
+}
+
+.action-panel__etat,
+.action-panel__erreur {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--qos-space-2);
+  color: var(--qos-fg-secondary);
+  font-size: var(--qos-fs-sm);
+}
+
+.action-panel__erreur {
+  color: var(--qos-danger-fg);
+}
+
+.action-panel__vide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--qos-space-2);
+
+  p {
+    margin: 0;
+    color: var(--qos-fg-secondary);
+    font-size: var(--qos-fs-sm);
+  }
+}
+
+.action-panel__ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--qos-space-3);
+  min-width: 0;
+
+  & + & {
+    padding-top: var(--qos-space-3);
+    border-top: 1px solid var(--qos-border-subtle);
+  }
+}
+
+.action-panel__texte {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.action-panel__titre {
+  margin: 0 0 var(--qos-space-2);
+  font-weight: var(--qos-fw-semibold);
+}
+
+.action-panel__champs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--qos-space-2) var(--qos-space-4);
+  margin: 0;
+
+  dt {
+    color: var(--qos-fg-secondary);
+    font-size: var(--qos-fs-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-size: var(--qos-fs-sm);
+  }
+}
+
+.action-panel__faite {
+  color: var(--qos-success-fg);
+}
+
+/* L'EFFICACITE CONSTATEE sur une action (ADR 0132). Un mot et non une seule
+   icone : « verifiee » et « faite » se distinguent, et deux pastilles vertes
+   cote a cote ne diraient pas laquelle dit quoi. */
+.action-panel__verifiee {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--qos-space-1, 4px);
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--qos-success-fg);
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* --- Le tableau des actions (ADR 0115) ------------------------------------- */
+
+/* Un ecart se traite rarement d'un seul geste : le tableau compare les actions
+   ligne a ligne -- nature, porteur, echeance, avancement. Les colonnes restent
+   donc fixes, meme quand une cellule reprend la valeur du dossier : une cellule
+   vide selon le dossier rendrait la colonne illisible d'une ligne a l'autre. */
+.actions {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--qos-fs-sm);
+
+  th,
+  td {
+    padding: var(--qos-space-2) var(--qos-space-3);
+    text-align: start;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--qos-border);
+  }
+
+  th {
+    color: var(--qos-fg-secondary);
+    font-size: var(--qos-fs-xs);
+    font-weight: var(--qos-fw-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+}
+
+.actions__titre { font-weight: var(--qos-fw-medium); }
+
+.actions__echeance { white-space: nowrap; }
+
+.actions__col-geste { text-align: end; white-space: nowrap; }
+
+/* La ligne est cliquable : elle doit le montrer, et rester atteignable au
+   clavier -- d'ou le focus visible, pas seulement le survol. */
+.actions__ligne {
+  cursor: pointer;
+}
+
+.actions__ligne:hover {
+  background: var(--qos-bg-subtle, rgba(0, 0, 0, 0.03));
+}
+
+.actions__ligne:focus-visible {
+  outline: 2px solid var(--qos-border-focus);
+  outline-offset: -2px;
+}
+
+.action-panel__pied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--qos-space-3);
+  margin-top: var(--qos-space-3);
+}
+
+.action-panel__aide {
+  margin: 0;
+  color: var(--qos-fg-secondary);
+  font-size: var(--qos-fs-xs);
+}
+
+/* Legende du tableau et entete de la colonne de gestes : necessaires aux
+   lecteurs d'ecran, inutiles a l'oeil. */
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/*
+ * La colonne Preuve.
+ *
+ * Elle porte la piece qui atteste que CE geste a ete fait (ADR 0052), reprise
+ * du pave vertical de la fiche CAPA que le tableau remplace (ADR 0117). Le nom
+ * de fichier est tronque plutot qu'elargir la colonne : un rapport
+ * d'intervention s'appelle rarement court, et une colonne qui s'etire repousse
+ * le geste d'avancement hors de l'ecran.
+ */
+.action-panel__fichier {
+  display: none;
+}
+
+.actions__preuve {
+  max-width: 14rem;
+
+  &--occupee {
+    opacity: 0.55;
+    pointer-events: none;
+  }
+}
+
+.actions__piece {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 11rem;
+  vertical-align: middle;
+  color: var(--qos-fg-primary);
+
+  mat-icon {
+    flex: 0 0 auto;
+    font-size: 1.125rem;
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+
+.actions__piece-nom {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actions__piece-retrait {
+  vertical-align: middle;
+}
+
+.actions__vide {
+  color: var(--qos-fg-tertiary, #94a3b8);
+}
+
+/* Une échéance antérieure à la date de début : signalée là où elle se lit. La
+   couleur ne porte pas seule l'information -- le titre de la cellule et une
+   mention masquée la disent en mots. */
+.actions__echeance--avant-debut {
+  color: var(--qos-danger, #a62b2b);
+  font-weight: 600;
+}

@@ -5,6 +5,9 @@
  */
 
 @use 'styles/tokens';
+/* Les quatre thèmes au choix du client : posés APRÈS les jetons du socle, dont
+   ils resserrent ou durcissent certaines valeurs. */
+@use 'styles/client-themes';
 
 /* ============================================================
  * Reset / base.
@@ -253,6 +256,78 @@ mat-icon.material-symbols-outlined {
 }
 .mat-mdc-form-field-subscript-wrapper { font-size: var(--qos-fs-xs); }
 
+/* ---- Densité des champs et des cartes ----
+ *
+ * Angular Material est livré avec le thème préconstruit : les mixins de densité
+ * Sass ne sont donc pas disponibles ici (il faudrait définir un thème complet).
+ * La densité se pose donc sur les classes internes, ce qui marche aussi bien à
+ * condition de déplacer AUSSI l'étiquette flottante — sinon elle se décroche du
+ * cadre réduit. Les trois règles vont ensemble ; n'en changer qu'une casse
+ * l'alignement.
+ *
+ * Mesure : un champ passe de 56 à 44 px, une carte de 24 à 14 px de marge
+ * intérieure. Sur un formulaire de dix champs, c'est 120 px regagnés — une
+ * section entière qui cesse d'être sous la ligne de flottaison. */
+.mat-mdc-form-field {
+  --qos-field-height: 44px;
+  font-size: var(--qos-fs-sm);
+}
+
+.mat-mdc-form-field .mat-mdc-form-field-infix {
+  min-height: var(--qos-field-height);
+  padding-top: 11px;
+  padding-bottom: 9px;
+}
+
+/* L'étiquette suit le cadre : centrée au repos, remontée sur le filet en haut. */
+.mat-mdc-text-field-wrapper .mat-mdc-floating-label {
+  top: calc(var(--qos-field-height) / 2);
+}
+
+.mat-mdc-text-field-wrapper.mdc-text-field--outlined
+  .mdc-notched-outline--upgraded .mdc-floating-label--float-above {
+  --mat-mdc-form-field-label-transform:
+    translateY(calc(-1 * var(--qos-field-height) / 2 + 2px)) scale(0.75);
+}
+
+/* Une zone de texte garde sa hauteur de lignes : la densité ne doit pas rogner
+   un constat de trois lignes à une. */
+.mat-mdc-form-field:has(textarea) .mat-mdc-form-field-infix {
+  min-height: auto;
+}
+
+/* Cartes : moins de marge intérieure, mêmes filets. */
+.mat-mdc-card-content,
+.mat-mdc-card > .mat-mdc-card-content {
+  padding: var(--qos-space-3) var(--qos-space-4);
+}
+
+.mat-mdc-card-header {
+  padding: var(--qos-space-3) var(--qos-space-4) 0;
+}
+
+.mat-mdc-card-title {
+  font-size: var(--qos-fs-md);
+  font-weight: var(--qos-fw-semibold);
+  letter-spacing: -0.01em;
+}
+
+/* Boutons : hauteur de barre d'outils, pas de hauteur de page d'accueil. */
+.mat-mdc-button,
+.mat-mdc-outlined-button,
+.mat-mdc-unelevated-button,
+.mat-mdc-raised-button {
+  --mat-button-text-container-height: 36px;
+  --mat-button-outlined-container-height: 36px;
+  --mat-button-filled-container-height: 36px;
+  --mat-button-protected-container-height: 36px;
+  font-size: var(--qos-fs-sm);
+}
+
+/* Onglets plus bas : une rangée d'onglets de 48 px au-dessus d'un tableau dense
+   déséquilibrait la page. */
+.mat-mdc-tab-header { --mat-tab-container-height: 40px; }
+
 /* ---- Paginator : surface transparente, filet haut subtil. ---- */
 .mat-mdc-paginator {
   background: transparent;
@@ -260,11 +335,21 @@ mat-icon.material-symbols-outlined {
   font-size: var(--qos-fs-sm);
 }
 
-/* ---- Tabs : indicateur accent profond, libellés sobres. ---- */
+/* ---- Tabs : indicateur accent profond, libellés sobres. ----
+ * TOUS les états du libellé sont fixés, pas seulement l'actif au repos. Un
+ * onglet qu'on vient de cliquer a le FOCUS, et sous la souris il est SURVOLÉ :
+ * Material prend alors ses propres couleurs (--mat-sys-on-surface, le quasi-noir
+ * du thème clair d'origine). En thème sombre, le nom de l'onglet où l'on se
+ * trouve disparaissait donc — noir sur fond sombre — dès qu'on y entrait. */
 .mat-mdc-tab,
 .mat-mdc-tab-link {
   --mat-tab-active-label-text-color: var(--qos-fg-primary);
+  --mat-tab-active-focus-label-text-color: var(--qos-fg-primary);
+  --mat-tab-active-hover-label-text-color: var(--qos-fg-primary);
   --mat-tab-inactive-label-text-color: var(--qos-fg-tertiary);
+  --mat-tab-inactive-focus-label-text-color: var(--qos-fg-secondary);
+  --mat-tab-inactive-hover-label-text-color: var(--qos-fg-secondary);
+  --mat-tab-inactive-ripple-color: var(--qos-accent-bg-soft);
   --mat-tab-active-ripple-color: var(--qos-accent-bg-soft);
   letter-spacing: 0;
   font-weight: var(--qos-fw-medium);
@@ -308,9 +393,9 @@ mat-icon.material-symbols-outlined {
   --mat-snackbar-supporting-text-color: var(--qos-bg-elevated);
   .mdc-snackbar__surface { box-shadow: var(--qos-shadow-lg) !important; }
 
-  &.qos-snack-success { --mat-snackbar-container-color: var(--qos-success-600); }
-  &.qos-snack-warn    { --mat-snackbar-container-color: var(--qos-warn-600); }
-  &.qos-snack-danger  { --mat-snackbar-container-color: var(--qos-danger-600); }
+  &.qos-snack-success { --mat-snackbar-container-color: var(--qos-success-fg); }
+  &.qos-snack-warn    { --mat-snackbar-container-color: var(--qos-warn-fg); }
+  &.qos-snack-danger  { --mat-snackbar-container-color: var(--qos-danger-fg); }
 }
 
 /* ---- Spinner / progress : teinte accent par défaut. ---- */
@@ -342,9 +427,15 @@ mat-icon.material-symbols-outlined {
 // Gouttière FLUIDE : une marge de 40 px fixe, confortable sur un écran large,
 // mangeait un cinquième de la largeur d'un téléphone. `clamp` la fait respirer
 // avec la fenêtre, sans palier visible ni point de rupture à maintenir.
+// Densité « poste de travail » : QualitOS n'est pas une page de présentation,
+// c'est un outil qu'un responsable qualité tient ouvert toute la journée. Sur
+// un 1080p il voyait trois lignes de tableau avant de devoir défiler : la
+// gouttière, le rythme vertical et la hauteur des lignes ont été resserrés
+// d'environ un tiers. Les valeurs restent FLUIDES — elles respirent sur un
+// écran large et ne mangent pas un téléphone.
 .qos-page {
-  padding: clamp(20px, 2.4vw, 32px) clamp(16px, 3.2vw, 40px);
-  max-width: 1440px;
+  padding: clamp(14px, 1.5vw, 22px) clamp(14px, 2.2vw, 28px);
+  max-width: 1680px;
   margin: 0 auto;
 }
 
@@ -375,6 +466,10 @@ mat-icon.material-symbols-outlined {
  * rien ne déborde horizontalement.
  * ============================================================ */
 html, body { overflow-x: hidden; }
+
+// Un mot long (référence, URL, hash) passe à la ligne au lieu de chevaucher
+// la colonne voisine ; sans effet sur la largeur minimale des cellules.
+body { overflow-wrap: break-word; }
 
 .qos-page {
   // Un tableau dense ne rétrécit pas : on lui donne son propre défilement plutôt
@@ -434,6 +529,16 @@ html, body { overflow-x: hidden; }
  *   surface > [title, form > [content, actions]]  (dialogs formulaire)
  * ============================================================ */
 .qos-dialog-panel {
+  /* Le plafond de Material se pose par son TOKEN, pas par un `max-width`.
+     `.cdk-overlay-pane.mat-mdc-dialog-panel` applique
+     `max-width: var(--mat-dialog-container-max-width, 560px)` avec une
+     spécificité (0,2,0) qu'une classe simple (0,1,0) ne bat pas : le
+     `max-width: 94vw` ci-dessous n'a jamais rien plafonné, et les dialogues
+     s'ouvraient à 560 px alors que cette règle en annonce 680. Renseigner le
+     token laisse le cadre à Material et rend à la déclaration l'effet qu'elle
+     dit avoir — plutôt qu'une course à la spécificité qu'une montée de version
+     reperdrait en silence. */
+  --mat-dialog-container-max-width: 94vw;
   width: min(680px, 94vw);
   max-width: 94vw;
 
@@ -447,14 +552,46 @@ html, body { overflow-x: hidden; }
     box-shadow: var(--qos-shadow-lg) !important;
   }
 
-  /* Si un <form> enveloppe contenu + actions, il porte la colonne flex. */
-  .mat-mdc-dialog-surface > form {
+  /* ---- La colonne flex doit TRAVERSER les éléments hôtes Angular. ----
+
+     Le seul enfant direct de la surface est l'hôte du composant de dialogue
+     (`qos-nc-create-dialog`), qui contient lui-même `qos-form-dialog`, qui
+     contient le `<form>`. Un élément hôte n'a aucun style par défaut : la
+     colonne s'arrêtait donc au premier, le `<form>` ne recevait jamais
+     `flex: 1 1 auto`, et le contenu poussait la barre d'actions HORS du cadre.
+
+     Mesuré sur la préproduction avant correction : actions à 1 145 px dans une
+     fenêtre de 953, et le contenu ne défilait pas. La surface étant en
+     `overflow: hidden`, « Enregistrer » devenait proprement inatteignable dès
+     qu'un dialogue dépassait la hauteur disponible.
+
+     La règle vise la classe que Material pose sur cet hôte plutôt que `> *`,
+     qui aurait aussi étiré le titre. */
+  .mat-mdc-dialog-surface > .mat-mdc-dialog-component-host,
+  .mat-mdc-dialog-component-host > qos-form-dialog,
+  .mat-mdc-dialog-surface form {
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
     min-height: 0;
   }
 
+  /* ---- La GÉOMÉTRIE du dialogue ne dépend d'aucune transition. ----
+
+     Material ouvre le dialogue par `transform: scale(0.8)` et compte sur une
+     transition pour revenir à `none`. Quand cette transition n'aboutit pas, la
+     surface reste peinte à 80 % de son cadre : mesuré sur la préproduction,
+     544 px dans un panneau de 680 pendant 24 secondes, la classe `--open`
+     pourtant posée. Le contenu, lui, est mis en page sur la VRAIE largeur —
+     les deux ne coïncident plus, et c'est ce décalage qu'on voit à l'écran.
+
+     Le fondu d'opacité est conservé : il ne porte aucune dimension, donc son
+     échec ne déforme rien. On ne parie pas sur l'aboutissement d'une
+     transition pour savoir quelle taille a une fenêtre. */
+  .mat-mdc-dialog-surface {
+    transform: none;
+    transition: opacity 0.15s linear;
+  }
   .mat-mdc-dialog-title {
     flex: 0 0 auto;
     margin: 0;
@@ -488,18 +625,121 @@ html, body { overflow-x: hidden; }
   }
 
   .mat-mdc-form-field { width: 100%; }
+
+  /* ---- Rythme vertical : l'écart entre deux champs n'est PAS la bande
+     d'indication. ----
+
+     Mesuré sur la préproduction : deux champs empilés se touchaient (écart
+     0 px). La bande de 20 px réservée sous un champ servait donc à la fois
+     d'indication ET d'écart. Or l'étiquette flottante d'un champ `outline` se
+     pose 7 px AU-DESSUS de son bord haut, sur le filet : elle atterrissait en
+     plein dans cette bande. Résultat, toute indication ou tout message
+     d'erreur se faisait recouvrir par l'étiquette du champ suivant — dans
+     les 132 dialogues, sans qu'aucun test puisse le voir.
+
+     L'écart est donc posé explicitement. `:not(:last-child)` pour ne pas
+     ajouter de vide avant la barre d'actions, qui porte déjà le sien. */
+  .mat-mdc-dialog-content .mat-mdc-form-field:not(:last-child) {
+    margin-bottom: var(--qos-space-2);
+  }
+
+  /* Une indication de deux lignes débordait de la bande fixe de 20 px et
+     mordait sur ce qui suit. La bande s'adapte à son contenu ; le rythme
+     ci-dessus garantit qu'elle ne rencontre jamais l'étiquette suivante. */
+  .mat-mdc-form-field-subscript-wrapper {
+    min-height: 20px;
+    height: auto;
+  }
+  .mat-mdc-form-field-bottom-align::before { content: none; }
+
+  /* ---- Titre de section dans un dialogue dense. ----
+
+     Huit champs identiques à la file ne disent pas ce qu'on remplit. Trois
+     groupes nommés le disent, sans rien coûter en hauteur utile : le titre
+     remplace l'écart qu'il aurait fallu de toute façon. Défini ici et non dans
+     le composant de dialogue-formulaire, parce qu'il s'applique à du contenu
+     PROJETÉ — que l'encapsulation de vue du composant ne peut pas atteindre
+     sans un `::ng-deep` qui fuirait de toute façon vers l'application entière. */
+  .qfd-section {
+    margin: var(--qos-space-6) 0 var(--qos-space-3);
+    color: var(--qos-fg-secondary);
+    font-size: var(--qos-fs-xs);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .mat-mdc-dialog-content > .qfd-section:first-child { margin-top: 0; }
+
+  /* Deux champs sur une ligne. Remplace les `.row`/`.half` recopiés dans
+     chaque dialogue : c'est cette classe que la requête mobile ramène à une
+     colonne. */
+  .qos-field-row {
+    display: flex;
+    gap: var(--qos-space-4);
+
+    > * { flex: 1 1 0; min-width: 0; }
+  }
+}
+
+/* Variante LARGE, pour les dialogues qui présentent un tableau et non un
+   formulaire — un référentiel de cotation, un barème, une trame à onze
+   colonnes.
+ *
+ * La largeur appartient au PANNEAU, jamais au contenu. Un composant qui se
+ * donnait `width: 1180px` à l'intérieur d'un panneau de 680 px débordait d'une
+ * surface en `overflow: hidden` : le tableau se retrouvait rogné des deux côtés
+ * et l'en-tête sortait du cadre. Le contenu remplit ce qu'on lui donne ; c'est
+ * l'ouverture du dialogue qui déclare de combien elle a besoin. */
+.qos-dialog-panel--wide {
+  /* Seule la largeur change : le plafond est déjà rendu à 94vw par le token posé
+     sur `.qos-dialog-panel`, dont cette variante hérite. Le redéclarer ici
+     donnerait deux endroits à tenir d'accord pour une même décision. */
+  width: min(1180px, 94vw);
 }
 
 /* Mobile : dialog plein écran (plus d'ergonomie tactile, zéro débordement). */
 @media (max-width: 640px) {
   .qos-dialog-panel {
+    /* Même raison qu'au-dessus : le plafond de Material se pose par son token,
+       sinon le `max-width` déclaré juste en dessous perd contre une règle plus
+       spécifique et le « plein écran » n'en est pas un. */
+    --mat-dialog-container-max-width: 100vw;
     width: 100vw;
     max-width: 100vw;
 
     .mat-mdc-dialog-surface {
       max-height: 100dvh;
+      /* Plein écran RÉEL. Sans hauteur imposée, le contenu poussait la barre
+         d'actions sous le bord de l'écran : « Déclarer » se trouvait à 890 px
+         du haut sur un téléphone qui en fait 844, et rien ne disait qu'il
+         fallait defiler pour valider. */
+      height: 100dvh;
       border-radius: 0;
     }
+
+    /* En-tête et actions ANCRÉS ; le contenu reste la seule zone qui défile. */
+    .mat-mdc-dialog-title { padding: var(--qos-space-4) var(--qos-space-5) var(--qos-space-3); }
+    .mat-mdc-dialog-content { padding: var(--qos-space-4) var(--qos-space-5); }
+    .mat-mdc-dialog-actions {
+      padding: var(--qos-space-3) var(--qos-space-5) var(--qos-space-5);
+      background: var(--qos-bg-app);
+    }
+
+    /* Cibles tactiles à 48 px (WCAG 2.2 AA, §2.5.8) et action primaire sur la
+       largeur restante — sous le pouce, pas dans un coin. */
+    .mat-mdc-dialog-actions .mat-mdc-button-base { min-height: 48px; }
+    .mat-mdc-dialog-actions .mat-mdc-raised-button,
+    .mat-mdc-dialog-actions .mat-mdc-unelevated-button { flex: 1 1 auto; }
+
+    /* Deux champs côte à côte tombaient à ~163 px chacun et tronquaient leur
+       valeur (« Aucun — cette NC ne vise pas... »). Une seule colonne.
+
+       `.row` est visé en plus de `qos-field-row` : 58 dialogues recopient ce
+       motif avec leur propre `.row`/`.half`. Une règle globale les corrige
+       tous, là où 58 modifications de gabarit auraient introduit 58 risques
+       pour un résultat identique. Les nouveaux dialogues prennent
+       `qos-field-row`, qui porte aussi la mise en page bureau. */
+    .mat-mdc-dialog-content .qos-field-row,
+    .mat-mdc-dialog-content .row { flex-direction: column; }
   }
 }
 
@@ -532,9 +772,20 @@ html, body { overflow-x: hidden; }
   border-bottom-color: var(--qos-border-subtle) !important;
 }
 
-/* Lignes aérées : un peu plus de hauteur de respiration. */
-.mat-mdc-header-row { min-height: 44px; }
-.mat-mdc-row { min-height: 52px; }
+/* Lignes DENSES : c'est un registre, pas une liste de lecture. 52 px de ligne
+   ne laissaient voir que trois ou quatre écarts sur un écran de portable, là où
+   un responsable qualité en balaie vingt. Les cellules gardent assez d'air pour
+   que la cible tactile reste atteignable (règle 640 px plus haut). */
+.mat-mdc-header-row { min-height: 36px; }
+.mat-mdc-row { min-height: 40px; }
+
+.mat-mdc-header-cell,
+.mat-mdc-cell {
+  padding-top: var(--qos-space-1);
+  padding-bottom: var(--qos-space-1);
+}
+
+.mat-mdc-cell { font-size: var(--qos-fs-sm); }
 
 .mat-mdc-row {
   transition: background-color var(--qos-motion-fast);
@@ -564,7 +815,7 @@ html, body { overflow-x: hidden; }
 .qos-page {
   display: flex;
   flex-direction: column;
-  gap: var(--qos-space-6);
+  gap: var(--qos-space-4);
 }
 
 /* En-tête de page legacy : titre + sous-titre à gauche, actions à droite. */
@@ -573,15 +824,15 @@ html, body { overflow-x: hidden; }
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: var(--qos-space-6);
+  gap: var(--qos-space-4);
   flex-wrap: wrap;
   margin: 0;
-  padding-bottom: var(--qos-space-5);
+  padding-bottom: var(--qos-space-3);
   border-bottom: 1px solid var(--qos-border-subtle);
 
   h1 {
-    margin: 0 0 var(--qos-space-1);
-    font-size: var(--qos-fs-2xl);
+    margin: 0;
+    font-size: var(--qos-fs-xl);
     font-weight: var(--qos-fw-semibold);
     letter-spacing: -0.02em;
     line-height: var(--qos-lh-tight);
@@ -591,18 +842,36 @@ html, body { overflow-x: hidden; }
   p {
     margin: 0;
     color: var(--qos-fg-secondary);
-    font-size: var(--qos-fs-md);
-    line-height: var(--qos-lh-normal);
-    max-width: 70ch;
+    font-size: var(--qos-fs-sm);
+    line-height: var(--qos-lh-snug);
+    max-width: 80ch;
   }
 
-  /* Zone d'actions : les boutons/menus à droite restent groupés et alignés. */
+  /* Zone d'actions : les boutons/menus à droite restent groupés et alignés.
+     Un bouton seul ne doit pas se laisser écraser — d'où `flex-shrink: 0`. */
   > button,
   > a,
   > .qos-row-2,
-  > .qos-row-3,
-  > [class*='actions'] {
+  > .qos-row-3 {
     flex-shrink: 0;
+  }
+
+  /* Un CONTENEUR d'actions, lui, doit pouvoir rétrécir, et c'est l'inverse de
+     la règle ci-dessus. Il portait `flex-shrink: 0` avec les boutons isolés :
+     ne pouvant ni rétrécir ni, du coup, appliquer son propre `flex-wrap`, il
+     sortait simplement de l'écran. Mesuré sur la fiche de non-conformité à
+     1024 px : la barre s'étendait jusqu'à 1457 px, « Résoudre » et « Clôturer »
+     hors cadre — et injoignables, la page ne défilant pas horizontalement.
+     Cette règle-ci gagnait la spécificité (0,3,0) contre le composant (0,2,0),
+     si bien qu'un correctif local restait sans effet.
+
+     `flex-wrap` est posé ici plutôt que laissé à chaque composant : rétrécir
+     sans pouvoir passer à la ligne écraserait les boutons, ce que la règle
+     précédente cherchait précisément à éviter. */
+  > [class*='actions'] {
+    flex-shrink: 1;
+    min-width: 0;
+    flex-wrap: wrap;
   }
 }
 
@@ -621,11 +890,11 @@ html, body { overflow-x: hidden; }
  * repassent d'eux-mêmes à la ligne au lieu de déborder. */
 .filter-card,
 .filter-card.mat-mdc-card {
-  padding: var(--qos-space-4) var(--qos-space-5);
+  padding: var(--qos-space-2) var(--qos-space-3);
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: var(--qos-space-4);
+  gap: var(--qos-space-2) var(--qos-space-3);
   flex-wrap: wrap;
 
   /* Champs de filtre compacts : on masque la réserve de message d'aide
@@ -636,7 +905,22 @@ html, body { overflow-x: hidden; }
 /* Carte de tableau — pas de padding, le tableau remplit, coins arrondis nets. */
 .table-card {
   padding: 0;
-  overflow: hidden;
+  // Défilement horizontal dans la carte (coins toujours rognés) plutôt qu'un
+  // tableau coupé à droite sur écran étroit.
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+}
+
+/* Cadre de tableau partagé : bordure, fond élevé et défilement horizontal DANS
+ * le cadre. Les listes ne redéclarent plus ce cadre (et surtout plus
+ * `overflow: hidden`, qui rognait les colonnes sur mobile sans défilement). */
+.table-wrap {
+  background: var(--qos-bg-elevated);
+  border: 1px solid var(--qos-border-subtle);
+  border-radius: var(--qos-radius-lg);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 
 /* ---- États : loading / empty / error premium et réutilisables ---- */
@@ -645,7 +929,7 @@ html, body { overflow-x: hidden; }
   align-items: center;
   justify-content: center;
   gap: var(--qos-space-3);
-  padding: var(--qos-space-12) var(--qos-space-6);
+  padding: var(--qos-space-8) var(--qos-space-6);
   color: var(--qos-fg-secondary);
   font-size: var(--qos-fs-sm);
 }
@@ -659,7 +943,7 @@ html, body { overflow-x: hidden; }
   justify-content: center;
   text-align: center;
   gap: var(--qos-space-2);
-  padding: var(--qos-space-12) var(--qos-space-6);
+  padding: var(--qos-space-8) var(--qos-space-6);
   color: var(--qos-fg-secondary);
   font-size: var(--qos-fs-sm);
   line-height: var(--qos-lh-normal);
@@ -838,4 +1122,48 @@ gridster.qos-gridster {
     box-shadow: 0 18px 44px rgba(15, 23, 42, 0.18) !important;
     z-index: 4;
   }
+}
+
+/*
+ * Listes deroulantes a choix separes.
+ *
+ * Les natures de non-conformite se ressemblent par construction -- ce sont des
+ * variantes d'un meme ecart -- et une colonne de libelles proches se lit mal :
+ * l'oeil ne trouve pas ou s'arrete un choix et ou commence le suivant. Un filet
+ * entre les options suffit, sans toucher a la hauteur de la liste.
+ *
+ * La classe se pose via `panelClass` : le panneau d'un `mat-select` vit dans
+ * l'overlay, hors de la portee encapsulee du composant.
+ */
+.qos-select-panel--lignes .mat-mdc-option:not(:last-child) {
+  border-bottom: 1px solid var(--qos-border-subtle);
+}
+
+/*
+ * Texte reserve au lecteur d'ecran.
+ *
+ * Quand une information est portee par une icone, WCAG 2.2 AA 1.4.1 demande
+ * qu'elle soit aussi dite en toutes lettres : d'ou un mot pose a cote de
+ * l'icone et masque a l'oeil. Encore faut-il qu'il soit masque -- `.sr-only`
+ * etait recopiee dans dix feuilles de composants et definie NULLE PART
+ * globalement, si bien qu'un composant qui l'oubliait AFFICHAIT le mot.
+ *
+ * C'est ce qui se voyait dans le sommaire 8D d'un ecart : chaque discipline
+ * cochee ecrivait « renseignee » en clair a cote de sa coche, et le mot
+ * debordait du bandeau. Le dialogue d'actions CAPA avait le meme oubli.
+ *
+ * La regle vit donc ici, une fois : un composant qui pose `.sr-only` est
+ * couvert sans avoir a y penser. Les dix copies locales deviennent
+ * redondantes -- elles ne nuisent pas, elles sont a retirer au passage.
+ */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }

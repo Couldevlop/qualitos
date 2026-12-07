@@ -31,6 +31,16 @@ TRANSLATIONS = {
     # --- produit : fiche ---------------------------------------------
     'product.detail-failed': ('Produit introuvable.', 'Product not found.', 'Producto no encontrado.', 'المنتج غير موجود.', '製品が見つかりません。', '未找到该产品。'),
     'product.activate': ('Activer', 'Activate', 'Activar', 'تفعيل', '有効化', '启用'),
+    # Extraction Excel du dossier produit : le PFMEA et le plan de surveillance
+    # dans un seul classeur, ce qu'un audit client réclame et ce qu'on ne peut
+    # pas transmettre sans sortir de la plateforme.
+    'product.export-xlsx': (
+        'Exporter (Excel)', 'Export (Excel)', 'Exportar (Excel)',
+        'تصدير (Excel)', 'エクスポート（Excel）', '导出（Excel）'),
+    'product.export-failed': (
+        'Export impossible.', 'Export failed.', 'No se pudo exportar.',
+        'تعذّر التصدير.', 'エクスポートできませんでした。', '导出失败。'),
+
     'product.obsolete': ('Rendre obsolète', 'Mark obsolete', 'Marcar como obsoleto', 'جعله ملغى', '廃止にする', '标记为作废'),
     'product.no-revision': ('Rien en attente', 'Nothing pending', 'Nada pendiente', 'لا شيء قيد الانتظار', '保留中なし', '无待处理项'),
     'product.tab-summary': ('Synthèse', 'Summary', 'Síntesis', 'الملخّص', '概要', '概览'),
@@ -86,9 +96,12 @@ TRANSLATIONS = {
 
     # --- PFMEA -------------------------------------------------------
     'pfmea.load-failed': ('PFMEA indisponible.', 'PFMEA unavailable.', 'PFMEA no disponible.', 'تحليل PFMEA غير متاح.', 'PFMEA を取得できません。', 'PFMEA 不可用。'),
-    'pfmea.no-project': ("Aucun PFMEA rattaché à ce produit. Créez-en un depuis le module FMEA, puis rattachez-le.", 'No PFMEA linked to this product. Create one in the FMEA module, then link it.', 'Ningún PFMEA vinculado a este producto. Cree uno en el módulo FMEA y vincúlelo.', 'لا يوجد تحليل PFMEA مرتبط بهذا المنتج. أنشئ واحدًا من وحدة FMEA ثم اربطه.', 'この製品に紐づく PFMEA がありません。FMEA モジュールで作成してから紐づけてください。', '该产品尚未关联 PFMEA。请在 FMEA 模块中创建后再进行关联。'),
+    # Le conseil a change AVEC l'ecran : le brouillon se cree ICI, et
+    # renvoyer au module FMEA serait desormais un detour inutile.
+    'pfmea.no-project': ("Aucun PFMEA rattaché à ce produit.", 'No PFMEA linked to this product.', 'Ningún PFMEA vinculado a este producto.', 'لا يوجد تحليل PFMEA مرتبط بهذا المنتج.', 'この製品に紐づく PFMEA がありません。', '该产品尚未关联 PFMEA。'),
+    'pfmea.new': ('Nouveau brouillon', 'New draft', 'Nuevo borrador', 'مسودة جديدة', '新しい下書き', '新建草稿'),
     'pfmea.no-item': ("Ce PFMEA ne contient encore aucune ligne d'analyse.", 'This PFMEA contains no analysis line yet.', 'Este PFMEA todavía no contiene ninguna línea de análisis.', 'لا يحتوي تحليل PFMEA هذا على أي سطر تحليل بعد.', 'この PFMEA にはまだ分析行がありません。', '该 PFMEA 尚无任何分析行。'),
-    'pfmea.revision': ('révision {{ p.revision }}', 'revision {{ p.revision }}', 'revisión {{ p.revision }}', 'المراجعة {{ p.revision }}', '改訂 {{ p.revision }}', '第 {{ p.revision }} 版'),
+    'pfmea.revision': ('révision {$INTERPOLATION}', 'revision {$INTERPOLATION}', 'revisión {$INTERPOLATION}', 'المراجعة {$INTERPOLATION}', '改訂 {$INTERPOLATION}', '第 {$INTERPOLATION} 版'),
     'pfmea.col-failure-mode': ('Mode de défaillance', 'Failure mode', 'Modo de fallo', 'نمط الفشل', '故障モード', '失效模式'),
     'pfmea.col-sod': ('S / O / D', 'S / O / D', 'S / O / D', 'S / O / D', 'S / O / D', 'S / O / D'),
     'pfmea.col-rpn': ('RPN', 'RPN', 'NPR', 'RPN', 'RPN', 'RPN'),
@@ -109,6 +122,12 @@ TRANSLATIONS = {
     'controlplan.approve': ('Approuver', 'Approve', 'Aprobar', 'اعتماد', '承認', '批准'),
     'controlplan.approve-failed': ('Approbation impossible.', 'Could not approve.', 'No se ha podido aprobar.', 'تعذّر الاعتماد.', '承認できませんでした。', '无法批准。'),
     'controlplan.add-line': ('Ajouter une ligne', 'Add a line', 'Añadir una línea', 'إضافة سطر', '行を追加', '添加行'),
+    'controlplan.section-where': ('Où, dans la gamme', 'Where, in the routing', 'Dónde, en la ruta', 'أين، ضمن المسار', '工程のどこで', '在工艺流程的何处'),
+    'controlplan.section-what': ('Ce qui est contrôlé', 'What is checked', 'Qué se controla', 'ما يتم فحصه', '何を管理するか', '控制什么'),
+    'controlplan.section-how': ('Comment on le mesure', 'How it is measured', 'Cómo se mide', 'كيف يُقاس', 'どう測定するか', '如何测量'),
+    'controlplan.section-reaction': ('Si le contrôle sort des clous', 'If the check goes out of bounds', 'Si el control se sale de límites', 'إذا خرج الفحص عن الحدود', '管理が外れた場合', '若控制超出范围'),
+    'controlplan.section-why': ('Pourquoi ce contrôle existe', 'Why this check exists', 'Por qué existe este control', 'لماذا يوجد هذا الفحص', 'この管理が存在する理由', '该控制存在的原因'),
+    'controlplan.blocked-characteristic': ('Indiquez ce qui est contrôlé pour pouvoir enregistrer.', 'State what is checked to save.', 'Indique qué se controla para poder guardar.', 'حدّد ما يتم فحصه لتتمكن من الحفظ.', '保存するには管理対象を入力してください。', '填写控制对象后方可保存。'),
     'controlplan.line-new': ('Ajouter une ligne', 'Add a line', 'Añadir una línea', 'إضافة سطر', '行を追加', '添加行'),
     'controlplan.line-edit': ('Modifier la ligne', 'Edit the line', 'Modificar la línea', 'تعديل السطر', '行を編集', '编辑行'),
     'controlplan.seal-title': ('Document scellé et ancré', 'Sealed and anchored document', 'Documento sellado y anclado', 'مستند مختوم وموثّق', '封印・アンカー済みの文書', '已封存并上链的文件'),
@@ -123,18 +142,66 @@ TRANSLATIONS = {
     'controlplan.field-recording': ("Lieu d'enregistrement", 'Recording location', 'Lugar de registro', 'مكان التسجيل', '記録の保管場所', '记录存放位置'),
     'controlplan.field-recording-hint': ("Où l'auditeur ira chercher la preuve que le contrôle a eu lieu.", 'Where the auditor will look for evidence that the check took place.', 'Donde el auditor buscará la prueba de que el control se realizó.', 'حيث سيبحث المدقق عن دليل على إجراء الفحص.', '検査が行われた証拠を監査員が探す場所です。', '审核员将在此查找检验已执行的证据。'),
     'controlplan.col-measured-by': ('Qui mesure', 'Measured by', 'Quién mide', 'من يقيس', '測定者', '测量方'),
-    'controlplan.col-trace': ('Trace', 'Trace', 'Traza', 'الأثر', '記録', '追溯'),
     'controlplan.locked': ('Ce plan est approuvé : ouvrez une révision pour le modifier.', 'This plan is approved: open a revision to change it.', 'Este plan está aprobado: abra una revisión para modificarlo.', 'هذه الخطة معتمدة: افتح مراجعة لتعديلها.', 'この計画書は承認済みです。変更するには改訂を開いてください。', '该计划已批准：如需修改，请开启修订。'),
-    'controlplan.col-characteristic': ('Caractéristique', 'Characteristic', 'Característica', 'الخاصية', '特性', '特性'),
+    'controlplan.col-characteristic': (
+        "Ce qui est contrôlé", "What's controlled", 'Qué se controla',
+        'ما يخضع للمراقبة', '管理対象', '受控对象'),
     'controlplan.col-spec': ('Spécification', 'Specification', 'Especificación', 'المواصفة', '規格', '规范'),
-    'controlplan.col-control': ('Contrôle', 'Control', 'Control', 'الفحص', '管理方法', '控制'),
-    'controlplan.col-reaction': ('Plan de réaction', 'Reaction plan', 'Plan de reacción', 'خطة الاستجابة', '異常時の処置', '反应计划'),
+    'controlplan.col-control': (
+        'Méthode de contrôle', 'Method of control', 'Método de control',
+        'طريقة الضبط', '管理方法', '控制方法'),
+    'controlplan.col-reaction': (
+        'Décision / action corrective', 'Decision / corrective action',
+        'Decisión / acción correctiva', 'القرار / الإجراء التصحيحي',
+        '判定・是正処置', '判定 / 纠正措施'),
+    # --- les colonnes de la trame qui n'etaient pas affichees ----------------
+    # Elles existaient en base depuis la V116 mais restaient invisibles,
+    # regroupees sous des en-tetes de synthese. Une colonne du document = une
+    # colonne d'ecran.
+    'controlplan.col-sop': (
+        'Procédure', 'Procedure', 'Procedimiento',
+        'الإجراء', '手順書', '作业指导书'),
+    'controlplan.col-process-step': (
+        'Étape du procédé', 'Process step', 'Etapa del proceso',
+        'خطوة العملية', '工程ステップ', '过程步骤'),
+    'controlplan.col-input-output': (
+        'Entrée / sortie', 'Input / output', 'Entrada / salida',
+        'مدخل / مخرج', '入力・出力', '输入 / 输出'),
+    'controlplan.col-specified': (
+        'Caractéristique spécifiée', 'Specification characteristic',
+        'Característica especificada', 'الخاصية المواصفة',
+        '規格特性', '规范特性'),
+    'controlplan.col-measurement': (
+        'Moyen de mesure', 'Method of measurement', 'Método de medición',
+        'وسيلة القياس', '測定方法', '测量方法'),
+    'controlplan.col-sample-size': (
+        'Échantillon', 'Sample size', 'Tamaño de muestra',
+        'حجم العينة', 'サンプル数', '样本量'),
+    'controlplan.col-frequency': (
+        'Fréquence', 'Frequency', 'Frecuencia',
+        'التكرار', '頻度', '频次'),
+    'controlplan.col-recording': (
+        'Enregistrement', 'Recording location', 'Registro',
+        'مكان الحفظ', '記録場所', '记录位置'),
+    'controlplan.field-specified': (
+        'Caractéristique spécifiée', 'Specification characteristic',
+        'Característica especificada', 'الخاصية المواصفة',
+        '規格特性', '规范特性'),
+    'controlplan.field-specified-placeholder': (
+        'Ex. : cote de coupe ; hauteur de sertissage',
+        'E.g. cut length; crimp height',
+        'Ej.: longitud de corte; altura de engaste',
+        'مثال: طول القص؛ ارتفاع الكبس',
+        '例：切断寸法、圧着高さ',
+        '例：下料长度；压接高度'),
     'controlplan.col-justification': ('Justification', 'Justification', 'Justificación', 'المبرّر', '根拠', '依据'),
     'controlplan.justified': ('PFMEA', 'PFMEA', 'PFMEA', 'PFMEA', 'PFMEA', 'PFMEA'),
     'controlplan.unjustified': ('sans justification', 'unjustified', 'sin justificación', 'بلا مبرّر', '根拠なし', '无依据'),
     'controlplan.field-operation': ('Opération', 'Operation', 'Operación', 'العملية', '工程', '工序'),
     'controlplan.field-none': ('Aucune', 'None', 'Ninguna', 'لا شيء', 'なし', '无'),
-    'controlplan.field-characteristic': ('Caractéristique', 'Characteristic', 'Característica', 'الخاصية', '特性', '特性'),
+    'controlplan.field-characteristic': (
+        "Ce qui est contrôlé", "What's controlled", 'Qué se controla',
+        'ما يخضع للمراقبة', '管理対象', '受控对象'),
     'controlplan.field-type': ('Type', 'Type', 'Tipo', 'النوع', '種別', '类型'),
     'controlplan.field-class': ('Classement', 'Classification', 'Clasificación', 'التصنيف', '区分', '分类'),
     'controlplan.field-spec': ('Spécification', 'Specification', 'Especificación', 'المواصفة', '規格', '规范'),
@@ -167,7 +234,7 @@ TRANSLATIONS = {
     'nc.create.no-product': ('Aucun — cette NC ne vise pas un produit', 'None — this NC does not target a product', 'Ninguno — esta NC no se refiere a un producto', 'لا شيء — لا تخصّ حالة عدم المطابقة هذه منتجًا', 'なし — この不適合は製品を対象としていません', '无 — 此不合格不针对产品'),
     'nc.create.failure-mode': ('Mode de défaillance du PFMEA', 'PFMEA failure mode', 'Modo de fallo del PFMEA', 'نمط الفشل في PFMEA', 'PFMEA の故障モード', 'PFMEA 失效模式'),
     'nc.create.suggest': ('Proposer', 'Suggest', 'Proponer', 'اقتراح', '候補を出す', '提出建议'),
-    'nc.create.matched-terms': ('termes communs : {{ choice.matchedTerms }}', 'shared terms: {{ choice.matchedTerms }}', 'términos comunes: {{ choice.matchedTerms }}', 'المصطلحات المشتركة: {{ choice.matchedTerms }}', '共通する語：{{ choice.matchedTerms }}', '共同词项：{{ choice.matchedTerms }}'),
+    'nc.create.matched-terms': ('termes communs : {$INTERPOLATION}', 'shared terms: {$INTERPOLATION}', 'términos comunes: {$INTERPOLATION}', 'المصطلحات المشتركة: {$INTERPOLATION}', '共通する語：{$INTERPOLATION}', '共同词项：{$INTERPOLATION}'),
     'nc.create.none-matches': ('Aucun mode ne correspond', 'No failure mode matches', 'Ningún modo coincide', 'لا يطابق أي نمط', '該当する故障モードなし', '没有匹配的失效模式'),
     'nc.create.none-matches-hint': ("Un défaut que l'analyse n'avait pas prévu : une ligne de PFMEA sera proposée.", 'A defect the analysis had not foreseen: a PFMEA line will be proposed.', 'Un defecto que el análisis no había previsto: se propondrá una línea de PFMEA.', 'عيب لم يتوقّعه التحليل: سيُقترح إضافة سطر إلى PFMEA.', '分析が想定していなかった不具合です。PFMEA の行が提案されます。', '分析未曾预见的缺陷：系统将建议新增一条 PFMEA 行。'),
     'nc.create.no-suggestion': ("Aucune suggestion pour ce texte. « Aucun mode ne correspond » reste un choix valable.", 'No suggestion for this text. "No failure mode matches" remains a valid answer.', 'Ninguna sugerencia para este texto. «Ningún modo coincide» sigue siendo una respuesta válida.', 'لا توجد اقتراحات لهذا النص. يبقى خيار «لا يطابق أي نمط» صالحًا.', 'この文章に対する候補はありません。「該当する故障モードなし」も正当な回答です。', '针对此文本没有候选项。“没有匹配的失效模式”仍是有效答案。'),

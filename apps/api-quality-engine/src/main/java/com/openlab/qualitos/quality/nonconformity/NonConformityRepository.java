@@ -2,7 +2,9 @@ package com.openlab.qualitos.quality.nonconformity;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import java.util.Collection;
@@ -33,7 +35,28 @@ public interface NonConformityRepository
     Page<NonConformity> findByTenantIdAndStatusAndSeverityAndCategory(
             UUID tenantId, NcStatus status, NcSeverity severity, NcCategory category, Pageable pageable);
 
+    /**
+     * Dénombrements pour les tuiles d'en-tête des listes de NC.
+     *
+     * <p>Compter en base plutôt que charger les entités : l'écran affiche un
+     * nombre, pas des lignes. Et compter PAR ORIGINE, parce que la tuile
+     * surmonte une liste déjà filtrée — un total toutes origines confondues
+     * au-dessus des seules NC internes serait un chiffre juste au mauvais
+     * endroit, donc un chiffre faux pour qui le lit.
+     */
+    long countByTenantId(UUID tenantId);
+
+    long countByTenantIdAndStatus(UUID tenantId, NcStatus status);
+
+    long countByTenantIdAndOrigin(UUID tenantId, NcOrigin origin);
+
+    long countByTenantIdAndOriginAndStatus(UUID tenantId, NcOrigin origin, NcStatus status);
+
     Optional<NonConformity> findByIdAndTenantId(UUID id, UUID tenantId);
+
+    /** La NC sous verrou d'écriture : deux ouvertures de CAPA simultanées ne créent pas deux dossiers. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<NonConformity> findForUpdateByIdAndTenantId(UUID id, UUID tenantId);
 
     /** Vrai si la référence générée est déjà prise pour ce tenant (collision improbable). */
     boolean existsByTenantIdAndReference(UUID tenantId, String reference);
@@ -57,6 +80,32 @@ public interface NonConformityRepository
      * a besoin du nombre, pas des lignes.
      */
     long countByTenantIdAndCapaCaseIdAndStatusNotIn(UUID tenantId, UUID capaCaseId, java.util.Collection<NcStatus> statuses);
+
+    /**
+     * Les écarts encore ouverts, comptés PAR dossier CAPA, en une requête
+     * (ADR 0108).
+     *
+     * <p>Le comptage par dossier existe déjà juste au-dessus, et suffit quand on
+     * regarde une fiche. Le plan de travail de l'efficacité, lui, affiche des
+     * dizaines de dossiers : l'appeler par ligne transformerait l'affichage d'un
+     * écran en dizaines d'allers-retours en base.
+     *
+     * <p>Rendu en {@code Object[]} — {@code [capaCaseId, count]} — faute de
+     * projection plus parlante sans créer un type dont la seule raison d'être
+     * serait de porter deux colonnes. L'adaptateur le transforme aussitôt en
+     * carte, et rien d'autre ne voit cette forme.
+     */
+    @org.springframework.data.jpa.repository.Query("""
+            select n.capaCaseId, count(n.id) from NonConformity n
+            where n.tenantId = :tenantId
+              and n.capaCaseId is not null
+              and n.status not in :settledStatuses
+            group by n.capaCaseId
+            """)
+    java.util.List<Object[]> countOpenPerCapaCase(
+            @org.springframework.data.repository.query.Param("tenantId") UUID tenantId,
+            @org.springframework.data.repository.query.Param("settledStatuses")
+            java.util.Collection<NcStatus> settledStatuses);
 
     /**
      * Écart d'origine d'un dossier CAPA, pour l'afficher par son nom plutôt que

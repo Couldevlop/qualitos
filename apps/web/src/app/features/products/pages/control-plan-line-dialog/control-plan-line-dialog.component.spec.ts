@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 
 import { SharedModule } from '../../../../shared/shared.module';
 import { UiModule } from '../../../../shared/ui/ui.module';
@@ -52,6 +52,7 @@ describe('ControlPlanLineDialogComponent', () => {
   let fmea: jasmine.SpyObj<FmeaService>;
   let dialogRef: jasmine.SpyObj<MatDialogRef<ControlPlanLineDialogComponent>>;
   let snack: jasmine.SpyObj<MatSnackBar>;
+  let dialog: jasmine.SpyObj<MatDialog>;
 
   async function setup(data: Partial<ControlPlanLineDialogData> = {}): Promise<void> {
     service = jasmine.createSpyObj<ProductsService>('ProductsService',
@@ -60,6 +61,7 @@ describe('ControlPlanLineDialogComponent', () => {
     dialogRef = jasmine.createSpyObj<MatDialogRef<ControlPlanLineDialogComponent>>(
       'MatDialogRef', ['close']);
     snack = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
+    dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
 
     service.operations.and.returnValue(of([operation()]));
     fmea.list.and.returnValue(of({
@@ -77,6 +79,7 @@ describe('ControlPlanLineDialogComponent', () => {
         { provide: FmeaService, useValue: fmea },
         { provide: MatDialogRef, useValue: dialogRef },
         { provide: MatSnackBar, useValue: snack },
+        { provide: MatDialog, useValue: dialog },
         { provide: MAT_DIALOG_DATA, useValue: { productId: 'p-1', planId: 'cp-1', ...data } }
       ]
     }).compileComponents();
@@ -254,4 +257,135 @@ describe('ControlPlanLineDialogComponent', () => {
 
     expect(dialogRef.close).toHaveBeenCalledWith();
   });
+
+  it('nomme le seul champ obligatoire au lieu de laisser chercher', async () => {
+    // Une ligne de plan de surveillance porte vingt champs : « des champs
+    // obligatoires restent à renseigner » obligerait à tous les parcourir.
+    await setup();
+
+    expect(component.blockedReason).toContain('ce qui est contrôlé');
+
+    component.form.controls['characteristicLabel'].setValue('Cote de coupe');
+    expect(component.blockedReason).toBeUndefined();
+  });
+
+  it('groupe les vingt champs en sections nommées', async () => {
+    // Vingt champs à la file ne disent pas ce qu'on remplit ; l'ordre des
+    // sections suit la lecture d'un plan de surveillance.
+    await setup();
+    fixture.detectChanges();
+
+    const titres = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.qfd-section')
+    ).map(e => (e as HTMLElement).textContent!.trim());
+
+    expect(titres.length).toBe(5);
+    expect(titres[0]).toContain('gamme');
+    expect(titres[titres.length - 1]).toContain('Pourquoi');
+  });
+  /**
+   * ON BÂTIT SOUVENT LE PLAN AVANT LA GAMME. L'opération manquante obligeait à
+   * abandonner la saisie en cours, à aller la créer dans l'onglet Gamme, puis à
+   * tout reprendre ; sur un produit sans gamme, la liste n'offrait que
+   * « Aucune », ce qui était une impasse.
+   */
+  it('crée une opération depuis la ligne, l’insère à son rang et la sélectionne', async () => {
+    await setup();
+    const creee = operation({ id: 'op-2', sequenceNo: 5, code: 'OP05', label: 'Ébavurage' });
+    dialog.open.and.returnValue({ afterClosed: () => of(creee) } as MatDialogRef<unknown>);
+
+    component.creerUneOperation();
+
+    // LA MÊME FENÊTRE que l'onglet Gamme : une opération créée ici appartient à
+    // la GAMME du produit, pas à la ligne. Deux saisies divergeraient, et le
+    // plan ne se recouperait plus avec le PFMEA.
+    expect(dialog.open.calls.mostRecent().args[1]?.data).toEqual({ productId: 'p-1' });
+    // INSÉRÉE À SON RANG : la liste se lit dans l'ordre de la gamme, et une
+    // opération de rang 5 en queue de liste se chercherait.
+    expect(component.operations.map(o => o.code)).toEqual(['OP05', 'OP10']);
+    expect(component.form.controls['operationId'].value).toBe('op-2');
+  });
+
+  /** Renoncer ne touche ni la liste ni le choix en cours. */
+  it('ne change rien si l’on renonce à créer l’opération', async () => {
+    await setup();
+    component.form.controls['operationId'].setValue('op-1');
+    dialog.open.and.returnValue({ afterClosed: () => of(undefined) } as MatDialogRef<unknown>);
+
+    component.creerUneOperation();
+
+    expect(component.operations.map(o => o.code)).toEqual(['OP10']);
+    expect(component.form.controls['operationId'].value).toBe('op-1');
+    expect(component.creationOperation).toBeFalse();
+  });
+
+  /** Deux clics n'ouvrent pas deux fenêtres. */
+  it('n’ouvre qu’une fenêtre de création à la fois', async () => {
+    await setup();
+    const jamais = new Subject<ProductOperationResponse>();
+    dialog.open.and.returnValue({ afterClosed: () => jamais.asObservable() } as MatDialogRef<unknown>);
+
+    component.creerUneOperation();
+    component.creerUneOperation();
+
+    expect(dialog.open).toHaveBeenCalledTimes(1);
+  });
+
+  /**
+   * LE CLIC NE REMONTE PAS AU CHAMP. Le suffixe est rendu DANS le conteneur du
+   * champ, dont Material relaie le clic vers `MatSelect.onContainerClick()` :
+   * sans la coupure, « + » ouvrait aussi la liste déroulante, qui restait
+   * ouverte derrière la fenêtre de saisie.
+   *
+   * <p>Le banc clique POUR DE VRAI et écoute un ancêtre : appeler la méthode
+   * directement passerait avec ou sans le correctif.
+   */
+  it('n’ouvre pas la liste déroulante en cliquant sur « + »', async () => {
+    await setup();
+    dialog.open.and.returnValue({ afterClosed: () => of(undefined) } as MatDialogRef<unknown>);
+
+    const bouton: HTMLButtonElement =
+      fixture.nativeElement.querySelector('[data-test="operation-creer"]');
+    const champ = bouton.closest('mat-form-field') as HTMLElement;
+    const ancetre = jasmine.createSpy('clic remonté');
+    champ.addEventListener('click', ancetre);
+
+    bouton.click();
+    fixture.detectChanges();
+
+    expect(dialog.open).toHaveBeenCalledTimes(1);
+    expect(ancetre).not.toHaveBeenCalled();
+  });
+
+  /**
+   * LA GAMME A CHANGÉ, et la fiche produit doit la relire : l'onglet Gamme lit
+   * une liste chargée une seule fois. Le signal part de la CRÉATION et non de
+   * la fermeture, car « Échap » ferme sans résultat — et c'est la façon la plus
+   * courante d'abandonner la ligne après avoir créé l'opération.
+   */
+  it('signale que la gamme a changé dès la création, sans attendre la fermeture', async () => {
+    await setup();
+    const creee = operation({ id: 'op-2', sequenceNo: 5, code: 'OP05', label: 'Ébavurage' });
+    dialog.open.and.returnValue({ afterClosed: () => of(creee) } as MatDialogRef<unknown>);
+    let signale = 0;
+    component.gammeModifiee.subscribe(() => signale++);
+
+    component.creerUneOperation();
+
+    expect(signale).toBe(1);
+    expect(dialogRef.close).not.toHaveBeenCalled();
+  });
+
+  /** Renoncer ne fait pas relire la gamme : rien n'y a été ajouté. */
+  it('ne signale rien si l’on renonce à créer l’opération', async () => {
+    await setup();
+    dialog.open.and.returnValue({ afterClosed: () => of(undefined) } as MatDialogRef<unknown>);
+    let signale = 0;
+    component.gammeModifiee.subscribe(() => signale++);
+
+    component.creerUneOperation();
+
+    expect(signale).toBe(0);
+  });
+
 });

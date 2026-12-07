@@ -5,7 +5,16 @@ import { delay } from 'rxjs/operators';
 
 import { environment } from '../../../environments/environment';
 import {
+  FMEA_DETECTION_SCALE,
+  FMEA_OCCURRENCE_SCALE,
+  FMEA_SEVERITY_SCALE
+} from './fmea.reference';
+import {
   CreateFmeaItemRequest,
+  FmeaScaleKind,
+  FmeaScaleReference,
+  FmeaScaleRow,
+  FmeaScaleView,
   CreateFmeaProjectRequest,
   FmeaItemPage,
   FmeaItemResponse,
@@ -18,6 +27,17 @@ import {
   UpdateFmeaProjectRequest
 } from './fmea.types';
 
+/**
+ * Le seuil proposé quand aucun n'est fourni.
+ *
+ * 200, et non 100 : c'est le seuil que la plateforme AFFICHE comme règle
+ * (« toute RPN supérieure à 200 exige une action corrective »). Proposer 100
+ * tout en affichant 200 faisait dire deux choses au même écran. Miroir exact de
+ * `FmeaProject.SEUIL_RPN_PAR_DEFAUT` côté serveur : si les deux divergent, le
+ * mode démonstration ment sur ce que fera la vraie API.
+ */
+export const SEUIL_RPN_PAR_DEFAUT = 200;
+
 @Injectable({ providedIn: 'root' })
 export class FmeaService {
 
@@ -27,6 +47,62 @@ export class FmeaService {
   private readonly mockItems: Record<string, FmeaItemResponse[]> = this.seedMockItems();
 
   constructor(private readonly http: HttpClient) {}
+
+  // ---------- Référentiel de cotation (barèmes S/O/D) ----------
+
+  /**
+   * Les trois barèmes du tenant. Le serveur sert le référentiel de base tant
+   * que rien n'a été redéfini : il n'y a donc jamais d'écran vide, et le mode
+   * hors-ligne se replie sur les mêmes valeurs.
+   */
+  ratingScales(): Observable<FmeaScaleReference> {
+    if (environment.useMockApi) {
+      return of(this.mockScales()).pipe(delay(120));
+    }
+    return this.http.get<FmeaScaleReference>(`${this.endpoint}/rating-scales`);
+  }
+
+  /** Remplace un barème d'un bloc : dix lignes, de 1 à 10, sans trou. */
+  replaceRatingScale(kind: FmeaScaleKind, rows: FmeaScaleRow[]): Observable<FmeaScaleView> {
+    return this.http.put<FmeaScaleView>(
+      `${this.endpoint}/rating-scales/${kind}`, { rows });
+  }
+
+  /** Revient au barème de référence. */
+  revertRatingScale(kind: FmeaScaleKind): Observable<FmeaScaleView> {
+    return this.http.delete<FmeaScaleView>(`${this.endpoint}/rating-scales/${kind}`);
+  }
+
+  /**
+   * En mode maquette, le barème servi est celui de référence — le même que le
+   * serveur rend à un tenant qui n'a rien redéfini. Inventer d'autres valeurs
+   * ferait mentir la démonstration.
+   */
+  private mockScales(): FmeaScaleReference {
+    return {
+      scales: [
+        {
+          kind: 'SEVERITY', custom: false,
+          rows: FMEA_SEVERITY_SCALE.map(r => ({
+            score: r.score, label: r.effect, description: r.description
+          }))
+        },
+        {
+          kind: 'OCCURRENCE', custom: false,
+          rows: FMEA_OCCURRENCE_SCALE.map(r => ({
+            score: r.score, label: r.probability,
+            timePeriod: r.timePeriod, failureRate: r.failureRate
+          }))
+        },
+        {
+          kind: 'DETECTION', custom: false,
+          rows: FMEA_DETECTION_SCALE.map(r => ({
+            score: r.score, label: r.chance, description: r.description
+          }))
+        }
+      ]
+    };
+  }
 
   // ---------- Projects ----------
 
@@ -71,10 +147,11 @@ export class FmeaService {
         scope: input.scope,
         type: input.type,
         status: 'DRAFT',
-        criticalRpnThreshold: input.criticalRpnThreshold ?? 100,
+        criticalRpnThreshold: input.criticalRpnThreshold ?? SEUIL_RPN_PAR_DEFAUT,
         revision: 1,
         ownerUserId: input.ownerUserId,
         createdBy: input.createdBy,
+        productId: input.productId,
         createdAt: now, updatedAt: now
       };
       this.mockProjects.unshift(p);
@@ -148,7 +225,7 @@ export class FmeaService {
         criticalItems: critical,
         maxRpn: max,
         averageRpn: avg,
-        criticalRpnThreshold: p?.criticalRpnThreshold ?? 100
+        criticalRpnThreshold: p?.criticalRpnThreshold ?? SEUIL_RPN_PAR_DEFAUT
       }).pipe(delay(120));
     }
     return this.http.get<FmeaProjectStatistics>(`${this.endpoint}/projects/${id}/statistics`);
@@ -197,7 +274,7 @@ export class FmeaService {
         resultingOccurrence: input.resultingOccurrence,
         resultingDetection: input.resultingDetection,
         rpnAfter,
-        critical: rpn >= (project?.criticalRpnThreshold ?? 100),
+        critical: rpn >= (project?.criticalRpnThreshold ?? SEUIL_RPN_PAR_DEFAUT),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
@@ -221,7 +298,7 @@ export class FmeaService {
         if (item.resultingSeverity && item.resultingOccurrence && item.resultingDetection) {
           item.rpnAfter = item.resultingSeverity * item.resultingOccurrence * item.resultingDetection;
         }
-        item.critical = item.rpn >= (project?.criticalRpnThreshold ?? 100);
+        item.critical = item.rpn >= (project?.criticalRpnThreshold ?? SEUIL_RPN_PAR_DEFAUT);
         item.updatedAt = new Date().toISOString();
         return of(item).pipe(delay(120));
       }
@@ -252,7 +329,7 @@ export class FmeaService {
         code: 'PFMEA-ASM-A', name: 'FMEA processus — ligne assemblage A',
         scope: 'Postes 1 à 7, OF série 50 000+ pièces/an.',
         type: 'PROCESS_FMEA', status: 'ACTIVE',
-        criticalRpnThreshold: 100, revision: 2,
+        criticalRpnThreshold: 200, revision: 2,
         ownerUserId: 'demo-user', createdBy: 'demo-user',
         createdAt: now, updatedAt: now
       },
@@ -290,7 +367,10 @@ export class FmeaService {
           currentControls: 'Vision post-soudure 1/10',
           severity: 8, occurrence: 4, detection: 5, rpn: 160,
           recommendedAction: 'Mettre en place SPC en continu sur courant + vision 100%',
-          critical: true,
+          // 160 : sous le seuil de 200 que ce projet s'est fixe, donc NON critique.
+          // Le drapeau est amorce en dur ; le laisser a `true` ferait compter une
+          // ligne critique que la regle affichee ne vise pas.
+          critical: false,
           createdAt: now, updatedAt: now
         },
         {

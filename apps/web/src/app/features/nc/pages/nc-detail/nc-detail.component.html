@@ -1,9 +1,21 @@
-<div class="qos-page">
+<!-- LE TRAITEMENT D'UN ÉCART, dans l'ordre des huit disciplines.
+
+     La fiche présentait les mêmes éléments en cartes sans ordre : on y lisait
+     l'équipe, les photos, les actions, sans voir ce qui restait à faire ni dans
+     quel ordre. La trame 8D, elle, dit où l'on en est — et c'est la même trame
+     que le rapport remis au client.
+
+     RIEN N'Y EST OBLIGATOIRE. Une discipline vide n'empêche pas la suivante : un
+     écart mineur n'a pas de confinement à décrire, et l'exiger ferait inventer
+     une ligne pour passer. Le sommaire marque ce qui est fait, il n'interdit
+     rien. -->
+<div class="qos-page nc-8d">
 
   <header class="page-header">
     <div class="title-block">
       <button mat-icon-button (click)="goBack()"
-              i18n-matTooltip="@@nc.detail.back-tooltip" matTooltip="Retour à la liste">
+              i18n-matTooltip="@@nc.detail.back-tooltip" matTooltip="Retour à la liste"
+              aria-label="Retour à la liste" i18n-aria-label="@@nc.detail.back-tooltip">
         <mat-icon>arrow_back</mat-icon>
       </button>
       <div>
@@ -11,62 +23,96 @@
           {{ n?.reference || ('Non-conformité introuvable') }}
         </h1>
         <ng-template #loadingTitle><h1 i18n="@@common.loading">Chargement…</h1></ng-template>
-        <p class="eyebrow" i18n="@@nc.detail.eyebrow">Non-conformité · Saisie terrain · Analyse · Résolution</p>
+        <p class="eyebrow" i18n="@@nc.8d.treatment-eyebrow">Traitement 8D · Équipe · Problème · Causes · Actions · Preuves</p>
       </div>
     </div>
 
     <ng-container *ngIf="nc$ | async as n">
       <div class="actions" *ngIf="n">
-        <button mat-stroked-button (click)="cancel()"
+        <!-- L'ÉTAT, en tête : il décide de tout le reste de l'écran. -->
+        <span [class]="statusBadgeClass(n.status)" data-test="etat">{{ n.status | statusLabel:'f' }}</span>
+
+        <!-- Un écart REFERMÉ se reprend. Le bouton n'apparaît que là : sur un
+             écart en cours il n'y a rien à rouvrir. -->
+        <button mat-stroked-button (click)="reopen(n)" *ngIf="canReopen(n.status)"
+                data-test="rouvrir" [disabled]="acting$ | async"
+                i18n-matTooltip="@@nc.8d.reopen-tooltip"
+                matTooltip="Reprendre l'instruction : récidive, relance du client, constat écarté à tort">
+          <mat-icon>restart_alt</mat-icon> <span i18n="@@nc.8d.reopen">Rouvrir</span>
+        </button>
+        <button mat-stroked-button (click)="cancel()" *qosCan="'nc.reject'"
                 [disabled]="(acting$ | async) || !canCancel(n.status)"
                 i18n-matTooltip="@@nc.detail.cancel-tooltip" matTooltip="Annuler la NC">
           <mat-icon>cancel</mat-icon> <span i18n="@@common.cancel">Annuler</span>
         </button>
-        <button mat-stroked-button (click)="escalateToCapa()"
-                [disabled]="(acting$ | async) || !canEscalate(n.status) || !!n.capaCaseId"
-                i18n-matTooltip="@@nc.detail.escalate-tooltip" matTooltip="Créer une CAPA liée">
-          <mat-icon>engineering</mat-icon> <span i18n="@@nc.detail.escalate">Escalader CAPA</span>
+        <!-- Rejeter : sur une reclamation seulement, et tant qu'elle n'a pas recu
+             de reponse. Le serveur tient la meme garde. -->
+        <ng-container *qosCan="'nc.reject'">
+        <button mat-stroked-button (click)="openReject(n)" *ngIf="canReject(n)"
+                data-test="rejeter" [disabled]="acting$ | async"
+                i18n-matTooltip="@@nc.detail.reject-tooltip"
+                matTooltip="Écarter la réclamation, motif à l'appui">
+          <mat-icon>block</mat-icon> <span i18n="@@nc.detail.reject">Rejeter</span>
         </button>
-        <!-- L'analyse des 5 Pourquoi part d'un écart constaté : c'est d'ici
-             qu'elle se déroule. Le compteur dit s'il y en a déjà une. -->
-        <button mat-stroked-button class="five-whys-btn" (click)="openFiveWhys()"
-                [disabled]="(fiveWhysBusy$ | async) || !canOpenFiveWhys(n.status)"
-                i18n-matTooltip="@@nc.detail.five-whys-tooltip"
-                matTooltip="Remonter à la cause racine, un pourquoi après l'autre">
-          <mat-icon>account_tree</mat-icon>
-          <span i18n="@@nc.detail.five-whys">5 Pourquoi</span>
-          <span class="fw-count" *ngIf="(fiveWhys$ | async)?.length as fwCount">{{ fwCount }}</span>
+        </ng-container>
+        <!-- L'en-tete repond a une seule question -- qu'est-ce qui reste ouvert
+             sur cet ecart, et ou cela se traite. Les tableaux des disciplines,
+             eux, ajoutent et font avancer les actions.
+             Le libelle suit donc l'etat : sans dossier il n'y a rien a lire, et
+             la premiere action s'ecrit avec le dossier qui la portera. -->
+        <button mat-stroked-button color="primary" (click)="addActions(n)"
+                data-test="creer-capa" *qosCan="['nc.process', 'nc.escalate']"
+                [disabled]="(acting$ | async) || !canAddActions(n)"
+                i18n-matTooltip="@@nc.detail.add-actions-tooltip"
+                matTooltip="Les actions correctives de cet écart : les lire, en ajouter">
+          <mat-icon>checklist</mat-icon>
+          <span *ngIf="!n.capaCaseId" i18n="@@nc.detail.new-action">Nouvelle action</span>
+          <span *ngIf="n.capaCaseId" i18n="@@nc.detail.view-actions">Voir les actions</span>
         </button>
-        <!-- Même raison que les 5 Pourquoi : la recherche de causes part de
-             l'écart constaté, et l'énoncé du problème est repris d'ici plutôt
-             que retapé. Le compteur dit s'il y a déjà un diagramme. -->
-        <button mat-stroked-button class="ishikawa-btn" (click)="openIshikawa(n)"
-                [disabled]="(ishikawaBusy$ | async) || !canOpenIshikawa(n.status)"
-                i18n-matTooltip="@@nc.detail.ishikawa-tooltip"
-                matTooltip="Chercher les causes par familles, à partir de cet écart">
-          <mat-icon>hub</mat-icon>
-          <span i18n="@@nc.detail.ishikawa">Ishikawa</span>
-          <span class="fw-count" *ngIf="(ishikawa$ | async)?.length as ishCount">{{ ishCount }}</span>
-        </button>
-        <button mat-stroked-button color="primary" (click)="startAnalysis()"
+        <button mat-stroked-button color="primary" (click)="startAnalysis()" *qosCan="'nc.process'"
                 [disabled]="(acting$ | async) || !canStartAnalysis(n.status)"
                 i18n-matTooltip="@@nc.detail.start-analysis-tooltip" matTooltip="Démarrer l'analyse">
           <mat-icon>search</mat-icon> <span i18n="@@nc.detail.start-analysis">Analyser</span>
         </button>
-        <button mat-stroked-button color="primary" (click)="defineAction()"
-                [disabled]="(acting$ | async) || !canDefineAction(n.status)"
-                i18n-matTooltip="@@nc.detail.define-action-tooltip" matTooltip="Définir l'action">
-          <mat-icon>checklist</mat-icon> <span i18n="@@nc.detail.define-action">Définir action</span>
-        </button>
-        <button mat-flat-button color="primary" (click)="openResolve(n)"
-                [disabled]="(acting$ | async) || !canResolve(n.status)"
-                i18n-matTooltip="@@nc.detail.resolve-tooltip" matTooltip="Résoudre la NC">
+        <!-- Un bouton que le serveur refusera est éteint ICI, et le bloc de
+             motifs dit pourquoi. L'infobulle le redit au survol, pour qui n'a
+             pas fait le lien entre le bouton gris et l'encart. -->
+        <button mat-flat-button color="primary" (click)="openResolve(n)" *qosCan="'nc.process'"
+                [disabled]="(acting$ | async) || blocked(n)
+                            || (!canResolve(n.status) && !avantResolution(n.status))"
+                [matTooltip]="resolveHint(n)"
+                data-test="nc-resolve">
           <mat-icon>task_alt</mat-icon> <span i18n="@@nc.detail.resolve">Résoudre</span>
         </button>
-        <button mat-flat-button color="primary" (click)="close()"
-                [disabled]="(acting$ | async) || !canClose(n.status)"
-                i18n-matTooltip="@@nc.detail.close-tooltip" matTooltip="Clôturer la NC">
+        <!-- CLORE OU RENVOYER : les deux reponses du second regard. Sans la
+             seconde, qui valide n'avait que l'approbation -- et un ecart dont
+             le traitement ne tenait pas restait « resolu » sans que rien ne
+             dise pourquoi personne ne le cloturait. Le bouton ignore la liste
+             d'obstacles : ce sont eux qui appellent le renvoi. -->
+        <button mat-stroked-button (click)="sendBack(n)" *ngIf="canSendBack(n)"
+                data-test="nc-send-back" [disabled]="acting$ | async"
+                i18n-matTooltip="@@nc.detail.send-back-tooltip"
+                matTooltip="Rendre le traitement à son pilote : l'écart redevient modifiable">
+          <mat-icon>undo</mat-icon>
+          <span i18n="@@nc.detail.send-back">Renvoyer</span>
+        </button>
+        <button mat-flat-button color="primary" (click)="close(n)" *qosCan="'nc.close'"
+                [disabled]="(acting$ | async) || !canClose(n.status) || blocked(n)"
+                [matTooltip]="blocked(n) ? blockersHint(n) : closeTooltip"
+                data-test="nc-close">
           <mat-icon>lock</mat-icon> <span i18n="@@nc.detail.close">Clôturer</span>
+        </button>
+        <!-- LE RAPPORT REVIENT ICI, d'ou la trame 8D l'avait tire. Il se lit et
+             se renseigne depuis la fiche, comme les deux analyses de cause : il
+             part d'un ecart constate, et n'a donc pas d'entree de menu. Pose au
+             D2, il proposait le compte rendu des huit disciplines sous l'enonce
+             du probleme -- avant d'en avoir rempli sept. -->
+        <button mat-stroked-button class="eightd-btn" (click)="openEightD()"
+                data-test="rapport-8d"
+                i18n-matTooltip="@@nc.detail.eightd-tooltip"
+                matTooltip="Les huit disciplines, agrégées depuis ce dossier">
+          <mat-icon>fact_check</mat-icon>
+          <span i18n="@@nc.detail.eightd">Rapport 8D</span>
         </button>
       </div>
     </ng-container>
@@ -85,263 +131,1010 @@
   <ng-container *ngIf="(nc$ | async) as n">
     <ng-container *ngIf="n">
 
-      <mat-card class="info-card">
-        <mat-card-content>
-          <h2 class="nc-title">{{ n.title }}</h2>
-          <div class="info-grid">
-            <div class="info-item">
-              <span class="info-label" i18n="@@common.status">Statut</span>
-              <span [class]="statusBadgeClass(n.status)">{{ n.status }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label" i18n="@@nc.create.severity">Sévérité</span>
-              <span [class]="severityBadgeClass(n.severity)">{{ n.severity }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label" i18n="@@nc.create.category">Catégorie</span>
-              <span class="info-value">{{ n.category }}</span>
-            </div>
-            <div class="info-item" *ngIf="n.zone">
-              <span class="info-label" i18n="@@common.zone">Zone</span>
-              <span class="info-value">{{ n.zone }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label" i18n="@@nc.detail.detected">Détectée le</span>
-              <span class="info-value">{{ n.detectedAt | date:'medium' }}</span>
-            </div>
-            <div class="info-item" *ngIf="n.resolvedAt">
-              <span class="info-label" i18n="@@nc.detail.resolved">Résolue le</span>
-              <span class="info-value">{{ n.resolvedAt | date:'medium' }}</span>
-            </div>
-            <div class="info-item" *ngIf="n.closedAt">
-              <span class="info-label" i18n="@@nc.detail.closed">Clôturée le</span>
-              <span class="info-value">{{ n.closedAt | date:'medium' }}</span>
-            </div>
-            <div class="info-item" *ngIf="n.geoLat != null && n.geoLng != null">
-              <span class="info-label" i18n="@@nc.detail.location">Position</span>
-              <span class="info-value">{{ n.geoLat | number:'1.5-6' }}, {{ n.geoLng | number:'1.5-6' }}</span>
-            </div>
-            <div class="info-item" *ngIf="n.capaCaseId">
-              <span class="info-label" i18n="@@nc.detail.capa-link">CAPA liée</span>
-              <span class="info-value">{{ n.capaCaseId }}</span>
-            </div>
-          </div>
+      <!-- CE QUI EST ARRIVÉ À L'ÉCART, par son fait le plus récent. C'étaient
+           six lignes d'une grille d'informations, lues après le reste : on ne
+           voyait pas, en ouvrant la fiche, qu'un écart clos avait été repris. -->
+      <p class="bandeau" *ngIf="bandeau(n) as histoire" role="status" data-test="bandeau">
+        <mat-icon aria-hidden="true">history</mat-icon>
+        <span>{{ histoire }}</span>
+      </p>
 
-          <p class="description" *ngIf="n.description">{{ n.description }}</p>
-        </mat-card-content>
-      </mat-card>
+      <!-- Ce qui s'oppose à l'avancement, DIT avant le clic, et OÙ le lever.
+           Auparavant le refus n'arrivait qu'après, sous la forme d'un message
+           serveur en anglais, et le bouton éteint ne disait rien de ce qu'il
+           fallait faire. Puis il l'a dit, mais sans chemin : « 2 dossiers CAPA
+           ne sont pas clôturés » laissait chercher lesquels. Les liens sont ici,
+           et la dernière ligne dit le cas où ce n'est pas l'écart qui résiste,
+           mais le droit qui manque à celui qui lit. -->
+      <ng-container *ngIf="motifsDeBlocage(n) as motifs">
+        <div class="blockers-block" *ngIf="motifs.length" role="status"
+             data-test="nc-blockers">
+          <p class="blockers-title">
+            <mat-icon aria-hidden="true">block</mat-icon>
+            <strong>{{ blockersTitle(n) }}</strong>
+          </p>
+          <ul class="blockers-list">
+            <li *ngFor="let m of motifs; trackBy: trackByMotif"
+                [attr.data-test]="'nc-blocker-' + m.code">
+              <span>{{ m.phrase }}</span>
+              <!-- UNE LIGNE PAR ACTION, et c'est tout.
+                   Le bandeau en ecrivait TROIS pour chacune : le titre du
+                   dossier, « 1 action le retient », puis la puce de l'action.
+                   Or un dossier EST une non-conformite et une action EST une
+                   CAPA (ADR 0135) : le « dossier » intercale ici portait le
+                   meme nom que son action, et on lisait donc trois fois la
+                   meme chose. Le niveau intermediaire disparait ; restent les
+                   actions qui retiennent vraiment, chacune sur sa ligne.
 
-      <mat-card class="analysis-card" *ngIf="n.rootCause || n.resolutionNote">
-        <mat-card-content>
-          <div class="block" *ngIf="n.rootCause">
-            <span class="info-label" i18n="@@nc.detail.root-cause">Cause racine</span>
-            <p>{{ n.rootCause }}</p>
-          </div>
-          <div class="block" *ngIf="n.resolutionNote">
-            <span class="info-label" i18n="@@nc.detail.resolution-note">Note de résolution</span>
-            <p>{{ n.resolutionNote }}</p>
-          </div>
-        </mat-card-content>
-      </mat-card>
-
-      <mat-card class="photos-card">
-        <mat-card-header class="photos-header">
-          <mat-card-title i18n="@@nc.detail.photos">Photos</mat-card-title>
-
-          <ng-container *ngIf="canAddPhoto(n.status)">
-            <!-- Bouton d'ajout : caméra mobile (capture) ou galerie. Online-only. -->
-            <button mat-flat-button color="primary" type="button"
-                    class="add-photo-btn"
-                    (click)="triggerFilePicker(fileInput)"
-                    [disabled]="(uploading$ | async) || (storageDisabled$ | async) || !(online$ | async)"
-                    [matTooltip]="(online$ | async)
-                      ? null
-                      : photosOfflineTooltip"
-                    matTooltipPosition="above">
-              <mat-spinner *ngIf="uploading$ | async; else addIcon" diameter="18"></mat-spinner>
-              <ng-template #addIcon><mat-icon>add_a_photo</mat-icon></ng-template>
-              <span i18n="@@nc.photos.add">Ajouter une photo</span>
-            </button>
-            <input #fileInput type="file" accept="image/*" capture="environment"
-                   class="visually-hidden" (change)="onFileSelected($event)"
-                   aria-hidden="true" tabindex="-1" />
-          </ng-container>
-        </mat-card-header>
-
-        <mat-card-content>
-
-          <!-- Stockage non configuré sur l'environnement : message doux. -->
-          <div class="storage-disabled" *ngIf="storageDisabled$ | async">
-            <mat-icon>cloud_off</mat-icon>
-            <span i18n="@@nc.photos.storage-disabled">Stockage de photos non configuré sur cet environnement.</span>
-          </div>
-
-          <ng-container *ngIf="!(storageDisabled$ | async)">
-
-            <div class="state-row" *ngIf="photosLoading$ | async">
-              <mat-progress-spinner mode="indeterminate" diameter="28"></mat-progress-spinner>
-              <span i18n="@@common.loading">Chargement…</span>
-            </div>
-
-            <ng-container *ngIf="(photos$ | async) as photos">
-              <!-- Grille de vignettes -->
-              <div class="photo-grid" *ngIf="photos.length > 0">
-                <figure class="photo-thumb" *ngFor="let p of photos">
-                  <a [href]="p.url" target="_blank" rel="noopener noreferrer"
-                     [attr.aria-label]="p.originalFilename">
-                    <img [src]="p.url" [alt]="p.originalFilename" loading="lazy" />
-                  </a>
-                  <button mat-icon-button class="delete-thumb" type="button"
-                          (click)="deletePhoto(p)"
-                          [disabled]="(deletingId$ | async) === p.id"
-                          i18n-matTooltip="@@nc.photos.delete-tooltip"
-                          matTooltip="Supprimer la photo">
-                    <mat-spinner *ngIf="(deletingId$ | async) === p.id; else delIcon" diameter="18"></mat-spinner>
-                    <ng-template #delIcon><mat-icon>delete</mat-icon></ng-template>
-                  </button>
-                </figure>
-              </div>
-
-              <!-- État vide sobre -->
-              <div class="photos-empty"
-                   *ngIf="photos.length === 0 && !(photosLoading$ | async)">
-                <mat-icon>photo_library</mat-icon>
-                <p i18n="@@nc.photos.empty">Aucune photo. Ajoutez une vue terrain depuis la caméra ou la galerie.</p>
-              </div>
-            </ng-container>
-
-            <!-- Hors-ligne : explicite pourquoi l'ajout est indisponible. -->
-            <p class="photos-offline-note" *ngIf="canAddPhoto(n.status) && !(online$ | async)"
-               i18n="@@nc.photos.offline-note">
-              Hors-ligne : l'ajout de photos est disponible uniquement en ligne.
-            </p>
-          </ng-container>
-
-          <!-- Fallback : URLs texte historiques (saisie libre / offline / legacy). -->
-          <div class="legacy-urls" *ngIf="photoList(n.photoUrls).length > 0">
-            <span class="info-label" i18n="@@nc.photos.legacy-subtitle">URLs renseignées (sans envoi de fichier)</span>
-            <ul class="photo-list">
-              <li *ngFor="let url of photoList(n.photoUrls)">
-                <a [href]="url" target="_blank" rel="noopener noreferrer">{{ url }}</a>
-              </li>
-            </ul>
-          </div>
-
-        </mat-card-content>
-      </mat-card>
-
-      <!-- Analyse visuelle (IA) — détection CV des non-conformités 5S (online-only). -->
-      <mat-card class="vision-card">
-        <mat-card-header class="vision-header">
-          <div class="vision-title-block">
-            <mat-card-title i18n="@@nc.vision.title">Analyse visuelle (IA)</mat-card-title>
-            <p class="vision-subtitle" i18n="@@nc.vision.subtitle">
-              Détecte automatiquement les non-conformités 5S sur une photo (vision par ordinateur).
-            </p>
-          </div>
-
-          <div class="vision-actions">
-            <button mat-stroked-button type="button"
-                    *ngIf="(visionResult$ | async) && !(visionAnalyzing$ | async)"
-                    (click)="clearVision()"
-                    i18n-matTooltip="@@nc.vision.clear-tooltip" matTooltip="Effacer le résultat">
-              <mat-icon>close</mat-icon> <span i18n="@@nc.vision.clear">Effacer</span>
-            </button>
-            <button mat-flat-button color="primary" type="button"
-                    class="analyze-btn"
-                    (click)="triggerVisionPicker(visionInput)"
-                    [disabled]="(visionAnalyzing$ | async) || (visionUnavailable$ | async) || !(online$ | async)"
-                    [matTooltip]="(online$ | async) ? null : visionOfflineTooltip"
-                    matTooltipPosition="above">
-              <mat-spinner *ngIf="visionAnalyzing$ | async; else analyzeIcon" diameter="18"></mat-spinner>
-              <ng-template #analyzeIcon><mat-icon>image_search</mat-icon></ng-template>
-              <span i18n="@@nc.vision.analyze">Analyser une photo</span>
-            </button>
-            <input #visionInput type="file" accept="image/*" capture="environment"
-                   class="visually-hidden" (change)="onVisionFileSelected($event)"
-                   aria-hidden="true" tabindex="-1" />
-          </div>
-        </mat-card-header>
-
-        <mat-card-content>
-
-          <!-- Service vision désactivé sur l'environnement : message doux. -->
-          <div class="vision-unavailable" *ngIf="visionUnavailable$ | async">
-            <mat-icon>visibility_off</mat-icon>
-            <span i18n="@@nc.vision.unavailable">Analyse vision désactivée sur cet environnement.</span>
-          </div>
-
-          <ng-container *ngIf="!(visionUnavailable$ | async)">
-
-            <!-- En cours d'analyse -->
-            <div class="state-row" *ngIf="visionAnalyzing$ | async">
-              <mat-progress-spinner mode="indeterminate" diameter="28"></mat-progress-spinner>
-              <span i18n="@@nc.vision.analyzing">Analyse de l'image en cours…</span>
-            </div>
-
-            <ng-container *ngIf="(visionResult$ | async) as vision">
-              <ng-container *ngIf="!(visionAnalyzing$ | async)">
-
-                <!-- Score 5S : 5 piliers + global, jauges sobres -->
-                <div class="vision-scores">
-                  <div class="score-overall">
-                    <span class="score-overall-value"
-                          [class]="visionScoreClass(vision.score.overall)">{{ vision.score.overall }}</span>
-                    <span class="score-overall-label" i18n="@@nc.vision.score-overall">Score 5S global</span>
-                  </div>
-
-                  <ul class="score-bars">
-                    <li *ngFor="let p of visionPillars">
-                      <span class="bar-label">{{ p.label }}</span>
-                      <span class="bar-track">
-                        <span class="bar-fill" [class]="visionScoreClass(vision.score[p.key])"
-                              [style.width.%]="vision.score[p.key]"></span>
-                      </span>
-                      <span class="bar-value">{{ vision.score[p.key] }}</span>
-                    </li>
-                  </ul>
-                </div>
-
-                <!-- Findings -->
-                <div class="vision-findings" *ngIf="vision.findings.length > 0; else noFindings">
-                  <h3 class="findings-title" i18n="@@nc.vision.findings-title">Constats détectés</h3>
-                  <ul class="findings-list">
-                    <li class="finding" *ngFor="let f of vision.findings">
-                      <span class="finding-pillar">{{ f.pillar }}</span>
-                      <span class="finding-desc">{{ f.description }}</span>
-                      <span [class]="visionSeverityClass(f.severity)">{{ f.severity }}</span>
-                      <span class="finding-conf"
-                            i18n-matTooltip="@@nc.vision.confidence-tooltip"
-                            matTooltip="Confiance du modèle">{{ visionConfidencePct(f.confidence) }}%</span>
-                    </li>
-                  </ul>
-                </div>
-
-                <ng-template #noFindings>
-                  <div class="vision-empty good">
-                    <mat-icon>verified</mat-icon>
-                    <p i18n="@@nc.vision.no-findings">Aucune non-conformité 5S détectée sur cette image.</p>
-                  </div>
-                </ng-template>
+                   Ne sont nommees que celles que ce lecteur voit (ADR 0081) ;
+                   le decompte de la phrase, lui, les compte toutes. -->
+              <ng-container *ngIf="lignesQuiBloquent(m) as lignes">
+                <ul class="blockers-cases" *ngIf="lignes.length">
+                  <li *ngFor="let l of lignes; trackBy: trackByLigne">
+                    <!-- LE LIEN MENE A L'ACTION : elle se traite dans le
+                         tableau de sa discipline, plus bas sur cette meme
+                         fiche. A defaut d'action nommee par le serveur, il
+                         mene a sa fiche -- le dossier EST l'action. -->
+                    <button type="button" class="blockers-action__lien"
+                            *ngIf="l.action as a; else versLeDossier"
+                            [attr.data-test]="'nc-blocker-action-' + a.id"
+                            (click)="allerALAction(a)">{{ l.title }}</button>
+                    <ng-template #versLeDossier>
+                      <a [routerLink]="['/capa', l.id]"
+                         [attr.data-test]="'nc-blocker-lien-' + l.id">{{ l.title }}</a>
+                    </ng-template>
+                  </li>
+                </ul>
               </ng-container>
-            </ng-container>
+            </li>
+          </ul>
+        </div>
+      </ng-container>
 
-            <!-- État initial : invite -->
-            <div class="vision-empty"
-                 *ngIf="!(visionResult$ | async) && !(visionAnalyzing$ | async)">
-              <mat-icon>insights</mat-icon>
-              <p i18n="@@nc.vision.intro">Analysez une photo terrain pour obtenir un score 5S et la liste des non-conformités détectées par l'IA.</p>
+      <div class="layout">
+
+        <!-- LE SOMMAIRE : où l'on en est, et où aller. Les marqueurs disent ce
+             qui porte quelque chose ; ils n'autorisent ni n'interdisent rien. -->
+        <nav class="steps" data-test="sommaire"
+             aria-label="Les huit disciplines" i18n-aria-label="@@nc.8d.nav-label">
+          <!-- LA COULEUR NE PORTE PAS SEULE L'INFORMATION (WCAG 2.2 AA
+               1.4.1) : la discipline renseignee se COCHE, et le dit en toutes
+               lettres au lecteur d'ecran. La pastille gardait seulement une
+               teinte differente -- invisible pour qui distingue mal les
+               couleurs, et illisible une fois le sommaire imprime. -->
+          <button type="button" *ngFor="let e of etapes"
+                  [class.done]="etapeFaite(e.code, n)"
+                  [class.on]="etapeActive === e.code"
+                  [attr.data-test]="'etape-' + e.code"
+                  [attr.aria-current]="etapeActive === e.code ? 'true' : null"
+                  (click)="allerA(e.code)">
+            <b>{{ e.code }}</b><span>{{ e.libelle }}</span>
+            <ng-container *ngIf="etapeFaite(e.code, n)">
+              <mat-icon class="coche" [attr.data-test]="'etape-coche-' + e.code"
+                        aria-hidden="true">check_circle</mat-icon>
+              <span class="sr-only" i18n="@@nc.8d.step-filled">renseignée</span>
+            </ng-container>
+          </button>
+        </nav>
+
+        <div class="disciplines">
+
+          <!-- ================== D1 — Constituer l'équipe ================== -->
+          <section class="card" id="D1" #etape data-test="equipe">
+            <h2><span class="n">D1</span><span i18n="@@nc.8d.d1-title">Constituer l’équipe</span></h2>
+            <p class="sub" i18n="@@nc.8d.d1-sub">
+              Les personnes qui traiteront cet écart. Le premier nommé pilote.
+            </p>
+
+            <div class="team-head">
+              <div class="team-head__actions">
+                <ng-container *qosCan="'nc.process'">
+                  <button mat-stroked-button type="button" *ngIf="!teamEditing && canEditTeam(n.status)"
+                          (click)="editTeam(n)" data-test="equipe-modifier">
+                    <mat-icon>group_add</mat-icon>
+                    <span i18n="@@nc.detail.team-edit">Modifier l’équipe</span>
+                  </button>
+                </ng-container>
+                <ng-container *ngIf="teamEditing">
+                  <button mat-stroked-button type="button" (click)="cancelTeamEdit()"
+                          [disabled]="teamSaving$ | async" data-test="equipe-annuler">
+                    <span i18n="@@common.cancel">Annuler</span>
+                  </button>
+                  <button mat-flat-button color="primary" type="button" (click)="saveTeam()"
+                          [disabled]="(teamSaving$ | async) || teamDraft.length === 0"
+                          data-test="equipe-enregistrer">
+                    <mat-spinner *ngIf="teamSaving$ | async" diameter="18"></mat-spinner>
+                    <span i18n="@@common.save">Enregistrer</span>
+                  </button>
+                </ng-container>
+              </div>
             </div>
 
-            <!-- Hors-ligne : explicite l'indisponibilité. -->
-            <p class="vision-offline-note" *ngIf="!(online$ | async)"
-               i18n="@@nc.vision.offline-note">
-              Hors-ligne : l'analyse visuelle est disponible uniquement en ligne.
-            </p>
-          </ng-container>
+            <qos-user-team-picker *ngIf="teamEditing"
+                                  [formControl]="teamDraftControl"
+                                  [max]="maxTeamMembers"
+                                  required
+                                  i18n-label="@@nc.detail.team-add"
+                                  label="Ajouter une personne"
+                                  data-test="equipe-champ"></qos-user-team-picker>
 
-        </mat-card-content>
-      </mat-card>
+            <ng-container *ngIf="!teamEditing">
+              <ul class="team-list" *ngIf="n.teamMembers?.length; else equipeVide">
+                <li *ngFor="let membre of n.teamMembers; let i = index" data-test="equipe-membre">
+                  <span class="team-name">{{ membre.displayName }}</span>
+                  <span class="team-role" *ngIf="i === 0" i18n="@@directory.team.role-lead"
+                        data-test="equipe-pilote">Pilote</span>
+                  <span class="team-role" *ngIf="i > 0" i18n="@@directory.team.role-member">Membre</span>
+                </li>
+              </ul>
+              <ng-template #equipeVide>
+                <!-- Les ecarts ouverts par une machine (constat d'audit, connecteur
+                     EHR) et ceux saisis avant cette donnee n'ont pas d'equipe : le
+                     dire, plutot que laisser un blanc qu'on prend pour un bug. -->
+                <p class="team-empty" data-test="equipe-vide" i18n="@@nc.detail.team-none">
+                  Aucune équipe nommée sur cet écart. Le D1 du rapport 8D restera à saisir.
+                </p>
+              </ng-template>
+            </ng-container>
+
+            <!-- LE SECOND REGARD, DÉSIGNÉ ET FACULTATIF (ADR 0145). Clore,
+                 c'est valider que la résolution tient, et une organisation qui
+                 en a les moyens confie ce geste à quelqu'un d'autre : la
+                 personne nommée ici pourra clore même sans rôle qualité, et
+                 renvoyer le traitement si la résolution ne tient pas. Mais
+                 l'organisation qui n'a qu'un responsable qualité n'est plus
+                 arrêtée pour autant — qui a résolu peut clore. Le registre
+                 garde les deux mains et leurs dates ; c'est l'organisation qui
+                 juge, plus le logiciel. -->
+            <div class="valideur"
+                 *ngIf="!isTerminal(n.status); else valideurLecture">
+              <qos-user-picker [formControl]="valideurControl"
+                               (userSelected)="valideurChoisi($event)"
+                               i18n-label="@@nc.8d.validator"
+                               label="Valideur de la clôture (second regard)"
+                               i18n-hint="@@nc.8d.validator-hint"
+                               hint="Facultatif. Cette personne pourra clôturer cet écart même sans rôle qualité."
+                               data-test="valideur"></qos-user-picker>
+              <div class="form-foot" *ngIf="valideurModifie">
+                <button mat-flat-button color="primary" type="button"
+                        (click)="enregistrerValideur()"
+                        [disabled]="valideurSaving$ | async" data-test="valideur-enregistrer">
+                  <mat-spinner *ngIf="valideurSaving$ | async" diameter="18"></mat-spinner>
+                  <span i18n="@@common.save">Enregistrer</span>
+                </button>
+              </div>
+            </div>
+            <ng-template #valideurLecture>
+              <p class="valideur-lecture" *ngIf="n.validatorName" data-test="valideur-lecture">
+                <span class="info-label" i18n="@@nc.8d.validator">Valideur de la clôture (second regard)</span>
+                <span class="info-value">{{ n.validatorName }}</span>
+              </p>
+            </ng-template>
+          </section>
+
+          <!-- =================== D2 — Décrire le problème ================== -->
+          <section class="card" id="D2" #etape data-test="probleme">
+            <h2><span class="n">D2</span><span i18n="@@nc.8d.d2-title">Décrire le problème</span></h2>
+            <p class="sub" i18n="@@nc.8d.d2-sub">
+              Quoi, où, quand, combien : restez factuel.
+            </p>
+
+            <h3 class="nc-title">{{ n.title }}</h3>
+
+            <div class="info-grid">
+              <div class="info-item">
+                <span class="info-label" i18n="@@nc.create.severity">Sévérité</span>
+                <span [class]="severityBadgeClass(n.severity)">{{ n.severity | severityLabel }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label" i18n="@@nc.create.category">Catégorie</span>
+                <span class="info-value">
+                  {{ n.category | ncCategoryLabel }}
+                  <small class="dim" *ngIf="n.subcategoryCode" data-test="nature">{{ subcategoryLabel(n.subcategoryCode) }}</small>
+                </span>
+              </div>
+              <!-- LA MÊME DATE, DEUX MOTS, parce que ce n'est pas le même fait :
+                   un constat interne se DÉTECTE, une réclamation se REÇOIT. Dire
+                   « détectée » d'une réclamation client laisserait croire que
+                   l'organisation a vu le problème elle-même, alors que c'est le
+                   client qui l'a signalé -- et c'est la date de réception qui
+                   fait courir le délai de réponse qu'on lui doit. -->
+              <!-- Lue ici tant qu'elle ne se saisit plus : sur une fiche
+                   vivante, la date du constat a son propre champ dans le
+                   formulaire juste en dessous, et la montrer deux fois ferait
+                   douter de celle qui compte. -->
+              <div class="info-item" *ngIf="isTerminal(n.status)">
+                <span class="info-label" *ngIf="n.origin === 'EXTERNAL'; else libelleDetection"
+                      data-test="date-libelle-reception"
+                      i18n="@@nc.detail.received">Date de réception</span>
+                <ng-template #libelleDetection>
+                  <span class="info-label" data-test="date-libelle-detection"
+                        i18n="@@nc.detail.detected">Détectée le</span>
+                </ng-template>
+                <span class="info-value">{{ n.detectedAt | date:'medium' }}</span>
+              </div>
+              <div class="info-item" *ngIf="n.zone">
+                <span class="info-label" i18n="@@common.zone">Zone</span>
+                <span class="info-value">{{ n.zone }}</span>
+              </div>
+              <div class="info-item" *ngIf="n.geoLat != null && n.geoLng != null">
+                <span class="info-label" i18n="@@nc.detail.location">Position</span>
+                <span class="info-value">{{ n.geoLat | number:'1.5-6' }}, {{ n.geoLng | number:'1.5-6' }}</span>
+              </div>
+            </div>
+
+            <!-- LE CLIENT ET LE LOT : ils s'écrivaient dans la description, en
+                 texte libre, d'où ils ne ressortaient ni en filtre, ni en
+                 indicateur, ni dans le rapport remis au client. Facultatifs tous
+                 les deux. -->
+            <form class="contexte" [formGroup]="contexteForm"
+                  *ngIf="!isTerminal(n.status); else contexteLecture"
+                  (ngSubmit)="enregistrerContexte()">
+              <div class="grid2">
+                <mat-form-field appearance="outline">
+                  <mat-label i18n="@@nc.8d.customer">Client</mat-label>
+                  <input matInput formControlName="customerName" maxlength="255"
+                         data-test="client" (input)="contexteModifie = true"
+                         i18n-placeholder="@@nc.8d.customer-placeholder"
+                         placeholder="Nom du client qui réclame" />
+                </mat-form-field>
+                <mat-form-field appearance="outline">
+                  <mat-label i18n="@@nc.8d.batch">N° de lot</mat-label>
+                  <input matInput formControlName="batchNumber" maxlength="100"
+                         data-test="lot" (input)="contexteModifie = true"
+                         i18n-placeholder="@@nc.8d.batch-placeholder"
+                         placeholder="Ex. L2611-08" />
+                </mat-form-field>
+                <!-- LE PRODUIT, CHOISI et non retape : une reference saisie a la
+                     main ne rattacherait l'ecart a rien -- ni au PFMEA du
+                     produit, ni a son plan de surveillance. La liste ne parait
+                     que si le referentiel a pu etre lu ; sans elle, un
+                     identifiant technique n'apprendrait rien. -->
+                <mat-form-field appearance="outline" *ngIf="(produits$ | async)?.length"
+                                data-test="produit">
+                  <mat-label i18n="@@nc.8d.product">Produit / référence</mat-label>
+                  <mat-select formControlName="productId" (selectionChange)="contexteModifie = true"
+                              data-test="produit-choix">
+                    <!-- Le choix vide n'est offert QUE tant qu'aucun produit n'est
+                         retenu : il sert de place reservee, et le serveur lit
+                         l'identifiant nul comme « inchange », pas comme « retire ». -->
+                    <mat-option value="" *ngIf="!n.productId" i18n="@@common.none">—</mat-option>
+                    <mat-option *ngFor="let p of produits$ | async" [value]="p.id">
+                      {{ p.code }} — {{ p.designation }}
+                    </mat-option>
+                  </mat-select>
+                </mat-form-field>
+                <!-- LA DATE DU FAIT, CORRIGEABLE. Elle était posée à l'instant
+                     de la saisie, sans recours : une réclamation reçue lundi et
+                     enregistrée jeudi portait jeudi. C'est pourtant elle qui fait
+                     courir le délai de réponse dû au client, et qui range l'écart
+                     dans le bon mois des indicateurs. Pas de date à venir : on ne
+                     constate pas un fait qui n'a pas eu lieu. -->
+                <mat-form-field appearance="outline" data-test="date-constat">
+                  <mat-label *ngIf="n.origin === 'EXTERNAL'; else libelleSaisieDetection"
+                             data-test="date-libelle-reception"
+                             i18n="@@nc.detail.received">Date de réception</mat-label>
+                  <ng-template #libelleSaisieDetection>
+                    <mat-label data-test="date-libelle-detection"
+                               i18n="@@nc.detail.detected">Détectée le</mat-label>
+                  </ng-template>
+                  <input matInput [matDatepicker]="constat" [max]="aujourdhui"
+                         formControlName="detectedOn" data-test="date-constat-champ"
+                         (dateChange)="contexteModifie = true" />
+                  <mat-datepicker-toggle matIconSuffix [for]="constat"></mat-datepicker-toggle>
+                  <mat-datepicker #constat></mat-datepicker>
+                </mat-form-field>
+                <!-- LA DATE DE FABRICATION, à côté du lot qu'elle qualifie :
+                     c'est le couple « lot + jour de production » qui borne un
+                     tri ou un rappel. Facultative -- elle n'est pas toujours
+                     connue au moment du constat, et une date supposée serait
+                     pire qu'une case vide.
+
+                     Bornée à aujourd'hui : une pièce ne se fabrique pas demain.
+
+                     Elle n'entre PAS dans le rapport 8D, dont le D2 est tenu à
+                     sept faits : c'est une donnée d'atelier, qui sert chez nous
+                     et non au client qui reçoit le rapport. -->
+                <!-- LA NATURE DU CONSTAT, posee la ou on decrit le probleme.
+                     Elle ne se lisait ici qu'en petit sous la famille, sans
+                     pouvoir s'y choisir : un ecart declare a la hate restait
+                     « Produit » tout court, hors de la famille d'indicateurs
+                     qui lui revient. Les natures proposees sont celles de SA
+                     famille -- le catalogue en porte des dizaines, rangees.
+                     Facultative, et le choix vide efface le classement. -->
+                <!-- `subscriptSizing="dynamic"` : l'indication entre DANS le flux.
+                     Par defaut Material lui reserve une bande de 20 px et l'y
+                     positionne en absolu ; une indication qui passe sur deux
+                     lignes -- ce que fait la notre dans une demi-colonne --
+                     sortait de cette bande et mordait sur l'etiquette du champ
+                     suivant. Regle au gabarit et non en CSS : la div concernee
+                     appartient au gabarit de Material, que l'encapsulation de
+                     vue de ce composant ne peut pas atteindre. -->
+                <mat-form-field appearance="outline" *ngIf="naturesDe(n.category).length"
+                                subscriptSizing="dynamic"
+                                data-test="nature-champ">
+                  <mat-label i18n="@@nc.8d.finding-nature">Nature du constat</mat-label>
+                  <mat-select formControlName="subcategoryCode"
+                              (selectionChange)="contexteModifie = true; natureChoisie = true"
+                              data-test="nature-choix">
+                    <mat-option value="" i18n="@@common.none">—</mat-option>
+                    <mat-option *ngFor="let nature of naturesDe(n.category)" [value]="nature.code">
+                      {{ nature.label }}
+                    </mat-option>
+                  </mat-select>
+                  <mat-hint i18n="@@nc.8d.finding-nature-hint">Le classement fin, dans la famille de l'écart.</mat-hint>
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label i18n="@@nc.8d.manufactured">Date de fabrication</mat-label>
+                  <input matInput [matDatepicker]="fabrication" [max]="aujourdhui"
+                         formControlName="manufacturedOn" data-test="date-fabrication-champ"
+                         (dateChange)="contexteModifie = true" />
+                  <mat-hint i18n="@@nc.8d.manufactured-hint">Le jour où le lot a été fabriqué, s'il est connu.</mat-hint>
+                  <!-- ELLE S'EFFACE. Une date posée par erreur ne pouvait que se
+                       remplacer par une autre : la fiche gardait alors un jour de
+                       fabrication faux, et c'est sur lui qu'on borne un tri ou un
+                       rappel. Mieux vaut une case vide qu'un jour inventé. -->
+                  <button mat-icon-button matIconSuffix type="button"
+                          *ngIf="contexteForm.controls.manufacturedOn.value"
+                          (click)="effacerDateDeFabrication()" data-test="date-fabrication-effacer"
+                          i18n-aria-label="@@nc.8d.manufactured-clear"
+                          aria-label="Effacer la date de fabrication">
+                    <mat-icon>close</mat-icon>
+                  </button>
+                  <mat-datepicker-toggle matIconSuffix [for]="fabrication"></mat-datepicker-toggle>
+                  <mat-datepicker #fabrication></mat-datepicker>
+                </mat-form-field>
+              </div>
+              <!-- LE CONSTAT LUI-MÊME, en pleine largeur : il se corrige et se
+                   complète. Il ne s'efface pas -- un écart sans constat ne dit
+                   plus rien de ce qui s'est passé, et le serveur le refuse. -->
+              <mat-form-field appearance="outline" class="constat">
+                <mat-label i18n="@@nc.8d.problem">Description du problème</mat-label>
+                <textarea matInput formControlName="description" rows="4"
+                          data-test="constat" (input)="contexteModifie = true"
+                          i18n-placeholder="@@nc.8d.problem-placeholder"
+                          placeholder="Décrivez l'écart constaté, la quantité concernée, le lieu et le moment de la détection"></textarea>
+                <mat-error *ngIf="contexteForm.controls.description.hasError('required')"
+                           i18n="@@nc.8d.problem-required">Le constat ne peut pas rester vide.</mat-error>
+              </mat-form-field>
+              <div class="form-foot" *ngIf="contexteModifie">
+                <button mat-flat-button color="primary" type="submit"
+                        [disabled]="(contexteSaving$ | async) || contexteForm.invalid"
+                        data-test="contexte-enregistrer">
+                  <mat-spinner *ngIf="contexteSaving$ | async" diameter="18"></mat-spinner>
+                  <span i18n="@@common.save">Enregistrer</span>
+                </button>
+              </div>
+            </form>
+            <ng-template #contexteLecture>
+              <div class="info-grid" *ngIf="n.customerName || n.batchNumber || n.manufacturedOn || produitLibelle(n)">
+                <div class="info-item" *ngIf="n.customerName">
+                  <span class="info-label" i18n="@@nc.8d.customer">Client</span>
+                  <span class="info-value" data-test="client-lecture">{{ n.customerName }}</span>
+                </div>
+                <div class="info-item" *ngIf="n.manufacturedOn" data-test="date-fabrication-lue">
+                  <span class="info-label" i18n="@@nc.8d.manufactured">Date de fabrication</span>
+                  <span class="info-value">{{ n.manufacturedOn | date:'mediumDate' }}</span>
+                </div>
+                <div class="info-item" *ngIf="n.batchNumber">
+                  <span class="info-label" i18n="@@nc.8d.batch">N° de lot</span>
+                  <span class="info-value" data-test="lot-lecture">{{ n.batchNumber }}</span>
+                </div>
+                <div class="info-item" *ngIf="produitLibelle(n) as produit">
+                  <span class="info-label" i18n="@@nc.8d.product">Produit / référence</span>
+                  <span class="info-value" data-test="produit-lecture">{{ produit }}</span>
+                </div>
+              </div>
+            </ng-template>
+
+            <!-- Le constat en lecture seule : seulement quand la fiche ne
+                 l'offre plus à la saisie -- close, annulée ou rejetée. Ailleurs,
+                 il se lit dans son propre champ, au-dessus. -->
+            <p class="description" *ngIf="isTerminal(n.status) && n.description">{{ n.description }}</p>
+
+            <!-- EN OPTION, pas comme une étape : ce que l'écart RÉVÈLE peut
+                 mériter un cycle ou un projet, et c'est une décision, pas un
+                 passage obligé (§3.6). Le produit, lui, se lit ici parce que
+                 c'est une donnée du problème. -->
+            <div class="options">
+              <!-- « OUVRIR LE DOSSIER » EST PARTI. Il n'etait pas une option
+                   du probleme : avant la trame 8D, c'etait un CHAMP de la fiche
+                   -- libelle « CAPA liee », valeur en lien -- et la trame en a
+                   fait un bouton au D2. Il mene a `capaCaseId`, c'est-a-dire a
+                   UNE action parmi celles de l'ecart, celle qui s'est trouvee
+                   etre la premiere. Le dossier EST l'ecart et chaque CAPA est
+                   une action (ADR 0135) : il n'y a pas « le » dossier a ouvrir,
+                   et les disciplines D3, D5 et D7 portent deja chacune des
+                   actions sur leur propre ligne. -->
+              <button mat-stroked-button (click)="convert(n)" data-test="convertir"
+                      *qosCan="'nc.escalate'"
+                      [disabled]="(acting$ | async) || (!n.pdcaCycleId && !n.dmaicProjectId && !canEscalate(n.status))"
+                      i18n-matTooltip="@@nc.detail.convert-tooltip"
+                      matTooltip="Ouvrir le cycle ou le projet qui traitera ce que cet écart révèle">
+                <mat-icon>alt_route</mat-icon>
+                <span *ngIf="!n.pdcaCycleId && !n.dmaicProjectId"
+                      i18n="@@nc.detail.convert">Traiter par une méthode</span>
+                <span *ngIf="n.pdcaCycleId" i18n="@@nc.detail.open-pdca">Voir le cycle PDCA</span>
+                <span *ngIf="n.dmaicProjectId" i18n="@@nc.detail.open-dmaic">Voir le projet DMAIC</span>
+              </button>
+              <a mat-stroked-button *ngIf="n.pdcaCycleId" [routerLink]="['/pdca', n.pdcaCycleId]"
+                 data-test="lien-pdca">
+                <mat-icon>open_in_new</mat-icon>
+                <span i18n="@@nc.detail.pdca-label">Cycle PDCA</span>
+              </a>
+              <a mat-stroked-button *ngIf="n.dmaicProjectId" [routerLink]="['/dmaic', n.dmaicProjectId]"
+                 data-test="lien-dmaic">
+                <mat-icon>open_in_new</mat-icon>
+                <span i18n="@@nc.detail.dmaic-label">Projet DMAIC</span>
+              </a>
+              <!-- Un écart constaté, ou qui se répète, peut révéler un risque à
+                   inscrire au registre (ISO 9001 §6.1). -->
+              <a mat-stroked-button data-test="creer-risque"
+                 [routerLink]="['/risques', 'nouveau']" [queryParams]="{ origine: 'NON_CONFORMITY', source: n.id }"
+                 i18n-matTooltip="@@rr.create-from-nc-tooltip"
+                 matTooltip="Inscrire au registre le risque que révèle cet écart">
+                <mat-icon>shield</mat-icon>
+                <span i18n="@@rr.create-risk">Créer un risque</span>
+              </a>
+            </div>
+
+            <!-- Les photos du constat : elles DÉCRIVENT le problème, c'est donc
+                 ici qu'elles se lisent, et non dans une carte isolée en bas
+                 d'écran où personne ne les rapprochait de l'énoncé. -->
+            <div class="photos-block">
+              <div class="block-head">
+                <span class="info-label" i18n="@@nc.detail.photos">Pièces jointes</span>
+                <ng-container *ngIf="canAddPhoto(n.status)">
+                  <button mat-stroked-button type="button" *qosCan="'nc.photo'"
+                          class="add-photo-btn"
+                          (click)="triggerFilePicker(fileInput)"
+                          [disabled]="(uploading$ | async) || (storageDisabled$ | async) || !(online$ | async)"
+                          [matTooltip]="(online$ | async) ? null : photosOfflineTooltip"
+                          matTooltipPosition="above">
+                    <mat-spinner *ngIf="uploading$ | async; else addIcon" diameter="18"></mat-spinner>
+                    <ng-template #addIcon><mat-icon>attach_file</mat-icon></ng-template>
+                    <span i18n="@@nc.photos.add">Ajouter une pièce</span>
+                  </button>
+                  <!-- DES DOCUMENTS AUTANT QUE DES PHOTOS. Ce qui decrit un
+                       probleme n'est pas toujours une image : la lettre de
+                       reclamation du client, le rapport de laboratoire, le bon de
+                       livraison. La meme liste que les preuves d'un dossier, et
+                       celle que le serveur verifie a la signature binaire.
+                       `capture` est tombe : il forcait l'appareil photo, et
+                       privait du choix d'un fichier deja sur le telephone. -->
+                  <input #fileInput type="file" class="visually-hidden"
+                         [attr.accept]="typesAcceptes"
+                         (change)="onFileSelected($event)"
+                         aria-hidden="true" tabindex="-1" />
+                </ng-container>
+              </div>
+
+              <!-- Stockage non configuré sur l'environnement : message doux. -->
+              <div class="storage-disabled" *ngIf="storageDisabled$ | async">
+                <mat-icon>cloud_off</mat-icon>
+                <span i18n="@@nc.photos.storage-disabled">Stockage de photos non configuré sur cet environnement.</span>
+              </div>
+
+              <ng-container *ngIf="!(storageDisabled$ | async)">
+                <div class="state-row" *ngIf="photosLoading$ | async">
+                  <mat-progress-spinner mode="indeterminate" diameter="28"></mat-progress-spinner>
+                  <span i18n="@@common.loading">Chargement…</span>
+                </div>
+
+                <ng-container *ngIf="(photos$ | async) as photos">
+                  <div class="photo-grid" *ngIf="photos.length > 0">
+                    <figure class="photo-thumb" *ngFor="let p of photos"
+                            [class.photo-thumb--doc]="!estUneImage(p)">
+                      <a [href]="p.url" target="_blank" rel="noopener noreferrer"
+                         [attr.aria-label]="p.originalFilename">
+                        <!-- UN DOCUMENT N'EST PAS UNE IMAGE. Le rendre dans une
+                             balise `img` ne donnait qu'une vignette cassee : une
+                             tuile nommee dit ce qu'on ouvre. -->
+                        <img *ngIf="estUneImage(p); else tuileDocument"
+                             [src]="p.url" [alt]="p.originalFilename" loading="lazy" />
+                        <ng-template #tuileDocument>
+                          <span class="doc-tuile" data-test="piece-document">
+                            <mat-icon>{{ iconeDuType(p.contentType) }}</mat-icon>
+                            <span class="doc-nom">{{ p.originalFilename }}</span>
+                          </span>
+                        </ng-template>
+                      </a>
+                      <button mat-icon-button class="delete-thumb" type="button" *qosCan="'nc.edit'"
+                              (click)="deletePhoto(p)"
+                              [disabled]="(deletingId$ | async) === p.id"
+                              i18n-matTooltip="@@nc.photos.delete-tooltip"
+                              matTooltip="Supprimer la pièce jointe">
+                        <mat-spinner *ngIf="(deletingId$ | async) === p.id; else delIcon" diameter="18"></mat-spinner>
+                        <ng-template #delIcon><mat-icon>delete</mat-icon></ng-template>
+                      </button>
+                    </figure>
+                  </div>
+
+                  <div class="photos-empty"
+                       *ngIf="photos.length === 0 && !(photosLoading$ | async)">
+                    <mat-icon>attach_file</mat-icon>
+                    <p i18n="@@nc.photos.empty">Aucune pièce jointe. Ajoutez une photo du terrain, ou le document qui constate le problème.</p>
+                  </div>
+                </ng-container>
+
+                <p class="photos-offline-note" *ngIf="canAddPhoto(n.status) && !(online$ | async)"
+                   i18n="@@nc.photos.offline-note">
+                  Hors-ligne : l'ajout de photos est disponible uniquement en ligne.
+                </p>
+              </ng-container>
+
+              <!-- Fallback : URLs texte historiques (saisie libre / offline / legacy). -->
+              <div class="legacy-urls" *ngIf="photoList(n.photoUrls).length > 0">
+                <span class="info-label" i18n="@@nc.photos.legacy-subtitle">URLs renseignées (sans envoi de fichier)</span>
+                <ul class="photo-list">
+                  <li *ngFor="let url of photoList(n.photoUrls)">
+                    <a [href]="url" target="_blank" rel="noopener noreferrer">{{ url }}</a>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- L'analyse visuelle lit une PHOTO du constat : elle appartient à
+                 la description du problème, pas à une carte à part. -->
+            <div class="vision-block">
+              <div class="block-head">
+                <div class="vision-title-block">
+                  <span class="info-label" i18n="@@nc.vision.title">Analyse visuelle (IA)</span>
+                  <p class="vision-subtitle" i18n="@@nc.vision.subtitle">
+                    Détecte automatiquement les non-conformités 5S sur une photo (vision par ordinateur).
+                  </p>
+                </div>
+                <div class="vision-actions">
+                  <button mat-stroked-button type="button"
+                          *ngIf="(visionResult$ | async) && !(visionAnalyzing$ | async)"
+                          (click)="clearVision()"
+                          i18n-matTooltip="@@nc.vision.clear-tooltip" matTooltip="Effacer le résultat">
+                    <mat-icon>close</mat-icon> <span i18n="@@nc.vision.clear">Effacer</span>
+                  </button>
+                  <button mat-stroked-button type="button"
+                          class="analyze-btn"
+                          (click)="triggerVisionPicker(visionInput)"
+                          [disabled]="(visionAnalyzing$ | async) || (visionUnavailable$ | async) || !(online$ | async)"
+                          [matTooltip]="(online$ | async) ? null : visionOfflineTooltip"
+                          matTooltipPosition="above">
+                    <mat-spinner *ngIf="visionAnalyzing$ | async; else analyzeIcon" diameter="18"></mat-spinner>
+                    <ng-template #analyzeIcon><mat-icon>image_search</mat-icon></ng-template>
+                    <span i18n="@@nc.vision.analyze">Analyser une photo</span>
+                  </button>
+                  <input #visionInput type="file" accept="image/*" capture="environment"
+                         class="visually-hidden" (change)="onVisionFileSelected($event)"
+                         aria-hidden="true" tabindex="-1" />
+                </div>
+              </div>
+
+              <div class="vision-unavailable" *ngIf="visionUnavailable$ | async">
+                <mat-icon>visibility_off</mat-icon>
+                <span i18n="@@nc.vision.unavailable">Analyse vision désactivée sur cet environnement.</span>
+              </div>
+
+              <ng-container *ngIf="!(visionUnavailable$ | async)">
+                <div class="state-row" *ngIf="visionAnalyzing$ | async">
+                  <mat-progress-spinner mode="indeterminate" diameter="28"></mat-progress-spinner>
+                  <span i18n="@@nc.vision.analyzing">Analyse de l'image en cours…</span>
+                </div>
+
+                <ng-container *ngIf="(visionResult$ | async) as vision">
+                  <ng-container *ngIf="!(visionAnalyzing$ | async)">
+                    <div class="vision-scores">
+                      <div class="score-overall">
+                        <span class="score-overall-value"
+                              [class]="visionScoreClass(vision.score.overall)">{{ vision.score.overall }}</span>
+                        <span class="score-overall-label" i18n="@@nc.vision.score-overall">Score 5S global</span>
+                      </div>
+
+                      <ul class="score-bars">
+                        <li *ngFor="let p of visionPillars">
+                          <span class="bar-label">{{ p.label }}</span>
+                          <span class="bar-track">
+                            <span class="bar-fill" [class]="visionScoreClass(vision.score[p.key])"
+                                  [style.width.%]="vision.score[p.key]"></span>
+                          </span>
+                          <span class="bar-value">{{ vision.score[p.key] }}</span>
+                        </li>
+                      </ul>
+                    </div>
+
+                    <div class="vision-findings" *ngIf="vision.findings.length > 0; else noFindings">
+                      <h4 class="findings-title" i18n="@@nc.vision.findings-title">Constats détectés</h4>
+                      <ul class="findings-list">
+                        <li class="finding" *ngFor="let f of vision.findings">
+                          <span class="finding-pillar">{{ f.pillar }}</span>
+                          <span class="finding-desc">{{ f.description }}</span>
+                          <span [class]="visionSeverityClass(f.severity)">{{ f.severity | severityLabel }}</span>
+                          <span class="finding-conf"
+                                i18n-matTooltip="@@nc.vision.confidence-tooltip"
+                                matTooltip="Confiance du modèle">{{ visionConfidencePct(f.confidence) }}%</span>
+                        </li>
+                      </ul>
+                    </div>
+
+                    <ng-template #noFindings>
+                      <div class="vision-empty good">
+                        <mat-icon>verified</mat-icon>
+                        <p i18n="@@nc.vision.no-findings">Aucune non-conformité 5S détectée sur cette image.</p>
+                      </div>
+                    </ng-template>
+                  </ng-container>
+                </ng-container>
+
+                <div class="vision-empty"
+                     *ngIf="!(visionResult$ | async) && !(visionAnalyzing$ | async)">
+                  <mat-icon>insights</mat-icon>
+                  <p i18n="@@nc.vision.intro">Analysez une photo terrain pour obtenir un score 5S et la liste des non-conformités détectées par l'IA.</p>
+                </div>
+
+                <p class="vision-offline-note" *ngIf="!(online$ | async)"
+                   i18n="@@nc.vision.offline-note">
+                  Hors-ligne : l'analyse visuelle est disponible uniquement en ligne.
+                </p>
+              </ng-container>
+            </div>
+          </section>
+
+          <!-- ================= D3 — Actions de confinement ================= -->
+          <section class="card" id="D3" #etape data-test="confinement">
+            <h2><span class="n">D3</span><span i18n="@@nc.8d.d3-title">Actions de confinement</span></h2>
+            <p class="sub" i18n="@@nc.8d.d3-sub">
+              Ce qui protège le client dès maintenant, avant la cause racine.
+            </p>
+
+            <ng-container *ngIf="dossiers(n).length; else sansDossierD3">
+              <!-- UN SEUL TABLEAU, quel que soit le nombre de dossiers. Une CAPA
+                   naît avec son action : écrire une action depuis la section CAPA
+                   ouvre donc un nouveau dossier sur le même écart, et un panneau
+                   par dossier donnait un second tableau sous le premier -- comme
+                   si l'action refusait de rejoindre ses pareilles. La discipline
+                   rassemble les actions de sa nature, d'où qu'elles viennent. -->
+              <!-- PAS DE COLONNE « NATURE » : la discipline n'en montre qu'une,
+                   et le mot se répétait donc sur toutes les lignes, devant
+                   l'intitulé qu'on vient lire. La place qu'il prenait manquait
+                   à cet intitulé, qui se repliait : chaque action tenait deux
+                   lignes. Le rapport 8D fait déjà cette économie. -->
+              <qos-capa-action-panel [capaCaseIds]="idsDesDossiers(n)" [team]="n.teamMembers ?? []"
+                                     [source]="sourceDeLEcart(n)"
+                                     [ajoutAutorise]="accepteUneCapaDePlus(n)"
+                                     [natures]="naturesD3"
+                                     [reouvertureProposee]="!isTerminal(n.status)"
+                                     [colonneNature]="false"
+                                     (counted)="compter('D3', $event)"
+                                     (changed)="reload()"></qos-capa-action-panel>
+            </ng-container>
+            <ng-template #sansDossierD3>
+              <!-- SON PROPRE BOUTON, et la nature qu'il écrit dans son nom.
+                   Cette discipline renvoyait au D5 pour ouvrir le dossier : on
+                   y descendait, on cliquait « Nouvelle action », et la fenêtre
+                   proposait trois natures avec « Corrective » pré-cochée --
+                   l'action de confinement qu'on venait d'écrire naissait donc
+                   corrective, et ce D3 restait vide. La nature est désormais
+                   imposée par la discipline d'où l'on part. -->
+              <div class="invite" data-test="sans-dossier-d3">
+                <p class="dim" i18n="@@nc.8d.d3-no-case">
+                  Aucun dossier CAPA n’existe encore sur cet écart. La première
+                  action de confinement l’ouvrira : les suivantes s’ajouteront
+                  dans ce tableau.
+                </p>
+                <button mat-stroked-button color="primary" (click)="openCapa(n, 'CONTAINMENT')"
+                        data-test="d3-ajouter-confinement" *qosCan="'nc.escalate'"
+                        [disabled]="(acting$ | async) || !canAddActions(n)">
+                  <mat-icon>add</mat-icon>
+                  <span i18n="@@capa.actions.add-containment">Ajouter une action de confinement</span>
+                </button>
+              </div>
+            </ng-template>
+          </section>
+
+          <!-- ================== D4 — Analyse des causes =================== -->
+          <section class="card" id="D4" #etape data-test="analyse-de-cause">
+            <h2><span class="n">D4</span><span i18n="@@nc.8d.d4-title">Analyse des causes</span></h2>
+            <p class="sub" i18n="@@nc.8d.d4-sub">
+              Identifiez la cause racine avec les outils de votre choix.
+            </p>
+
+            <div class="tools">
+              <!-- Même raison pour les deux : la recherche de causes part de
+                   l'écart constaté, et l'énoncé du problème est repris d'ici
+                   plutôt que retapé. Le compteur dit s'il y en a déjà. -->
+              <button mat-stroked-button class="ishikawa-btn" (click)="openIshikawa(n)"
+                      [disabled]="(ishikawaBusy$ | async) || !canOpenIshikawa(n.status)"
+                      i18n-matTooltip="@@nc.detail.ishikawa-tooltip"
+                      matTooltip="Chercher les causes par familles, à partir de cet écart">
+                <mat-icon>hub</mat-icon>
+                <span i18n="@@nc.detail.ishikawa">Ishikawa</span>
+                <span class="fw-count" *ngIf="(ishikawa$ | async)?.length as ishCount">{{ ishCount }}</span>
+              </button>
+              <button mat-stroked-button class="five-whys-btn" (click)="openFiveWhys()"
+                      [disabled]="(fiveWhysBusy$ | async) || !canOpenFiveWhys(n.status)"
+                      i18n-matTooltip="@@nc.detail.five-whys-tooltip"
+                      matTooltip="Remonter à la cause racine, un pourquoi après l'autre">
+                <mat-icon>account_tree</mat-icon>
+                <span i18n="@@nc.detail.five-whys">5 Pourquoi</span>
+                <span class="fw-count" *ngIf="(fiveWhys$ | async)?.length as fwCount">{{ fwCount }}</span>
+              </button>
+            </div>
+
+            <!-- Les schemas d'analyse de cause, LA ou l'ecart se discute. Les
+                 boutons emmenaient les deroule dans un autre ecran ; on ne
+                 voyait donc pas, en lisant la fiche, si la cause avait ete
+                 cherchee -- ni ce qu'on avait trouve. -->
+            <qos-nc-cause-analysis [fiveWhys]="(fiveWhys$ | async) ?? []"
+                                   [ishikawa]="(ishikawa$ | async) ?? []"></qos-nc-cause-analysis>
+
+            <div class="block" *ngIf="n.rootCause">
+              <span class="info-label" i18n="@@nc.detail.root-cause">Cause racine</span>
+              <p data-test="cause-racine">{{ n.rootCause }}</p>
+            </div>
+
+            <!-- CE QUI NE TIENT DANS AUCUN OUTIL : la piste suivie puis
+                 abandonnee, et pourquoi. Le modele de traitement 8D place ce
+                 champ sous les outils du D4 ; il manquait, et cela s'ecrivait
+                 dans la description de l'ecart, ou plus personne ne le
+                 rapprochait de l'analyse. Facultatif, enregistre en quittant le
+                 champ -- un bouton sous une note libre se lirait comme une
+                 etape de plus. -->
+            <mat-form-field appearance="outline" class="full" subscriptSizing="dynamic"
+                            *ngIf="!isTerminal(n.status); else commentaireCauseLecture"
+                            data-test="commentaire-cause">
+              <mat-label i18n="@@nc.8d.d4-comment">Commentaires</mat-label>
+              <textarea matInput rows="3" maxlength="4000"
+                        [value]="commentaireCause(n)"
+                        data-test="commentaire-cause-champ"
+                        i18n-placeholder="@@nc.8d.d4-comment-placeholder"
+                        placeholder="Observations, hypothèses écartées, cause racine retenue…"
+                        (input)="saisirCommentaireCause($any($event.target).value)"
+                        (blur)="enregistrerCommentaireCause(n)"></textarea>
+              <mat-hint i18n="@@nc.8d.d4-comment-hint">Facultatif. Enregistré en quittant le champ.</mat-hint>
+            </mat-form-field>
+            <ng-template #commentaireCauseLecture>
+              <div class="block" *ngIf="n.causeAnalysisComment">
+                <span class="info-label" i18n="@@nc.8d.d4-comment">Commentaires</span>
+                <p data-test="commentaire-cause-lecture">{{ n.causeAnalysisComment }}</p>
+              </div>
+            </ng-template>
+          </section>
+
+          <!-- ================= D5 — Actions correctives =================== -->
+          <section class="card" id="D5" #etape data-test="capa-action">
+            <h2><span class="n">D5</span><span i18n="@@nc.8d.d5-title">Actions correctives</span></h2>
+            <p class="sub" i18n="@@nc.8d.d5-sub">
+              Ce qui supprime la cause racine.
+            </p>
+
+            <ng-container *ngIf="dossiers(n).length; else sansDossierD5">
+              <!-- LE COMPTE DE LA DISCIPLINE, pas celui des dossiers : il
+                   annoncait six dossiers au-dessus d'un tableau qui en montrait
+                   quatre, parce qu'il comptait aussi l'endiguement et le
+                   preventif. N'apparait qu'au-dela d'une action -- « 1 action »
+                   serait du bruit. -->
+              <p class="dim" *ngIf="compteDesActionsCorrectives() > 1"
+                 data-test="capa-action-compte">
+                {{ libelleDesActionsCorrectives() }}
+              </p>
+              <qos-capa-action-panel [capaCaseIds]="idsDesDossiers(n)" [team]="n.teamMembers ?? []"
+                                     [source]="sourceDeLEcart(n)"
+                                     [ajoutAutorise]="accepteUneCapaDePlus(n)"
+                                     [natures]="naturesD5"
+                                     [reouvertureProposee]="!isTerminal(n.status)"
+                                     [colonneNature]="false"
+                                     [colonnePreuve]="false"
+                                     (counted)="compter('D5', $event)"
+                                     (changed)="reload()"></qos-capa-action-panel>
+            </ng-container>
+            <ng-template #sansDossierD5>
+              <!-- L'INVITE, et une seule fois pour les trois disciplines
+                   d'actions. Sans dossier, chacune disparaissait : rien ne
+                   disait que le tableau des actions existe, ni comment
+                   l'obtenir. On cherchait donc une fonction absente de l'ecran,
+                   alors qu'un seul geste la fait apparaitre. -->
+              <div class="invite" data-test="capa-action-vide">
+                <p class="dim" i18n="@@nc.8d.no-case">
+                  Aucun dossier CAPA sur cet écart. Ouvrez-en un : les actions de
+                  confinement, correctives et préventives s’écriront et
+                  s’avanceront ici même, chacune sous sa discipline.
+                </p>
+                <button mat-stroked-button color="primary" (click)="openCapa(n, 'CORRECTIVE')"
+                        data-test="capa-action-ouvrir" *qosCan="'nc.escalate'"
+                        [disabled]="(acting$ | async) || !canAddActions(n)">
+                  <mat-icon>add</mat-icon>
+                  <span i18n="@@capa.actions.add-corrective">Ajouter une action corrective</span>
+                </button>
+              </div>
+            </ng-template>
+          </section>
+
+          <!-- ============ D6 — Preuves des actions correctives ============= -->
+          <section class="card" id="D6" #etape data-test="preuves">
+            <h2><span class="n">D6</span><span i18n="@@nc.8d.d6-title">Preuves des actions correctives</span></h2>
+            <p class="sub" i18n="@@nc.8d.d6-sub">
+              Photos, mesures, rapports de contrôle qui démontrent l’efficacité.
+            </p>
+
+            <!-- LES PREUVES DU DOSSIER. Elles ne remplacent pas les pieces
+                 des actions : une piece d'action atteste que CE geste-la a ete
+                 fait, et reste au D3, sur sa ligne. Ici on depose ce qui
+                 demontre que le PROBLEME a cesse -- releve, photo, procedure
+                 signee (ISO 9001 §10.2). Le D5 n'a plus de colonne de pieces :
+                 ce qu'il avait a prouver se prouve ici.
+
+                 LE PREVENTIF N'Y EST PAS. Une disposition preventive evite que
+                 le probleme survienne AILLEURS : sa preuve atteste qu'elle a
+                 ete prise, non que CE probleme a cesse. Elle se depose donc
+                 sur sa ligne, au D7, et le D6 n'atteste que le correctif --
+                 sans quoi un effet constate et une precaution se rendaient
+                 sous la meme rubrique. -->
+            <ng-container *ngIf="dossiersAPreuve(n).length; else sansDossierD6">
+              <div class="capa-dossier" *ngFor="let d of dossiersAPreuve(n)">
+                <div class="capa-dossier-head" *ngIf="dossiersAPreuve(n).length > 1">
+                  <span class="capa-dossier-titre">{{ d.title }}</span>
+                </div>
+                <qos-capa-evidence-panel [capaCaseId]="d.id" [statut]="$any(d.status)"
+                                         [ecartOuvert]="!isTerminal(n.status)"
+                                         (counted)="compterPreuves(d.id, $event)"
+                                         data-test="preuves-dossier"></qos-capa-evidence-panel>
+
+                <!-- LE COMMENTAIRE, facultatif : ce que les pieces ne disent pas
+                     d'elles-memes -- la periode observee, ce qu'on a mesure, ce
+                     qui reste a confirmer. Il n'est ni le critere (pose a
+                     l'ouverture, il dit ce qu'on MESURERA) ni le verdict (rendu
+                     et signe) : c'est la note qui court a cote des pieces. Il
+                     appartient au DOSSIER, donc il vit dans sa boucle. -->
+                <mat-form-field appearance="outline" class="full" subscriptSizing="dynamic"
+                                data-test="commentaire-efficacite">
+                  <mat-label i18n="@@nc.8d.d6-comment">Commentaire sur l’efficacité</mat-label>
+                  <textarea matInput rows="2" maxlength="4000"
+                            [value]="commentaireEfficacite(d)"
+                            data-test="commentaire-efficacite-champ"
+                            i18n-placeholder="@@nc.8d.d6-comment-placeholder"
+                            placeholder="Résultats de vérification, période de suivi…"
+                            (input)="saisirCommentaire(d, $any($event.target).value)"
+                            (blur)="enregistrerCommentaire(d)"></textarea>
+                  <mat-hint i18n="@@nc.8d.d6-comment-hint">Facultatif. Enregistré en quittant le champ.</mat-hint>
+                </mat-form-field>
+              </div>
+            </ng-container>
+            <ng-template #sansDossierD6>
+              <!-- DEUX SITUATIONS, DEUX PHRASES. « Aucun dossier » envoie en
+                   ouvrir un ; « aucun correctif » enverrait en ouvrir un qui
+                   existe déjà. La preuve d'un endiguement se dépose sur sa
+                   ligne du D3, celle d'un préventif sur sa ligne du D7, et le
+                   renvoi nomme les deux. -->
+              <p class="renvoi" *ngIf="queDesEndiguements(n); else aucunDossierD6"
+                 data-test="d6-que-endiguement" i18n="@@nc.8d.d6-containment-only">
+                Cet écart n'a aucune action corrective. La preuve d'un confinement
+                se joint sur sa ligne, au D3 ; celle d'une action préventive, sur
+                sa ligne, au D7 : elles attestent que le geste a été fait.
+                Le D6 démontre que le problème a cessé, ce qu'une action
+                corrective peut seule établir.
+              </p>
+              <ng-template #aucunDossierD6>
+                <p class="renvoi" i18n="@@nc.8d.d6-no-case">
+                  Aucun dossier n'est encore ouvert sur cet écart : les preuves
+                  s'attachent au dossier, il faut donc commencer par en ouvrir un.
+                </p>
+              </ng-template>
+            </ng-template>
+
+            <div class="block" *ngIf="n.resolutionNote">
+              <span class="info-label" i18n="@@nc.detail.resolution-note">Note de résolution</span>
+              <p data-test="note-resolution">{{ n.resolutionNote }}</p>
+            </div>
+
+            <!-- LA SIGNATURE DE LA CLOTURE, et elle seule. « Résolu par » se
+                 lisait ici au-dessus : le D6 démontre que le problème a cessé,
+                 et le nom de qui a déclaré l'écart résolu n'en fait pas partie.
+                 Le champ reste au modèle et l'API le sert toujours
+                 (`resolvedByName`) : c'est cet écran qui cesse de l'afficher. -->
+            <!-- ET SEULEMENT SUR UN ECART CLOS. Le nom restait affiche apres une
+                 REPRISE : l'ecart revenait a « Ouverte » puis « Resolue », et la
+                 fiche annoncait toujours « Cloture par » quelqu'un -- une
+                 cloture que la reprise avait precisement defaite. Le champ n'est
+                 pas efface pour autant : ce sont des faits dates, et c'est le
+                 plus recent qui dit ou en est l'ecart (meme regle qu'au renvoi).
+                 C'est l'ECRAN qui cesse d'affirmer une cloture qui n'a plus
+                 cours ; la trace, elle, reste au registre et au journal. -->
+            <div class="info-grid" *ngIf="n.closedByName && n.status === 'CLOSED'"
+                 data-test="second-regard">
+              <div class="info-item">
+                <span class="info-label" i18n="@@nc.8d.closed-by">Clôturé par</span>
+                <span class="info-value">{{ n.closedByName }}</span>
+              </div>
+            </div>
+
+          </section>
+
+          <!-- ================= D7 — Actions préventives =================== -->
+          <section class="card" id="D7" #etape data-test="preventives">
+            <h2><span class="n">D7</span><span i18n="@@nc.8d.d7-title">Actions préventives</span></h2>
+            <p class="sub" i18n="@@nc.8d.d7-sub">
+              Ce qui évite que le problème revienne ailleurs.
+            </p>
+
+            <ng-container *ngIf="dossiers(n).length; else sansDossierD7">
+              <!-- Un seul tableau, pour la même raison qu'au D3. -->
+              <qos-capa-action-panel [capaCaseIds]="idsDesDossiers(n)" [team]="n.teamMembers ?? []"
+                                     [source]="sourceDeLEcart(n)"
+                                     [ajoutAutorise]="accepteUneCapaDePlus(n)"
+                                     [natures]="naturesD7"
+                                     [reouvertureProposee]="!isTerminal(n.status)"
+                                     [colonneNature]="false"
+                                     (counted)="compter('D7', $event)"
+                                     (changed)="reload()"></qos-capa-action-panel>
+            </ng-container>
+            <ng-template #sansDossierD7>
+              <!-- Son propre bouton, pour la même raison qu'au D3 : la nature
+                   vient de la discipline, pas d'un champ à corriger. -->
+              <div class="invite" data-test="sans-dossier-d7">
+                <p class="dim" i18n="@@nc.8d.d7-no-case">
+                  Aucun dossier CAPA n’existe encore sur cet écart. La première
+                  action préventive l’ouvrira : les suivantes s’ajouteront dans
+                  ce tableau.
+                </p>
+                <button mat-stroked-button color="primary" (click)="openCapa(n, 'PREVENTIVE')"
+                        data-test="d7-ajouter-preventive" *qosCan="'nc.escalate'"
+                        [disabled]="(acting$ | async) || !canAddActions(n)">
+                  <mat-icon>add</mat-icon>
+                  <span i18n="@@capa.actions.add-preventive">Ajouter une action préventive</span>
+                </button>
+              </div>
+            </ng-template>
+          </section>
+
+          <!-- ================== D8 — Remercier l'équipe =================== -->
+          <section class="card" id="D8" #etape data-test="remerciements">
+            <h2><span class="n">D8</span><span i18n="@@nc.8d.d8-title">Remercier l’équipe</span></h2>
+            <p class="sub" i18n="@@nc.8d.d8-sub">
+              Reconnaissez le travail accompli. Ce mot part dans le rapport 8D.
+            </p>
+
+            <!-- LE TABLEAU DES VERDICTS N'EST PLUS ICI. Le D8 remercie
+                 l'equipe, et c'est tout ce qu'il ecrit. Le verdict se porte au
+                 D5 ou au D7, sur la ligne de l'action, et s'y lit : le repeter
+                 sous une autre forme donnait a relire ce qui venait d'etre lu
+                 -- avec des en-tetes rendus par le serveur, donc en francais
+                 quand l'ecran etait en anglais. Le rapport 8D, lui, le porte
+                 toujours : rien n'est perdu.
+
+                 ROUVRIR UNE ACTION N'EST PLUS ICI NON PLUS. Le geste vit
+                 desormais sur la LIGNE de l'action, au D3, au D5 et au D7, la
+                 ou se lisent son verdict et sa preuve. Rassemblees ici sous
+                 leur seul intitule, les actions closes se cherchaient dans une
+                 liste qui ne disait ni leur nature ni leur discipline, et il
+                 fallait descendre au bas du rapport pour revenir sur une
+                 action qu'on venait de relire plus haut. -->
+
+            <ng-container *ngIf="!isTerminal(n.status); else remerciementLecture">
+              <mat-form-field appearance="outline" class="full">
+                <mat-label i18n="@@nc.8d.d8-label">Message à l’équipe</mat-label>
+                <textarea matInput [formControl]="remerciementControl" rows="4" maxlength="2000"
+                          data-test="remerciement" (input)="remerciementModifie = true"
+                          i18n-placeholder="@@nc.8d.d8-placeholder"
+                          placeholder="Merci à toute l’équipe pour…"></textarea>
+              </mat-form-field>
+              <div class="form-foot" *ngIf="remerciementModifie">
+                <button mat-flat-button color="primary" type="button"
+                        (click)="enregistrerRemerciement()"
+                        [disabled]="remerciementSaving$ | async" data-test="remerciement-enregistrer">
+                  <mat-spinner *ngIf="remerciementSaving$ | async" diameter="18"></mat-spinner>
+                  <span i18n="@@common.save">Enregistrer</span>
+                </button>
+              </div>
+            </ng-container>
+            <ng-template #remerciementLecture>
+              <p *ngIf="remerciementEnregistre; else sansRemerciement"
+                 data-test="remerciement-lecture">{{ remerciementEnregistre }}</p>
+              <ng-template #sansRemerciement>
+                <p class="dim" i18n="@@nc.8d.d8-none">Aucun mot de clôture n’a été écrit.</p>
+              </ng-template>
+            </ng-template>
+          </section>
+
+        </div>
+      </div>
+
 
     </ng-container>
   </ng-container>

@@ -5,7 +5,7 @@ TRANSLATIONS = {
     'nav.nc-clusters': ('Clustering NC', 'NC clustering', 'Agrupación de NC', 'تجميع حالات عدم المطابقة', 'NCクラスタリング', '不符合项聚类'),
 
     'nccluster.title': ('Clustering de non-conformités', 'Non-conformity clustering', 'Agrupación de no conformidades', 'تجميع حالات عدم المطابقة', '不適合のクラスタリング', '不符合项聚类'),
-    'nccluster.subtitle': ("Regroupement par densité (TF-IDF + DBSCAN) pour révéler les patterns récurrents de NC — calculé par l'IA.", 'Density-based grouping (TF-IDF + DBSCAN) to reveal recurrent NC patterns — computed by AI.', 'Agrupación por densidad (TF-IDF + DBSCAN) para revelar patrones recurrentes de NC — calculada por IA.', 'تجميع قائم على الكثافة (TF-IDF + DBSCAN) للكشف عن الأنماط المتكررة لحالات عدم المطابقة — محسوب بالذكاء الاصطناعي.', '密度ベースのグループ化（TF-IDF + DBSCAN）で不適合の繰り返しパターンをAIが抽出。', '基于密度的分组（TF-IDF + DBSCAN）以揭示不符合项的重复模式 — 由AI计算。'),
+    'nccluster.subtitle': ("Regroupement par densité (TF-IDF + DBSCAN) pour révéler les patterns récurrents de NC.", 'Density-based grouping (TF-IDF + DBSCAN) to reveal recurrent NC patterns.', 'Agrupación por densidad (TF-IDF + DBSCAN) para revelar patrones recurrentes de NC.', 'تجميع قائم على الكثافة (TF-IDF + DBSCAN) للكشف عن الأنماط المتكررة لحالات عدم المطابقة.', '密度ベースのグループ化（TF-IDF + DBSCAN）で不適合の繰り返しパターンを抽出。', '基于密度的分组（TF-IDF + DBSCAN）以揭示不符合项的重复模式。'),
 
     'nccluster.input-panel': ('Non-conformités', 'Non-conformities', 'No conformidades', 'حالات عدم المطابقة', '不適合', '不符合项'),
     'nccluster.texts-label': ('Une non-conformité par ligne', 'One non-conformity per line', 'Una no conformidad por línea', 'حالة عدم مطابقة واحدة لكل سطر', '1行に1件の不適合', '每行一个不符合项'),
@@ -33,4 +33,13 @@ TRANSLATIONS = {
     'nccluster.err-gateway': ('Passerelle IA indisponible (ai-service injoignable).', 'AI gateway unavailable (ai-service unreachable).', 'Pasarela de IA no disponible (ai-service inaccesible).', 'بوابة الذكاء الاصطناعي غير متاحة (ai-service غير قابل للوصول).', 'AIゲートウェイが利用できません（ai-service に到達不可）。', 'AI 网关不可用（无法连接 ai-service）。'),
     'nccluster.err-unavailable': ('Service IA momentanément indisponible (disjoncteur ouvert).', 'AI service temporarily unavailable (circuit breaker open).', 'Servicio de IA temporalmente no disponible (disyuntor abierto).', 'خدمة الذكاء الاصطناعي غير متاحة مؤقتًا (قاطع الدائرة مفتوح).', 'AIサービスは一時的に利用できません（サーキットブレーカー作動中）。', 'AI 服务暂时不可用（断路器已打开）。'),
     'nccluster.err-generic': ('Échec du clustering (HTTP {$status}).', 'Clustering failed (HTTP {$status}).', 'Fallo de la agrupación (HTTP {$status}).', 'فشل التجميع (HTTP {$status}).', 'クラスタリングに失敗しました（HTTP {$status}）。', '聚类失败（HTTP {$status}）。'),
+    'nccluster.tabs': ('Registres de non-conformités', 'Non-conformity registers', 'Registros de no conformidades', 'سجلات عدم المطابقة', '不適合の登録簿', '不合格项登记册'),
+    'nccluster.tab-suppliers': ('NC fournisseurs', 'Supplier NCs', 'NC de proveedores', 'حالات عدم المطابقة لدى الموردين', 'サプライヤー不適合', '供应商不合格项'),
+    'nccluster.tab-complaints': ('NC externes (réclamations)', 'External NCs (complaints)', 'NC externas (reclamaciones)', 'حالات عدم المطابقة الخارجية (الشكاوى)', '外部不適合（クレーム）', '外部不合格项（投诉）'),
+    'nccluster.tab-internal': ('NC internes', 'Internal NCs', 'NC internas', 'حالات عدم المطابقة الداخلية', '内部不適合', '内部不合格项'),
+    'nccluster.load-external': ('Reprendre les NC fournisseurs', 'Load supplier NCs', 'Cargar las NC de proveedores', 'تحميل حالات عدم مطابقة الموردين', 'サプライヤー不適合を読み込む', '载入供应商不合格项'),
+    'nccluster.load-internal': ('Reprendre les NC internes', 'Load internal NCs', 'Cargar las NC internas', 'تحميل حالات عدم المطابقة الداخلية', '内部不適合を読み込む', '载入内部不合格项'),
+    'nccluster.load-complaints': ('Reprendre les réclamations', 'Load complaints', 'Cargar las reclamaciones', 'تحميل الشكاوى', 'クレームを読み込む', '载入投诉'),
+    'nccluster.register-empty': ('Le registre ne contient aucune non-conformité.', 'The register contains no non-conformity.', 'El registro no contiene ninguna no conformidad.', 'لا يحتوي السجل على أي حالة عدم مطابقة.', '登録簿に不適合はありません。', '登记册中没有不合格项。'),
+    'nccluster.register-error': ('Le registre ne se lit pas pour le moment.', 'The register cannot be read right now.', 'El registro no se puede leer por ahora.', 'تعذّرت قراءة السجل حاليًا.', '現在、登録簿を読み込めません。', '暂时无法读取登记册。'),
 }

@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { Component, Input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -8,6 +9,7 @@ import { of, throwError } from 'rxjs';
 
 import { SharedModule } from '../../../../shared/shared.module';
 import { UiModule } from '../../../../shared/ui/ui.module';
+import { routerEspion } from '../../../../shared/testing/router.stub';
 import { CapaService } from '../../capa.service';
 import { CapaCaseResponse, CapaEvidence, CapaStatus } from '../../capa.types';
 import { CapaDetailComponent } from './capa-detail.component';
@@ -15,6 +17,8 @@ import {
   CapaRevisionImpactComponent
 } from '../capa-revision-impact/capa-revision-impact.component';
 import { ProductsService } from '../../../products/products.service';
+import { AuthzService } from '../../../../core/authz/authz.service';
+import { DirectoryService } from '../../../../core/directory/directory.service';
 
 /**
  * Preuves jointes au dossier CAPA (§4.2, ISO 9001 §10.2).
@@ -25,6 +29,12 @@ import { ProductsService } from '../../../products/products.service';
  * et ne jamais laisser croire à un dossier sans preuve quand c'est le stockage
  * qui est coupé.
  */
+/** Le tableau des actions a son propre banc : ici, seule sa PRÉSENCE compte. */
+@Component({ selector: 'qos-capa-action-panel', template: '', standalone: false })
+class PanneauStub {
+  @Input() capaCaseId = '';
+}
+
 describe('CapaDetailComponent — preuves du dossier', () => {
 
   const CASE_ID = '44444444-4444-4444-4444-444444444444';
@@ -75,16 +85,22 @@ describe('CapaDetailComponent — preuves du dossier', () => {
 
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
-      declarations: [CapaDetailComponent, CapaRevisionImpactComponent],
+      declarations: [CapaDetailComponent, CapaRevisionImpactComponent, PanneauStub],
       imports: [SharedModule, UiModule, NoopAnimationsModule],
       providers: [
         { provide: CapaService, useValue: capa },
+        { provide: DirectoryService, useValue: { getByAccount: () => throwError(() => ({ status: 404 })) } },
+        // Tous les droits : ces bancs testent la fiche, pas la matrice (ADR 0078).
+        { provide: AuthzService, useValue: { can: () => of(true) } },
         // L'encart d'impact vit dans la fiche : sans ce doublon, il irait
         // chercher un HttpClient que ce banc de test ne fournit pas.
         { provide: ProductsService, useValue: { revisionRequestsForTrigger: () => of([]) } },
         { provide: MatSnackBar, useValue: snack },
         { provide: MatDialog, useValue: dialog },
-        { provide: Router, useValue: jasmine.createSpyObj('Router', ['navigate']) },
+        // routerLink demande plus que navigate : la directive calcule un href des
+        // qu elle apparait. Un espion a la seule methode navigate faisait tomber
+        // le gabarit des que l ecart d origine s affichait en lien.
+        { provide: Router, useValue: routerEspion() },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: CASE_ID }) } } }
       ]
     }).compileComponents();

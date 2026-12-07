@@ -1,0 +1,391 @@
+/* ---- Le V ----
+
+   Une colonne par phase, autant de rangs qu'il faut pour descendre au point bas
+   et remonter. La première phase occupe le rang haut à gauche, la dernière le
+   rang haut à droite : la descente puis la remontée se lisent sans qu'on ait à
+   les expliquer. C'est une grille et non des marges calculées, pour que la
+   forme tienne quelle que soit la longueur des titres — et pour qu'elle tienne
+   encore quand le client passe de cinq phases à six. */
+.v {
+  display: grid;
+  /* Les colonnes viennent du composant (`[style.grid-template-columns]`) : le
+     cycle appartient au client et n'a plus cinq phases par principe. Les rangs
+     se créent d'eux-mêmes, chaque jalon désignant le sien. */
+  gap: var(--qos-space-3);
+  margin: 0 0 var(--qos-space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.v__case {
+  display: flex;
+  min-width: 0;
+
+  /* Le rang et la colonne sont posés par le composant, depuis la donnée : les
+     phases gardent leur ordre de lecture dans le DOM — ce que suit un lecteur
+     d'écran — pendant que la grille les dispose en V. Les figer ici en
+     `data-*` supposait cinq phases, et le V s'effondrait en L dès qu'on en
+     ajoutait une sixième. */
+}
+
+/* Un jalon du V, repris du schéma de référence (docs/APQP.PNG) : bloc plein,
+   texte blanc, et une pointe vers la droite sur les deux extrémités — la 1 qui
+   lance le cycle, la 5 qui en sort vers la production.
+
+   Le bleu est celui du produit (`--qos-accent-bg`) et non celui du fichier
+   source : le schéma doit appartenir à l'application, pas ressembler à une
+   capture collée dedans. */
+.jalon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--qos-space-3);
+  flex: 1 1 auto;
+  min-width: 0;
+  /* 64 px de haut par jalon donnaient au schéma la hauteur d'une bannière :
+     sur un cycle de sept phases, le détail de la phase ouverte — ce qu'on
+     vient réellement lire — démarrait sous la ligne de flottaison. 52 px
+     reste bien au-dessus de la cible tactile de 44 px. */
+  min-height: 52px;
+  padding: var(--qos-space-3) var(--qos-space-4);
+  border: 0;
+  border-radius: var(--qos-radius-sm);
+  background: var(--qos-accent-bg);
+  color: var(--qos-accent-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease, box-shadow 0.12s ease;
+
+  &:hover { background: var(--qos-accent-bg-hover); }
+
+  /* `box-shadow` et non `outline` : la découpe en pointe rogne un contour, et
+     un focus qu'on ne voit pas ne vaut rien au clavier. */
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--qos-bg-app), 0 0 0 5px var(--qos-border-focus);
+  }
+}
+
+/* Les deux extrémités du cycle portent une pointe, comme sur le schéma —
+   repérées comme extrémités et non par leur rang, qui bouge avec le cycle. */
+.jalon--entree,
+.jalon--sortie {
+  padding-right: var(--qos-space-6);
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%);
+}
+
+/* La phase ouverte : un ton plus soutenu et un liseré clair. C'est le seul
+   endroit du schéma qui hausse la voix, et il désigne ce que montre le bloc du
+   dessous. */
+.jalon--ouvert {
+  background: var(--qos-accent-bg-hover);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55);
+
+  .jalon__rang { background: rgba(255, 255, 255, 0.32); }
+}
+
+.jalon__rang {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--qos-radius-pill);
+  background: rgba(255, 255, 255, 0.22);
+  color: var(--qos-accent-fg);
+  font-size: var(--qos-fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.jalon__titre {
+  color: var(--qos-accent-fg);
+  font-size: var(--qos-fs-sm);
+  font-weight: 600;
+  line-height: var(--qos-lh-snug);
+  text-wrap: pretty;
+}
+.invite {
+  margin: 0;
+  color: var(--qos-fg-tertiary);
+  font-size: var(--qos-fs-sm);
+}
+
+/* ---- Le détail d'une phase, sous le schéma ---- */
+.detail {
+  padding: var(--qos-space-3) var(--qos-space-4);
+  border: 1px solid var(--qos-border-subtle);
+  border-radius: var(--qos-radius-lg);
+  background: var(--qos-bg-elevated);
+}
+
+.detail__tete {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--qos-space-4);
+  margin-bottom: var(--qos-space-4);
+}
+
+.detail__rang {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--qos-radius-pill);
+  background: var(--qos-accent-bg-soft);
+  color: var(--qos-accent-fg-soft);
+  font-size: var(--qos-fs-md);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* L'intitulé prend la place restante pour que les commandes se rangent à
+   droite sans dépendre d'une largeur devinée. */
+.detail__intitule { flex: 1 1 auto; min-width: 0; }
+
+.detail__commandes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--qos-space-2);
+  flex: 0 0 auto;
+
+  /* La suppression est la seule action irréversible de l'écran : elle se
+     signale, sans crier — le bouton reste secondaire, sa couleur seule dit ce
+     qu'il fait. */
+  .danger {
+    --mdc-outlined-button-label-text-color: var(--qos-danger-fg);
+    color: var(--qos-danger-fg);
+  }
+}
+
+/* Le titre des livrables et le bouton qui en ajoute, sur la même ligne : le
+   geste est là où on lit ce qu'il complète. */
+.detail__barre {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--qos-space-4);
+  margin-bottom: var(--qos-space-2);
+}
+
+.detail__titre {
+  margin: 0;
+  font-size: var(--qos-fs-xl);
+  line-height: var(--qos-lh-snug);
+}
+
+.detail__objet {
+  margin: var(--qos-space-1) 0 0;
+  max-width: 68ch;
+  color: var(--qos-fg-secondary);
+  font-size: var(--qos-fs-sm);
+  line-height: var(--qos-lh-normal);
+}
+
+.detail__question {
+  margin: 0 0 var(--qos-space-3);
+  max-width: 68ch;
+  color: var(--qos-fg-primary);
+  font-size: var(--qos-fs-md);
+  line-height: var(--qos-lh-normal);
+  text-wrap: pretty;
+}
+
+.detail__sous-titre {
+  margin: 0;
+  font-size: var(--qos-fs-md);
+}
+
+.detail__aide {
+  margin: var(--qos-space-1) 0 var(--qos-space-3);
+  color: var(--qos-fg-secondary);
+  font-size: var(--qos-fs-sm);
+}
+
+/* Plusieurs colonnes quand la place le permet : douze livrables en une colonne
+   forcent un défilement pour une liste qu'on veut embrasser d'un regard. */
+.livrables {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--qos-space-2) var(--qos-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--qos-space-2);
+    min-height: 40px;
+    color: var(--qos-fg-primary);
+    font-size: var(--qos-fs-sm);
+    line-height: var(--qos-lh-normal);
+  }
+
+  &__libelle { flex: 1 1 auto; min-width: 0; }
+
+  /* Les actions restent en place, visibles : les révéler au survol les rend
+     introuvables au clavier et au doigt. */
+  &__actions {
+    display: flex;
+    flex: 0 0 auto;
+    gap: var(--qos-space-1);
+  }
+
+  /* La coche seulement : sans l'enfant direct, la règle rognait aussi les
+     icônes des boutons d'édition, qui ne sont pas des puces de liste. */
+  li > mat-icon {
+    flex: 0 0 auto;
+    color: var(--qos-fg-disabled);
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* Sous 1024 px, cinq colonnes tombent sous 180 px et les titres se hachent.
+   Le V se déplie en escalier vertical : la descente puis la remontée restent
+   lisibles par le retrait, qui change seulement d'axe. */
+@media (max-width: 1024px) {
+  /* `!important` parce que le composant pose les colonnes en style en ligne :
+     c'est la seule déclaration qui puisse le reprendre. */
+  .v {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .v__case {
+    grid-row: auto !important;      /* l'ordre du DOM reprend la main */
+    grid-column: auto !important;
+
+    /* Le retrait rend la descente puis la remontée, en changeant d'axe. Au-delà
+       du quatrième niveau il se stabilise : un cycle très long décalerait ses
+       phases centrales hors de l'écran. */
+    &[data-niveau='2'] { padding-left: var(--qos-space-6); }
+    &[data-niveau='3'] { padding-left: var(--qos-space-10); }
+    &[data-niveau='4'] { padding-left: var(--qos-space-12); }
+  }
+
+  /* La pointe désignait la phase de droite ; en colonne elle pointe dans le
+     vide. */
+  .jalon--entree,
+  .jalon--sortie {
+    padding-right: var(--qos-space-5);
+    clip-path: none;
+  }
+
+  .detail__tete { flex-wrap: wrap; }
+
+  .detail__commandes,
+  .detail__barre {
+    width: 100%;
+  }
+}
+
+/* --- la ligne d'un livrable ------------------------------------------------
+   La case a cocher a remplace une icone decorative : le libelle devient donc un
+   bouton, et il lui faut une cible lisible sans devenir un bloc colore. */
+
+.livrables__ouvrir {
+  display: flex;
+  align-items: center;
+  gap: var(--qos-space-2);
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover .livrables__libelle,
+  &:focus-visible .livrables__libelle {
+    text-decoration: underline;
+  }
+}
+
+.livrables__ppap {
+  flex: 0 0 auto;
+  color: var(--qos-text-muted);
+  font-weight: 700;
+  /* L'asterisque colle au libelle qu'elle marque : espacee, elle se lirait comme
+     une note de bas de page orpheline. */
+  margin-left: calc(-1 * var(--qos-space-1));
+}
+
+.livrables__preuve {
+  flex: 0 0 auto;
+  color: var(--qos-text-muted);
+  font-size: 1.125rem;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+
+/* --- ce que le livrable produit, et ou il en est ---------------------------
+   Le bouton du livrable porte desormais trois lignes : son intitule, l'artefact
+   attendu, puis son etat. Il passe donc en colonne -- aligne en ligne, la
+   troisieme ligne aurait ecrase l'intitule des que le texte depassait. */
+
+.livrables__ouvrir {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.livrables__ligne {
+  display: flex;
+  align-items: center;
+  gap: var(--qos-space-2);
+  min-width: 0;
+}
+
+.livrables__artefact {
+  color: var(--qos-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.livrables__etat {
+  display: flex;
+  align-items: center;
+  gap: var(--qos-space-2);
+}
+
+.livrables__pourcent {
+  color: var(--qos-text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* La pastille dit l'etat d'un mot : « BLOCKED » n'apprend rien a qui n'ecrit
+   pas le serveur, et un livrable bloque n'est ni a faire ni en cours. */
+.statut {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.statut--not-started { background: #f5f5f5; color: #424242; }
+.statut--in-progress { background: #e3f2fd; color: #0d47a1; }
+.statut--blocked     { background: #fbe9e7; color: #b71c1c; }
+.statut--done        { background: #e8f5e9; color: #1b5e20; }
+
+/* Le type du projet, sous l'en-tete : il dit pourquoi le projet existe, et
+   l'en-tete partage ne sait porter qu'un titre et un sous-titre. */
+.projet-type {
+  margin: calc(-1 * var(--qos-space-2)) 0 var(--qos-space-3);
+  color: var(--qos-text-muted);
+  font-size: 0.8125rem;
+}

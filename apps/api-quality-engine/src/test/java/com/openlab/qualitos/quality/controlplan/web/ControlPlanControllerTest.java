@@ -14,7 +14,7 @@ import com.openlab.qualitos.quality.controlplan.domain.InputOutput;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithAnonymousUser;
@@ -66,7 +66,8 @@ class ControlPlanControllerTest {
             PLAN, PRODUCT, ControlPlanPhase.PRODUCTION, "CP-4471", 1,
             ControlPlanStatus.DRAFT, null, null, null, NOW, NOW, null, null);
     static final ControlPlanDto.LineView LINE_VIEW = new ControlPlanDto.LineView(
-            LINE, 10, null, "Tour CN 3", "12", "Diamètre", CharacteristicType.PRODUCT,
+            LINE, 10, null, "Tour CN 3", "12", "Diamètre", "Cote de coupe",
+            CharacteristicType.PRODUCT,
             null, "Ø 20", null, null, "mm", "Micromètre", "100 % (automatisé)", "1/h",
             "Carte X-R", "Tri à 100 %", null, "SOP-103", InputOutput.OUTPUT,
             "Opérateur de ligne", "Journal qualité");

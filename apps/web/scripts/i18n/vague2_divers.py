@@ -33,12 +33,15 @@ TRANSLATIONS = {
     # --- nav ---------------------------------------------------------
     'nav.admin-api-keys': ("Clés d'API", 'API keys', 'Claves de API', 'مفاتيح API', 'APIキー', 'API 密钥'),
     'nav.admin-audit-log': ("Journal d'audit", 'Audit log', 'Registro de auditoría', 'سجل التدقيق', '監査ログ', '审计日志'),
+    'nav.admin-competences': ('Ateliers de compétence', 'Competency workshops', 'Talleres de competencia', 'ورش الكفاءة', '能力ワークショップ', '能力工作坊'),
     'nav.admin-connectors': ('Connecteurs', 'Connectors', 'Conectores', 'الموصّلات', 'コネクタ', '连接器'),
-    'nav.admin-modules': ('Modules du tenant', 'Tenant modules', 'Módulos del inquilino', 'وحدات المستأجر', 'テナントのモジュール', '租户模块'),
+    # L'ecran porte l'activation des modules ET leur palier de facturation :
+    # son libelle le disait a moitie.
+    'nav.admin-modules': ('Modules et facturation', 'Modules and billing', 'Módulos y facturación', 'الوحدات والفوترة', 'モジュールと請求', '模块与计费'),
     'nav.admin-quotas': ("Quotas d'API", 'API quotas', 'Cuotas de API', 'حصص API', 'APIクォータ', 'API 配额'),
     'nav.admin-webhooks': ('Webhooks', 'Webhooks', 'Webhooks', 'خطافات الويب', 'Webhook', 'Webhook'),
     'nav.administration': ('Administration', 'Administration', 'Administración', 'الإدارة', '管理', '管理'),
-    'nav.calibration': ('Calibration', 'Calibration', 'Calibración', 'المعايرة', '校正', '校准'),
+    'nav.calibration': ('Instruments', 'Instruments', 'Instrumentos', 'أدوات القياس', '計測器', '仪器'),
     'nav.conformite': ('Conformité', 'Compliance', 'Cumplimiento', 'الامتثال', 'コンプライアンス', '合规'),
     'nav.conformite-cyber-nis-2': ('Conformité — Cyber (NIS 2)', 'Compliance — Cyber (NIS 2)', 'Cumplimiento — Ciber (NIS 2)', 'الامتثال — السيبراني (NIS 2)', 'コンプライアンス — サイバー（NIS 2）', '合规 — 网络（NIS 2）'),
     'nav.conformite-donnees-rgpd': ('Conformité — Données (RGPD)', 'Compliance — Data (GDPR)', 'Cumplimiento — Datos (RGPD)', 'الامتثال — البيانات (GDPR)', 'コンプライアンス — データ（GDPR）', '合规 — 数据（GDPR）'),

@@ -1,20 +1,35 @@
 import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Observable } from 'rxjs';
+import { finalize } from 'rxjs/operators';
 
 import { AuthService } from '../../../../core/auth/auth.service';
+import { DirectoryUser } from '../../../../core/directory/directory.types';
+import { safeErrorMessage } from '../../../../core/http/error-message';
+import { StandardsExtrasService } from '../../../standards-extras/standards-extras.service';
+import { MockAuditReport } from '../../../standards-extras/standards-extras.types';
 import {
   TreeNodeDialogComponent, TreeNodeDialogData, TreeNodeResult
 } from '../tree-node-dialog/tree-node-dialog.component';
 import { StandardsService } from '../../standards.service';
 import {
-  AdoptionResponse, AiDraftResponse, AlignmentReport, AuditBlancReport, CertificationBlancReport,
+  AdoptionResponse, AiDraftResponse, AlignmentReport, AuditBlancReport,
   ClauseDetail, ClauseRequest, DocumentTemplate, DossierResponse, EvidenceResponse, EvidenceType,
   ProcessTemplate, RequirementDetail, RequirementRequest, RoadmapStageResponse, RoadmapSummary,
-  SectionDetail, SectionRequest, StageStatus, StandardDetail, StandardRevision, StoryboardResponse
+  SectionDetail, SectionRequest, StageStatus, StandardDetail, StandardRevision, StoryboardResponse,
+  UpdateStageRequest
 } from '../../standards.types';
+
+/**
+ * Les rôles que `MockAuditController` accepte pour lancer un audit blanc IA.
+ * Écrits ici pour ne pas proposer un bouton qu'on sait refusé ; le serveur
+ * reste seul juge.
+ */
+const MOCK_AUDIT_ROLES = [
+  'quality_manager', 'director_quality', 'auditor', 'admin', 'admin_tenant', 'super_admin'
+];
 
 @Component({
   selector: 'qos-standards-detail',
@@ -33,16 +48,22 @@ export class StandardsDetailComponent implements OnInit {
   alignment?: AlignmentReport;
   roadmap?: RoadmapSummary;
   audit?: AuditBlancReport;
+  /** L'analyse d'écarts par règles n'a pas pu être lue : on le dit, on propose de relancer. */
+  auditFailed = false;
   evidence: EvidenceResponse[] = [];
+
+  /** Audit blanc IA (ADR 0033) : exécutions passées de CETTE adoption, la plus récente d'abord. */
+  mockAuditRuns: MockAuditReport[] = [];
+  mockAuditRunning = false;
+  mockAuditError?: string;
+  /** Faute de rôle lisible (dev, claims absents) on n'ampute pas l'écran : le serveur tranche. */
+  canRunMockAudit = true;
 
   dossier?: DossierResponse;
   generatingDossier = false;
 
   storyboard?: StoryboardResponse;
   generatingStoryboard = false;
-
-  certBlanc?: CertificationBlancReport;
-  runningCertBlanc = false;
 
   docTemplates: DocumentTemplate[] = [];
   processTemplates: ProcessTemplate[] = [];
@@ -60,8 +81,13 @@ export class StandardsDetailComponent implements OnInit {
 
   // Onglet actif (piloté pour le saut « Couvrir cet écart »).
   selectedTab = 0;
-  /** Index de l'onglet « Mes preuves » dans le mat-tab-group (ordre statique). */
-  private readonly EVIDENCE_TAB_INDEX = 4;
+  /**
+   * Index de l'onglet « Mes preuves » dans le mat-tab-group (ordre statique) :
+   * Exigences, Bibliotheque, Cartographie, Roadmap, Audit blanc, Mes preuves.
+   * Il valait 4, soit l'onglet « Audit blanc » : « Couvrir cet ecart » laissait
+   * donc le lecteur sur la page d'ou il venait de cliquer.
+   */
+  private readonly EVIDENCE_TAB_INDEX = 5;
 
   readonly stageStatuses: StageStatus[] = ['NOT_STARTED', 'IN_PROGRESS', 'DONE', 'SKIPPED'];
   readonly evidenceTypes: EvidenceType[] = [
@@ -74,12 +100,21 @@ export class StandardsDetailComponent implements OnInit {
     private readonly svc: StandardsService,
     private readonly auth: AuthService,
     private readonly dialog: MatDialog,
-    private readonly snack: MatSnackBar
+    private readonly snack: MatSnackBar,
+    private readonly router: Router,
+    private readonly extras: StandardsExtrasService
   ) {}
 
   ngOnInit(): void {
     this.adoptionId = this.route.snapshot.paramMap.get('id')!;
+    this.canRunMockAudit = this.hasAuditRole();
     this.reloadAll();
+  }
+
+  /** Les rôles habilités à déclencher l'audit blanc IA (miroir de `MockAuditController`). */
+  private hasAuditRole(): boolean {
+    const roles = this.auth.snapshot()?.roles ?? [];
+    return roles.length === 0 || roles.some(r => MOCK_AUDIT_ROLES.includes(r));
   }
 
   private reloadAll(): void {
@@ -125,14 +160,79 @@ export class StandardsDetailComponent implements OnInit {
       next: r => this.roadmap = r,
       error: e => console.warn('[standards-detail] getRoadmap failed', e?.status)
     });
-    this.svc.getAuditBlanc(this.adoptionId).subscribe({
-      next: r => this.audit = r,
-      error: e => console.warn('[standards-detail] getAuditBlanc failed', e?.status)
-    });
+    this.loadAuditBlanc();
+    this.loadMockAuditRuns();
     this.svc.listEvidence(this.adoptionId).subscribe({
       next: r => this.evidence = r,
       error: e => console.warn('[standards-detail] listEvidence failed', e?.status)
     });
+  }
+
+  // ---- Audit blanc ----
+
+  /**
+   * L'analyse d'écarts par règles. Son échec laissait l'onglet VIDE, sans un mot
+   * : on retient le refus pour pouvoir le dire et le relancer.
+   */
+  loadAuditBlanc(): void {
+    this.auditFailed = false;
+    this.svc.getAuditBlanc(this.adoptionId).subscribe({
+      next: r => this.audit = r,
+      error: e => {
+        console.warn('[standards-detail] getAuditBlanc failed', e?.status);
+        this.auditFailed = true;
+      }
+    });
+  }
+
+  /** Les audits blancs IA déjà passés sur cette adoption (relecture, deep link). */
+  private loadMockAuditRuns(): void {
+    this.extras.mockAuditHistory(this.adoptionId).subscribe({
+      next: runs => this.mockAuditRuns = runs,
+      error: e => console.warn('[standards-detail] mockAuditHistory failed', e?.status)
+    });
+  }
+
+  /**
+   * Lance un audit blanc IA sur cette norme adoptée (§8.4 onglet 7, ADR 0033) et
+   * ouvre son rapport.
+   *
+   * <p>La capacité existait, sans porte depuis la fiche de la norme : il fallait
+   * passer par le hub IMS et y re-sélectionner l'adoption qu'on avait sous les
+   * yeux. Le rapport vit dans son écran dédié — un audit blanc se partage par
+   * son URL et se relit plus tard.
+   */
+  runMockAudit(): void {
+    if (this.mockAuditRunning) return;
+    this.mockAuditRunning = true;
+    this.mockAuditError = undefined;
+    this.extras.runMockAudit(this.adoptionId)
+      .pipe(finalize(() => this.mockAuditRunning = false))
+      .subscribe({
+        next: report => this.openMockAudit(report.id),
+        error: err => this.mockAuditError = this.mockAuditErrorMessage(err)
+      });
+  }
+
+  openMockAudit(runId: string): void {
+    this.router.navigate(['/standards-ims', 'audit-blanc-ia', this.adoptionId, runId]);
+  }
+
+  /** Niveau de préparation d'une exécution, en pourcentage entier. */
+  readinessLabel(readiness: number): string {
+    return `${Math.round(readiness)} %`;
+  }
+
+  private mockAuditErrorMessage(err: unknown): string {
+    const status = (err as { status?: number } | null)?.status;
+    if (status === 409) {
+      return $localize`:@@standards.detail.mock-audit-no-clause:Cette norme adoptée n'expose aucune clause exploitable : chargez son référentiel avant de lancer un audit blanc IA.`;
+    }
+    if (status === 403) {
+      return $localize`:@@standards.detail.mock-audit-forbidden:Lancer un audit blanc IA relève du pilotage qualité : demandez-le au manager qualité ou à l'auditeur.`;
+    }
+    return safeErrorMessage(err,
+      $localize`:@@standards.detail.mock-audit-failed:L'audit blanc IA n'a pas pu être lancé. Réessayez dans quelques minutes.`);
   }
 
   /** Ensemble des IDs d'exigences couvertes par au moins une preuve (vue Exigences). */
@@ -144,9 +244,53 @@ export class StandardsDetailComponent implements OnInit {
 
   changeStageStatus(stage: RoadmapStageResponse, status: StageStatus): void {
     if (stage.status === status) return;
-    this.svc.updateStage(this.adoptionId, stage.id, { status }).subscribe({
+    this.patchStage(stage, { status },
+      $localize`:@@standards.detail.stage-updated:Étape ${stage.stepNumber}:step: → ${status}:status:`);
+  }
+
+  /**
+   * Le responsable d'une étape est une personne de l'annuaire, choisie dans la
+   * liste déroulante — pas un rôle écrit à la main. Le rôle type du modèle
+   * (« Pilote certif », « Direction ») reste affiché en indication : il dit
+   * quelle fonction est attendue, l'annuaire dit qui l'assume ici.
+   */
+  changeStageOwner(stage: RoadmapStageResponse, user: DirectoryUser | null): void {
+    // Vider la case ne retire pas le responsable : le serveur n'applique que les
+    // champs renseignes, et un `null` y serait un appel sans effet. On s'abstient
+    // donc plutot que de laisser croire a un retrait qui n'a pas eu lieu.
+    const assigneeId = user?.accountId;
+    if (!assigneeId || stage.assigneeId === assigneeId) return;
+    this.patchStage(stage, { assigneeId },
+      $localize`:@@standards.detail.stage-owner-updated:Responsable de l'étape ${stage.stepNumber}:step: enregistré`);
+  }
+
+  /**
+   * L'échéance remplace la durée indicative du modèle : une durée (« 3-5 sem »)
+   * ne dit pas quand l'étape doit être finie, et c'est la seule chose qu'un
+   * pilote de certification a besoin de lire dans ce tableau.
+   */
+  changeStageDeadline(stage: RoadmapStageResponse, valeur: Date | null): void {
+    // Meme raison que pour le responsable : une echeance ne s'effface pas d'ici.
+    const plannedEndDate = StandardsDetailComponent.enDateIso(valeur);
+    if (!plannedEndDate || stage.plannedEndDate === plannedEndDate) return;
+    this.patchStage(stage, { plannedEndDate },
+      $localize`:@@standards.detail.stage-deadline-updated:Échéance de l'étape ${stage.stepNumber}:step: enregistrée`);
+  }
+
+  /** L'échéance du serveur en {@code Date} locale, pour le calendrier. */
+  dateDeEcheance(stage: RoadmapStageResponse): Date | null {
+    return StandardsDetailComponent.enDateLocale(stage.plannedEndDate);
+  }
+
+  /** Une seule écriture, un seul rechargement : les trois cases le partagent. */
+  private patchStage(
+    stage: RoadmapStageResponse,
+    patch: UpdateStageRequest,
+    message: string
+  ): void {
+    this.svc.updateStage(this.adoptionId, stage.id, patch).subscribe({
       next: () => {
-        this.snack.open($localize`:@@standards.detail.stage-updated:Étape ${stage.stepNumber}:step: → ${status}:status:`, $localize`:@@common.ok:OK`, { duration: 2000 });
+        this.snack.open(message, $localize`:@@common.ok:OK`, { duration: 2000 });
         this.svc.getRoadmap(this.adoptionId).subscribe({
           next: r => this.roadmap = r,
           error: e => console.warn('[standards-detail] getRoadmap reload failed', e?.status)
@@ -154,6 +298,26 @@ export class StandardsDetailComponent implements OnInit {
       },
       error: () => this.snack.open($localize`:@@standards.detail.stage-update-error:Échec de la mise à jour`, $localize`:@@common.close:Fermer`, { duration: 3000 })
     });
+  }
+
+  /**
+   * Le calendrier Material porte un {@code Date} ; le serveur attend
+   * « aaaa-mm-jj ». La conversion lit les composantes LOCALES : passer par
+   * {@code toISOString} reculerait la date d'un jour à l'ouest de Greenwich.
+   */
+  private static enDateIso(valeur: Date | null): string | null {
+    if (!(valeur instanceof Date) || Number.isNaN(valeur.getTime())) return null;
+    const mois = String(valeur.getMonth() + 1).padStart(2, '0');
+    const jour = String(valeur.getDate()).padStart(2, '0');
+    return `${valeur.getFullYear()}-${mois}-${jour}`;
+  }
+
+  /** L'inverse, composante par composante — même piège de fuseau. */
+  private static enDateLocale(valeur: string | null | undefined): Date | null {
+    if (!valeur) return null;
+    const parties = /^(\d{4})-(\d{2})-(\d{2})/.exec(valeur);
+    if (!parties) return null;
+    return new Date(+parties[1], +parties[2] - 1, +parties[3]);
   }
 
   // ---- Arborescence d'un référentiel du tenant (§8) ----
@@ -358,23 +522,6 @@ export class StandardsDetailComponent implements OnInit {
     URL.revokeObjectURL(url);
   }
 
-  // ---- Certification à blanc ----
-
-  runCertificationBlanc(): void {
-    this.runningCertBlanc = true;
-    this.svc.runCertificationBlanc(this.adoptionId).subscribe({
-      next: r => {
-        this.certBlanc = r;
-        this.runningCertBlanc = false;
-        this.snack.open($localize`:@@standards.detail.cert-blanc-success:Certification à blanc simulée et ancrée`, $localize`:@@common.ok:OK`, { duration: 2500 });
-      },
-      error: () => {
-        this.runningCertBlanc = false;
-        this.snack.open($localize`:@@standards.detail.cert-blanc-error:Échec de la simulation`, $localize`:@@common.close:Fermer`, { duration: 3000 });
-      }
-    });
-  }
-
   // ---- Bibliothèque documentaire ----
 
   downloadTemplate(t: DocumentTemplate): void {
@@ -437,7 +584,80 @@ export class StandardsDetailComponent implements OnInit {
   }
 
   severityClass(sev: string): string {
-    return sev === 'CRITICAL' ? 'sev-crit' : sev === 'MAJOR' ? 'sev-maj' : 'sev-min';
+    return sev === 'MAJOR' ? 'sev-crit' : sev === 'MINOR' ? 'sev-maj' : 'sev-min';
+  }
+
+  /**
+   * Le terme de la certification, en clair.
+   *
+   * <p>Le tableau affichait le code brut du serveur — « CRITICAL », « MAJOR » —
+   * et « critique » n'existe pas dans le vocabulaire d'un organisme
+   * certificateur : un auditeur classe en non-conformité <b>majeure</b>
+   * (bloquante jusqu'à sa levée), <b>mineure</b> (plan d'actions attendu) ou en
+   * <b>observation</b> (piste d'amélioration, pas une non-conformité). Afficher
+   * « critique » faisait préparer une réponse à un reproche qui ne viendra pas.
+   */
+  severityLabel(sev: string): string {
+    return sev === 'MAJOR'
+      ? $localize`:@@standards.detail.finding-major:Non-conformité majeure`
+      : sev === 'MINOR'
+        ? $localize`:@@standards.detail.finding-minor:Non-conformité mineure`
+        : $localize`:@@standards.detail.finding-observation:Observation`;
+  }
+
+  /**
+   * Le verbe de la norme, en clair.
+   *
+   * <p>La ligne d'exigence affichait « MUST », « SHOULD », « MAY » — des codes
+   * d'énumération, non traduits, posés à cóté du texte d'une clause ISO. Or ce
+   * verbe n'est pas une étiquette interne : les Directives ISO/IEC, Partie 2,
+   * lui donnent un sens opposable — « doit » énonce une exigence, « devrait »
+   * une recommandation, « peut » une permission. C'est lui qui décide si un
+   * manquement peut être une non-conformité ; il mérite d'être lisible.
+   */
+  obligationVerbLabel(ob: string | undefined | null): string {
+    if (ob === 'MUST') return $localize`:@@standards.detail.obligation-must:Exigée`;
+    if (ob === 'SHOULD') return $localize`:@@standards.detail.obligation-should:Recommandée`;
+    if (ob === 'MAY') return $localize`:@@standards.detail.obligation-may:Facultative`;
+    return ob ? String(ob) : '—';
+  }
+
+  /** Ce que le verbe engage, au survol de l'étiquette. */
+  obligationVerbHint(ob: string | undefined | null): string {
+    if (ob === 'MUST') {
+      return $localize`:@@standards.detail.obligation-must-hint:La norme dit « doit » : son manquement est une non-conformité.`;
+    }
+    if (ob === 'SHOULD') {
+      return $localize`:@@standards.detail.obligation-should-hint:La norme dit « devrait » : son manquement n'est pas une non-conformité, mais une observation.`;
+    }
+    return $localize`:@@standards.detail.obligation-may-hint:La norme dit « peut » : la disposition est permise, jamais exigible.`;
+  }
+
+  /**
+   * Le niveau de risque de l'exigence, dit pour ce qu'il est : un ordre de
+   * passage dans le programme d'audit, pas une gravité de constat.
+   *
+   * <p>La ligne affichait « CRITICAL » en rouge, contre le texte d'une clause ISO
+   * — et aucune norme ne publie cette échelle à quatre niveaux. Le client lisait
+   * donc, sur une clause, un mot que son auditeur n'emploiera pas et un degré
+   * qu'il ne retiendra pas : la gravité d'un constat se décide sur la preuve
+   * trouvée (ISO/IEC 17021-1, 3.12 et 3.13), jamais d'avance sur la clause. Ce
+   * qui reste légitime, et que l'étiquette dit maintenant, c'est l'approche par
+   * les risques du programme d'audit (ISO 19011, 6.3) : par quoi commencer.
+   */
+  auditPriorityLabel(risk: string | undefined | null): string {
+    if (risk === 'CRITICAL' || risk === 'HIGH') {
+      return $localize`:@@standards.detail.audit-priority-high:À vérifier en premier`;
+    }
+    if (risk === 'MEDIUM') {
+      return $localize`:@@standards.detail.audit-priority-medium:À vérifier`;
+    }
+    return $localize`:@@standards.detail.audit-priority-low:À vérifier en dernier`;
+  }
+
+  /** Pourquoi cette étiquette n'est pas une gravité, au survol. */
+  get auditPriorityHint(): string {
+    return $localize`:@@standards.detail.audit-priority-hint:Ordre de passage dans le programme d'audit (ISO 19011, 6.3). Ce n'est pas la gravité d'un constat : celle-ci se décide sur la preuve trouvée.`;
   }
 
   ncClass(type: string): string {

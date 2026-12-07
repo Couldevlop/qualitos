@@ -2,7 +2,7 @@
   i18n-title="@@audits.create.title"
   title="Nouveau plan d'audit"
   i18n-subtitle="@@audits.create.subtitle"
-  subtitle="Définis le périmètre, le type et la date de l'audit. La checklist et les findings seront ajoutés ensuite."
+  subtitle="Définissez le périmètre, le type et la date de l'audit. La checklist et les findings seront ajoutés ensuite."
   [formGroup]="form"
   [submitting]="submitting"
   [submitDisabled]="form.invalid"
@@ -42,6 +42,15 @@
              placeholder="Ex. : ISO_9001, IATF_16949, ISO_27001">
     </mat-form-field>
   </div>
+
+  <!-- L'annuaire en lecture restreinte (ADR 0091) : tout membre peut confier
+       l'audit à un collègue. Par défaut : soi-même. -->
+  <qos-user-picker class="full" formControlName="leadAuditorId" required
+                   data-test="auditeur-responsable"
+                   i18n-label="@@audits.lead-auditor" label="Auditeur responsable"
+                   i18n-hint="@@audits.lead-auditor.hint"
+                   hint="Celui ou celle qui conduit l'audit et signe le rapport. Par défaut : vous."
+                   (userSelected)="onLeadAuditor($event)"></qos-user-picker>
 
   <mat-form-field appearance="outline" class="full">
     <mat-label i18n="@@audits.create.scheduled-date">Date prévue (optionnel)</mat-label>

@@ -10,7 +10,7 @@
   display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap;
   background: #fff; padding: 16px; border-radius: 12px;
 }
-.search-form .mode  { min-width: 360px; flex: 0 0 auto; }
+.search-form .mode  { min-width: min(360px, 100%); flex: 0 0 auto; }
 .search-form .query { flex: 1 1 320px; }
 .search-form button { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; }
 
@@ -24,7 +24,6 @@
 .empty-state mat-icon { font-size: 48px; height: 48px; width: 48px; opacity: 0.4; }
 .empty-state p { margin: 0; }
 
-.table-wrap { background: var(--qos-bg-elevated); border: 1px solid var(--qos-border-subtle); border-radius: var(--qos-radius-lg); overflow: hidden; }
 .title-link { color: var(--mat-sys-primary, #1565c0); cursor: pointer; }
 .title-link:hover { text-decoration: underline; }
 .dim { color: rgba(0,0,0,0.5); font-size: 11px; }

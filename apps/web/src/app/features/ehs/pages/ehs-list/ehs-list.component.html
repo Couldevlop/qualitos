@@ -2,7 +2,7 @@
   <header class="head">
     <div>
       <h1 i18n="@@ehs.list.title">EHS — Incidents</h1>
-      <p i18n="@@ehs.list.subtitle">Environnement, hygiène, sécurité (CLAUDE.md §4.11) — déclaration, investigation, mitigation.</p>
+      <p i18n="@@ehs.list.subtitle">Environnement, hygiène, sécurité — déclaration, investigation, mitigation.</p>
     </div>
     <button mat-flat-button color="primary" (click)="openReport()">
       <mat-icon>warning</mat-icon> <span i18n="@@ehs.list.report-incident">Déclarer un incident</span>
@@ -41,7 +41,7 @@
       <mat-label i18n="@@common.status">Statut</mat-label>
       <mat-select [formControl]="statusFilter">
         <mat-option [value]="''" i18n="@@common.all">Tous</mat-option>
-        <mat-option *ngFor="let s of statuses" [value]="s">{{ s }}</mat-option>
+        <mat-option *ngFor="let s of statuses" [value]="s">{{ s | statusLabel }}</mat-option>
       </mat-select>
     </mat-form-field>
     <mat-form-field appearance="outline">
@@ -55,7 +55,7 @@
       <mat-label i18n="@@ehs.list.severity">Sévérité</mat-label>
       <mat-select [formControl]="severityFilter">
         <mat-option [value]="''" i18n="@@ehs.list.severity-all">Toutes</mat-option>
-        <mat-option *ngFor="let s of severities" [value]="s">{{ s }}</mat-option>
+        <mat-option *ngFor="let s of severities" [value]="s">{{ s | severityLabel }}</mat-option>
       </mat-select>
     </mat-form-field>
   </div>
@@ -85,12 +85,12 @@
 
       <ng-container matColumnDef="severity">
         <th mat-header-cell *matHeaderCellDef i18n="@@ehs.list.severity">Sévérité</th>
-        <td mat-cell *matCellDef="let i"><span [class]="severityBadge(i.severity)">{{ i.severity }}</span></td>
+        <td mat-cell *matCellDef="let i"><span [class]="severityBadge(i.severity)">{{ i.severity | severityLabel }}</span></td>
       </ng-container>
 
       <ng-container matColumnDef="status">
         <th mat-header-cell *matHeaderCellDef i18n="@@common.status">Statut</th>
-        <td mat-cell *matCellDef="let i"><span [class]="statusBadge(i.status)">{{ i.status }}</span></td>
+        <td mat-cell *matCellDef="let i"><span [class]="statusBadge(i.status)">{{ i.status | statusLabel }}</span></td>
       </ng-container>
 
       <ng-container matColumnDef="occurredAt">

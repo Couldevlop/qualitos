@@ -81,6 +81,17 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  // LE BLOC CONTENEUR DE CE QUI DEFILE ICI. Sans `relative`, aucun ancetre de
+  // la page n'est positionne : un enfant en `position: absolute` s'ancre alors
+  // au document et echappe au decoupage de ce conteneur. Les elements reserves
+  // aux lecteurs d'ecran (`.sr-only`, `.visually-hidden`, le selecteur de
+  // fichier cache) sont exactement cela -- invisibles, mais poses a 3 700 px du
+  // haut d'une fiche longue. Le document gagnait leur profondeur : un SECOND
+  // ascenseur apparaissait, celui-la deplacait toute l'application et ne
+  // decouvrait qu'une zone blanche, l'ecran restant colle en haut. Les ancrer
+  // ici les remet dans ce qui defile, et ils cessent d'exister pour la mise en
+  // page du document.
+  position: relative;
   background: var(--qos-bg-app);
   // Le défilement s'arrête au bord du contenu au lieu d'entraîner la page
   // entière, et le mouvement reste continu au doigt sur mobile.
@@ -433,6 +444,42 @@
   pointer-events: none;
 }
 
+/* Bouton de recherche replié : visible sur téléphone seulement. */
+.qos-topbar__search-toggle { display: none; }
+
+/* Le thème est réglé depuis la barre sur grand écran : ces entrées du menu de
+   profil ne servent que sur téléphone, où la barre n'a plus la place. */
+.qos-user__theme { display: none; }
+
+/*
+ * Téléphone (< 600 px). Mesuré à 390 px : le champ de recherche, même réduit,
+ * recouvrait le sélecteur de langue (la langue ne se changeait plus) et son
+ * raccourci « Ctrl K » chevauchait le bouton du menu. La recherche se replie en
+ * un bouton qui déploie le champ sur toute la barre ; le sélecteur de thème
+ * passe dans le menu du profil.
+ */
+@media (max-width: 599px) {
+  .qos-topbar { padding: 0 var(--qos-space-3); gap: var(--qos-space-2); }
+  .qos-topbar__search-toggle { display: inline-flex; }
+  .qos-topbar__search { display: none; }
+  .qos-topbar__kbd { display: none; }
+  .qos-topbar__actions { margin-left: auto; gap: var(--qos-space-1); }
+  .qos-topbar__actions qos-theme-toggle { display: none; }
+  .qos-user__theme { display: block; border-bottom: 1px solid var(--qos-border-subtle); }
+
+  .qos-topbar--search-open .qos-topbar__search {
+    display: block;
+    position: absolute;
+    top: 50%;
+    left: var(--qos-space-3);
+    right: var(--qos-space-3);
+    transform: translateY(-50%);
+    max-width: none;
+    z-index: 2;
+  }
+  .qos-topbar--search-open .qos-topbar__search-input { padding-right: var(--qos-space-3); }
+}
+
 .qos-topbar__actions {
   display: flex;
   align-items: center;
@@ -540,7 +587,7 @@
 /* Le panneau est large et scrollable : une notification tient sur 3 lignes. */
 ::ng-deep .qos-notifications-panel.mat-mdc-menu-panel {
   max-width: 380px;
-  min-width: 340px;
+  min-width: min(340px, 100%);
   max-height: 60vh;
 }
 
@@ -578,7 +625,7 @@
 }
 
 ::ng-deep .qos-notification--unread {
-  border-left-color: var(--qos-accent-fg);
+  border-left-color: var(--qos-accent-bg);
   background: var(--qos-bg-subtle);
 }
 
@@ -592,7 +639,7 @@
 ::ng-deep .qos-notification__icon[data-type='SUCCESS'] { color: var(--qos-success-fg); }
 ::ng-deep .qos-notification__icon[data-type='WARNING'] { color: var(--qos-warn-fg); }
 ::ng-deep .qos-notification__icon[data-type='ALERT']   { color: var(--qos-danger-fg); }
-::ng-deep .qos-notification__icon[data-type='INFO']    { color: var(--qos-accent-fg); }
+::ng-deep .qos-notification__icon[data-type='INFO']    { color: var(--qos-accent-fg-soft); }
 
 ::ng-deep .qos-notification__text {
   display: flex;
@@ -623,7 +670,7 @@
   color: var(--qos-text-tertiary, var(--qos-text-secondary));
 }
 
-::ng-deep .qos-user-panel.mat-mdc-menu-panel { min-width: 240px; }
+::ng-deep .qos-user-panel.mat-mdc-menu-panel { min-width: min(240px, 100%); }
 
 ::ng-deep .qos-user__head {
   flex-direction: column;
@@ -636,4 +683,62 @@
 ::ng-deep .qos-user__roles {
   font-size: 0.75rem;
   color: var(--qos-text-secondary);
+}
+
+/* ============================================================
+ * Recherche d'écran — liste des propositions sous le champ.
+ * ============================================================ */
+.qos-search-list {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 6px);
+  z-index: 70;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  max-height: min(420px, 70dvh);
+  overflow-y: auto;
+  background: var(--qos-bg-elevated);
+  border: 1px solid var(--qos-border-subtle);
+  border-radius: var(--qos-radius-md);
+  box-shadow: var(--qos-shadow-lg);
+
+  &__item {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 6px 10px;
+    border-radius: var(--qos-radius-sm);
+    cursor: pointer;
+    color: var(--qos-fg-primary);
+
+    &--active { background: var(--qos-accent-bg-soft); }
+  }
+
+  &__icon { font-size: 20px; color: var(--qos-fg-secondary); }
+
+  &__label {
+    font-size: var(--qos-fs-sm);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__group {
+    font-size: var(--qos-fs-xs);
+    color: var(--qos-fg-tertiary);
+    white-space: nowrap;
+  }
+
+  &__empty {
+    padding: 12px 10px;
+    font-size: var(--qos-fs-sm);
+    color: var(--qos-fg-secondary);
+  }
+}
+
+@media (max-width: 480px) {
+  .qos-search-list__group { display: none; }
 }

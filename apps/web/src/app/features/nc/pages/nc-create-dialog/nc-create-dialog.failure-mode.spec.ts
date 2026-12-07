@@ -3,10 +3,12 @@ import { MatDialogRef } from '@angular/material/dialog';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { SharedModule } from '../../../../shared/shared.module';
+import { DirectoryService } from '../../../../core/directory/directory.service';
+import { UserPickerModule } from '../../../../shared/user-picker/user-picker.module';
 import { UiModule } from '../../../../shared/ui/ui.module';
 import { FmeaService } from '../../../fmea/fmea.service';
 import { FmeaItemResponse, FmeaProjectResponse } from '../../../fmea/fmea.types';
@@ -15,6 +17,15 @@ import { ProductResponse } from '../../../products/products.types';
 import { NcService } from '../../nc.service';
 import { NcResponse } from '../../nc.types';
 import { NcCreateDialogComponent } from './nc-create-dialog.component';
+
+/**
+ * Un annuaire muet : ces bancs ne portent pas sur le choix des personnes, et
+ * un sélecteur sans annuaire doit rester inoffensif.
+ */
+const ANNUAIRE_MUET = {
+  search: () => of({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 }),
+  getByAccount: () => throwError(() => ({ status: 404 }))
+};
 
 /**
  * Le rattachement d'une non-conformité à son produit et à son mode de défaillance.
@@ -61,7 +72,9 @@ describe('NcCreateDialogComponent — produit et mode de défaillance', () => {
     products = jasmine.createSpyObj<ProductsService>('ProductsService',
       ['list', 'failureModeSuggestions']);
     fmea = jasmine.createSpyObj<FmeaService>('FmeaService', ['list', 'listItems']);
-    nc = jasmine.createSpyObj<NcService>('NcService', ['createNc']);
+    nc = jasmine.createSpyObj<NcService>('NcService', ['createNc', 'subcategories']);
+    // Le catalogue des natures : une aide au classement, chargée à l'ouverture.
+    nc.subcategories.and.returnValue(of({ entries: [], defaults: true }));
 
     products.list.and.returnValue(of([product]));
     fmea.list.and.returnValue(of({
@@ -73,8 +86,9 @@ describe('NcCreateDialogComponent — produit et mode de défaillance', () => {
 
     await TestBed.configureTestingModule({
       declarations: [NcCreateDialogComponent],
-      imports: [SharedModule, UiModule, MatRadioModule, NoopAnimationsModule],
+      imports: [SharedModule, UiModule, UserPickerModule, MatRadioModule, NoopAnimationsModule],
       providers: [
+        { provide: DirectoryService, useValue: ANNUAIRE_MUET },
         { provide: ProductsService, useValue: products },
         { provide: FmeaService, useValue: fmea },
         { provide: NcService, useValue: nc },
@@ -96,7 +110,7 @@ describe('NcCreateDialogComponent — produit et mode de défaillance', () => {
     expect(component.productChosen).toBeFalse();
     expect(fixture.nativeElement.querySelector('.failure-mode')).toBeNull();
 
-    component.form.patchValue({ productId: 'p-1' });
+    component.form.patchValue({ subcategoryCode: 'NAT-1', category: 'PROCESS', severity: 'MAJOR', productId: 'p-1' });
     fixture.detectChanges();
 
     expect(component.productChosen).toBeTrue();
@@ -110,7 +124,7 @@ describe('NcCreateDialogComponent — produit et mode de défaillance', () => {
     fixture.detectChanges();
     tick();
 
-    component.form.patchValue({ productId: 'p-1', title: 'Bavure sur alésage' });
+    component.form.patchValue({ subcategoryCode: 'NAT-1', category: 'PROCESS', severity: 'MAJOR', productId: 'p-1', title: 'Bavure sur alésage' });
     component.refreshSuggestions();
     tick();
     fixture.detectChanges();
@@ -126,7 +140,7 @@ describe('NcCreateDialogComponent — produit et mode de défaillance', () => {
     fixture.detectChanges();
     tick();
 
-    component.form.patchValue({
+    component.form.patchValue({ subcategoryCode: 'NAT-1', category: 'PROCESS', severity: 'MAJOR',
       productId: 'p-1', title: 'Bavure', description: 'constatée au poste 20'
     });
     component.refreshSuggestions();
@@ -140,7 +154,7 @@ describe('NcCreateDialogComponent — produit et mode de défaillance', () => {
     fixture.detectChanges();
     tick();
 
-    component.form.patchValue({ productId: 'p-1', title: '' });
+    component.form.patchValue({ subcategoryCode: 'NAT-1', category: 'PROCESS', severity: 'MAJOR', productId: 'p-1', title: '' });
     component.refreshSuggestions();
     tick();
 
@@ -152,8 +166,9 @@ describe('NcCreateDialogComponent — produit et mode de défaillance', () => {
     fixture.detectChanges();
     tick();
 
-    component.form.patchValue({
-      title: 'Bavure', productId: 'p-1', failureMode: component.noFailureMode
+    component.form.patchValue({ subcategoryCode: 'NAT-1', category: 'PROCESS', severity: 'MAJOR',
+      title: 'Bavure', description: 'Bavure relevée au contrôle final.',
+      productId: 'p-1', failureMode: component.noFailureMode
     });
     component.submit();
     tick();
@@ -170,7 +185,10 @@ describe('NcCreateDialogComponent — produit et mode de défaillance', () => {
     fixture.detectChanges();
     tick();
 
-    component.form.patchValue({ title: 'Bavure', productId: 'p-1', failureMode: 'i-1' });
+    component.form.patchValue({ subcategoryCode: 'NAT-1', category: 'PROCESS', severity: 'MAJOR',
+      title: 'Bavure', description: 'Bavure relevée au contrôle final.',
+      productId: 'p-1', failureMode: 'i-1'
+    });
     component.submit();
     tick();
 
@@ -182,11 +200,143 @@ describe('NcCreateDialogComponent — produit et mode de défaillance', () => {
     fixture.detectChanges();
     tick();
 
-    component.form.patchValue({ productId: 'p-1', title: 'Bavure', failureMode: 'i-1' });
+    component.form.patchValue({ subcategoryCode: 'NAT-1', category: 'PROCESS', severity: 'MAJOR', productId: 'p-1', title: 'Bavure', failureMode: 'i-1' });
     component.refreshSuggestions();
     tick();
 
     expect(component.form.getRawValue().failureMode).toBe('');
+  }));
+
+  // --- nature de l'écart, sous sa catégorie -------------------------------
+
+  it("propose TOUTES les natures, rangees sous leur famille", fakeAsync(() => {
+    nc.subcategories.and.returnValue(of({
+      entries: [
+        { code: 'PRD-DIM', category: 'PRODUCT', label: 'Cote hors spécification' },
+        { code: 'PRC-DER', category: 'PROCESS', label: 'Dérive de paramètre' }
+      ],
+      defaults: true
+    }));
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    // DEUX champs : la famille, puis les natures de cette famille. La liste
+    // unique groupee a ete essayee puis ecartee en recette -- soixante lignes
+    // groupees se parcourent toujours sur plusieurs ecrans de defilement.
+    expect(fixture.nativeElement.querySelector('[data-test="nc-categorie"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-test="nc-nature"]')).not.toBeNull();
+
+    // Les deux familles sont offertes au choix...
+    expect(component.categoryChoices).toEqual(['PRODUCT', 'PROCESS']);
+
+    // ...et la liste des natures ne s'emplit qu'une fois la famille retenue.
+    expect(component.subcategoryChoices).toEqual([]);
+    component.form.patchValue({ category: 'PROCESS' });
+    expect(component.subcategoryChoices.map(x => x.code)).toEqual(['PRC-DER']);
+    component.form.patchValue({ category: 'PRODUCT' });
+    expect(component.subcategoryChoices.map(x => x.code)).toEqual(['PRD-DIM']);
+  }));
+
+  /**
+   * Changer de famille efface la nature retenue : sinon l'ecran afficherait une
+   * famille et partirait avec la nature d'une autre, sans que personne ne
+   * puisse le voir.
+   */
+  it('efface la nature quand la famille change', fakeAsync(() => {
+    nc.subcategories.and.returnValue(of({
+      entries: [
+        { code: 'PRD-DIM', category: 'PRODUCT', label: 'Cote' },
+        { code: 'PRC-DER', category: 'PROCESS', label: 'Derive' }
+      ],
+      defaults: true
+    }));
+    fixture.detectChanges();
+    tick();
+
+    component.form.patchValue({ category: 'PRODUCT', subcategoryCode: 'PRD-DIM' });
+    component.form.patchValue({ category: 'PROCESS' });
+    component.onCategoryChange();
+
+    expect(component.form.getRawValue().subcategoryCode).toBe('');
+  }));
+
+  /**
+   * Une famille sans aucune nature au catalogue n'est pas offerte : l'offrir au
+   * choix, c'est promettre une question dont la reponse n'existe pas.
+   */
+  it('n\u2019offre pas une famille vide', fakeAsync(() => {
+    nc.subcategories.and.returnValue(of({
+      entries: [{ code: 'PRD-DIM', category: 'PRODUCT', label: 'Cote' }], defaults: true
+    }));
+    fixture.detectChanges();
+    tick();
+
+    expect(component.categoryChoices).toEqual(['PRODUCT']);
+  }));
+
+  /**
+   * Les choix rendus doivent etre LE MEME OBJET d'une passe de detection a
+   * l'autre : `mat-select` instancie ses options au rendu et `*ngFor` les suit
+   * par identite. Un getter qui refabrique ses objets les fait detruire et
+   * recreer a chaque passe -- la page se fige, moteur JS bloque. Le defaut a
+   * deja ete paye sur le registre des ecarts.
+   */
+  it('rend toujours les memes choix tant que rien ne bouge', fakeAsync(() => {
+    nc.subcategories.and.returnValue(of({
+      entries: [
+        { code: 'PRD-DIM', category: 'PRODUCT', label: 'Cote' },
+        { code: 'PRC-DER', category: 'PROCESS', label: 'Derive' }
+      ],
+      defaults: true
+    }));
+    fixture.detectChanges();
+    tick();
+
+    expect(component.categoryChoices).toBe(component.categoryChoices);
+    expect(component.categoryChoices.length).toBe(2);
+
+    component.form.patchValue({ category: 'PRODUCT' });
+    expect(component.subcategoryChoices).toBe(component.subcategoryChoices);
+    expect(component.subcategoryChoices.length).toBe(1);
+  }));
+
+  it("envoie la nature choisie, et rien quand elle est laissée à classer", fakeAsync(() => {
+    nc.subcategories.and.returnValue(of({
+      entries: [{ code: 'PRD-DIM', category: 'PRODUCT', label: 'Cote' }], defaults: true
+    }));
+    nc.createNc.and.returnValue(of({ id: 'nc-1' } as unknown as NcResponse));
+    fixture.detectChanges();
+    tick();
+
+    component.form.patchValue({
+      title: 'Cote hors tolérance', description: 'Constaté au poste 20',
+      category: 'PRODUCT', severity: 'MAJOR', subcategoryCode: 'PRD-DIM'
+    });
+    component.submit();
+    tick();
+    expect(nc.createNc.calls.mostRecent().args[0].subcategoryCode).toBe('PRD-DIM');
+    expect(nc.createNc.calls.mostRecent().args[0].category).toBe('PRODUCT');
+
+    // La nature est desormais OBLIGATOIRE : c'est elle qui porte la famille,
+    // et un ecart sans famille serait refuse par le serveur. La vider n'envoie
+    // donc plus rien du tout.
+    nc.createNc.calls.reset();
+    component.form.patchValue({ subcategoryCode: '' });
+    component.submit();
+    tick();
+    expect(nc.createNc).not.toHaveBeenCalled();
+  }));
+
+  it("reste utilisable quand le catalogue des natures est indisponible", fakeAsync(() => {
+    nc.subcategories.and.returnValue(throwError(() => ({ status: 503 })));
+
+    fixture.detectChanges();
+    tick();
+
+    expect(component.subcategories).toEqual([]);
+    expect(component.categoryChoices).toEqual([]);
+    expect(component.subcategoryChoices).toEqual([]);
   }));
 
   it('reste utilisable quand le référentiel produit est indisponible', fakeAsync(() => {

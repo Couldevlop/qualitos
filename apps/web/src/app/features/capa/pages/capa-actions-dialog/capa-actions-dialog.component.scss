@@ -1,0 +1,94 @@
+:host { display: block; }
+
+.actions-dialog__titre {
+  display: flex;
+  align-items: baseline;
+  gap: var(--qos-space-3);
+}
+
+/* La reference de l'ecart, discrete : elle dit DE QUOI parle la fenetre, sans
+   voler la vedette au titre. */
+.actions-dialog__ref {
+  color: var(--qos-fg-secondary);
+  font-size: var(--qos-fs-sm);
+  font-weight: var(--qos-fw-regular);
+  font-family: var(--qos-font-mono, monospace);
+}
+
+/* LA LARGEUR NE SE DECIDE PAS ICI. Elle se decide a l'ouverture, par la classe
+   du panneau (`qos-dialog-panel--wide`), parce que c'est le panneau qui porte
+   la contrainte reelle : `.qos-dialog-panel` fixe `width: min(680px, 94vw)` et
+   sa surface masque ce qui deborde.
+
+   Cette feuille reclamait un `min-width: min(760px, 80vw)` sur le contenu pour
+   « faire respirer » le tableau. Elle ne gagnait pas : elle poussait un contenu
+   de 760 px dans un cadre de 680, et la surface coupait net -- les phrases
+   d'aide perdaient leur fin de ligne et la derniere colonne du tableau
+   disparaissait. Deux endroits decidaient d'une meme largeur ; un seul le fait
+   desormais, celui qui en a les moyens. */
+
+/* Cinq colonnes restent cinq colonnes : sur un ecran etroit, ou en plein ecran
+   mobile, le tableau DEFILE au lieu d'etre rogne. C'est le filet qui manquait :
+   sans lui, retrecir la fenetre reproduirait exactement le defaut corrige. */
+.actions-dialog__tableau {
+  overflow-x: auto;
+}
+
+.actions-dialog__aide,
+.actions-dialog__attente {
+  margin: 0 0 var(--qos-space-3);
+  color: var(--qos-fg-secondary);
+  font-size: var(--qos-fs-sm);
+}
+
+.actions-dialog__erreur {
+  margin: 0 0 var(--qos-space-3);
+  color: var(--qos-danger-fg, var(--qos-danger));
+  font-size: var(--qos-fs-sm);
+}
+
+/* --- Le tableau des actions ouvertes ---------------------------------------
+   Memes colonnes et meme densite que le tableau de la fiche : la fenetre et la
+   fiche parlent des memes actions, et deux mises en page differentes pour les
+   memes lignes obligeraient a relire les entetes a chaque passage. */
+.actions {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--qos-fs-sm);
+
+  th,
+  td {
+    padding: var(--qos-space-2) var(--qos-space-3);
+    text-align: start;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--qos-border);
+  }
+
+  th {
+    color: var(--qos-fg-secondary);
+    font-size: var(--qos-fs-xs);
+    font-weight: var(--qos-fw-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+}
+
+.actions__titre { font-weight: var(--qos-fw-medium); }
+
+.actions__echeance { white-space: nowrap; }
+
+/* La ligne mene au dossier : elle doit le montrer, et rester atteignable au
+   clavier -- d'ou le focus visible, pas seulement le survol. */
+.actions__ligne {
+  cursor: pointer;
+}
+
+.actions__ligne:hover {
+  background: var(--qos-bg-subtle, rgba(0, 0, 0, 0.03));
+}
+
+.actions__ligne:focus-visible {
+  outline: 2px solid var(--qos-border-focus);
+  outline-offset: -2px;
+}

@@ -30,7 +30,18 @@
 # exécutées par l'interpréteur natif via PYTHONPATH.
 
 # -------- build stage (mêmes Python et libc que le runtime) --------
-FROM cgr.dev/chainguard/python:latest-dev AS builder
+# Images épinglées par empreinte (Python 3.15, relevées le 2026-10-24) : elles
+# embarquent brotli 1.2.1 (CVE-2026-111497, atteignable ici — la libcrypto
+# d'OpenSSL 4.0 s'en sert pour décompresser les certificats TLS reçus, AVANT leur
+# vérification) et ca-certificates-bundle r3 (CVE-2026-111943). Même empreinte
+# `latest-dev` dans le job pytest de la CI : à relever ensemble.
+#
+# RELEVE DU 2026-12-03 — CVE-2026-107494 et CVE-2026-124709 (openssl, HIGH).
+# Les empreintes precedentes livraient openssl 4.0.3-r8, corrige en 4.0.4-r0.
+# Relevees en meme temps que apps/site-contact, qui partage cet interpreteur.
+# ai-vision-5s et l'inférence edge restent en 3.14 : onnxruntime n'a pas de roue
+# 3.15. Elles ne sont ni scannées ni livrées par la CD.
+FROM cgr.dev/chainguard/python:latest-dev@sha256:79cf63d11b9c9b0858e6b73eeff5a80d258ee590b99407cb4dd4690a90b257fc AS builder
 # Les images Chainguard démarrent en nonroot ; l'étage de construction a besoin
 # d'écrire dans /deps. Cela ne concerne QUE le builder — le runtime plus bas
 # conserve l'utilisateur nonroot par défaut.
@@ -50,11 +61,19 @@ WORKDIR /build
 # --only-binary=:all: : le runtime n'a ni compilateur ni en-têtes. Sans ce garde-fou,
 # une dépendance sans roue se compilerait silencieusement dans le builder et
 # produirait un binaire qu'on ne saurait pas reconstruire ; on préfère un échec de
-# build explicite. Vérifié : les onze dépendances ont une roue manylinux.
+# build explicite. Vérifié : toutes les dépendances ont une roue manylinux.
+#
+# uvicorn sans l'extra [standard] : on en reprend les accélérateurs servis en prod
+# (uvloop, httptools, websockets), mais pas pyyaml (configuration de logs YAML,
+# inutilisée, et sans roue 3.15), watchfiles (--reload) ni python-dotenv
+# (--env-file), qui ne servent qu'en développement.
 RUN python -m pip install --no-cache-dir --upgrade pip \
  && python -m pip install --no-cache-dir --only-binary=:all: --target=/deps \
     "fastapi>=0.115" \
-    "uvicorn[standard]>=0.32" \
+    "uvicorn>=0.32" \
+    "uvloop>=0.21" \
+    "httptools>=0.6" \
+    "websockets>=13" \
     "python-multipart>=0.0.12" \
     "pydantic>=2.9" \
     "httpx>=0.27" \
@@ -66,7 +85,7 @@ RUN python -m pip install --no-cache-dir --upgrade pip \
     "psycopg[binary]>=3.2"
 
 # -------- runtime stage (Chainguard — surface minimale, nonroot, sans shell) ----
-FROM cgr.dev/chainguard/python:latest
+FROM cgr.dev/chainguard/python:latest@sha256:54479ac01996bc9a46d6766cbc7986d7f33f53cd57b1d50fba7b288ee7f06a2d
 WORKDIR /app
 
 # site-packages tiers + code applicatif.

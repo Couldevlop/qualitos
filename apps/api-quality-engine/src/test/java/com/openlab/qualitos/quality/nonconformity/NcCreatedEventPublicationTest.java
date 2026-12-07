@@ -1,6 +1,6 @@
 package com.openlab.qualitos.quality.nonconformity;
 
-import com.openlab.qualitos.quality.capa.CapaCaseRepository;
+import com.openlab.qualitos.quality.capa.CapaService;
 import com.openlab.qualitos.quality.common.TenantContext;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
@@ -17,6 +17,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -51,7 +52,14 @@ class NcCreatedEventPublicationTest {
     void setUp() {
         repo = mock(NonConformityRepository.class);
         events = mock(ApplicationEventPublisher.class);
-        service = new NcService(repo, mock(CapaCaseRepository.class), events);
+        service = new NcService(repo, mock(NcTeamMemberRepository.class), mock(CapaService.class),
+                mock(com.openlab.qualitos.quality.pdca.PdcaService.class),
+                mock(com.openlab.qualitos.quality.dmaic.DmaicService.class),
+                events, viewAll -> Optional.empty(),
+                mock(com.openlab.qualitos.quality.nonconformity.subcategory.NcSubcategoryCatalog.class),
+                mock(com.openlab.qualitos.quality.authz.application.AuthorizationService.class),
+                mock(NcRiskRevisionsPort.class),
+                mock(com.openlab.qualitos.quality.nonconformity.recurrence.application.NcRecurrenceService.class));
         TenantContext.setTenantId(CONTEXT_TENANT.toString());
     }
 
@@ -110,8 +118,9 @@ class NcCreatedEventPublicationTest {
             return nc;
         });
 
-        service.create(new NcDto.CreateRequest("Retard de livraison", null, NcCategory.PROCESS,
-                NcSeverity.MINOR, DETECTED, null, null, null, null, REPORTER, null, null, null));
+        service.create(new NcDto.CreateRequest("Retard de livraison", null, NcCategory.PROCESS, null,
+                NcSeverity.MINOR, DETECTED, null, null, null, null, REPORTER, null, null, null, null, null, null, null,
+                java.util.List.of(new NcDto.TeamMemberRef("kc-marie", "Marie Durand")), null, null));
 
         ArgumentCaptor<NcCreatedEvent> captor = ArgumentCaptor.forClass(NcCreatedEvent.class);
         verify(events).publishEvent(captor.capture());
@@ -125,7 +134,7 @@ class NcCreatedEventPublicationTest {
         // rendrait des pages trouées et un total faux.
         when(repo.findAll(any(Specification.class), any(PageRequest.class))).thenReturn(Page.empty());
 
-        service.findAll(null, null, null, null, PRODUCT, PageRequest.of(0, 10));
+        service.findAll(null, null, null, null, null, PRODUCT, null, PageRequest.of(0, 10));
 
         ArgumentCaptor<Specification<NonConformity>> captor = ArgumentCaptor.forClass(Specification.class);
         verify(repo).findAll(captor.capture(), any(PageRequest.class));
@@ -148,7 +157,7 @@ class NcCreatedEventPublicationTest {
 
     private NcDto.CreateRequest createRequest() {
         return new NcDto.CreateRequest("Bavure sur alésage", "constatée au poste 20",
-                NcCategory.PRODUCT, NcSeverity.MAJOR, DETECTED, "Atelier 3", null, null, null,
-                REPORTER, null, PRODUCT, FMEA_ITEM);
+                NcCategory.PRODUCT, null, NcSeverity.MAJOR, DETECTED, "Atelier 3", null, null, null,
+                REPORTER, null, PRODUCT, null, null, null, null, FMEA_ITEM, java.util.List.of(new NcDto.TeamMemberRef("kc-marie", "Marie Durand")), null, null);
     }
 }

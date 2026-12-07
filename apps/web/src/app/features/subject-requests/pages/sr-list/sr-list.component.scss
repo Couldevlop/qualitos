@@ -4,13 +4,12 @@
 .head p  { margin: 0; color: rgba(0,0,0,0.6); font-size: 13px; max-width: 720px; }
 
 .filters { display: flex; gap: 12px; flex-wrap: wrap; }
-.filters mat-form-field { min-width: 200px; }
+.filters mat-form-field { min-width: min(200px, 100%); }
 
 .banner { padding: 10px 14px; border-radius: 8px; font-size: 13px; }
 .banner-error { background: #fbe9e7; color: #b71c1c; }
 .banner-info  { background: #e3f2fd; color: #0d47a1; }
 
-.table-wrap { background: var(--qos-bg-elevated); border: 1px solid var(--qos-border-subtle); border-radius: var(--qos-radius-lg); overflow: hidden; }
 .title-link { color: var(--mat-sys-primary, #1565c0); cursor: pointer; }
 .title-link:hover { text-decoration: underline; }
 .dim { color: rgba(0,0,0,0.5); font-size: 11px; }

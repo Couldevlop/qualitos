@@ -7,7 +7,7 @@ import com.openlab.qualitos.quality.common.MissingTenantContextException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
@@ -55,6 +55,24 @@ class DmaicControllerTest {
         mockMvc.perform(get("/api/v1/dmaic/projects"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].id").value(PROJECT.toString()));
+    }
+
+    @Test @WithMockUser
+    void listMeasures_returns200() throws Exception {
+        when(service.listMeasures(PROJECT)).thenReturn(List.of(measureResp()));
+        mockMvc.perform(get("/api/v1/dmaic/projects/" + PROJECT + "/measures"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(MEASURE.toString()))
+                .andExpect(jsonPath("$[0].value").value(15.4));
+    }
+
+    @Test @WithMockUser
+    void listAssignments_returns200() throws Exception {
+        when(service.listAssignments(PROJECT)).thenReturn(List.of(assignmentResp()));
+        mockMvc.perform(get("/api/v1/dmaic/projects/" + PROJECT + "/pokayoke"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(ASSIGNMENT.toString()))
+                .andExpect(jsonPath("$[0].deviceCode").value("PY-X"));
     }
 
     @Test @WithMockUser
@@ -128,6 +146,24 @@ class DmaicControllerTest {
     }
 
     @Test @WithMockUser
+    void advance_gateNotPassed_dit_ce_qui_bloque() throws Exception {
+        // Le 409 nu se traduisait à l'écran par « État incompatible — rechargez la
+        // page » : un conseil faux, puisque recharger ne solde aucune action. Les
+        // deux propriétés ci-dessous sont le canal DÉCLARÉ des messages destinés
+        // à l'utilisateur ; l'écran n'affiche rien d'autre du corps d'erreur.
+        when(service.advancePhase(PROJECT)).thenThrow(new DmaicGateException(
+                "Le projet ne peut pas être clos : 2 point(s) à solder.",
+                java.util.List.of("Action à 60 % : « Revoir le gabarit »", "Plan de surveillance")));
+
+        mockMvc.perform(patch("/api/v1/dmaic/projects/{id}/advance", PROJECT).with(csrf()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.userMessage")
+                        .value("Le projet ne peut pas être clos : 2 point(s) à solder."))
+                .andExpect(jsonPath("$.reasons.length()").value(2))
+                .andExpect(jsonPath("$.reasons[0]").value("Action à 60 % : « Revoir le gabarit »"));
+    }
+
+    @Test @WithMockUser
     void hold_success() throws Exception {
         when(service.hold(PROJECT)).thenReturn(projectResp(DmaicStatus.ON_HOLD, DmaicPhase.MEASURE));
         mockMvc.perform(patch("/api/v1/dmaic/projects/{id}/hold", PROJECT).with(csrf()))
@@ -172,9 +208,18 @@ class DmaicControllerTest {
     }
 
     @Test @WithMockUser
-    void addMeasure_missingValue_returns400() throws Exception {
+    void addMeasure_withoutValue_returns201() throws Exception {
+        when(service.addMeasure(eq(PROJECT), any())).thenReturn(measureResp());
         mockMvc.perform(post("/api/v1/dmaic/projects/{id}/measures", PROJECT).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isCreated());
+    }
+
+    @Test @WithMockUser
+    void addMeasure_subgroupTooLong_returns400() throws Exception {
+        mockMvc.perform(post("/api/v1/dmaic/projects/{id}/measures", PROJECT).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"subgroupId\":\"" + "x".repeat(101) + "\"}"))
                 .andExpect(status().isBadRequest());
     }
 
@@ -210,6 +255,43 @@ class DmaicControllerTest {
         mockMvc.perform(get("/api/v1/dmaic/pokayoke"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].code").value("PY-X"));
+    }
+
+    // ---- inscrire un detrompeur a la bibliotheque -------------------------
+
+    private static final String DISPOSITIF = "{"
+            + "\"name\":\"Gabarit de montage asymetrique\","
+            + "\"type\":\"PREVENTION\","
+            + "\"mechanism\":\"PHYSICAL_SHAPE\","
+            + "\"sourceReference\":\"Projet DMAIC DM-2026-004 - action du 2026-11-02\"}";
+
+    @Test @WithMockUser(roles = "QUALITY_MANAGER")
+    void createDevice_returns201() throws Exception {
+        when(service.createDevice(any())).thenReturn(deviceDetail());
+        mockMvc.perform(post("/api/v1/dmaic/pokayoke").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(DISPOSITIF))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(DEVICE.toString()));
+    }
+
+    @Test @WithMockUser(roles = "QUALITY_MANAGER")
+    void createDevice_sansOrigine_returns400() throws Exception {
+        // Un dispositif sans origine n'est pas reutilisable en confiance : on ne
+        // sait plus d'ou il vient ni s'il a fait ses preuves.
+        mockMvc.perform(post("/api/v1/dmaic/pokayoke").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Gabarit\",\"type\":\"PREVENTION\","
+                                + "\"mechanism\":\"PHYSICAL_SHAPE\"}"))
+                .andExpect(status().isBadRequest());
+        verify(service, never()).createDevice(any());
+    }
+
+    @Test @WithMockUser(roles = "USER")
+    void createDevice_sansLeDroitDePilotage_returns403() throws Exception {
+        mockMvc.perform(post("/api/v1/dmaic/pokayoke").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(DISPOSITIF))
+                .andExpect(status().isForbidden());
+        verify(service, never()).createDevice(any());
     }
 
     @Test @WithMockUser
@@ -305,13 +387,14 @@ class DmaicControllerTest {
 
     private DmaicDto.DeviceSummary deviceSummary() {
         return new DmaicDto.DeviceSummary(DEVICE, "PY-X", "Device X",
-                PokaYokeType.PREVENTION, PokaYokeMechanism.SENSOR, "all", "low");
+                PokaYokeType.PREVENTION, PokaYokeMechanism.SENSOR, "all", "low",
+                false, null);
     }
 
     private DmaicDto.DeviceDetail deviceDetail() {
         return new DmaicDto.DeviceDetail(DEVICE, "PY-X", "Device X", "desc",
                 PokaYokeType.PREVENTION, PokaYokeMechanism.SENSOR,
-                "all", "ex", "low", Instant.now(), Instant.now());
+                "all", "ex", "low", false, null, Instant.now(), Instant.now());
     }
 
     private DmaicDto.AssignmentResponse assignmentResp() {

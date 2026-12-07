@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { Subject, firstValueFrom } from 'rxjs';
@@ -8,6 +8,9 @@ import { environment } from '../../../environments/environment';
 import { ConnectivityService } from '../../core/offline/connectivity.service';
 import { InMemoryQueueStore, OfflineQueueStore } from '../../core/offline/offline-queue.store';
 import { NcService } from './nc.service';
+
+/** L'équipe en charge, exigée à l'ouverture d'un écart (D1 du 8D). */
+const EQUIPE = [{ accountId: 'u-pilote', displayName: 'Pilote Qualité' }];
 
 /** Connectivité pilotable (navigator.onLine est read-only). */
 class FakeConnectivity {
@@ -27,6 +30,14 @@ function configure(connectivity: FakeConnectivity): void {
     ]
   });
 }
+
+/**
+ * « Ni le PFMEA, ni le plan de surveillance » : la réponse des bancs qui ne
+ * mesurent pas cette règle-là (ADR 0128). Ce n'est pas un vide — c'est une
+ * décision, et c'est bien celle qu'ils veulent : rien ne doit retenir leur
+ * clôture.
+ */
+const SANS_IMPACT = { pfmeaImpacted: false, controlPlanImpacted: false };
 
 describe('NcService (mock mode)', () => {
   let service: NcService;
@@ -63,7 +74,7 @@ describe('NcService (mock mode)', () => {
   });
 
   it('creates an OPEN non-conformance', (done) => {
-    service.createNc({ title: 'Test NC', category: 'PRODUCT', severity: 'MAJOR' }).subscribe(n => {
+    service.createNc({ title: 'Test NC', category: 'PRODUCT', severity: 'MAJOR', teamMembers: EQUIPE }).subscribe(n => {
       expect(n.status).toBe('OPEN');
       expect(n.title).toBe('Test NC');
       expect(n.reference).toContain('NC-2026-');
@@ -87,8 +98,24 @@ describe('NcService (mock mode)', () => {
     });
   });
 
+  it('convertit un ecart majeur en cycle PDCA, sans methode demandee', (done) => {
+    // La gravite decide : majeur, donc un cycle.
+    service.convert('nc-1', { pilotId: 'u-9' }).subscribe(n => {
+      expect(n.pdcaCycleId).toBeTruthy();
+      expect(n.dmaicProjectId).toBeUndefined();
+      done();
+    });
+  });
+
+  it('convertit en projet DMAIC quand la methode est demandee', (done) => {
+    service.convert('nc-1', { method: 'DMAIC', pilotId: 'u-9' }).subscribe(n => {
+      expect(n.dmaicProjectId).toBeTruthy();
+      done();
+    });
+  });
+
   it('escalateToCapa links a CAPA case', (done) => {
-    service.escalateToCapa('nc-1', { ownerId: 'u' }).subscribe(n => {
+    service.escalateToCapa('nc-1', { title: 'T', type: 'CORRECTIVE', criticity: 'HIGH', ownerId: 'owner-9', ownerName: 'A', dueDate: '2099-01-01' }).subscribe(n => {
       expect(n.capaCaseId).toBeTruthy();
       done();
     });
@@ -131,7 +158,7 @@ describe('NcService (mock mode)', () => {
   });
 
   it('close horodate la clôture, cancel marque l\'abandon', async () => {
-    const closed = await firstValueFrom(service.close('nc-1'));
+    const closed = await firstValueFrom(service.close('nc-1', SANS_IMPACT));
     expect(closed.status).toBe('CLOSED');
     expect(closed.closedAt).toBeTruthy();
 
@@ -199,7 +226,7 @@ describe('NcService (mock mode)', () => {
 
   it('ne clôt aucune NC quand la cible est inconnue', (done) => {
     statuses(before => {
-      service.close('nc-inexistante').subscribe(() => {
+      service.close('nc-inexistante', SANS_IMPACT).subscribe(() => {
         statuses(after => {
           expect(after).toEqual(before);
           done();
@@ -255,9 +282,42 @@ describe('NcService (offline-first, API réelle)', () => {
     httpMock.verify();
   });
 
+  it('convert poste la methode, le pilote et l’echeance', (done) => {
+    service.convert('nc-7', { method: 'DMAIC', pilotId: 'u-9', dueDate: '2027-03-01' })
+      .subscribe(n => {
+        expect(n.dmaicProjectId).toBe('projet-1');
+        done();
+      });
+
+    const req = httpMock.expectOne(`${endpoint}/nc-7/convert`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ method: 'DMAIC', pilotId: 'u-9', dueDate: '2027-03-01' });
+    req.flush({
+      id: 'nc-7', reference: 'NC-2026-0007', title: 't', category: 'PROCESS',
+      severity: 'CRITICAL', status: 'OPEN', origin: 'INTERNAL',
+      detectedAt: '2026-11-09T08:00:00Z', createdAt: '2026-11-09T08:00:00Z',
+      updatedAt: '2026-11-09T08:00:00Z', dmaicProjectId: 'projet-1'
+    });
+  });
+
+  it('convert ne met rien en file hors-ligne : il doit rendre le dossier ouvert', (done) => {
+    // Ouvrir un chantier d’amelioration n’est pas un geste de terrain, et une
+    // reponse differee ne pourrait pas rendre l’identifiant vers lequel l’ecran
+    // doit emmener l’utilisateur.
+    connectivity.online = false;
+
+    service.convert('nc-7', { pilotId: 'u-9' }).subscribe({
+      next: () => done.fail('la conversion ne doit pas repondre de facon optimiste'),
+      error: () => done()
+    });
+
+    httpMock.expectOne(`${endpoint}/nc-7/convert`).error(
+      new ProgressEvent('error'), { status: 0, statusText: 'offline' });
+  });
+
   it('hors-ligne : createNc met en file et répond de façon optimiste', (done) => {
     connectivity.online = false;
-    service.createNc({ title: 'Zone blanche', category: 'PROCESS', severity: 'MINOR' }).subscribe(n => {
+    service.createNc({ title: 'Zone blanche', category: 'PROCESS', severity: 'MINOR', teamMembers: EQUIPE }).subscribe(n => {
       expect(n.pendingSync).toBeTrue();
       expect(n.id.startsWith('offline-')).toBeTrue();
       expect(n.reference).toBe('NC-EN-ATTENTE');
@@ -270,7 +330,7 @@ describe('NcService (offline-first, API réelle)', () => {
 
   it('coupure pendant l’envoi (status 0) : bascule en file au lieu d’échouer', (done) => {
     connectivity.online = true;
-    service.createNc({ title: 'Coupure', category: 'OTHER', severity: 'MAJOR' }).subscribe(n => {
+    service.createNc({ title: 'Coupure', category: 'OTHER', severity: 'MAJOR', teamMembers: EQUIPE }).subscribe(n => {
       expect(n.pendingSync).toBeTrue();
       expect(n.id.startsWith('offline-')).toBeTrue();
       done();
@@ -282,7 +342,7 @@ describe('NcService (offline-first, API réelle)', () => {
 
   it('en ligne : createNc appelle l’API normalement', (done) => {
     connectivity.online = true;
-    service.createNc({ title: 'En ligne', category: 'PRODUCT', severity: 'CRITICAL' }).subscribe(n => {
+    service.createNc({ title: 'En ligne', category: 'PRODUCT', severity: 'CRITICAL', teamMembers: EQUIPE }).subscribe(n => {
       expect(n.id).toBe('srv-1');
       expect(n.pendingSync).toBeUndefined();
       done();
@@ -299,7 +359,7 @@ describe('NcService (offline-first, API réelle)', () => {
 
   it('erreur applicative (400) : ne bascule PAS en file et propage l’erreur', (done) => {
     connectivity.online = true;
-    service.createNc({ title: '', category: 'PRODUCT', severity: 'MAJOR' }).subscribe({
+    service.createNc({ title: '', category: 'PRODUCT', severity: 'MAJOR', teamMembers: EQUIPE }).subscribe({
       next: () => done.fail('ne devrait pas réussir'),
       error: err => {
         expect(err.status).toBe(400);
@@ -324,12 +384,12 @@ describe('NcService (offline-first, API réelle)', () => {
     });
   });
 
-  it('escalateToCapa envoie ownerId dans le body (online-only)', (done) => {
+  it('escalateToCapa envoie le dossier et son action dans le body (online-only)', (done) => {
     connectivity.online = true;
-    service.escalateToCapa('a1', { ownerId: 'owner-9' }).subscribe(() => done());
+    service.escalateToCapa('a1', { title: 'T', type: 'CORRECTIVE', criticity: 'HIGH', ownerId: 'owner-9', ownerName: 'A', dueDate: '2099-01-01' }).subscribe(() => done());
     const req = httpMock.expectOne(`${endpoint}/a1/escalate-capa`);
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ ownerId: 'owner-9' });
+    expect(req.request.body).toEqual({ title: 'T', type: 'CORRECTIVE', criticity: 'HIGH', ownerId: 'owner-9', ownerName: 'A', dueDate: '2099-01-01' });
     req.flush({
       id: 'a1', reference: 'NC-2026-1', title: 't', category: 'PROCESS',
       severity: 'MAJOR', status: 'ACTION_DEFINED', detectedAt: '', createdAt: '',
@@ -402,11 +462,15 @@ describe('NcService (offline-first, API réelle)', () => {
     });
   });
 
-  it('close et cancel postent sur leurs sous-ressources avec un corps vide', (done) => {
-    service.close('a1').subscribe();
+  it('close porte les deux décisions, cancel poste un corps vide', (done) => {
+    service.close('a1', SANS_IMPACT).subscribe();
     const closeReq = httpMock.expectOne(`${endpoint}/a1/close`);
     expect(closeReq.request.method).toBe('POST');
-    expect(closeReq.request.body).toEqual({});
+    // CE QUE L'ÉCART A ENSEIGNÉ À L'ANALYSE DE RISQUE voyage avec la clôture
+    // (ADR 0128). Un corps vide laisserait le serveur clore sans que personne
+    // ne se soit prononcé, et le PFMEA resterait muet sur un défaut survenu.
+    expect(closeReq.request.body).toEqual(
+      { pfmeaImpacted: false, controlPlanImpacted: false });
     closeReq.flush({
       id: 'a1', reference: 'NC-2026-1', title: 't', category: 'PROCESS',
       severity: 'MAJOR', status: 'CLOSED', detectedAt: '', createdAt: '', updatedAt: ''
@@ -433,7 +497,7 @@ describe('NcService (offline-first, API réelle)', () => {
 
   it('une transition hors-ligne échoue au lieu d\'être mise en file (workflow online-only)', (done) => {
     connectivity.online = false;
-    service.close('a1').subscribe({
+    service.close('a1', SANS_IMPACT).subscribe({
       next: () => done.fail('ne devrait pas réussir hors-ligne'),
       error: err => { expect(err.status).toBe(0); done(); }
     });
@@ -576,4 +640,69 @@ describe('NcService (offline-first, API réelle)', () => {
     req.flush({ type: 'https://qualitos.io/errors/vision-image-too-large' },
       { status: 413, statusText: 'Payload Too Large' });
   });
+
+  it('exportNcsXlsx poste la demande, en blob, filtres aux memes noms que la liste', (done) => {
+    service.exportNcsXlsx({
+      columns: ['REFERENCE'], headers: { REFERENCE: 'Référence' }, values: { OPEN: 'Ouverte' },
+      sheetName: 'Réclamations', fileName: 'reclamations-2026-12-03.xlsx'
+    }, { origin: 'EXTERNAL', severity: 'MAJOR', q: 'capot' }).subscribe(reponse => {
+      expect(reponse.status).toBe(200);
+      done();
+    });
+
+    const req = httpMock.expectOne(r => r.url === `${endpoint}/export.xlsx`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.responseType).toBe('blob');
+    expect(req.request.body.columns).toEqual(['REFERENCE']);
+    expect(req.request.params.get('origin')).toBe('EXTERNAL');
+    expect(req.request.params.get('severity')).toBe('MAJOR');
+    expect(req.request.params.get('q')).toBe('capot');
+    req.flush(new Blob([new Uint8Array([80, 75])]));
+  });
+
+  /**
+   * LE REFUS ARRIVE EN BLOB, et doit quand même se lire.
+   *
+   * <p>Avec `responseType: 'blob'`, Angular enveloppe AUSSI le corps d'erreur :
+   * sans dé-emballage, `userMessage` reste invisible et « Trop d'écarts à
+   * extraire » s'affichait « Champs invalides — vérifiez le formulaire », un
+   * conseil faux puisqu'il n'y a pas de formulaire.
+   */
+  it('UN REFUS RECU EN BLOB EST RELU : userMessage et reasons ressortent', (done) => {
+    service.exportNcsXlsx({
+      columns: ['REFERENCE'], headers: {}, values: {}, sheetName: 'S', fileName: 'f.xlsx'
+    }).subscribe({
+      next: () => done.fail('le refus devait remonter'),
+      error: (err: HttpErrorResponse) => {
+        expect(err.status).toBe(400);
+        expect(err.error.userMessage).toBe('Trop d\'écarts à extraire.');
+        expect(err.error.reasons[0]).toContain('Affinez les filtres');
+        done();
+      }
+    });
+
+    const req = httpMock.expectOne(r => r.url === `${endpoint}/export.xlsx`);
+    req.flush(new Blob([JSON.stringify({
+      userMessage: 'Trop d\'écarts à extraire.',
+      reasons: ['Affinez les filtres de la liste avant d\'extraire.']
+    })], { type: 'application/json' }), { status: 400, statusText: 'Bad Request' });
+  });
+
+  it('un refus qui n est pas du JSON ne fait pas tomber l ecran', (done) => {
+    service.exportNcsXlsx({
+      columns: ['REFERENCE'], headers: {}, values: {}, sheetName: 'S', fileName: 'f.xlsx'
+    }).subscribe({
+      next: () => done.fail('le refus devait remonter'),
+      error: (err: HttpErrorResponse) => {
+        expect(err.status).toBe(502);
+        expect(err.error).toBeNull();
+        done();
+      }
+    });
+
+    const req = httpMock.expectOne(r => r.url === `${endpoint}/export.xlsx`);
+    req.flush(new Blob(['<html>passerelle</html>'], { type: 'text/html' }),
+      { status: 502, statusText: 'Bad Gateway' });
+  });
+
 });

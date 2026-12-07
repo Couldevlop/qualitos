@@ -6,26 +6,26 @@ name: Perf (k6 SLO)
 # docker-compose.dev.yml, mint un token de démo, exécute k6 (grafana/k6) et
 # publie le résumé JSON. k6 sort en code != 0 si un SLO est dépassé → job ROUGE.
 #
-# Déclenché sur push/PR vers main/develop UNIQUEMENT quand le périmètre perf ou
-# le moteur changent (chemin filtré), plus un déclenchement manuel avec profil
-# de charge paramétrable. Sur les forks (pas de Docker buildkit garanti), le job
+# Lancé par la CI UNIQUEMENT quand le périmètre perf ou le moteur changent
+# (détection dans le job `changes` de ci.yml), plus un déclenchement manuel avec
+# profil de charge paramétrable. Sur les forks (pas de Docker buildkit garanti), le job
 # reste exécutable car il ne dépend d'aucun secret.
 
+# Appelé par la CI (job `perf-k6` de ci.yml) quand le moteur ou le périmètre
+# perf changent, plutôt que lancé en workflow séparé à chaque push et PR : un
+# commit ne déclenche plus qu'un seul pipeline.
 on:
-  push:
-    branches: [main, develop]
-    paths:
-      - 'apps/api-quality-engine/**'
-      - '.github/workflows/perf-k6.yml'
-      - 'docker-compose.dev.yml'
-      - 'infra/keycloak/**'
-  pull_request:
-    branches: [main, develop]
-    paths:
-      - 'apps/api-quality-engine/**'
-      - '.github/workflows/perf-k6.yml'
-      - 'docker-compose.dev.yml'
-      - 'infra/keycloak/**'
+  workflow_call:
+    inputs:
+      jar-artifact:
+        description: >-
+          Nom de l'artefact portant le jar deja construit du moteur. La CI le
+          fournit (job `build-test` du meme run), ce qui evite de recompiler
+          dans Docker et de se heurter au bridage de Maven Central. Laisse
+          vide -- cas d'un lancement manuel -- le jar se construit comme avant.
+        required: false
+        type: string
+        default: ''
   workflow_dispatch:
     inputs:
       vus:
@@ -36,10 +36,6 @@ on:
         description: 'Durée du palier (ex. 30s, 1m)'
         required: false
         default: '30s'
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -68,12 +64,55 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      # Les comptes d'administration du realm n'ont plus de mot de passe dans le
+      # depot : `docker-compose.dev.yml` exige les trois variables et refuse de
+      # demarrer sans elles. On en genere donc d'ephemeres, jetees avec le
+      # runner -- k6 ne s'en sert pas, il travaille avec le compte `demo`.
+      - name: Generate ephemeral Keycloak passwords
+        run: |
+          {
+            echo "QOS_LOCAL_SUPERADMIN_PASSWORD=$(openssl rand -base64 24)"
+            echo "QOS_LOCAL_ADMIN_PASSWORD=$(openssl rand -base64 24)"
+            echo "QOS_LOCAL_CONSULTANT_PASSWORD=$(openssl rand -base64 24)"
+          } >> .env
+          echo "Trois mots de passe ephemeres ecrits dans .env (non journalises)."
+
       # ----------------------------------------------------------------------
       # Démarrage de la stack dev minimale requise pour les chemins chauds :
       # postgres (5434), keycloak (8080), api-quality-engine (8082).
       # On NE démarre PAS web/ai-service/qdrant/ollama (inutiles ici, plus lents
       # à builder). `--build` compile l'image de l'engine depuis le Dockerfile.
       # ----------------------------------------------------------------------
+      # LE JAR DEJA CONSTRUIT, quand la CI en fournit un.
+      #
+      # PAS DE REPLI SILENCIEUX : si l'artefact est annonce et qu'il manque, on
+      # echoue ici. Retomber sur une recompilation nous ramenerait au 429 sans
+      # que personne ne s'en apercoive -- c'est precisement ce qui a fait
+      # croire trois fois de suite a un alea de reseau.
+      - name: Recuperer le jar du moteur
+        if: inputs.jar-artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ inputs.jar-artifact }}
+          path: ci/jar
+
+      - name: Verifier le jar apporte
+        if: inputs.jar-artifact != ''
+        # Le nom de l artefact passe par l ENVIRONNEMENT et non par une
+        # interpolation dans le shell : une entree de workflow interpolee
+        # directement s executerait comme du code (regle Semgrep
+        # run-shell-injection).
+        env:
+          ARTEFACT: ${{ inputs.jar-artifact }}
+        run: |
+          if [ ! -s ci/jar/api-quality-engine.jar ]; then
+            echo "::error::L artefact $ARTEFACT ne porte pas ci/jar/api-quality-engine.jar."
+            ls -lR ci 2>/dev/null || true
+            exit 1
+          fi
+          ls -l ci/jar/
+          echo "JAR_SOURCE=prebuilt" >> "$GITHUB_ENV"
+
       - name: Start dev stack (postgres + keycloak + engine)
         run: |
           docker compose -f docker-compose.dev.yml up -d --build \

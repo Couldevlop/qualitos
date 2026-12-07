@@ -1,0 +1,89 @@
+<!-- D4 du rapport 8D, et analyse de cause de la fiche d'écart : deux outils
+     distincts, un seul D. Le 8D de Ford place en D4 la recherche ET la
+     vérification de la cause racine ; l'Ishikawa y énumère les causes possibles,
+     les 5 Pourquoi descendent jusqu'à la cause racine et la vérifient. D'où
+     l'ordre : on ouvre l'éventail, puis on creuse une branche. Chacun a sa
+     case, et rien que sa figure -- le tracé porte déjà ce qu'une phrase
+     redirait (ADR 0115, 0120). -->
+<section class="cause-block" *ngFor="let diagramme of ishikawa; trackBy: trackByDiagramme"
+         data-test="ishikawa-bloc">
+  <header class="cause-head">
+    <h3 i18n="@@nc.detail.ishikawa">Ishikawa</h3>
+    <a mat-stroked-button *ngIf="!lectureSeule" [routerLink]="['/ishikawa', diagramme.id]"
+       data-test="ishikawa-ouvrir">
+      <mat-icon>open_in_new</mat-icon>
+      <span i18n="@@nc.detail.cause-open-ishikawa">Travailler le diagramme</span>
+    </a>
+  </header>
+  <qos-ishikawa-fishbone [problem]="diagramme.problemStatement"
+                         [branches]="fishboneBranches(diagramme)"
+                         (causeActivate)="openCause(diagramme)"></qos-ishikawa-fishbone>
+  <p class="cause-empty" *ngIf="!diagramme.causes?.length"
+     i18n="@@nc.detail.cause-ishikawa-empty">
+    Aucune cause n’a encore été posée sur ce diagramme.
+  </p>
+</section>
+
+<section class="cause-block" *ngFor="let chaine of fiveWhys; trackBy: trackByAnalyse"
+         data-test="cinq-pourquoi-bloc">
+  <header class="cause-head">
+    <h3 i18n="@@nc.detail.five-whys">5 Pourquoi</h3>
+    <a mat-stroked-button *ngIf="!lectureSeule" [routerLink]="['/five-whys', chaine.id]"
+       data-test="cinq-pourquoi-ouvrir">
+      <mat-icon>open_in_new</mat-icon>
+      <span i18n="@@nc.detail.cause-open-whys">Dérouler l’analyse</span>
+    </a>
+  </header>
+  <qos-five-whys-cascade [steps]="chaine.steps"
+                         [rootCause]="chaine.rootCause"></qos-five-whys-cascade>
+  <!-- La chaine encore vide n'est pas une erreur : elle vient d'etre ouverte,
+       et c'est l'ecran dedie qui la deroule. -->
+  <p class="cause-empty" *ngIf="!chaine.steps?.length"
+     i18n="@@nc.detail.cause-whys-empty">
+    Aucun pourquoi n’a encore été posé. Déroulez l’analyse pour commencer.
+  </p>
+
+  <!-- La cause racine se conclut ICI des le troisieme pourquoi, et plus
+       seulement sur l'ecran dedie : on vient de lire la descente, c'est le
+       moment d'ecrire ce qu'elle demontre. Meme regle que l'ecran dedie et que
+       le serveur, lue au meme endroit. -->
+  <!-- EN LECTURE SEULE, RIEN DE TOUT CECI : le rapport 8D donne la cause a
+       lire, il ne la travaille pas. La descente, juste au-dessus, porte deja
+       la conclusion dans sa derniere case ; le champ et les deux boutons y
+       faisaient du document un formulaire de plus, a cote des ecrans dedies
+       qui sont les leurs. -->
+  <div class="root-cause" *ngIf="chaine.steps?.length && !lectureSeule"
+       [attr.data-test]="'cause-racine-' + chaine.id">
+    <p class="cause-empty" *ngIf="!peutConclure(chaine)"
+       data-test="cause-racine-verrouillee"
+       i18n="@@fivewhys.root-cause-locked">
+      Conclure avant deux pourquoi, c'est nommer un symptôme. Poursuivez la chaîne.
+    </p>
+
+    <ng-container *ngIf="peutConclure(chaine)">
+      <mat-form-field appearance="outline" class="root-cause__field" subscriptSizing="dynamic">
+        <mat-label i18n="@@fivewhys.root-cause-label">Cause racine identifiée</mat-label>
+        <textarea matInput rows="2" [value]="brouillon(chaine)"
+                  data-test="cause-racine-champ"
+                  (input)="saisir(chaine, $any($event.target).value)"></textarea>
+      </mat-form-field>
+      <button mat-flat-button color="primary" type="button"
+              data-test="cause-racine-conclure"
+              [disabled]="!conclusionPrete(chaine)" (click)="conclure(chaine)">
+        <mat-icon aria-hidden="true">check</mat-icon>
+        <span i18n="@@fivewhys.conclude">Conclure</span>
+      </button>
+      <!-- Rouvrir la conclusion, sans toucher a la chaine des pourquoi. -->
+      <button mat-stroked-button type="button" *ngIf="chaine.rootCause"
+              data-test="cause-racine-retirer"
+              [disabled]="envoiEnCours !== null" (click)="retirerConclusion(chaine)">
+        <mat-icon aria-hidden="true">undo</mat-icon>
+        <span i18n="@@fivewhys.root-cause-clear">Retirer la cause racine</span>
+      </button>
+      <p class="cause-empty" *ngIf="echec === chaine.id" data-test="cause-racine-echec"
+         i18n="@@nc.cause.root-cause-failed">
+        La conclusion n’a pas été enregistrée. Réessayez.
+      </p>
+    </ng-container>
+  </div>
+</section>

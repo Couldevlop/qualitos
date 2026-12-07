@@ -319,11 +319,16 @@ public class StandardsService {
         }
 
         int total = 0, coveredCount = 0, mustTotal = 0, mustCovered = 0;
-        int critical = 0, major = 0, minor = 0;
+        int major = 0, minor = 0, observations = 0;
         List<StandardsDto.AuditFinding> findings = new ArrayList<>();
 
         for (StandardSection section : std.getSections()) {
             for (StandardClause clause : section.getClauses()) {
+                // L’état de preuve de la CLAUSE, calculé avant ses exigences : c’est
+                // lui qui sépare l’absence de disposition du manquement isolé
+                // (ISO/IEC 17021-1, 3.12 et 3.13 — voir FindingGrade).
+                boolean clauseHasEvidence = clause.getRequirements().stream()
+                        .anyMatch(r -> covered.contains(r.getId()));
                 for (StandardRequirement req : clause.getRequirements()) {
                     total++;
                     boolean isCovered = covered.contains(req.getId());
@@ -335,17 +340,17 @@ public class StandardsService {
                         continue;
                     }
                     // Exigence non couverte → écart (finding).
-                    String severity = severityOf(req);
-                    switch (severity) {
-                        case "CRITICAL" -> critical++;
-                        case "MAJOR" -> major++;
-                        default -> minor++;
+                    FindingGrade grade = FindingGrade.of(req.getObligation(), clauseHasEvidence);
+                    switch (grade) {
+                        case MAJOR -> major++;
+                        case MINOR -> minor++;
+                        case OBSERVATION -> observations++;
                     }
                     findings.add(new StandardsDto.AuditFinding(
                             req.getId(), section.getCode(), clause.getCode(), req.getCode(),
                             req.getText(), req.getObligation(), req.getRiskIfMissing(),
-                            severity, req.getEvidenceTypes(),
-                            remediationFor(req), priorityOf(severity)));
+                            grade.name(), req.getEvidenceTypes(),
+                            remediationFor(req), grade.remediationPriority()));
                 }
             }
         }
@@ -357,23 +362,7 @@ public class StandardsService {
         return new StandardsDto.AuditBlancReport(
                 ts.getId(), std.getId(), std.getCode(), std.getFullName(),
                 Instant.now(), readiness, total, coveredCount, mustTotal, mustCovered,
-                critical, major, minor, verdict(readiness, critical), findings);
-    }
-
-    private String severityOf(StandardRequirement req) {
-        boolean must = req.getObligation() == ObligationLevel.MUST;
-        RiskLevel risk = req.getRiskIfMissing();
-        if (must && (risk == RiskLevel.CRITICAL || risk == RiskLevel.HIGH)) return "CRITICAL";
-        if (must) return "MAJOR";
-        return "MINOR";
-    }
-
-    private int priorityOf(String severity) {
-        return switch (severity) {
-            case "CRITICAL" -> 1;
-            case "MAJOR" -> 2;
-            default -> 3;
-        };
+                major, minor, observations, verdict(readiness, major), findings);
     }
 
     private String remediationFor(StandardRequirement req) {
@@ -386,10 +375,17 @@ public class StandardsService {
         return base;
     }
 
-    private String verdict(double readiness, int criticalGaps) {
-        if (criticalGaps == 0 && readiness >= 95d) return "PRÊT POUR L'AUDIT";
-        if (criticalGaps == 0 && readiness >= 80d) return "QUASI PRÊT — écarts mineurs à traiter";
-        if (readiness >= 50d) return "NON PRÊT — écarts majeurs à corriger";
+    /**
+     * Le verdict suit la règle réelle de la certification : une non-conformité
+     * <b>majeure</b> non levée empêche le certificat, des non-conformités
+     * <b>mineures</b> ne l'empêchent pas mais demandent un plan d'actions
+     * (ISO/IEC 17021-1 §9.4.5). D'où un seul critère bloquant, les majeures, et
+     * la préparation des exigences obligatoires pour nuancer.
+     */
+    private String verdict(double readiness, int majorGaps) {
+        if (majorGaps == 0 && readiness >= 95d) return "PRÊT POUR L'AUDIT";
+        if (majorGaps == 0 && readiness >= 80d) return "QUASI PRÊT — non-conformités mineures à traiter";
+        if (readiness >= 50d) return "NON PRÊT — non-conformités majeures à lever";
         return "NON PRÊT — préparation insuffisante";
     }
 

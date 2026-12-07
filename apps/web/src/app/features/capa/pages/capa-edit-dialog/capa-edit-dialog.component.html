@@ -12,6 +12,8 @@
   <mat-form-field appearance="outline" class="full">
     <mat-label i18n="@@common.title">Titre</mat-label>
     <input matInput formControlName="title" maxlength="255" required>
+    <mat-error *ngIf="form.controls.title.hasError('required')" i18n="@@common.required-field">Champ obligatoire</mat-error>
+    <mat-error *ngIf="form.controls.title.hasError('maxlength')" i18n="@@common.maxlength-255">255 caractères maximum.</mat-error>
   </mat-form-field>
 
   <mat-form-field appearance="outline" class="full">
@@ -22,9 +24,10 @@
   <div class="row">
     <mat-form-field appearance="outline" class="col">
       <mat-label i18n="@@capa.create.criticity">Criticité</mat-label>
-      <mat-select formControlName="criticity">
-        <mat-option *ngFor="let c of criticities" [value]="c">{{ c }}</mat-option>
+      <mat-select formControlName="criticity" required>
+        <mat-option *ngFor="let c of criticities" [value]="c">{{ c | severityLabel }}</mat-option>
       </mat-select>
+      <mat-error *ngIf="form.controls.criticity.hasError('required')" i18n="@@common.required-field">Champ obligatoire</mat-error>
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="col">
@@ -37,5 +40,26 @@
     <mat-label i18n="@@capa.edit.source-ref">Référence source</mat-label>
     <input matInput formControlName="sourceRef" maxlength="255">
   </mat-form-field>
+
+  <!--
+    Le critère d'efficacité (ADR 0108) : la phrase contre laquelle le verdict
+    sera rendu. Elle se pose ici tant que le dossier n'a pas été jugé.
+  -->
+  <mat-form-field appearance="outline" class="full">
+    <mat-label i18n="@@capa.criterion.label">Critère d'efficacité</mat-label>
+    <textarea matInput formControlName="effectivenessCriterion" rows="2" maxlength="2000"></textarea>
+    <mat-hint *ngIf="!critereFige" i18n="@@capa.criterion.hint">
+      À quoi on reconnaîtra l'efficacité : « zéro erreur de référence sur 90 jours ».
+    </mat-hint>
+    <mat-hint *ngIf="critereFige" i18n="@@capa.criterion.locked">
+      Ce dossier a déjà été évalué : son critère ne change plus, les verdicts rendus
+      l'ont été contre lui.
+    </mat-hint>
+  </mat-form-field>
+
+  <!-- La vérification d'efficacité (ADR 0073) : le même bloc que la fenêtre
+       d'ouverture. Ici, ne pas répondre laisse la question ouverte. -->
+  <qos-capa-verification-fields [group]="form"
+                                (verifierSelected)="onVerifier($event)"></qos-capa-verification-fields>
 
 </qos-form-dialog>

@@ -1,11 +1,20 @@
 spring:
   application:
     name: api-quality-engine
+  # Boot 4 sérialise en Jackson 3 par défaut ; le code et ses ObjectMapper
+  # sont encore en Jackson 2 (ADR 0100) : les réponses HTTP doivent passer
+  # par le même moteur que le reste de l'application.
+  http:
+    converters:
+      preferred-json-mapper: jackson2
 
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/qualitos_quality}
-    username: ${DB_USER:qualitos}
-    password: ${DB_PASSWORD:qualitos}
+    # Isolation par la base (ADR 0086) : l'application travaille sous un rôle
+    # restreint (DB_APP_USER) quand il est fourni ; les migrations gardent le
+    # rôle propriétaire (DB_USER). Sans DB_APP_USER, comportement inchangé.
+    username: ${DB_APP_USER:${DB_USER:qualitos}}
+    password: ${DB_APP_PASSWORD:${DB_PASSWORD}}
     hikari:
       maximum-pool-size: 20
       minimum-idle: 5
@@ -57,6 +66,8 @@ spring:
 
   flyway:
     enabled: true
+    user: ${DB_USER:qualitos}
+    password: ${DB_PASSWORD}
     locations: classpath:db/migration
     baseline-on-migrate: false
     validate-on-migrate: true
@@ -98,12 +109,16 @@ spring:
           timeout: ${MAIL_READ_TIMEOUT_MS:10000}
           writetimeout: ${MAIL_WRITE_TIMEOUT_MS:10000}
 
-  # Upload multipart — 1er rempart taille pour les photos de NC (§4.3). Aligné sur
-  # le plafond applicatif (10 Mo) : au-delà → 413 (MaxUploadSizeExceededException).
+  # Upload multipart — 1er rempart taille, commun à tous les dépôts. Aligné sur le
+  # plus grand plafond applicatif : les fichiers de la GED (50 Mo, ADR 0094). Chaque
+  # module garde sa propre borne, plus basse (10 Mo pour les photos de NC et les
+  # preuves) : au-delà → 413. Au-dessus du seuil, Spring écrit la pièce sur disque
+  # plutôt que de la garder en mémoire.
   servlet:
     multipart:
-      max-file-size: 10MB
-      max-request-size: 12MB
+      max-file-size: 50MB
+      max-request-size: 52MB
+      file-size-threshold: 2MB
 
 server:
   port: 8082
@@ -173,6 +188,16 @@ springdoc:
 
 # Passerelle IA (ai-service) — ADR 0014. Entièrement paramétrable par variables d'env.
 qualitos:
+  # Isolation des clients par la base (Row-Level Security, ADR 0086).
+  rls:
+    enabled: ${QUALITOS_RLS_ENABLED:false}
+    app-user: ${DB_APP_USER:}
+    app-password: ${DB_APP_PASSWORD:}
+  # Édition de l'installation : saas (défaut) ou onprem (ADR 0082).
+  edition: ${QUALITOS_EDITION:saas}
+  license:
+    # Fichier de licence monté (secret), lu et vérifié hors ligne en on-premise.
+    file: ${QUALITOS_LICENSE_FILE:}
   security:
     # Second facteur exigé sur les actions critiques : approuver un control plan,
     # accepter une proposition de révision (CLAUDE.md §18.2 règle 5).
@@ -228,6 +253,32 @@ qualitos:
       # Le rappel se joue à 30 jours, pas à la minute : un balayage horaire suffit.
       initial-delay-ms: ${AUDIT_REMINDER_INITIAL_DELAY_MS:120000}
       fixed-delay-ms: ${AUDIT_REMINDER_FIXED_DELAY_MS:3600000}
+
+  # Le noyau (api-core), que le moteur interroge pour l'annuaire des comptes et
+  # pour l'envoi d'un courriel depuis la messagerie du client : ces deux-la vivent
+  # dans api-core, base `qualitos`, hors de portee du moteur. Le jeton de
+  # l'appelant est propage, aucun jeton de service n'est forge.
+  # SANS CETTE CLE le moteur echoue FERME : designer un manager sur une
+  # derogation demande son nom a l'annuaire, et la demande de validation serait
+  # refusee partout.
+  core:
+    base-url: ${CORE_BASE_URL:http://localhost:8081}
+    # Bornes du client HTTP vers api-core (ms). Un api-core injoignable dont les
+    # paquets sont jetes sans refus ne rend jamais la main : sans ces bornes, la
+    # requete etait retenue jusqu'au 504 de la passerelle.
+    connect-timeout-ms: ${CORE_CONNECT_TIMEOUT_MS:5000}
+    read-timeout-ms: ${CORE_READ_TIMEOUT_MS:10000}
+    # L'envoi au client attend un relais SMTP complet (api-core borne chaque
+    # etape a 10 s). Plus long que la lecture d'annuaire, et sous le delai de la
+    # passerelle : abandonner plus tot ferait recevoir la derogation deux fois.
+    send-read-timeout-ms: ${CORE_SEND_READ_TIMEOUT_MS:45000}
+
+  # L'adresse publique de l'interface, pour les liens des courriels et des
+  # notifications. Jamais lue dans un en-tete de requete : un lien construit sur
+  # `Host` ou `X-Forwarded-Host` se detourne, et celui-ci part par courriel a un
+  # manager qui le suivra sans le relire.
+  web:
+    base-url: ${WEB_BASE_URL:http://localhost:4200}
 
   ai:
     base-url: ${AI_SERVICE_URL:http://localhost:8085}
@@ -336,3 +387,4 @@ qualitos:
       # interrogerait le stockage pour ne rien trouver.
       initial-delay-ms: ${STORAGE_ORPHAN_SWEEP_INITIAL_DELAY_MS:300000}
       fixed-delay-ms: ${STORAGE_ORPHAN_SWEEP_FIXED_DELAY_MS:86400000}
+

@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { catalogCodes } from '../../../../core/catalogs/catalog-overrides';
 import { FormControl } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { PageEvent } from '@angular/material/paginator';
@@ -11,6 +12,8 @@ import { safeErrorMessage } from '../../../../core/http/error-message';
 import { SuppliersService } from '../../suppliers.service';
 import { SupplierPage, SupplierResponse, SupplierStatus, SupplierType } from '../../suppliers.types';
 import { SuppliersCreateDialogComponent } from '../suppliers-create-dialog/suppliers-create-dialog.component';
+import { searchRows } from '../../../../shared/ui/list-search/list-filter';
+import { AuthzService } from '../../../../core/authz/authz.service';
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 const MAX_PAGE_SIZE = 100;
@@ -29,10 +32,14 @@ export class SuppliersListComponent implements OnInit {
   readonly displayedColumns = ['code', 'name', 'country', 'type', 'status', 'score', 'lastAuditAt'];
 
   readonly statuses: SupplierStatus[] = ['PROSPECT', 'APPROVED', 'CONDITIONAL', 'SUSPENDED', 'BLACKLISTED'];
-  readonly types: SupplierType[] = [
+  /** Les valeurs de la plateforme : le repli quand le client n'a rien réglé. */
+  private readonly typesPlateforme: SupplierType[] = [
     'RAW_MATERIAL', 'COMPONENT', 'SERVICE', 'CONTRACT_MANUFACTURER',
     'SOFTWARE', 'LOGISTICS', 'OTHER'
   ];
+
+    /** Dans l'ordre et les mots du client (ADR 0111). */
+  readonly types = catalogCodes<SupplierType>('supplier-type', this.typesPlateforme);
 
   readonly statusFilter = new FormControl<SupplierStatus | ''>('');
   readonly typeFilter   = new FormControl<SupplierType   | ''>('');
@@ -43,6 +50,9 @@ export class SuppliersListComponent implements OnInit {
   totalElements = 0;
 
   suppliers$!: Observable<SupplierResponse[]>;
+  /** Lignes affichées : la page chargée, filtrée par la recherche. */
+  visibleSuppliers$!: Observable<SupplierResponse[]>;
+  readonly search = new FormControl('', { nonNullable: true });
   private readonly loadingState$ = new BehaviorSubject<boolean>(false);
   readonly loading$ = deferredView(this.loadingState$);
   private readonly errorState$ = new BehaviorSubject<string | null>(null);
@@ -54,10 +64,21 @@ export class SuppliersListComponent implements OnInit {
   constructor(
     private readonly svc: SuppliersService,
     private readonly dialog: MatDialog,
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly authz: AuthzService
   ) {}
 
+  /**
+   * Vrai quand le compte a le droit de tenir le panel.
+   *
+   * <p>Le bouton « Nouveau fournisseur » se montrait à tout le monde, et le
+   * serveur ne refusait rien : référencer un fournisseur, c'est décider à qui
+   * l'on achète. Faux, le bouton ne paraît pas — plutôt qu'un 403 au clic.
+   */
+  peutGerer = false;
+
   ngOnInit(): void {
+    this.authz.can('supplier.manage').subscribe(ok => (this.peutGerer = ok));
     this.suppliers$ = combineLatest([
       this.statusFilter.valueChanges.pipe(startWith(this.statusFilter.value)),
       this.typeFilter.valueChanges.pipe(startWith(this.typeFilter.value)),
@@ -85,6 +106,7 @@ export class SuppliersListComponent implements OnInit {
       }),
       shareReplay({ bufferSize: 1, refCount: true })
     );
+    this.visibleSuppliers$ = searchRows(this.suppliers$, this.search, s => [s.code, s.name, s.countryCode, s.contactEmail]);
   }
 
   onPage(e: PageEvent): void {
@@ -105,6 +127,16 @@ export class SuppliersListComponent implements OnInit {
         this.refresh$.next();
       }
     });
+  }
+
+  /** Un filtre serveur est posé : la liste vide l'est peut-être à cause de lui. */
+  get hasFilters(): boolean {
+    return !!this.statusFilter.value || !!this.typeFilter.value;
+  }
+
+  resetFilters(): void {
+    this.statusFilter.setValue('');
+    this.typeFilter.setValue('');
   }
 
   open(s: SupplierResponse): void { this.router.navigate(['/suppliers', s.id]); }

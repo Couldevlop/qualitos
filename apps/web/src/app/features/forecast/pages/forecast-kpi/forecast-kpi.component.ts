@@ -1,8 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component } from '@angular/core';
-import { FormBuilder, Validators } from '@angular/forms';
+import { Component, OnInit } from '@angular/core';
+import { FormBuilder, FormControl, Validators } from '@angular/forms';
 import type { EChartsCoreOption } from 'echarts/core';
+import { of } from 'rxjs';
+import { catchError, finalize } from 'rxjs/operators';
 
+import { toSeries } from '../../../../shared/ai-sources/series';
+import { KpisService } from '../../../kpis/kpis.service';
+import { KpiResponse } from '../../../kpis/kpis.types';
+import { buildForecastChart } from '../../forecast-chart';
 import { ForecastService } from '../../forecast.service';
 import { ForecastDirection, ForecastResponse } from '../../forecast.types';
 
@@ -18,7 +24,7 @@ import { ForecastDirection, ForecastResponse } from '../../forecast.types';
   styleUrls: ['./forecast-kpi.component.scss'],
   standalone: false
 })
-export class ForecastKpiComponent {
+export class ForecastKpiComponent implements OnInit {
 
   readonly form = this.fb.group({
     valuesText: ['', [Validators.required]],
@@ -37,7 +43,65 @@ export class ForecastKpiComponent {
   chartOption: EChartsCoreOption | null = null;
   private history: number[] = [];
 
-  constructor(private readonly fb: FormBuilder, private readonly forecast: ForecastService) {}
+  /** Valeur du sélecteur de source pour la saisie libre. */
+  static readonly MANUAL = 'manual';
+  readonly manual = ForecastKpiComponent.MANUAL;
+
+  /** Indicateurs actifs du catalogue, proposés comme source de la série. */
+  kpis: KpiResponse[] = [];
+  readonly source = new FormControl<string>(ForecastKpiComponent.MANUAL, { nonNullable: true });
+  sourceLoading = false;
+  /** Ce qui a été chargé, dit en clair (nombre de mesures, période). */
+  sourceInfo: string | null = null;
+
+  constructor(
+    private readonly fb: FormBuilder,
+    private readonly forecast: ForecastService,
+    private readonly kpiService: KpisService
+  ) {}
+
+  ngOnInit(): void {
+    // Le catalogue est une aide : s'il ne répond pas, la saisie libre reste.
+    this.kpiService.list(0, 100, 'ACTIVE').pipe(catchError(() => of(null)))
+      .subscribe(page => (this.kpis = page?.content ?? []));
+  }
+
+  /** Remplit la série, la cible et le sens depuis l'indicateur choisi. */
+  onSourceChange(id: string): void {
+    this.sourceInfo = null;
+    if (id === ForecastKpiComponent.MANUAL) {
+      return;
+    }
+    const kpi = this.kpis.find(k => k.id === id);
+    if (!kpi) {
+      return;
+    }
+    this.sourceLoading = true;
+    this.error = null;
+    this.kpiService.listMeasurements(kpi.id, 0, 200)
+      .pipe(finalize(() => (this.sourceLoading = false)))
+      .subscribe({
+        next: page => {
+          const series = toSeries(page.content);
+          this.form.patchValue({
+            valuesText: series.values.join(', '),
+            target: kpi.targetValue ?? this.form.value.target ?? null,
+            direction: kpi.direction === 'LOWER_IS_BETTER' ? 'at_most' : 'at_least'
+          });
+          const count = series.values.length;
+          this.sourceInfo = count < 4
+            ? $localize`:@@forecast.kpi.source-too-few:${count}:count: mesure(s) seulement pour cet indicateur : il en faut au moins 4.`
+            : $localize`:@@forecast.kpi.source-loaded:${count}:count: mesures chargées, du ${this.day(series.from)}:from: au ${this.day(series.to)}:to:.`;
+        },
+        error: () => {
+          this.error = $localize`:@@forecast.kpi.source-error:Impossible de charger les mesures de cet indicateur.`;
+        }
+      });
+  }
+
+  private day(iso: string | null): string {
+    return iso ? iso.slice(0, 10) : '—';
+  }
 
   loadExample(): void {
     this.form.patchValue({
@@ -92,7 +156,7 @@ export class ForecastKpiComponent {
     }).subscribe({
       next: res => {
         this.result = res;
-        this.chartOption = this.buildChart(res);
+        this.chartOption = buildForecastChart(this.history, res);
         this.loading = false;
       },
       error: (err: HttpErrorResponse) => {
@@ -125,55 +189,6 @@ export class ForecastKpiComponent {
 
   probabilityState(p: number): 'good' | 'warn' | 'bad' {
     return p >= 0.7 ? 'good' : p >= 0.4 ? 'warn' : 'bad';
-  }
-
-  private buildChart(res: ForecastResponse): EChartsCoreOption {
-    const n = this.history.length;
-    const total = n + res.horizon;
-    const categories = Array.from({ length: total }, (_, i) => `${i + 1}`);
-
-    // Historique : valeurs réelles, puis null sur la zone de prévision.
-    const hist: (number | null)[] = this.history.map(v => v).concat(Array(res.horizon).fill(null));
-    // Prévision : raccordée au dernier point d'historique pour une ligne continue.
-    const fc: (number | null)[] = Array(n - 1).fill(null);
-    fc.push(this.history[n - 1]);
-    // Garde défensive : un contrat partiel (points absents) ne casse pas le rendu.
-    const points = res.points ?? [];
-    points.forEach(p => fc.push(p.value));
-    const low: (number | null)[] = Array(n).fill(null);
-    const high: (number | null)[] = Array(n).fill(null);
-    points.forEach(p => { low.push(p.low); high.push(p.high); });
-
-    return {
-      tooltip: { trigger: 'axis' },
-      legend: { data: ['Historique', 'Prévision', 'IP 95 %'], top: 0 },
-      grid: { left: 48, right: 24, top: 32, bottom: 36 },
-      xAxis: { type: 'category', data: categories, name: 'Période', boundaryGap: false },
-      yAxis: { type: 'value', name: 'Valeur', scale: true },
-      series: [
-        { name: 'Historique', type: 'line', data: hist, symbol: 'circle', symbolSize: 6,
-          lineStyle: { width: 2, color: '#2563EB' }, itemStyle: { color: '#2563EB' } },
-        // Borne basse (transparente) + bande empilée = intervalle de prédiction.
-        { name: 'IP 95 %', type: 'line', data: low, stack: 'pi', symbol: 'none',
-          lineStyle: { opacity: 0 }, areaStyle: { opacity: 0 }, silent: true },
-        { name: 'IP 95 %', type: 'line', data: this.bandDelta(low, high), stack: 'pi',
-          symbol: 'none', lineStyle: { opacity: 0 },
-          areaStyle: { color: 'rgba(37, 99, 235, 0.12)' }, silent: true },
-        { name: 'Prévision', type: 'line', data: fc, symbol: 'circle', symbolSize: 6,
-          lineStyle: { width: 2, type: 'dashed', color: '#7C3AED' }, itemStyle: { color: '#7C3AED' },
-          ...(res.target != null ? { markLine: {
-            symbol: 'none',
-            data: [{ yAxis: res.target, name: 'Cible',
-              lineStyle: { color: '#059669' },
-              label: { formatter: `Cible ${res.target}`, color: '#059669', position: 'end' } }]
-          } } : {}) }
-      ]
-    };
-  }
-
-  /** Épaisseur de bande (high − low) là où l'IP existe, null ailleurs (pour l'empilement). */
-  private bandDelta(low: (number | null)[], high: (number | null)[]): (number | null)[] {
-    return low.map((l, i) => (l == null || high[i] == null) ? null : (high[i] as number) - l);
   }
 
   private messageFor(err: HttpErrorResponse): string {

@@ -1,0 +1,700 @@
+// La fiche d'étude : la maquette (docs/spc/Étude de capabilité procédé – Cp _ Cpk 4.html)
+// dans les jetons du design system. Les cellules de saisie restent jaunes, comme au classeur.
+
+:host {
+  display: block;
+  // Le jaune des cellules à saisir, lisible en clair comme en sombre.
+  --spc-input-bg: color-mix(in srgb, var(--qos-warn-bg-soft) 70%, var(--qos-bg-elevated));
+}
+
+// Ces blocs sont des cartes maison : elles n'ont pas vu passer les marges
+// intérieures resserrées sur `mat-card`. À 20 px de marge et 20 px entre
+// blocs, une étude tenait sur deux écrans et demi là où l'opérateur veut voir
+// la saisie et le verdict de capabilité d'un seul regard.
+.bloc {
+  margin-bottom: var(--qos-space-3);
+  padding: var(--qos-space-3) var(--qos-space-4);
+  border-radius: var(--qos-radius-lg);
+  background: var(--qos-bg-elevated);
+  border: 1px solid var(--qos-border-subtle);
+  box-shadow: var(--qos-shadow-xs);
+  min-width: 0;
+
+  h2 {
+    margin: 0 0 var(--qos-space-3);
+    font-size: var(--qos-fs-md);
+    font-weight: var(--qos-fw-semibold);
+    color: var(--qos-fg-primary);
+  }
+}
+
+.echec,
+.erreur,
+.lecture-seule {
+  display: flex;
+  align-items: center;
+  gap: var(--qos-space-2);
+  margin: 0 0 var(--qos-space-4);
+  padding: var(--qos-space-3) var(--qos-space-4);
+  border-radius: var(--qos-radius-md);
+  font-size: var(--qos-fs-sm);
+}
+
+.echec,
+.erreur {
+  background: var(--qos-danger-bg-soft);
+  color: var(--qos-danger-fg);
+}
+
+.lecture-seule {
+  background: var(--qos-bg-subtle);
+  color: var(--qos-fg-secondary);
+}
+
+// ---------- identification ----------
+
+.champs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: 0 var(--qos-space-4);
+}
+
+.hint-erreur {
+  color: var(--qos-danger-fg);
+}
+
+// ---------- grille et formules ----------
+
+.entete-bloc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--qos-space-3);
+  margin-bottom: var(--qos-space-3);
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.exemples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--qos-space-2);
+  margin-bottom: var(--qos-space-4);
+
+  &__titre {
+    font-size: var(--qos-fs-xs);
+    font-weight: var(--qos-fw-semibold);
+    color: var(--qos-fg-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+}
+
+// La grille à gauche, les formules juste à sa droite (colonnes V à Y du classeur) ;
+// les deux s'empilent quand la largeur manque.
+.saisie {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--qos-space-4);
+  align-items: start;
+
+  &--formules {
+    grid-template-columns: minmax(0, 1fr) minmax(19rem, 24rem);
+  }
+
+  @media (max-width: 1100px) {
+    &--formules {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+.defile {
+  overflow-x: auto;
+}
+
+.grille {
+  // La première colonne reste visible quand la grille défile : avec jusqu'à
+  // cent sous-groupes, savoir si l'on lit l'échantillon 3 ou la ligne R est la
+  // seule chose qui rend le défilement utilisable.
+  //
+  // `position: sticky` était déjà posé, mais la colonne se lisait à travers :
+  // `--qos-bg-subtle` est une teinte TRANSLUCIDE (rgba …, 0.025), et les
+  // cellules jaunes passaient dessous. On empile donc la teinte sur une base
+  // opaque, et une ombre portée à droite montre que la colonne est figée.
+  --spc-fige-fond: linear-gradient(var(--qos-bg-subtle), var(--qos-bg-subtle)),
+    linear-gradient(var(--qos-bg-elevated), var(--qos-bg-elevated));
+  border-collapse: collapse;
+  font-family: var(--qos-font-mono);
+  font-size: var(--qos-fs-xs);
+
+  th,
+  td {
+    padding: 0;
+    border: 1px solid var(--qos-border-subtle);
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  thead th {
+    padding: var(--qos-space-2) var(--qos-space-2);
+    background: var(--qos-bg-subtle);
+    color: var(--qos-fg-secondary);
+    font-weight: var(--qos-fw-semibold);
+  }
+
+  .entete-ligne {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    padding: var(--qos-space-2) var(--qos-space-3);
+    background: var(--spc-fige-fond);
+    color: var(--qos-fg-secondary);
+    text-align: left;
+    // `border-collapse: collapse` abandonne la bordure d'une cellule figée :
+    // on la redessine en ombre, avec la séparation juste derrière.
+    box-shadow:
+      inset -1px 0 0 0 var(--qos-border-subtle),
+      8px 0 10px -8px var(--qos-border-strong);
+  }
+
+  // L'en-tête de la colonne figée passe devant les en-têtes qui défilent, et
+  // reprend ici son fond opaque.
+  //
+  // Pourquoi le redire : `.entete-ligne` le posait deja, mais l'encapsulation
+  // Angular ajoute son attribut a CHAQUE maillon du selecteur. `.grille thead
+  // th` devient `.grille[a] thead[a] th[a]` -- trois attributs, deux elements
+  // -- et l'emporte sur `.grille[a] .entete-ligne[a]`, qui n'en a que deux. Le
+  // coin haut-gauche retombait donc sur la teinte TRANSLUCIDE des en-tetes, et
+  // « SG 06 » se lisait au travers du mot « Echantillon » des qu'on faisait
+  // defiler la grille. Avec `thead` dans le selecteur, la regle passe devant.
+  thead .entete-ligne {
+    z-index: 3;
+    background: var(--spc-fige-fond);
+  }
+}
+
+.cellule {
+  width: 3.75rem;
+  padding: var(--qos-space-2) var(--qos-space-1);
+  border: 0;
+  background: var(--spc-input-bg);
+  color: var(--qos-fg-primary);
+  font: inherit;
+  text-align: center;
+
+  &:focus-visible {
+    outline: 2px solid var(--qos-border-focus);
+    outline-offset: -2px;
+  }
+
+  &[readonly] {
+    background: transparent;
+  }
+
+  &--invalide {
+    box-shadow: inset 0 0 0 2px var(--qos-danger-fg);
+  }
+}
+
+.calculee td {
+  padding: var(--qos-space-2) var(--qos-space-1);
+  background: var(--qos-bg-subtle);
+  color: var(--qos-fg-primary);
+
+  &.hors {
+    background: var(--qos-danger-bg-soft);
+    color: var(--qos-danger-fg);
+    font-weight: var(--qos-fw-semibold);
+  }
+}
+
+.barre-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--qos-space-3);
+  margin-top: var(--qos-space-4);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--qos-fs-xs);
+  color: var(--qos-fg-tertiary);
+}
+
+// ---------- résultats ----------
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--qos-space-3);
+}
+
+.kpi {
+  padding: var(--qos-space-3);
+  border-radius: var(--qos-radius-md);
+  background: var(--qos-bg-subtle);
+
+  b {
+    display: block;
+    font-family: var(--qos-font-mono);
+    // Un chiffre à 24 px sur une tuile de 10 rem forçait la tuile à une
+    // hauteur de bandeau ; `fs-xl` reste lisible de loin sans voler la ligne.
+    font-size: var(--qos-fs-xl);
+    font-weight: var(--qos-fw-semibold);
+    line-height: var(--qos-lh-snug);
+    color: var(--qos-fg-primary);
+  }
+
+  span {
+    font-size: var(--qos-fs-xs);
+    color: var(--qos-fg-secondary);
+  }
+
+  // La couleur du Cpk : vert au-delà du seuil, jaune entre les deux, rouge en deçà.
+  &--ok {
+    background: var(--qos-success-bg-soft);
+
+    b {
+      color: var(--qos-success-fg);
+    }
+  }
+
+  &--warn {
+    background: var(--qos-warn-bg-soft);
+
+    b {
+      color: var(--qos-warn-fg);
+    }
+  }
+
+  &--bad {
+    background: var(--qos-danger-bg-soft);
+
+    b {
+      color: var(--qos-danger-fg);
+    }
+  }
+}
+
+.verdicts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--qos-space-3);
+  margin-top: var(--qos-space-4);
+
+  &__titre {
+    font-size: var(--qos-fs-sm);
+    font-weight: var(--qos-fw-semibold);
+    color: var(--qos-fg-secondary);
+  }
+}
+
+.attente {
+  margin-top: var(--qos-space-3);
+}
+
+.verdict {
+  padding: var(--qos-space-2) var(--qos-space-4);
+  border-radius: var(--qos-radius-pill);
+  border: 1px solid var(--qos-border-subtle);
+  font-size: var(--qos-fs-sm);
+  color: var(--qos-fg-tertiary);
+
+  b {
+    margin-left: var(--qos-space-1);
+  }
+
+  &--ok {
+    border-color: transparent;
+    background: var(--qos-success-bg-soft);
+    color: var(--qos-success-fg);
+  }
+
+  &--warn {
+    border-color: transparent;
+    background: var(--qos-warn-bg-soft);
+    color: var(--qos-warn-fg);
+  }
+
+  &--ko {
+    border-color: transparent;
+    background: var(--qos-danger-bg-soft);
+    color: var(--qos-danger-fg);
+  }
+}
+
+.formules {
+  padding: var(--qos-space-3);
+  border-radius: var(--qos-radius-md);
+  border: 1px solid var(--qos-border-subtle);
+  background: var(--qos-bg-elevated);
+
+  // À côté de la grille, le panneau prend la hauteur de la grille et des cartes, pas plus :
+  // plus long, il repoussait les résultats et laissait un grand blanc sous les cartes.
+  // Hauteur nulle + minimum à 100 % : il ne compte pas dans la hauteur de la ligne et
+  // s'étire sur celle de la colonne principale ; le surplus défile dans le panneau.
+  @media (min-width: 1101px) {
+    align-self: stretch;
+    height: 0;
+    min-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  h3 {
+    margin: 0 0 var(--qos-space-3);
+    font-size: var(--qos-fs-sm);
+    font-weight: var(--qos-fw-semibold);
+    color: var(--qos-fg-primary);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--qos-fs-xs);
+  }
+
+  th,
+  td {
+    padding: var(--qos-space-1) var(--qos-space-2);
+    border-top: 1px solid var(--qos-border-subtle);
+    text-align: left;
+  }
+
+  .groupe th {
+    background: var(--qos-bg-subtle);
+    font-weight: var(--qos-fw-semibold);
+    color: var(--qos-fg-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .formule {
+    font-family: var(--qos-font-mono);
+    color: var(--qos-fg-secondary);
+  }
+
+  .valeur {
+    font-family: var(--qos-font-mono);
+    text-align: right;
+    color: var(--qos-fg-primary);
+    white-space: nowrap;
+  }
+
+  .cle .valeur {
+    font-weight: var(--qos-fw-semibold);
+  }
+
+  // Non maîtrisé : le panneau passe au rouge, les indices clés en premier.
+  &--ko {
+    border-color: var(--qos-danger-fg);
+
+    .groupe th {
+      background: var(--qos-danger-bg-soft);
+      color: var(--qos-danger-fg);
+    }
+
+    .cle th,
+    .cle .valeur,
+    .resume .cle dd {
+      color: var(--qos-danger-fg);
+    }
+  }
+}
+
+// La table des constantes (n, d2, A2, D3, D4), la ligne de la taille choisie en évidence.
+.constantes {
+  margin-bottom: var(--qos-space-3);
+  font-family: var(--qos-font-mono);
+
+  caption {
+    padding-bottom: var(--qos-space-1);
+    font-family: var(--qos-font-sans, inherit);
+    font-weight: var(--qos-fw-semibold);
+    color: var(--qos-fg-secondary);
+    text-align: left;
+  }
+
+  thead th {
+    background: var(--qos-bg-subtle);
+    color: var(--qos-fg-secondary);
+  }
+
+  th,
+  td {
+    text-align: center;
+  }
+
+  .actif {
+    background: var(--qos-accent-bg-soft);
+    font-weight: var(--qos-fw-semibold);
+    box-shadow: inset 3px 0 0 var(--qos-accent-bg);
+  }
+}
+
+.resume {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--qos-space-2);
+  margin: var(--qos-space-3) 0 0;
+  // Cp et Cpk restent lisibles au pied du panneau pendant qu'on fait défiler les formules.
+  position: sticky;
+  bottom: calc(-1 * var(--qos-space-3));
+  padding-block: var(--qos-space-2) var(--qos-space-3);
+  background: var(--qos-bg-elevated);
+
+  div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: var(--qos-space-2) var(--qos-space-3);
+    border-radius: var(--qos-radius-sm);
+    background: var(--qos-bg-subtle);
+  }
+
+  dt {
+    font-size: var(--qos-fs-xs);
+    font-weight: var(--qos-fw-semibold);
+    color: var(--qos-fg-secondary);
+  }
+
+  dd {
+    margin: 0;
+    font-family: var(--qos-font-mono);
+    font-size: var(--qos-fs-md);
+    font-weight: var(--qos-fw-semibold);
+    color: var(--qos-fg-primary);
+  }
+}
+
+// ---------- cartes ----------
+// Juste sous la grille, dans la même colonne : côte à côte quand la place le permet.
+
+.saisie__principal {
+  min-width: 0;
+}
+
+.cartes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--qos-space-3) var(--qos-space-4);
+  margin-top: var(--qos-space-3);
+}
+
+.carte-bloc {
+  min-width: 0;
+
+  h3 {
+    margin: 0 0 var(--qos-space-2);
+    font-size: var(--qos-fs-sm);
+    font-weight: var(--qos-fw-semibold);
+    color: var(--qos-fg-primary);
+  }
+}
+
+// ---------- règles de Nelson ----------
+
+.nelson {
+  margin-top: var(--qos-space-4);
+  padding: var(--qos-space-3);
+  border: 1px solid var(--qos-border-subtle);
+  border-radius: var(--qos-radius-md);
+  background: var(--qos-bg-subtle);
+
+  &__tete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--qos-space-1) var(--qos-space-3);
+
+    h3 {
+      margin: 0;
+      font-size: var(--qos-fs-sm);
+      font-weight: var(--qos-fw-semibold);
+      color: var(--qos-fg-primary);
+    }
+  }
+
+  &__note {
+    margin: var(--qos-space-1) 0 0;
+    font-size: var(--qos-fs-xs);
+    color: var(--qos-fg-tertiary);
+  }
+
+  &__etat {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--qos-space-2);
+    margin: var(--qos-space-2) 0 0;
+    font-size: var(--qos-fs-sm);
+    color: var(--qos-fg-secondary);
+
+    &--ok { color: var(--qos-success-fg); }
+    &--ko { color: var(--qos-warn-fg); }
+  }
+
+  &__liste {
+    margin: var(--qos-space-2) 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: var(--qos-space-2);
+
+    li {
+      display: flex;
+      align-items: baseline;
+      gap: var(--qos-space-2);
+    }
+  }
+
+  &__code {
+    flex: none;
+    padding: 0 var(--qos-space-2);
+    border-radius: var(--qos-radius-sm);
+    font-family: var(--qos-font-mono);
+    font-size: var(--qos-fs-xs);
+    font-weight: var(--qos-fw-semibold);
+
+    &.sev-crit { background: var(--qos-danger-bg-soft); color: var(--qos-danger-fg); }
+    &.sev-maj  { background: var(--qos-warn-bg-soft); color: var(--qos-warn-fg); }
+    &.sev-min  { background: var(--qos-accent-bg-soft); color: var(--qos-accent-fg-soft); }
+  }
+
+  &__regle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--qos-space-1) var(--qos-space-2);
+    font-size: var(--qos-fs-sm);
+    color: var(--qos-fg-primary);
+  }
+
+  &__points {
+    font-family: var(--qos-font-mono);
+    font-size: var(--qos-fs-xs);
+    color: var(--qos-fg-tertiary);
+  }
+}
+
+// ---------- lectures ----------
+
+.lectures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--qos-space-3);
+  margin-top: var(--qos-space-4);
+
+  > div {
+    padding: var(--qos-space-3) var(--qos-space-4);
+    border-radius: var(--qos-radius-md);
+    background: var(--qos-bg-subtle);
+  }
+
+  b {
+    font-size: var(--qos-fs-sm);
+    color: var(--qos-fg-primary);
+  }
+
+  p {
+    margin: var(--qos-space-1) 0 0;
+    font-size: var(--qos-fs-xs);
+    color: var(--qos-fg-secondary);
+  }
+}
+
+.lectures > .diagnostic {
+  background: var(--qos-success-bg-soft);
+}
+
+.lectures > .diagnostic--ko {
+  background: var(--qos-danger-bg-soft);
+
+  b {
+    color: var(--qos-danger-fg);
+  }
+}
+
+
+// L'import d'un classeur : meme barre que les jeux d'exemple, posee sous la
+// grille, la ou l'on cherche a la remplir.
+.import {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--qos-space-2);
+  margin-top: var(--qos-space-3);
+  padding-top: var(--qos-space-3);
+  border-top: 1px solid var(--qos-border-subtle);
+
+  &__titre {
+    font-size: var(--qos-fs-xs);
+    font-weight: var(--qos-fw-semibold);
+    color: var(--qos-fg-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  // Un champ de fichier nu ne se style pas et son libelle natif n'est pas
+  // traduisible : le bouton le declenche, lui reste hors de vue sans quitter
+  // le document (`display: none` le rendrait inatteignable au clic programme).
+  &__champ {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &__aide {
+    flex: 1 1 100%;
+    margin: 0;
+  }
+
+  &__erreur {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--qos-space-2);
+    margin: var(--qos-space-3) 0 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: rgba(220, 38, 38, 0.08);
+    color: #b91c1c;
+    font-size: var(--qos-fs-sm);
+    line-height: 1.5;
+
+    mat-icon {
+      flex: 0 0 auto;
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  &__avertissements {
+    margin-top: var(--qos-space-3);
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: rgba(217, 119, 6, 0.08);
+    color: #92400e;
+    font-size: var(--qos-fs-sm);
+
+    &-titre {
+      margin: 0 0 4px;
+      font-weight: var(--qos-fw-semibold);
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 1.25rem;
+      line-height: 1.5;
+    }
+  }
+}

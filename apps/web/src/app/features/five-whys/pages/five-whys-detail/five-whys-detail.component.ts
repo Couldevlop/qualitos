@@ -3,7 +3,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { FiveWhysService } from '../../five-whys.service';
-import { FiveWhysAnalysis } from '../../five-whys.types';
+import { FiveWhysAnalysis, MIN_WHYS_BEFORE_ROOT_CAUSE } from '../../five-whys.types';
 
 /**
  * Déroulé d'une analyse des 5 Pourquoi.
@@ -25,7 +25,7 @@ export class FiveWhysDetailComponent implements OnInit {
   /** Borne haute de la chaîne, alignée sur la règle du serveur. */
   readonly maxWhys = 7;
   /** En deçà, la « cause racine » est encore un symptôme. */
-  readonly minWhysBeforeRootCause = 3;
+  readonly minWhysBeforeRootCause = MIN_WHYS_BEFORE_ROOT_CAUSE;
 
   analysis: FiveWhysAnalysis | null = null;
   loading = false;
@@ -142,6 +142,31 @@ export class FiveWhysDetailComponent implements OnInit {
     });
   }
 
+  /**
+   * Retire la cause racine, pour reprendre la remontée des pourquoi.
+   *
+   * <p>Conclue trop tôt, l'analyse n'avait aucun moyen de se déconclure : il
+   * fallait la supprimer et la ressaisir, ce qui emportait la chaîne déjà
+   * écrite. Les pourquoi, eux, restent : c'est la conclusion qu'on rouvre, pas
+   * l'analyse qu'on refait.
+   */
+  retirerCauseRacine(): void {
+    if (!this.analysis || !this.analysis.rootCause || this.saving) {
+      return;
+    }
+    this.saving = true;
+    this.service.clearRootCause(this.analysis.id).subscribe({
+      next: updated => {
+        this.analysis = updated;
+        this.rootCauseDraft = updated.rootCause ?? '';
+        this.saving = false;
+      },
+      error: () => {
+        this.saving = false;
+      }
+    });
+  }
+
   concludeRootCause(): void {
     const rootCause = this.rootCauseDraft.trim();
     if (!rootCause || !this.analysis || !this.canConcludeRootCause) {
@@ -162,8 +187,6 @@ export class FiveWhysDetailComponent implements OnInit {
       }
     });
   }
-
-  goBack(): void { this.router.navigate(['/five-whys']); }
 
   /** Retour à l'écart constaté d'où part l'analyse (§3.6 — référentiel commun). */
   openNc(): void {

@@ -2,18 +2,48 @@
   <qos-page-header
     [title]="pageTitle"
     [subtitle]="pageSubtitle">
-    <button qosActions mat-flat-button color="primary" type="button" (click)="openCreate()">
+    <!-- L'EXTRACTION, sur la liste externe seulement : c'est le registre qu'on
+         remet a un client ou a un auditeur. Avant le bouton « Declarer », parce
+         qu'il engage moins -- l'un ouvre un dossier, l'autre lit. -->
+    <button qosActions mat-stroked-button type="button"
+            *ngIf="origin === 'EXTERNAL' && (peutToutVoir$ | async)"
+            [disabled]="extraction" (click)="extraireEnXls()" data-test="nc-extraire-xls">
+      <mat-icon>table_view</mat-icon>
+      <span i18n="@@nc.export.open">Extraire en XLS</span>
+    </button>
+    <button qosActions mat-flat-button color="primary" type="button" (click)="openCreate()" *qosCan="'nc.create'">
       <mat-icon>add</mat-icon>
       <span i18n="@@nc.list.new-nc">Déclarer une NC</span>
     </button>
   </qos-page-header>
 
+  <qos-scope-note permission="nc.view.all" i18n="@@nc.list.scope">Vous voyez les non-conformités que vous avez déclarées.</qos-scope-note>
+
+  <!-- Les tuiles comptent le MÊME périmètre que le tableau : sur l'écran
+       interne, les NC internes. Un total toutes origines confondues au-dessus
+       d'une liste filtrée serait un chiffre juste au mauvais endroit.
+
+       Chacune filtre la liste au clic — un nombre qu'on ne peut pas ouvrir
+       oblige à retrouver à la main les lignes qu'il désigne. -->
+  <div class="tiles" *ngIf="tiles$ | async as tiles">
+    <button type="button" class="tile" *ngFor="let t of tiles; trackBy: trackByTile"
+            [attr.data-tone]="t.tone"
+            [class.tile--active]="statusFilter.value === t.status"
+            [attr.aria-pressed]="statusFilter.value === t.status"
+            (click)="filterByStatus(t.status)">
+      <span class="tile__value">{{ t.value }}</span>
+      <span class="tile__label">{{ t.label }}</span>
+    </button>
+  </div>
+
   <mat-card class="filter-card">
+    <qos-list-search [control]="search"></qos-list-search>
+
     <mat-form-field appearance="outline" class="filter-field">
       <mat-label i18n="@@common.filter-by-status">Filtrer par statut</mat-label>
       <mat-select [formControl]="statusFilter">
         <mat-option [value]="''" i18n="@@common.all">Tous</mat-option>
-        <mat-option *ngFor="let s of statuses" [value]="s">{{ s }}</mat-option>
+        <mat-option *ngFor="let s of statuses" [value]="s">{{ s | statusLabel:'f' }}</mat-option>
       </mat-select>
     </mat-form-field>
 
@@ -21,15 +51,44 @@
       <mat-label i18n="@@nc.list.filter-severity">Filtrer par sévérité</mat-label>
       <mat-select [formControl]="severityFilter">
         <mat-option [value]="''" i18n="@@common.all">Tous</mat-option>
-        <mat-option *ngFor="let s of severities" [value]="s">{{ s }}</mat-option>
+        <mat-option *ngFor="let s of severities" [value]="s">{{ s | severityLabel }}</mat-option>
       </mat-select>
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="filter-field">
       <mat-label i18n="@@nc.list.filter-category">Filtrer par catégorie</mat-label>
-      <mat-select [formControl]="categoryFilter">
+      <!-- Un filet entre les options, comme sur la liste des natures : des
+           libelles de longueurs voisines se lisent sinon comme un bloc de
+           texte, et l'oeil ne sait plus ou commence la ligne qu'il vise. -->
+      <mat-select [formControl]="categoryFilter" data-test="filtre-categorie"
+                  panelClass="qos-select-panel--lignes">
         <mat-option [value]="''" i18n="@@common.all">Tous</mat-option>
-        <mat-option *ngFor="let c of categories" [value]="c">{{ c }}</mat-option>
+        <mat-option *ngFor="let c of categories" [value]="c">{{ c | ncCategoryLabel }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <!-- La nature fine : « 412 NC de processus » ne dit pas s'il s'agit de
+         dérives de paramètre ou d'étalonnages périmés, et c'est cette
+         distinction-là qui décide de l'action. -->
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" *ngIf="subcategoryChoices.length">
+      <mat-label i18n="@@nc.list.filter-subcategory">Nature</mat-label>
+      <mat-select [formControl]="subcategoryFilter" data-test="filtre-nature"
+                  panelClass="qos-select-panel--lignes">
+        <mat-option [value]="''" i18n="@@common.all">Tous</mat-option>
+        <!-- SANS categorie choisie : rangees sous la leur, parce que la liste
+             plate melangeait les familles et que deux natures voisines a
+             l'ecran pouvaient relever de deux categories. -->
+        <ng-container *ngIf="!categoryFilter.value">
+          <mat-optgroup *ngFor="let g of subcategoryGroups" [label]="g.category | ncCategoryLabel">
+            <mat-option *ngFor="let s of g.subcategories" [value]="s.code">{{ s.label }}</mat-option>
+          </mat-optgroup>
+        </ng-container>
+        <!-- AVEC une categorie choisie : a plat. Il ne reste qu'une famille, et
+             son titre redirait ce que le champ d'a cote affiche deja -- un
+             intitule de groupe unique coute une ligne et n'apprend rien. -->
+        <ng-container *ngIf="categoryFilter.value">
+          <mat-option *ngFor="let s of subcategoryChoices" [value]="s.code">{{ s.label }}</mat-option>
+        </ng-container>
       </mat-select>
     </mat-form-field>
   </mat-card>
@@ -45,7 +104,7 @@
   </div>
 
   <mat-card class="table-card" *ngIf="(loading$ | async) === false && (error$ | async) === null">
-    <table mat-table [dataSource]="(ncs$ | async) ?? []" class="t">
+    <table mat-table [dataSource]="(visibleNcs$ | async) ?? []" class="t">
       <ng-container matColumnDef="reference">
         <th mat-header-cell *matHeaderCellDef i18n="@@nc.list.col-reference">Référence</th>
         <td mat-cell *matCellDef="let n">
@@ -64,21 +123,46 @@
           </div>
         </td>
       </ng-container>
+      <!-- LE CLIENT QUI RECLAME, sur la liste externe et sur elle seule : un
+           constat interne n'a pas de client, et la colonne y serait vide sur
+           toute la hauteur. Le tiret se lit comme pour « Détecté par » : la
+           fiche sait porter le nom depuis peu, donc les écarts anciens n'en
+           ont pas. -->
+      <ng-container matColumnDef="customerName">
+        <th mat-header-cell *matHeaderCellDef i18n="@@nc.list.col-customer">Client</th>
+        <td mat-cell *matCellDef="let n">
+          <span *ngIf="n.customerName; else sansClient">{{ n.customerName }}</span>
+          <ng-template #sansClient><span class="muted">—</span></ng-template>
+        </td>
+      </ng-container>
       <ng-container matColumnDef="category">
         <th mat-header-cell *matHeaderCellDef i18n="@@nc.list.col-category">Catégorie</th>
-        <td mat-cell *matCellDef="let n">{{ n.category }}</td>
+        <td mat-cell *matCellDef="let n">
+          {{ n.category | ncCategoryLabel }}
+          <small class="nature" *ngIf="n.subcategoryCode" [title]="subcategoryLabel(n.subcategoryCode)"
+                 data-test="nature">{{ subcategoryLabel(n.subcategoryCode) }}</small>
+        </td>
       </ng-container>
       <ng-container matColumnDef="severity">
         <th mat-header-cell *matHeaderCellDef i18n="@@nc.list.col-severity">Sévérité</th>
-        <td mat-cell *matCellDef="let n"><span [class]="severityBadgeClass(n.severity)">{{ n.severity }}</span></td>
+        <td mat-cell *matCellDef="let n"><span [class]="severityBadgeClass(n.severity)">{{ n.severity | severityLabel }}</span></td>
       </ng-container>
       <ng-container matColumnDef="status">
         <th mat-header-cell *matHeaderCellDef i18n="@@common.status">Statut</th>
-        <td mat-cell *matCellDef="let n"><span [class]="statusBadgeClass(n.status)">{{ n.status }}</span></td>
+        <td mat-cell *matCellDef="let n"><span [class]="statusBadgeClass(n.status)">{{ n.status | statusLabel:'f' }}</span></td>
       </ng-container>
-      <ng-container matColumnDef="detectedAt">
-        <th mat-header-cell *matHeaderCellDef i18n="@@nc.list.col-detected">Détectée le</th>
-        <td mat-cell *matCellDef="let n">{{ n.detectedAt | date:'short' }}</td>
+      <!-- Qui a vu l'écart. Un nom, jamais l'UUID du compte : dans une liste, un
+           identifiant technique ne désigne personne. -->
+      <ng-container matColumnDef="reporter">
+        <th mat-header-cell *matHeaderCellDef i18n="@@nc.list.col-reporter">Détecté par</th>
+        <td mat-cell *matCellDef="let n">
+          <span *ngIf="n.reporterName; else noReporter">{{ n.reporterName }}</span>
+          <ng-template #noReporter><span class="muted">—</span></ng-template>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="createdAt">
+        <th mat-header-cell *matHeaderCellDef i18n="@@common.created-at">Créé le</th>
+        <td mat-cell *matCellDef="let n">{{ n.createdAt | date:'mediumDate' }}</td>
       </ng-container>
       <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
       <tr mat-row *matRowDef="let row; columns: displayedColumns;"
@@ -87,8 +171,12 @@
           (click)="openNc(row)"
           (keydown.enter)="openNc(row)"
           tabindex="0" role="button"
-          [attr.aria-label]="'Ouvrir ' + row.reference"></tr>
+          [attr.aria-label]="row.reference | openLabel"></tr>
     </table>
+    <p class="empty" *ngIf="search.value && (visibleNcs$ | async)?.length === 0"
+       data-test="nc-recherche-vide"
+       i18n="@@nc.list.search-no-match">Aucun écart ne correspond à cette recherche.</p>
+
     <p class="empty" *ngIf="(ncs$ | async)?.length === 0" i18n="@@nc.list.empty">Aucune non-conformité pour ce filtre.</p>
 
     <mat-paginator [length]="totalElements"

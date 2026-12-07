@@ -12,8 +12,8 @@
         </h1>
         <div class="meta-row">
           <span class="dim">{{ typeLabel(i.type) }}</span>
-          <span [class]="severityBadge(i.severity)">{{ i.severity }}</span>
-          <span [class]="statusBadge(i.status)">{{ i.status }}</span>
+          <span [class]="severityBadge(i.severity)">{{ i.severity | severityLabel }}</span>
+          <span [class]="statusBadge(i.status)">{{ i.status | statusLabel }}</span>
           <span class="dim" *ngIf="i.occurredAt"><span i18n="@@ehs.detail.occurred-label">Survenu :</span> {{ i.occurredAt }}</span>
           <span class="dim"><span i18n="@@ehs.detail.reported-label">Reporté :</span> {{ i.reportedAt }}</span>
           <span class="dim" *ngIf="i.mitigatedAt"><span i18n="@@ehs.detail.mitigated-label">Mitigé :</span> {{ i.mitigatedAt }}</span>
@@ -100,13 +100,13 @@
           <tr>
             <th i18n="@@ehs.detail.investigation-owner">Propriétaire investigation</th>
             <td>
-              <code *ngIf="i.ownerUserId" class="dim">{{ i.ownerUserId }}</code>
+              <qos-person-name *ngIf="i.ownerUserId" [accountId]="i.ownerUserId"></qos-person-name>
               <span *ngIf="!i.ownerUserId" class="dim">—</span>
             </td>
           </tr>
           <tr>
             <th i18n="@@ehs.detail.reported-by">Reporté par</th>
-            <td><code class="dim">{{ i.reportedBy }}</code></td>
+            <td><qos-person-name [accountId]="i.reportedBy"></qos-person-name></td>
           </tr>
         </table>
       </mat-card-content>

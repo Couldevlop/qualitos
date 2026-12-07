@@ -1,0 +1,53 @@
+// Le composant porte un bloc : son hôte doit en être un. Sans cette règle, un
+// élément inconnu du navigateur reste `display: inline` — aucune marge ne
+// s'applique à lui, et ce qui le suit vient se coller à son dernier bouton.
+// Au D6 du 8D, le champ « Commentaire sur l'efficacité » commençait exactement
+// là où finissait « Joindre une preuve » : son étiquette flottante, qui se
+// pose SUR la bordure haute, passait sous le bouton et devenait illisible.
+:host { display: block; }
+
+// Les preuves ne sont pas collées à ce qui les suit. La respiration est portée
+// par le composant, et non par chaque page, parce qu'il est posé à deux
+// endroits — la fiche de l'écart et le rapport 8D — et que les deux en ont
+// besoin : au rapport, ce sont les panneaux successifs qui se touchaient.
+:host(:not(:last-child)) { margin-bottom: 16px; }
+
+.preuves-dossier {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.preuves-dossier__aide,
+.preuves-dossier__vide,
+.preuves-dossier__verrou {
+  margin: 0;
+  color: var(--qos-text-muted, rgba(0, 0, 0, .6));
+  font-size: .875rem;
+}
+
+.preuves-dossier__erreur { margin: 0; color: var(--qos-danger-fg, #b3261e); font-size: .875rem; }
+.preuves-dossier__coupe  { margin: 0; color: var(--qos-text-muted, rgba(0, 0, 0, .6)); font-size: .875rem; }
+
+.preuves-dossier__etat { display: flex; align-items: center; gap: 8px; font-size: .875rem; }
+
+.preuves-dossier__liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+
+.piece {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--qos-border, rgba(0, 0, 0, .12));
+  border-radius: 8px;
+}
+
+.piece__icone { flex: 0 0 auto; }
+.piece__nom   { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.piece__poids { flex: 0 0 auto; font-variant-numeric: tabular-nums; color: var(--qos-text-muted, rgba(0, 0, 0, .6)); font-size: .8125rem; }
+
+// Le sélecteur de fichier est piloté au clic du bouton : il ne doit pas occuper
+// de place ni recevoir le focus, sans pour autant être retiré de l'arbre.
+.preuves-dossier__selecteur { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+.preuves-dossier > button { align-self: flex-start; }

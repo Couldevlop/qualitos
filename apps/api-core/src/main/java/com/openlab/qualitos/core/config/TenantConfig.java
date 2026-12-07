@@ -3,7 +3,7 @@ package com.openlab.qualitos.core.config;
 import com.openlab.qualitos.core.security.TenantContext;
 import org.hibernate.cfg.AvailableSettings;
 import org.hibernate.context.spi.CurrentTenantIdentifierResolver;
-import org.springframework.boot.autoconfigure.orm.jpa.HibernatePropertiesCustomizer;
+import org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -71,6 +71,7 @@ public class TenantConfig {
      * Paramètre de filtre Hibernate utilisé dans les annotations @Filter.
      */
     public static Map<String, Object> tenantFilterParams(String tenantId) {
-        return Map.of(FilterNames.TENANT_FILTER_PARAM, tenantId);
+        // Typé UUID comme la colonne : une chaîne ferait échouer PostgreSQL (uuid = varchar).
+        return Map.of(FilterNames.TENANT_FILTER_PARAM, java.util.UUID.fromString(tenantId));
     }
 }

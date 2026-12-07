@@ -1,0 +1,183 @@
+.chargement { margin-bottom: 12px; }
+
+.echec {
+  margin: 0 0 16px;
+  color: var(--qos-danger-fg);
+}
+
+// Les quatre tuiles de la maquette. La teinte ne s'allume que s'il y a quelque
+// chose à voir : quatre tuiles colorées en permanence ne hiérarchisent rien.
+.tuiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.tuile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 1px solid var(--qos-border-subtle);
+  border-radius: 8px;
+  background: var(--qos-surface-raised);
+
+  &__valeur {
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  &__libelle {
+    font-size: 13px;
+    color: var(--qos-text-muted);
+  }
+
+  &--atteint .tuile__valeur { color: var(--qos-success-fg); }
+  &--alerte  .tuile__valeur { color: var(--qos-warn-fg); }
+  &--critique .tuile__valeur { color: var(--qos-danger-fg); }
+}
+
+// Le tableau prend toute la largeur : il n'y a plus de panneau à sa droite.
+// La décision ne se prend plus en lisant un dossier prérédigé, mais en
+// ouvrant la fenêtre CAPA depuis la ligne (ADR 0143).
+.revue {
+  display: block;
+}
+
+.tableau {
+  border: 1px solid var(--qos-border-subtle);
+  border-radius: 8px;
+  background: var(--qos-surface-raised);
+  overflow: hidden;
+
+  &__entete {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--qos-text-muted);
+    border-bottom: 1px solid var(--qos-border-subtle);
+  }
+}
+
+// Une seule grille pour l'en-tête et les lignes : les colonnes restent alignées.
+.tableau__entete,
+.ligne {
+  display: grid;
+  // L'intitulé d'un objectif tient en toutes lettres : « Tenir 98 % de
+  // conformité au premier passage sur la ligne 2 » se repliait sur cinq lignes
+  // dans 2,4 parts, pendant qu'une colonne de nombres en gardait quatre-vingt-dix
+  // pixels pour trois caractères.
+  grid-template-columns: minmax(0, 4fr) 92px 92px 84px 170px minmax(200px, 1.6fr) 88px;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 16px;
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}
+
+.ligne {
+  border-bottom: 1px solid var(--qos-border-subtle);
+
+  &:last-of-type { border-bottom: none; }
+
+  &__meta {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--qos-text-muted);
+  }
+
+  // Pourquoi l'objectif reste alerte alors que le KPI est revenu sous la cible.
+  &__retenu {
+    display: block;
+    margin-top: 4px;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--qos-text-muted);
+  }
+}
+
+.c-objectif { min-width: 0; }
+
+.c-nombre {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+
+  &--fort { font-weight: 600; }
+}
+
+// La colonne Action : un bouton quand il y a un écart à traiter, du texte
+// quand le dossier est déjà ouvert.
+.c-capa {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+
+  &__action {
+    // Le bouton de Material est haut pour une ligne de tableau : on le resserre
+    // sans descendre sous la cible tactile de 32 px.
+    line-height: 32px;
+    font-size: 13px;
+  }
+
+  &__refus {
+    border: none;
+    background: none;
+    padding: 0;
+    font: inherit;
+    font-size: 12px;
+    text-align: left;
+    color: var(--qos-text-muted);
+    text-decoration: underline;
+    cursor: pointer;
+
+    &:disabled { cursor: default; opacity: .6; }
+  }
+
+  &__etat {
+    font-size: 13px;
+    color: var(--qos-text-muted);
+  }
+}
+
+.c-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.vide {
+  margin: 0;
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--qos-text-muted);
+}
+
+.filtre { width: 180px; }
+
+/*
+  L'en-tête de la colonne des icônes est là pour les lecteurs d'écran, et pour
+  eux seuls. `.sr-only` n'était définie ni ici ni globalement : le mot
+  « ACTIONS » s'affichait donc en toutes lettres au-dessus de deux icônes qui
+  se passent de titre.
+*/
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

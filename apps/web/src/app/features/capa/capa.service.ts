@@ -10,13 +10,18 @@ import {
   ClosureBlocker,
   CapaEvidence,
   CapaPage,
+  CapaCriticity,
   CapaStatus,
   CreateCapaActionRequest,
-  CreateCapaCaseRequest,
-  SuggestedAction,
+  OpenCapaRequest,
   UpdateCapaActionRequest,
   UpdateCapaCaseRequest,
-  CapaEffectivenessSummary
+  CapaEffectivenessSummary,
+  EffectivenessReview,
+  EvaluationBoard,
+  EvaluationRow,
+  RecordEffectivenessRequest,
+  RecurrenceMeasureSummary
 } from './capa.types';
 
 @Injectable({ providedIn: 'root' })
@@ -42,12 +47,23 @@ export class CapaService {
 
   constructor(private readonly http: HttpClient) {}
 
-  listCases(page = 0, size = 50, status?: CapaStatus): Observable<CapaPage> {
+  /**
+   * Le registre, filtré par le serveur — qui pagine.
+   *
+   * <p>`dueBefore` au format « aaaa-mm-jj » retient ce qui échoit à cette date
+   * ou avant, et écarte les dossiers sans échéance : on demande « ce qui tombe
+   * avant le 15 », et un dossier qui ne tombe jamais n'y répond pas.
+   */
+  listCases(page = 0, size = 50, status?: CapaStatus, criticity?: CapaCriticity,
+            ownerId?: string, dueBefore?: string): Observable<CapaPage> {
     if (environment.useMockApi) {
-      return of(this.mockPage(status)).pipe(delay(150));
+      return of(this.mockPage(status, criticity, ownerId, dueBefore)).pipe(delay(150));
     }
     let params = new HttpParams().set('page', page).set('size', size);
     if (status) params = params.set('status', status);
+    if (criticity) params = params.set('criticity', criticity);
+    if (ownerId) params = params.set('ownerId', ownerId);
+    if (dueBefore) params = params.set('dueBefore', dueBefore);
     return this.http.get<CapaPage>(this.endpoint, { params });
   }
 
@@ -64,29 +80,62 @@ export class CapaService {
     return this.http.get<CapaCaseResponse>(`${this.endpoint}/${id}`);
   }
 
-  createCase(input: CreateCapaCaseRequest): Observable<CapaCaseResponse> {
+  /**
+   * Ouvre un dossier ET son action unique, en une seule écriture (ADR 0088).
+   *
+   * Création libre depuis la liste : la source est celle choisie, jamais
+   * `RISK` (le serveur la refuse — seul le registre la pose). Depuis une NC, un
+   * constat ou un risque, l'écran d'origine passe par sa propre route.
+   */
+  openCase(input: OpenCapaRequest): Observable<CapaCaseResponse> {
     if (environment.useMockApi) {
-      const now = new Date().toISOString();
-      const c: CapaCaseResponse = {
-        id: 'capa-' + (this.mockStore.length + 1) + '-' + Math.random().toString(36).slice(2, 7),
-        tenantId: 'demo-tenant',
-        title: input.title,
-        description: input.description,
-        type: input.type,
-        criticity: input.criticity,
-        status: 'OPEN',
-        sourceType: input.sourceType,
-        sourceRef: input.sourceRef,
-        ownerId: input.ownerId,
-        dueDate: input.dueDate,
-        createdAt: now,
-        updatedAt: now,
-        actions: []
-      };
-      this.mockStore.unshift(c);
-      return of(c).pipe(delay(200));
+      return of(this.mockOpen(input, input.sourceType ?? 'INTERNAL', input.sourceRef)).pipe(delay(200));
     }
-    return this.http.post<CapaCaseResponse>(this.endpoint, input);
+    return this.http.post<CapaCaseResponse>(`${this.endpoint}/open`, input);
+  }
+
+  /**
+   * Le dossier tel que le serveur l'ouvre, pour le mode démonstration — et
+   * pour les écrans d'origine (NC, audit) qui le simulent : même action unique,
+   * même pilote, de sorte que la démonstration dise ce que dira la production.
+   */
+  mockOpen(input: OpenCapaRequest, sourceType: CapaCaseResponse['sourceType'], sourceRef?: string): CapaCaseResponse {
+    const now = new Date().toISOString();
+    const id = 'capa-' + (this.mockStore.length + 1) + '-' + Math.random().toString(36).slice(2, 7);
+    const c: CapaCaseResponse = {
+      id,
+      tenantId: 'demo-tenant',
+      title: input.title,
+      description: input.description,
+      type: input.type,
+      criticity: input.criticity,
+      status: 'OPEN',
+      sourceType,
+      sourceRef,
+      ownerId: input.ownerId,
+      ownerName: input.ownerName,
+      dueDate: input.dueDate,
+      // La décision de vérification part avec l'ouverture, comme côté serveur.
+      verificationRequired: input.verificationRequired,
+      verificationAssigneeId: input.verificationRequired ? input.verificationAssigneeId : undefined,
+      verificationAssigneeName: input.verificationRequired ? input.verificationAssigneeName : undefined,
+      verificationInstructions: input.verificationRequired ? input.verificationInstructions : undefined,
+      createdAt: now,
+      updatedAt: now,
+      actions: [{
+        id: 'act-' + Math.random().toString(36).slice(2, 9),
+        capaId: id,
+        title: input.title,
+        status: 'PENDING',
+        actionType: input.type,
+        assigneeId: input.ownerId,
+        assigneeName: input.ownerName,
+        decidedOn: now.slice(0, 10),
+        dueDate: input.dueDate
+      }]
+    };
+    this.mockStore.unshift(c);
+    return c;
   }
 
   updateCase(id: string, input: UpdateCapaCaseRequest): Observable<CapaCaseResponse> {
@@ -98,6 +147,27 @@ export class CapaService {
         if (input.criticity !== undefined) c.criticity = input.criticity;
         if (input.sourceRef !== undefined) c.sourceRef = input.sourceRef;
         if (input.dueDate !== undefined) c.dueDate = input.dueDate;
+        // Même règle que le serveur, sinon le mode démonstration mentirait sur
+        // ce que fera la vraie API : ne plus exiger efface ce qui n'a plus d'objet.
+        if (input.verificationRequired === false) {
+          c.verificationRequired = false;
+          c.verificationAssigneeId = undefined;
+          c.verificationAssigneeName = undefined;
+          c.verificationInstructions = undefined;
+        } else {
+          if (input.verificationRequired !== undefined) {
+            c.verificationRequired = input.verificationRequired;
+          }
+          if (input.verificationAssigneeId !== undefined) {
+            c.verificationAssigneeId = input.verificationAssigneeId;
+          }
+          if (input.verificationAssigneeName !== undefined) {
+            c.verificationAssigneeName = input.verificationAssigneeName;
+          }
+          if (input.verificationInstructions !== undefined) {
+            c.verificationInstructions = input.verificationInstructions;
+          }
+        }
         c.updatedAt = new Date().toISOString();
         return of(c).pipe(delay(120));
       }
@@ -115,9 +185,24 @@ export class CapaService {
     return this.http.delete<void>(`${this.endpoint}/${id}`);
   }
 
+  /**
+   * Ajoute une action au dossier — il en porte plusieurs (ADR 0115, qui révise
+   * l'ADR 0088 sur ce seul point) : on endigue, on corrige la cause, on prévient
+   * la récidive, et le 8D nomme ces étapes séparément.
+   *
+   * <p>Le responsable de la PREMIÈRE action devient le pilote du dossier ; les
+   * suivantes ne le changent pas. Le serveur refuse l'ajout sur un dossier clos
+   * ou rejeté.
+   */
   addAction(caseId: string, input: CreateCapaActionRequest): Observable<CapaActionResponse> {
     if (environment.useMockApi) {
       const c = this.mockStore.find(x => x.id === caseId);
+      // La doublure refusait la DEUXIEME action (409, « A CAPA carries a single
+      // action ») : c'etait la regle de l'ADR 0088, que l'ADR 0115 a revisee sur
+      // ce seul point. Le serveur accepte depuis plusieurs actions par dossier
+      // -- on endigue, on corrige la cause, on previent la recidive -- et la
+      // doublure qui refuse ce que la production accepte fait echouer la
+      // demonstration la ou le produit fonctionne.
       const action: CapaActionResponse = {
         id: 'act-' + Math.random().toString(36).slice(2, 9),
         capaId: caseId,
@@ -134,7 +219,16 @@ export class CapaService {
         dueDate: input.dueDate
       };
       if (c) {
+        const premiere = c.actions.length === 0;
         c.actions = [...c.actions, action];
+        // Seul le responsable de la PREMIERE action pilote le dossier, comme
+        // cote serveur (ADR 0081) : la doublure le deplacait a chaque ajout, et
+        // la troisieme action d'un dossier aurait donc deplace le pilotage vers
+        // qui l'execute.
+        if (premiere && input.assigneeId) {
+          c.ownerId = input.assigneeId;
+          c.ownerName = input.assigneeName;
+        }
         c.updatedAt = new Date().toISOString();
       }
       return of(action).pipe(delay(120));
@@ -172,17 +266,24 @@ export class CapaService {
     return this.http.patch<CapaActionResponse>(`${this.endpoint}/${caseId}/actions/${actionId}`, input);
   }
 
-  /** Suggestions d'actions correctives/préventives par l'IA (via api-quality-engine → ai-service). §4.2 */
-  suggestActions(caseId: string): Observable<SuggestedAction[]> {
+  /**
+   * Rouvre une action close, tant que son dossier — la NC — est ouvert.
+   *
+   * <p>Le verdict déjà rendu n'est PAS effacé : il a été daté et journalisé.
+   * Le serveur inscrit `REOPENED` par-dessus `CLOSED` — on lit la suite des
+   * faits, pas leur réécriture.
+   */
+  reopenCase(id: string): Observable<CapaCaseResponse> {
     if (environment.useMockApi) {
-      return of(<SuggestedAction[]>[
-        { title: 'Auditer le fournisseur sur site et revoir le PPAP' },
-        { title: 'Renforcer le plan de contrôle réception (échantillonnage 100%)' },
-        { title: 'Mettre à jour la fiche de non-conformité et informer les parties prenantes' },
-        { title: 'Former les opérateurs au nouveau critère de contrôle' }
-      ]).pipe(delay(500));
+      const c = this.mockStore.find(x => x.id === id);
+      if (c) {
+        c.status = 'IN_PROGRESS';
+        c.closedAt = undefined;
+        c.updatedAt = new Date().toISOString();
+      }
+      return of(c as CapaCaseResponse).pipe(delay(120));
     }
-    return this.http.post<SuggestedAction[]>(`${this.endpoint}/${caseId}/suggest-actions`, {});
+    return this.http.post<CapaCaseResponse>(`${this.endpoint}/${id}/reopen`, {});
   }
 
   verifyEffectiveness(id: string, effective: boolean): Observable<CapaCaseResponse> {
@@ -287,6 +388,42 @@ export class CapaService {
       `${this.endpoint}/${caseId}/actions/${actionId}/evidences`, form);
   }
 
+  /**
+   * Clôt un dossier qui n'a promis aucune vérification, sans écrire de verdict.
+   *
+   * <p>Le serveur refuse si une vérification a été promise : elle se solde par
+   * un verdict, elle ne se contourne pas.
+   */
+  closeWithoutVerification(caseId: string): Observable<CapaCaseResponse> {
+    if (environment.useMockApi) {
+      const c = this.mockStore.find(x => x.id === caseId);
+      const now = new Date().toISOString();
+      if (c) {
+        // `effectivenessVerified` reste INTOUCHÉ : personne n'a jugé.
+        c.status = 'CLOSED';
+        c.closedAt = now;
+        c.updatedAt = now;
+        return of(c).pipe(delay(120));
+      }
+      return of(this.mockStore[0]).pipe(delay(120));
+    }
+    return this.http.post<CapaCaseResponse>(`${this.endpoint}/${caseId}/close`, {});
+  }
+
+  /**
+   * Efface une action de son dossier.
+   *
+   * <p>Le serveur exige `capa.action.manage` et refuse sur un dossier clos :
+   * l'écran n'offre donc le geste qu'à qui l'a et tant qu'il tient, mais c'est
+   * le serveur qui tranche.
+   */
+  deleteAction(caseId: string, actionId: string): Observable<void> {
+    if (environment.useMockApi) {
+      return of(void 0).pipe(delay(200));
+    }
+    return this.http.delete<void>(`${this.endpoint}/${caseId}/actions/${actionId}`);
+  }
+
   deleteActionEvidence(caseId: string, actionId: string, evidenceId: string): Observable<void> {
     if (environment.useMockApi) {
       const store = this.mockActionEvidenceStore(caseId);
@@ -322,13 +459,9 @@ export class CapaService {
     return store;
   }
 
-  startCase(id: string): Observable<CapaCaseResponse> {
-    return this.transition(id, 'IN_PROGRESS', 'start');
-  }
-
-  resolveCase(id: string): Observable<CapaCaseResponse> {
-    return this.transition(id, 'RESOLVED', 'resolve');
-  }
+  // Ni `startCase` ni `resolveCase` : le statut du dossier se déduit de ses
+  // actions (ADR 0117), et les routes serveur ont disparu avec les deux
+  // boutons qui ne décidaient rien.
 
   rejectCase(id: string): Observable<CapaCaseResponse> {
     return this.transition(id, 'REJECTED', 'reject');
@@ -352,8 +485,15 @@ export class CapaService {
     return this.http.patch<CapaCaseResponse>(`${this.endpoint}/${id}/${pathSegment}`, {});
   }
 
-  private mockPage(status?: CapaStatus): CapaPage {
-    const filtered = status ? this.mockStore.filter(c => c.status === status) : this.mockStore;
+  private mockPage(status?: CapaStatus, criticity?: CapaCriticity, ownerId?: string,
+                   dueBefore?: string): CapaPage {
+    const filtered = this.mockStore.filter(c =>
+      (!status || c.status === status)
+      && (!criticity || c.criticity === criticity)
+      && (!ownerId || c.ownerId === ownerId)
+      // Un dossier SANS échéance est écarté, comme en base : on demande ce qui
+      // tombe avant une date, et un dossier qui ne tombe jamais n'y répond pas.
+      && (!dueBefore || (!!c.dueDate && c.dueDate <= dueBefore)));
     return {
       content: filtered, totalElements: filtered.length, totalPages: 1,
       number: 0, size: filtered.length
@@ -369,7 +509,7 @@ export class CapaService {
         description: 'Suite NC répétée sur ligne 3.',
         type: 'CORRECTIVE', criticity: 'HIGH', status: 'IN_PROGRESS',
         sourceType: 'NON_CONFORMITY', sourceRef: 'NC-2026-018',
-        ownerId: 'demo-user', dueDate: '2026-05-30',
+        ownerId: 'demo-user', ownerName: 'Demo User', dueDate: '2026-05-30',
         // L'écart d'origine et le plan d'actions sont garnis : un dossier de
         // démonstration sans action ne montrait jamais le tableau, donc jamais
         // ce qu'il sait faire. Les dates de décision précèdent délibérément les
@@ -426,8 +566,9 @@ export class CapaService {
         sourceType: 'INTERNAL',
         ownerId: 'demo-user',
         // RESOLVED avec une action faite : état réellement atteignable côté
-        // serveur (`resolveCase` exige au moins une action, toutes DONE), et
-        // seul cas de la démonstration où le bouton de clôture s'allume.
+        // serveur, où le statut se déduit des actions et où toutes sont faites
+        // (ADR 0117) ; seul cas de la démonstration où le bouton de clôture
+        // s'allume.
         resolvedAt: now, createdAt: now, updatedAt: now,
         actions: [
           {
@@ -456,6 +597,195 @@ export class CapaService {
     return this.http.get<CapaEffectivenessSummary>(this.effectivenessEndpoint, { params });
   }
 
+  /**
+   * Le plan de travail des évaluations (ADR 0108).
+   *
+   * Aucun paramètre, et c'est voulu : le tri par urgence remplace un filtre de
+   * statut. Ce qui est à juger arrive en tête, et personne n'a à savoir quel
+   * statut demander pour l'obtenir.
+   */
+  evaluationBoard(): Observable<EvaluationBoard> {
+    if (environment.useMockApi) {
+      return of(this.mockEvaluationBoard()).pipe(delay(150));
+    }
+    return this.http.get<EvaluationBoard>(`${this.effectivenessEndpoint}/board`);
+  }
+
+  /**
+   * L'historique complet des évaluations d'un dossier, du plus récent au plus ancien.
+   *
+   * Demandé dossier par dossier et non avec le tableau : afficher tous les
+   * historiques chargerait, pour un écran, une table qui ne cesse de grossir.
+   */
+  evaluationHistory(capaId: string): Observable<EffectivenessReview[]> {
+    if (environment.useMockApi) {
+      const row = this.mockEvaluationBoard().rows.find(r => r.capaId === capaId);
+      return of(row?.lastReview ? [row.lastReview] : []).pipe(delay(120));
+    }
+    return this.http.get<EffectivenessReview[]>(
+      `${this.effectivenessEndpoint}/cases/${capaId}/reviews`);
+  }
+
+  /**
+   * Rend un verdict d'efficacité sur un dossier.
+   *
+   * Distinct de `verifyEffectiveness`, qui porte l'ancien booléen et reste
+   * utilisé par la fiche du dossier : les deux formes vivent côte à côte côté
+   * serveur, et en fusionner une dans l'autre obligerait l'un des deux écrans à
+   * envoyer des champs qu'il ne connaît pas.
+   */
+  recordEffectiveness(
+    capaId: string,
+    input: RecordEffectivenessRequest
+  ): Observable<CapaCaseResponse> {
+    if (environment.useMockApi) {
+      const c = this.mockStore.find(x => x.id === capaId) ?? this.mockStore[0];
+      const now = new Date().toISOString();
+      c.effectivenessVerdict = input.verdict;
+      c.effectivenessVerified = input.verdict === 'EFFECTIVE';
+      c.effectivenessVerifiedAt = now;
+      c.updatedAt = now;
+      if (input.verdict === 'EFFECTIVE') {
+        c.status = 'CLOSED';
+        c.closedAt = now;
+      } else {
+        c.status = 'IN_PROGRESS';
+        c.resolvedAt = undefined;
+      }
+      return of(c).pipe(delay(140));
+    }
+    return this.http.patch<CapaCaseResponse>(
+      `${this.endpoint}/${capaId}/effectiveness`, input);
+  }
+
+  /**
+   * Rend un verdict d'efficacité sur UNE ACTION du dossier (ADR 0132).
+   *
+   * Chaque action porte sa propre exigence de vérification (ADR 0131), et le
+   * dossier ne se clôture pas tant qu'une action qui en a promis une ne l'a pas
+   * obtenue. Le jugement s'ajoute à l'historique : il n'écrase pas le
+   * précédent, et la suite des verdicts est ce qu'un auditeur lit.
+   */
+  verifyActionEffectiveness(
+    capaId: string,
+    actionId: string,
+    input: RecordEffectivenessRequest
+  ): Observable<CapaActionResponse> {
+    if (environment.useMockApi) {
+      const c = this.mockStore.find(x => x.id === capaId) ?? this.mockStore[0];
+      const a = (c.actions ?? []).find(x => x.id === actionId);
+      const now = new Date().toISOString();
+      if (a) {
+        a.verificationVerdict = input.verdict;
+        a.verifiedAt = now;
+      }
+      return of(a ?? ({ id: actionId } as CapaActionResponse)).pipe(delay(140));
+    }
+    return this.http.patch<CapaActionResponse>(
+      `${this.endpoint}/${capaId}/actions/${actionId}/effectiveness`, input);
+  }
+
+  /**
+   * Un plan de travail de démonstration qui montre les cinq étapes.
+   *
+   * Les quatre chiffres sont calculés depuis les lignes, et non écrits à la
+   * main : une démonstration dont l'en-tête contredit le tableau apprend à
+   * l'utilisateur à ne pas faire confiance à l'en-tête.
+   */
+  private mockEvaluationBoard(): EvaluationBoard {
+    const rows: EvaluationRow[] = [
+      {
+        capaId: this.mockStore[0]?.id ?? 'demo-1',
+        reference: 'NC-2026-0024', title: 'Référence erronée sur 3 livraisons',
+        criticity: 'HIGH', ownerName: 'M. Alaoui',
+        stage: 'AWAITING_EVALUATION', evaluable: true,
+        actionsTotal: 1, actionsDone: 1,
+        criterion: 'Zéro erreur de référence sur 90 jours',
+        reviewCount: 0, closureBlocked: false, containmentOnly: false, openNcCount: 0,
+        updatedAt: new Date(Date.now() - 86_400_000).toISOString()
+      },
+      {
+        capaId: this.mockStore[1]?.id ?? 'demo-2',
+        reference: 'NC-2026-0027', title: 'Rebuts élevés sur la ligne 2',
+        criticity: 'CRITICAL', ownerName: 'K. Idrissi',
+        stage: 'COMPLEMENTARY_ACTION_EXPECTED', evaluable: false,
+        actionsTotal: 1, actionsDone: 1,
+        criterion: 'Taux de rebut ≤ 2 % sur 3 mois',
+        lastReview: {
+          id: 'demo-rev-1', verdict: 'PARTIAL',
+          criterion: 'Taux de rebut ≤ 2 % sur 3 mois',
+          baseline: '4,2 %', target: '≤ 2 %', observed: '3,1 %',
+          comment: 'Le recalibrage a réduit le rebut sans atteindre la cible.',
+          reviewerName: 'S. Benali',
+          reviewedAt: new Date(Date.now() - 5 * 86_400_000).toISOString()
+        },
+        reviewCount: 1, closureBlocked: false, containmentOnly: false, openNcCount: 0,
+        updatedAt: new Date(Date.now() - 5 * 86_400_000).toISOString()
+      },
+      {
+        capaId: this.mockStore[2]?.id ?? 'demo-3',
+        reference: 'NC-2026-0031', title: 'Écart de calibrage balance',
+        criticity: 'MEDIUM', ownerName: 'N. Chraibi',
+        stage: 'REOPENED', evaluable: false,
+        actionsTotal: 1, actionsDone: 0,
+        criterion: 'Aucun écart lors de 2 contrôles',
+        lastReview: {
+          id: 'demo-rev-2', verdict: 'INEFFECTIVE',
+          criterion: 'Aucun écart lors de 2 contrôles',
+          baseline: '0,8 g', target: '≤ 0,1 g', observed: '0,6 g',
+          reviewerName: 'N. Chraibi',
+          reviewedAt: new Date(Date.now() - 12 * 86_400_000).toISOString()
+        },
+        reviewCount: 2, closureBlocked: true, containmentOnly: true, openNcCount: 1,
+        updatedAt: new Date(Date.now() - 12 * 86_400_000).toISOString()
+      },
+      {
+        capaId: 'demo-4',
+        reference: 'NC-2026-0033', title: 'Étiquetage incomplet en expédition',
+        criticity: 'LOW', ownerName: 'L. Tazi',
+        stage: 'ACTIONS_IN_PROGRESS', evaluable: false,
+        actionsTotal: 1, actionsDone: 0,
+        reviewCount: 0, closureBlocked: false, containmentOnly: false, openNcCount: 0,
+        updatedAt: new Date(Date.now() - 20 * 86_400_000).toISOString()
+      },
+      {
+        capaId: 'demo-5',
+        reference: 'NC-2026-0019', title: 'Fournisseur hors délai (3 retards)',
+        criticity: 'MEDIUM', ownerName: 'L. Tazi',
+        stage: 'CLOSED_EFFECTIVE', evaluable: false,
+        actionsTotal: 1, actionsDone: 1,
+        criterion: 'Zéro retard sur 6 mois',
+        lastReview: {
+          id: 'demo-rev-3', verdict: 'EFFECTIVE',
+          criterion: 'Zéro retard sur 6 mois',
+          baseline: '3 retards', target: '0', observed: '0 retard',
+          comment: 'Aucun retard depuis 6 mois.',
+          reviewerName: 'L. Tazi',
+          reviewedAt: new Date(Date.now() - 40 * 86_400_000).toISOString()
+        },
+        reviewCount: 1, closureBlocked: false, containmentOnly: false, openNcCount: 0,
+        updatedAt: new Date(Date.now() - 40 * 86_400_000).toISOString()
+      }
+    ];
+    const evaluated = rows.filter(r => r.lastReview).length;
+    const effective = rows.filter(r => r.lastReview?.verdict === 'EFFECTIVE').length;
+    return {
+      effectiveRatePercent: evaluated ? Math.round((100 * effective) / evaluated) : undefined,
+      evaluated,
+      awaitingEvaluation: rows.filter(r => r.stage === 'AWAITING_EVALUATION'
+        || r.stage === 'CLOSED_AWAITING_VERIFICATION').length,
+      stillOpen: rows.filter(r => r.stage !== 'CLOSED_EFFECTIVE'
+        && r.stage !== 'CLOSED_AWAITING_VERIFICATION').length,
+      reopened: rows.filter(r => r.stage === 'REOPENED').length,
+      partial: rows.filter(r => r.stage === 'COMPLEMENTARY_ACTION_EXPECTED').length,
+      missingCriterion: rows.filter(r => r.stage !== 'CLOSED_EFFECTIVE'
+        && r.stage !== 'CLOSED_AWAITING_VERIFICATION' && !r.criterion).length,
+      total: rows.length,
+      truncated: false,
+      rows
+    };
+  }
+
   private mockEffectiveness(months: number): CapaEffectivenessSummary {
     const rows = this.mockStore.slice(0, 3).map((c, i) => ({
       capaId: c.id,
@@ -477,6 +807,28 @@ export class CapaService {
       averageRatePercent: 80, aggravated: 0, declaredButFailed: 0,
       truncated: false, rows
     };
+  }
+
+
+  // ---------- Mesure par récidive ----------
+
+  /** Les CAPA répondues « efficaces », et ce que les récidives en disent. */
+  recurrenceMeasure(): Observable<RecurrenceMeasureSummary> {
+    return this.http.get<RecurrenceMeasureSummary>(
+      `${environment.apiBaseUrl}/api/v1/capa/recurrence-measure`);
+  }
+
+  /**
+   * Confirme — ou refuse — l'efficacité au vu des récidives.
+   *
+   * <p>Le serveur recalcule les preuves et REFUSE la réponse que les récidives
+   * ne permettent pas : l'écran grise une case, il ne garde pas la règle.
+   */
+  confirmRecurrenceEffectiveness(capaId: string, effective: boolean,
+                                 observed?: string): Observable<void> {
+    return this.http.post<void>(
+      `${environment.apiBaseUrl}/api/v1/capa/recurrence-measure/${capaId}/confirm`,
+      { effective, observed });
   }
 
 }
@@ -509,4 +861,5 @@ function mockClosureBlockers(c: CapaCaseResponse): ClosureBlocker[] {
     blockers.push({ code: 'CONTAINMENT_ONLY', count: c.actions.length });
   }
   return blockers;
+
 }

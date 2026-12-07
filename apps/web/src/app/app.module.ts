@@ -13,6 +13,10 @@ import { initOidc } from './core/auth/oidc.initializer';
 import { CoreModule } from './core/core.module';
 import { ApiInterceptor } from './core/http/api.interceptor';
 import { MainShellModule } from './layout/main-shell/main-shell.module';
+import { MAT_DIALOG_DEFAULT_OPTIONS } from '@angular/material/dialog';
+import { QOS_DIALOG_DEFAULTS } from './core/ui/dialog-defaults';
+import { MatPaginatorIntl } from '@angular/material/paginator';
+import { QosPaginatorIntl } from './shared/i18n/paginator-intl';
 
 @NgModule({
   declarations: [AppComponent],
@@ -38,7 +42,15 @@ import { MainShellModule } from './layout/main-shell/main-shell.module';
   providers: [
     provideHttpClient(withInterceptorsFromDi()),
     { provide: HTTP_INTERCEPTORS, useClass: ApiInterceptor, multi: true },
-    { provide: APP_INITIALIZER, useFactory: initOidc, deps: [OAuthService], multi: true }
+    { provide: APP_INITIALIZER, useFactory: initOidc, deps: [OAuthService], multi: true },
+    // Une boîte de dialogue ouverte sans options hérite du cadre commun : largeur
+    // bornée à l'écran, focus sur le premier champ, focus rendu au déclencheur.
+    // Ces options REMPLACENT celles de Material au lieu de s'y ajouter : on part
+    // donc de MatDialogConfig, sans quoi `role: 'dialog'` et `ariaModal` disparaissent
+    // et la fenêtre n'est plus annoncée comme un dialogue.
+    { provide: MAT_DIALOG_DEFAULT_OPTIONS, useValue: QOS_DIALOG_DEFAULTS },
+    // Paginateur traduit pour toutes les listes (il restait en anglais partout).
+    { provide: MatPaginatorIntl, useClass: QosPaginatorIntl }
   ],
   bootstrap: [AppComponent]
 })

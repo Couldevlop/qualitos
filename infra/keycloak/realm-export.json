@@ -53,6 +53,10 @@
       {
         "name": "external_auditor",
         "description": "Auditeur tiers, accès limité dans le temps"
+      },
+      {
+        "name": "consultant",
+        "description": "Consultant d'un cabinet partenaire : il n'appartient a aucun client, et n'entre chez l'un d'eux que si ce client a accorde un acces"
       }
     ]
   },
@@ -141,6 +145,22 @@
       "publicClient": false,
       "standardFlowEnabled": false,
       "serviceAccountsEnabled": false
+    },
+    {
+      "clientId": "qualitos-provisioner",
+      "name": "Creation et reglage des comptes (api-core)",
+      "description": "client_credentials ; compte de service limite a manage-users, view-users, query-users (ADR 0079). Secret genere au deploiement, jamais ici (SS18.2-3).",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "bearerOnly": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "attributes": {
+        "access.token.lifespan": "300"
+      }
     }
   ],
   "users": [
@@ -154,7 +174,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "superadmin",
+          "value": "${QOS_LOCAL_SUPERADMIN_PASSWORD}",
           "temporary": false
         }
       ],
@@ -180,7 +200,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "admin",
+          "value": "${QOS_LOCAL_ADMIN_PASSWORD}",
           "temporary": false
         }
       ],
@@ -218,6 +238,36 @@
       "realmRoles": [
         "quality_manager",
         "user"
+      ]
+    },
+    {
+      "username": "service-account-qualitos-provisioner",
+      "enabled": true,
+      "serviceAccountClientId": "qualitos-provisioner",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users"
+        ]
+      }
+    },
+    {
+      "username": "consultante",
+      "email": "claire@qualiconseil.fr",
+      "firstName": "Claire",
+      "lastName": "Vasseur",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${QOS_LOCAL_CONSULTANT_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "consultant"
       ]
     }
   ],
@@ -448,5 +498,18 @@
   ],
   "attributes": {
     "acr.loa.map": "{\"silver\":1,\"gold\":2}"
+  },
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\": [{\"name\": \"username\", \"displayName\": \"${username}\", \"validations\": {\"length\": {\"min\": 3, \"max\": 255}, \"username-prohibited-characters\": {}, \"up-username-not-idn-homograph\": {}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"email\", \"displayName\": \"${email}\", \"validations\": {\"email\": {}, \"length\": {\"max\": 255}}, \"required\": {\"roles\": [\"user\"]}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"firstName\", \"displayName\": \"${firstName}\", \"validations\": {\"length\": {\"max\": 255}, \"person-name-prohibited-characters\": {}}, \"required\": {\"roles\": [\"user\"]}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"lastName\", \"displayName\": \"${lastName}\", \"validations\": {\"length\": {\"max\": 255}, \"person-name-prohibited-characters\": {}}, \"required\": {\"roles\": [\"user\"]}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"tenant_id\", \"displayName\": \"Client (tenant)\", \"validations\": {\"pattern\": {\"pattern\": \"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$\", \"error-message\": \"tenant_id doit être un identifiant de client (UUID).\"}}, \"permissions\": {\"view\": [\"admin\"], \"edit\": [\"admin\"]}, \"multivalued\": false}], \"groups\": [{\"name\": \"user-metadata\", \"displayHeader\": \"User metadata\", \"displayDescription\": \"Attributes, which refer to user metadata\"}]}"
+          ]
+        }
+      }
+    ]
   }
 }

@@ -1,28 +1,61 @@
-.create-form {
+/* La source, quand on vient d'une section : une étiquette, pas un champ —
+   elle se lit, elle ne se modifie pas. */
+.source-verrouillee {
   display: flex;
-  flex-direction: column;
-  min-width: 540px;
-  max-width: 620px;
+  align-items: center;
+  gap: var(--qos-space-2, 8px);
+  margin-bottom: var(--qos-space-4, 16px);
+  padding: var(--qos-space-2, 8px) var(--qos-space-3, 12px);
+  border: 1px solid var(--qos-border, rgba(0, 0, 0, 0.12));
+  border-radius: var(--qos-radius-md, 10px);
+  background: var(--qos-bg-subtle, rgba(0, 0, 0, 0.03));
+  font-size: var(--qos-fs-sm, 13px);
+  color: var(--qos-fg-primary, inherit);
+
+  mat-icon { color: var(--qos-fg-tertiary, #6b7280); flex: none; }
+
+  &__label {
+    margin-right: var(--qos-space-1, 4px);
+    color: var(--qos-fg-secondary, #6b7280);
+  }
 }
 
-mat-dialog-content { padding-top: 8px; }
+.nature {
+  margin-bottom: var(--qos-space-3, 12px);
 
-.hint {
-  margin: 0 0 16px;
-  color: var(--mat-sys-on-surface-variant, rgba(0, 0, 0, 0.6));
-  font-size: 13px;
+  &__titre {
+    display: block;
+    margin-bottom: var(--qos-space-1, 4px);
+    font-size: var(--qos-fs-sm, 13px);
+    font-weight: var(--qos-fw-medium, 500);
+    color: var(--qos-fg-primary, inherit);
+  }
+
+  &__choix {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--qos-space-4, 16px);
+  }
+}
+
+.aide {
+  margin: 0 0 var(--qos-space-4, 16px);
+  font-size: var(--qos-fs-sm, 13px);
   line-height: 1.5;
+  color: var(--qos-fg-secondary, #6b7280);
 }
 
 .full { width: 100%; }
 
 .row {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
+/* Deux colonnes sur grand écran, une seule sur téléphone (saisie terrain). */
 .col {
-  flex: 1;
+  flex: 1 1 220px;
   min-width: 0;
 }
 
@@ -35,4 +68,117 @@ mat-dialog-actions button[type='submit'] {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+/* --- Pièces jointes à l'ouverture (§4.2) --------------------------------------
+   Un bloc à part, sous les champs : ce n'est pas un champ du formulaire mais une
+   file d'attente, et elle doit se lire comme telle — ce qui partira, et son poids. */
+.attachments {
+  margin-top: 4px;
+  padding-top: 16px;
+  border-top: 1px solid var(--qos-border, rgba(0, 0, 0, 0.12));
+}
+
+.attachments__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.attachments__title { font-weight: 600; }
+
+.attachments__count {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--qos-text-muted, #6b7280);
+}
+
+.attachments__hint {
+  margin: 4px 0 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--qos-text-muted, #6b7280);
+}
+
+.attachments__list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.attachment {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  border: 1px solid var(--qos-border, rgba(0, 0, 0, 0.12));
+  border-radius: var(--qos-radius-md, 10px);
+  background: var(--qos-bg-elevated, #fff);
+}
+
+.attachment__icon { color: var(--qos-text-muted, #6b7280); flex: none; }
+
+.attachment__name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment__size {
+  flex: none;
+  font-size: 12px;
+  color: var(--qos-text-muted, #6b7280);
+}
+
+.attachments__progress {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--qos-text-muted, #6b7280);
+}
+
+/* L'input natif reste dans le DOM (le bouton le déclenche) mais hors du flux. */
+.hidden-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+/* Registre injoignable : l'indication passe en avertissement, et le bouton de
+   relecture se range sous le champ qu'il concerne. */
+.hint-alerte {
+  color: var(--qos-warn-fg, #92400e);
+}
+
+.retry-registre {
+  margin: -4px 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* La vérification imposée par la source : lue, jamais saisie. */
+.verification-imposee {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid var(--qos-border, rgba(0, 0, 0, .12));
+  border-radius: 10px;
+  background: var(--qos-surface-muted, rgba(0, 0, 0, .03));
+
+  mat-icon { flex: 0 0 auto; opacity: .7; }
+
+  &__titre {
+    margin: 0 0 4px;
+    font-weight: 600;
+  }
+
+  &__critere {
+    margin: 0;
+    font-size: .875rem;
+    line-height: 1.45;
+  }
 }

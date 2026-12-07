@@ -1,28 +1,76 @@
-.action-form {
+:host { display: block; }
+
+.full { display: block; width: 100%; }
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--qos-space-4);
+}
+
+.row .col { flex: 1 1 220px; min-width: 0; }
+
+/* La nature est une question fermee a trois reponses : les trois cote a cote,
+   pas une liste ou l'on croirait pouvoir en cocher deux. */
+.nature {
   display: flex;
   flex-direction: column;
-  min-width: 480px;
-  max-width: 560px;
+  margin-bottom: var(--qos-space-3, 12px);
 }
 
-mat-dialog-content { padding-top: 8px; }
-
-.hint {
-  margin: 0 0 16px;
-  color: var(--mat-sys-on-surface-variant, rgba(0, 0, 0, 0.6));
-  font-size: 13px;
-  line-height: 1.5;
+.nature__titre {
+  margin-bottom: var(--qos-space-2, 8px);
+  font-size: var(--qos-fs-sm, 13px);
+  font-weight: var(--qos-fw-semibold);
+  color: var(--qos-fg-secondary);
 }
 
-.full { width: 100%; }
-
-mat-dialog-actions {
-  padding: 12px 0 0;
-  gap: 8px;
+.nature__choix {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--qos-space-4);
 }
 
-mat-dialog-actions button[type='submit'] {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.lecture-seule {
+  margin: 0 0 var(--qos-space-3, 12px);
+  color: var(--qos-fg-secondary);
+  font-size: var(--qos-fs-sm, 13px);
+}
+
+/* UNE ÉCHÉANCE AVANT LE DÉBUT : dite en rouge, et non refusée. La couleur ne
+   porte pas seule l'information -- la phrase sous le champ la dit aussi, pour
+   qui ne distingue pas le rouge et pour un lecteur d'écran. */
+.echeance--avant-debut {
+  color: var(--qos-danger, #a62b2b);
+}
+
+.echeance-alerte {
+  margin: calc(var(--qos-space-1, 4px) * -1) 0 var(--qos-space-3, 12px);
+  color: var(--qos-danger, #a62b2b);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+/* LA DEMANDE D'EFFICACITÉ, détachée du reste du formulaire : elle ne décrit pas
+   l'action, elle dit comment on la jugera. */
+.efficacite--rappel {
+  margin: 0 0 var(--qos-space-3, 12px);
+  padding: var(--qos-space-3, 12px);
+  border-left: 3px solid var(--qos-accent, #0f5c55);
+  background: var(--qos-surface-2, #f4f7f6);
+  border-radius: 0 var(--qos-radius-sm, 6px) var(--qos-radius-sm, 6px) 0;
+}
+
+.efficacite__titre {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--qos-muted, #5a6a66);
+}
+
+.efficacite__texte {
+  margin: var(--qos-space-1, 4px) 0 0;
+  white-space: pre-wrap;
 }

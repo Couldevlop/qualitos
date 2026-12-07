@@ -27,6 +27,20 @@
 #      même forme, entropie nulle. Aucune exception nécessaire — quand on peut
 #      supprimer la ressemblance, on la supprime.
 
+# AUDIT DU 2026-10-09 — alertes « Generic Password » sur les PR #163 et #165.
+# Toutes portaient sur des VALEURS DE BANC, aucune sur un secret :
+#
+#   - `temporaryPassword: 'Tmp4Pass'` (#163, incident 38005100) : mot de passe
+#     provisoire factice des bancs de création de client et d'invitation, dans
+#     sept fichiers de test. CORRIGÉ dans le code : remplacé par le motif
+#     `xxxx-xxxx-xxxx`, sans entropie. Le commit d'origine reste dans l'historique
+#     de la PR : l'incident se classe « faux positif — donnée de test » dans le
+#     tableau de bord.
+#   - Trois valeurs du banc d'installation on-premise (#165) : CORRIGÉES avant
+#     fusion, historique de la branche réécrit (elle n'avait pas été partagée).
+#
+# Aucune exception ajoutée : on a supprimé la ressemblance, pas l'alerte.
+
 version: 2
 
 secret:
@@ -43,21 +57,21 @@ secret:
     - "infra/blockchain/chaincode/**/go.sum"
 
     # -----------------------------------------------------------------------
-    # 3. Realm Keycloak de développement
+    # 3. Realm Keycloak — fixture `demo` uniquement (2026-08-22)
     # -----------------------------------------------------------------------
-    # `realm-export.json` contient superadmin/superadmin et admin/admin. Ce sont
-    # des comptes de DÉMONSTRATION, et le fichier n'est importé qu'au tout
-    # premier démarrage d'un Keycloak sur une base vide — en pratique, le poste
-    # de développement et la pile docker-compose.
+    # HISTORIQUE : ce fichier portait `superadmin/superadmin` et `admin/admin`.
+    # L'exception disait vrai — `render-realm.sh` les remplace avant toute
+    # exposition — mais elle demandait de faire confiance à un script pour deux
+    # mots de passe d'ADMINISTRATION lisibles dans le dépôt, et l'analyse de
+    # secrets les signalait à chaque passage. Ils sont désormais SORTIS du
+    # fichier (placeholders résolus à l'import côté poste, réécrits par le rendu
+    # côté déployé) : plus rien à écarter les concernant.
     #
-    # Sur tout domaine exposé, `infra/k8s/deps/render-realm.sh` REMPLACE ces
-    # mots de passe par des valeurs générées avant publication du realm, et
-    # `infra/k8s/deploy.sh` pose ensuite la politique de mot de passe du realm.
-    # Aucun environnement joignable ne tourne donc avec ces identifiants.
+    # Ce qui reste : `demo/demo`, compte de démonstration assumé, sans privilège
+    # d'administration, conservé délibérément (cf. infra/k8s/deps/README.md).
     #
-    # CE QUE CETTE EXCEPTION COÛTE, et il faut l'avoir en tête : un VRAI secret
-    # ajouté un jour à ce fichier ne serait plus signalé. Le fichier ne doit
-    # donc recevoir que des fixtures de démonstration. Un secret d'un
-    # environnement réel n'a rien à y faire — il vient de Vault (§18.2 #3).
+    # CE QUE CETTE EXCEPTION COÛTE : un VRAI secret ajouté un jour à ce fichier
+    # ne serait pas signalé. Il ne doit donc recevoir que des fixtures de
+    # démonstration — un secret d'environnement réel vient de Vault (§18.2 #3).
     # Revue : 2026-11-21
     - "infra/keycloak/realm-export.json"

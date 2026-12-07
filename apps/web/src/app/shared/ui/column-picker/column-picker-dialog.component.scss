@@ -1,0 +1,45 @@
+/* La fenêtre de choix des colonnes. Les tokens du design system, jamais de
+   couleur en dur : le mode sombre et la densité se règlent ailleurs. */
+.intro {
+  margin: 0 0 1rem;
+  color: var(--qos-text-muted, rgba(0, 0, 0, .62));
+  font-size: .875rem;
+  line-height: 1.5;
+}
+
+.barre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding-bottom: .5rem;
+  border-bottom: 1px solid var(--qos-border, rgba(0, 0, 0, .12));
+}
+
+.compte {
+  font-size: .8125rem;
+  font-weight: 600;
+  color: var(--qos-text-muted, rgba(0, 0, 0, .62));
+}
+
+.barre-gestes {
+  display: flex;
+  gap: .25rem;
+}
+
+/* DEUX COLONNES de cases : dix-sept lignes empilées obligeraient à faire
+   défiler la fenêtre pour voir ce qu'on a coché en haut. */
+.colonnes {
+  list-style: none;
+  margin: .75rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: .125rem 1rem;
+}
+
+.verrou {
+  margin: 1rem 0 0;
+  font-size: .8125rem;
+  color: var(--qos-warn-fg, #8a5300);
+}

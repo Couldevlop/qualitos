@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -7,7 +7,7 @@ import { catchError, finalize, map, shareReplay, switchMap, tap } from 'rxjs/ope
 
 import { deferredView } from '../../../../core/rx/deferred-view';
 import { ConfirmDialogComponent } from '../../../../shared/ui/confirm-dialog/confirm-dialog.component';
-import { safeErrorMessage } from '../../../../core/http/error-message';
+import { gateReasons, safeErrorMessage } from '../../../../core/http/error-message';
 import { DmaicService } from '../../dmaic.service';
 import {
   AssignmentResponse,
@@ -18,6 +18,7 @@ import {
   MeasureResponse,
   PokaYokeAssignmentStatus
 } from '../../dmaic.types';
+import { DmaicResolutionComponent } from '../dmaic-resolution/dmaic-resolution.component';
 import { DmaicEditDialogComponent } from '../dmaic-edit-dialog/dmaic-edit-dialog.component';
 import { DmaicMeasureDialogComponent } from '../dmaic-measure-dialog/dmaic-measure-dialog.component';
 import { DmaicPokaYokeDialogComponent } from '../dmaic-pokayoke-dialog/dmaic-pokayoke-dialog.component';
@@ -34,6 +35,29 @@ export class DmaicDetailComponent implements OnInit {
 
   readonly phases: DmaicPhase[] = ['DEFINE', 'MEASURE', 'ANALYZE', 'IMPROVE', 'CONTROL'];
 
+  /** Ce qui manque à la phase en cours (fiche enregistrée) : tant qu'il en reste, on n'avance pas. */
+  missing: string[] = [];
+
+  /**
+   * Ce que le SERVEUR a refusé, énuméré.
+   *
+   * <p>Distinct de {@link missing}, qui est ce que l'écran sait avant d'essayer.
+   * Clore exige en plus toute la fiche et chaque action à 100 % : l'écran ne
+   * connaît pas l'avancement des actions, seul le serveur le sait. Son refus
+   * arrivait sous la forme « État incompatible — rechargez la page », un conseil
+   * faux et sans la moindre indication de ce qu'il fallait solder.
+   */
+  blockers: string[] = [];
+  readonly advanceBlockedHint =
+    $localize`:@@dmaic.detail.advance-blocked:Répondez à toutes les questions de la phase et enregistrez la fiche pour passer à la suivante.`;
+  /**
+   * Clore demande plus qu'avancer : toute la fiche renseignée ET toutes les
+   * actions à 100 %. Le serveur le vérifie ; le dire ici évite d'essayer pour
+   * rien.
+   */
+  readonly completeHint =
+    $localize`:@@dmaic.detail.complete-hint:Le projet se clôture quand toute la fiche est renseignée et que chaque action est à 100 %.`;
+
   project$!: Observable<DmaicProjectResponse | null>;
   private readonly loadingState$ = new BehaviorSubject<boolean>(false);
   readonly loading$ = deferredView(this.loadingState$);
@@ -44,15 +68,11 @@ export class DmaicDetailComponent implements OnInit {
   assignments: AssignmentResponse[] = [];
   capability: CapabilityResponse | null = null;
 
-  readonly measureColumns    = ['value', 'subgroupId', 'recordedAt', 'sourceRef'];
+  readonly measureColumns    = ['value', 'operatorId', 'recordedAt', 'sourceRef'];
   readonly assignmentColumns = ['deviceCode', 'deviceName', 'deviceType', 'status', 'note'];
 
   private readonly refresh$ = new BehaviorSubject<void>(undefined);
   private projectId = '';
-  // Note: mock list helpers — backend has no list endpoints for these (read-after-write only).
-  // For real API we rely on the project response counts; UI shows last-added items via local refresh.
-  private addedMeasures: MeasureResponse[]      = [];
-  private addedAssignments: AssignmentResponse[] = [];
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -88,14 +108,64 @@ export class DmaicDetailComponent implements OnInit {
       tap(p => {
         this.loadingState$.next(false);
         if (p) {
-          this.measures    = this.svc.listMeasures(p.id);
-          this.assignments = this.svc.listAssignments(p.id);
+          this.loadMeasures();
+          this.loadAssignments();
           this.refreshCapability();
         }
       }),
       map(p => p),
       shareReplay({ bufferSize: 1, refCount: true })
     );
+  }
+
+  /** La fiche de résolution de la page : on lui demande de signaler ses manques. */
+  @ViewChild(DmaicResolutionComponent) resolution?: DmaicResolutionComponent;
+
+  onMissing(list: string[]): void {
+    this.missing = list;
+  }
+
+  /**
+   * La fiche vient d'être enregistrée : on relit le projet.
+   *
+   * <p>Le serveur CLÔT le projet de lui-même dès que la fiche ne retient plus
+   * rien — questionnaire complet, actions toutes à 100 % —, et la réponse de
+   * l'enregistrement ne porte que la fiche. Sans cette relecture, l'en-tête
+   * annonçait encore « en cours », le rail restait à la phase d'avant et
+   * « Avancer » continuait d'être proposé sur un projet déjà clos : la clôture
+   * automatique n'existait que dans la base.
+   */
+  ficheEnregistree(): void {
+    this.refresh$.next();
+  }
+
+  /** Ce que dit l'infobulle du bouton, selon ce qui l'attend. */
+  advanceHint(p: DmaicProjectResponse): string {
+    if (p.phase === 'CONTROL') return this.completeHint;
+    return this.missing.length ? this.advanceBlockedHint : '';
+  }
+
+  /** Mesures du projet, dans l'ordre de relevé : celui du calcul de capabilité. */
+  private loadMeasures(): void {
+    this.svc.listMeasures(this.projectId).subscribe({
+      next: list => (this.measures = list),
+      error: err => {
+        // eslint-disable-next-line no-console
+        console.warn('[dmaic-detail] measures failed', err?.status, err?.error?.title);
+        this.measures = [];
+      }
+    });
+  }
+
+  private loadAssignments(): void {
+    this.svc.listAssignments(this.projectId).subscribe({
+      next: list => (this.assignments = list),
+      error: err => {
+        // eslint-disable-next-line no-console
+        console.warn('[dmaic-detail] assignments failed', err?.status, err?.error?.title);
+        this.assignments = [];
+      }
+    });
   }
 
   refreshCapability(): void {
@@ -118,10 +188,27 @@ export class DmaicDetailComponent implements OnInit {
     ref.afterClosed().subscribe(updated => { if (updated) this.refresh$.next(); });
   }
 
+  /**
+   * Avance d'une phase. Quand la phase n'est pas complète, le bouton ne reste
+   * pas simplement éteint : la fiche signale en rouge les champs à renseigner
+   * et amène l'utilisateur sur le premier. Sur une page de trente questions,
+   * un bouton grisé ne dit pas lesquelles manquent.
+   */
   advance(p: DmaicProjectResponse): void {
+    if (this.missing.length) {
+      this.resolution?.markMissing();
+      this.snack.open(this.advanceBlockedHint, $localize`:@@common.ok:OK`, { duration: 5000 });
+      return;
+    }
+    this.blockers = [];
     this.svc.advance(p.id).subscribe({
       next: () => { this.snack.open($localize`:@@dmaic.detail.phase-advanced:Phase avancée.`, $localize`:@@common.ok:OK`, { duration: 2200 }); this.refresh$.next(); },
-      error: err => this.fail(err, $localize`:@@dmaic.detail.advance-failed:Avance impossible.`)
+      error: err => {
+        // Le serveur énumère ce qui bloque ; l'écran le POSE sous le bouton.
+        // Une infobulle de quatre secondes ne permet pas de solder trois points.
+        this.blockers = gateReasons(err);
+        this.fail(err, $localize`:@@dmaic.detail.advance-failed:Avance impossible.`);
+      }
     });
   }
 
@@ -186,13 +273,8 @@ export class DmaicDetailComponent implements OnInit {
       autoFocus: 'first-tabbable', restoreFocus: true,
       panelClass: 'qos-dialog-panel'
     });
-    ref.afterClosed().subscribe(m => {
-      if (m) {
-        this.addedMeasures = [m, ...this.addedMeasures];
-        this.measures = [m, ...this.measures];
-        this.refresh$.next();
-      }
-    });
+    // Le rechargement du projet relit aussi les mesures et la capabilité.
+    ref.afterClosed().subscribe(m => { if (m) this.refresh$.next(); });
   }
 
   openAddPokaYoke(): void {
@@ -201,13 +283,7 @@ export class DmaicDetailComponent implements OnInit {
       autoFocus: 'first-tabbable', restoreFocus: true,
       panelClass: 'qos-dialog-panel'
     });
-    ref.afterClosed().subscribe(a => {
-      if (a) {
-        this.addedAssignments = [a, ...this.addedAssignments];
-        this.assignments = [a, ...this.assignments];
-        this.refresh$.next();
-      }
-    });
+    ref.afterClosed().subscribe(a => { if (a) this.refresh$.next(); });
   }
 
   removeMeasure(m: MeasureResponse): void {

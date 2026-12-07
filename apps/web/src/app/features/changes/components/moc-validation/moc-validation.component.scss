@@ -1,0 +1,130 @@
+// La validation : une carte par rôle requis, empilées sur toute la largeur
+// (maquette « Gestion des changements », diapositive 5).
+
+:host {
+  display: block;
+  padding-top: var(--qos-space-5);
+}
+
+.validation__resume {
+  margin: 0 0 var(--qos-space-3);
+  color: var(--qos-fg-secondary);
+}
+
+.validation__note {
+  margin: 0 0 var(--qos-space-3);
+  color: var(--qos-fg-secondary);
+  font-size: var(--qos-fs-sm);
+}
+
+.cartes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--qos-space-3);
+}
+
+.carte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qos-space-2);
+  padding: var(--qos-space-4);
+  border-radius: var(--qos-radius-lg);
+  border: 1px solid var(--qos-border-subtle);
+  background: var(--qos-bg-elevated);
+
+  &__tete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--qos-space-2);
+  }
+
+  &__role {
+    margin: 0;
+    font-size: var(--qos-fs-md);
+    font-weight: var(--qos-fw-semibold);
+  }
+
+  &__qui,
+  &__titulaires {
+    margin: 0;
+    font-size: var(--qos-fs-sm);
+    color: var(--qos-fg-secondary);
+  }
+
+  &__commentaire {
+    margin: 0;
+    white-space: pre-line;
+  }
+
+  &__alerte {
+    margin: 0;
+    font-size: var(--qos-fs-sm);
+    color: var(--qos-warn-fg);
+  }
+
+  &__erreur {
+    margin: calc(-1 * var(--qos-space-1)) 0 0;
+    font-size: var(--qos-fs-sm);
+    color: var(--qos-danger-fg);
+  }
+
+  &__decision {
+    display: flex;
+    flex-direction: column;
+    gap: var(--qos-space-2);
+    margin-top: var(--qos-space-1);
+  }
+
+  &__champ {
+    width: 100%;
+  }
+
+  &__boutons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--qos-space-2);
+  }
+}
+
+.etat {
+  display: inline-flex;
+  padding: 2px 10px;
+  border-radius: var(--qos-radius-pill);
+  font-size: var(--qos-fs-xs);
+  font-weight: var(--qos-fw-semibold);
+  white-space: nowrap;
+
+  &--PENDING {
+    background: var(--qos-bg-sunken);
+    color: var(--qos-fg-secondary);
+  }
+
+  &--APPROVED {
+    background: var(--qos-success-bg-soft);
+    color: var(--qos-success-fg);
+  }
+
+  &--REJECTED {
+    background: var(--qos-danger-bg-soft);
+    color: var(--qos-danger-fg);
+  }
+}
+
+// Vert pour approuver, rouge pour rejeter (maquette). Fond et texte viennent des
+// jetons de statut : en mode sombre le fond s'éclaircit et le texte s'assombrit.
+.bouton-ok:not(:disabled) {
+  --mat-button-filled-container-color: var(--qos-success-fg);
+  --mat-button-filled-label-text-color: var(--qos-fg-inverse);
+  --mat-button-filled-icon-color: var(--qos-fg-inverse);
+}
+
+.bouton-refus:not(:disabled) {
+  --mat-button-filled-container-color: var(--qos-danger-fg);
+  --mat-button-filled-label-text-color: var(--qos-fg-inverse);
+  --mat-button-filled-icon-color: var(--qos-fg-inverse);
+}

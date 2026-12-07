@@ -4,7 +4,7 @@
   <header class="page-header" *ngIf="adoption as a">
     <div class="title-row">
       <h1>{{ a.standardCode | uppercase }}</h1>
-      <span class="badge status-{{ a.status }}">{{ a.status }}</span>
+      <span class="badge status-{{ a.status }}">{{ a.status | statusLabel }}</span>
     </div>
     <p>{{ a.standardName }}</p>
     <p class="meta">
@@ -16,31 +16,49 @@
 
   <!-- KPI cards -->
   <div class="kpi-row" *ngIf="!loading">
-    <mat-card class="kpi">
+    <!-- Chaque indicateur dit sa formule et montre son numérateur : un chiffre
+         affiché sans sa définition n'est pas un indicateur (règle 18.2 #8). -->
+    <mat-card class="kpi" data-test="kpi-preparation">
       <span class="kpi-label" i18n="@@standards.detail.kpi-readiness">Préparation audit (MUST)</span>
       <span class="kpi-value" [ngClass]="scoreClass(audit?.readinessScore ?? 0)">
         {{ (audit?.readinessScore ?? 0) | number:'1.0-0' }}%
       </span>
       <mat-progress-bar mode="determinate" [value]="audit?.readinessScore ?? 0"></mat-progress-bar>
+      <span class="kpi-sub" *ngIf="audit as ab">{{ ab.mustCovered }}/{{ ab.mustTotal }}
+        <ng-container i18n="@@standards.detail.kpi-readiness-sub">exigences obligatoires couvertes par une preuve</ng-container></span>
+      <p class="kpi-formule" i18n="@@standards.detail.kpi-readiness-formula">MUST couvertes ÷ MUST au total × 100. Une exigence est « couverte » dès
+        qu'une preuve lui est liée dans l'onglet Mes preuves — la plateforme ne juge pas la qualité de la preuve.</p>
     </mat-card>
-    <mat-card class="kpi">
+    <mat-card class="kpi" data-test="kpi-alignement">
       <span class="kpi-label" i18n="@@standards.detail.kpi-alignment">Alignement global</span>
       <span class="kpi-value" [ngClass]="scoreClass(alignment?.overallScore ?? 0)">
         {{ (alignment?.overallScore ?? 0) | number:'1.0-0' }}%
       </span>
       <mat-progress-bar mode="determinate" [value]="alignment?.overallScore ?? 0"></mat-progress-bar>
+      <span class="kpi-sub" *ngIf="alignment as al">{{ al.coveredRequirements }}/{{ al.totalRequirements }}
+        <ng-container i18n="@@standards.detail.kpi-alignment-sub">exigences couvertes, toutes obligations confondues</ng-container></span>
+      <p class="kpi-formule" i18n="@@standards.detail.kpi-alignment-formula">Exigences couvertes ÷ exigences au total × 100, sur toute la norme.
+        Chaque exigence pèse pareil : ni les sections ni les MUST ne sont pondérés. Les scores par section et par clause suivent la même règle.</p>
     </mat-card>
-    <mat-card class="kpi">
+    <mat-card class="kpi" data-test="kpi-roadmap">
       <span class="kpi-label" i18n="@@standards.detail.kpi-roadmap">Roadmap</span>
       <span class="kpi-value" [ngClass]="scoreClass(roadmap?.completionPercent ?? 0)">
         {{ (roadmap?.completionPercent ?? 0) | number:'1.0-0' }}%
       </span>
       <mat-progress-bar mode="determinate" [value]="roadmap?.completionPercent ?? 0"></mat-progress-bar>
+      <span class="kpi-sub" *ngIf="roadmap as rm">{{ rm.doneStages }}/{{ rm.totalStages - rm.skippedStages }}
+        <ng-container i18n="@@standards.detail.kpi-roadmap-sub">étapes terminées</ng-container></span>
+      <p class="kpi-formule" i18n="@@standards.detail.kpi-roadmap-formula">Étapes TERMINÉES ÷ étapes applicables × 100. Les étapes écartées sortent
+        du dénominateur — les ignorer ferait plafonner la roadmap sous 100 %. Une étape en cours compte pour zéro.</p>
     </mat-card>
-    <mat-card class="kpi">
-      <span class="kpi-label" i18n="@@standards.detail.kpi-critical-gaps">Écarts critiques</span>
-      <span class="kpi-value bad">{{ audit?.criticalGaps ?? 0 }}</span>
-      <span class="kpi-sub">{{ audit?.majorGaps ?? 0 }} <span i18n="@@standards.detail.kpi-majors">majeurs</span> · {{ audit?.minorGaps ?? 0 }} <span i18n="@@standards.detail.kpi-minors">mineurs</span></span>
+    <mat-card class="kpi" data-test="kpi-ecarts">
+      <!-- Le chiffre MIS EN AVANT est celui qui bloque le certificat : les
+           non-conformites majeures (ISO/IEC 17021-1). -->
+      <span class="kpi-label" i18n="@@standards.detail.kpi-major-ncs">Non-conformités majeures</span>
+      <span class="kpi-value bad">{{ audit?.majorGaps ?? 0 }}</span>
+      <span class="kpi-sub">{{ audit?.minorGaps ?? 0 }} <span i18n="@@standards.detail.kpi-minor-ncs">mineures</span> · {{ audit?.observations ?? 0 }} <span i18n="@@standards.detail.kpi-observations">observations</span></span>
+      <p class="kpi-formule" i18n="@@standards.detail.kpi-gaps-formula2">Toute exigence sans preuve est un écart, classé comme un auditeur le
+        classerait. Non-conformité majeure : exigence obligatoire absente dont le risque est élevé ou critique — elle met en cause l'aptitude du système et bloque le certificat jusqu'à sa levée. Mineure : obligatoire, risque moindre — un plan d'actions suffit. Observation : exigence seulement recommandée, ce n'est pas une non-conformité.</p>
     </mat-card>
   </div>
 
@@ -99,8 +117,13 @@
               <tr *ngFor="let r of cl.requirements" [class.covered]="coveredRequirementIds.has(r.id)">
                 <td class="req-code">{{ r.code }}</td>
                 <td>
-                  <span class="ob ob-{{ r.obligation }}">{{ r.obligation }}</span>
-                  <span class="risk" *ngIf="r.riskIfMissing" [ngClass]="'risk-' + r.riskIfMissing">{{ r.riskIfMissing }}</span>
+                  <!-- Le verbe de la norme et l'ordre de passage, en mots. Les codes
+                       bruts « MUST » et « CRITICAL » se lisaient contre le texte d'une
+                       clause ISO, et « CRITICAL » n'y existe pas (ADR 0120). -->
+                  <span class="ob ob-{{ r.obligation }}" [title]="obligationVerbHint(r.obligation)"
+                        data-test="req-obligation">{{ obligationVerbLabel(r.obligation) }}</span>
+                  <span class="risk" *ngIf="r.riskIfMissing" [ngClass]="'risk-' + r.riskIfMissing"
+                        [title]="auditPriorityHint" data-test="req-audit-priority">{{ auditPriorityLabel(r.riskIfMissing) }}</span>
                 </td>
                 <td class="req-text">{{ r.text }}
                   <div class="req-evid" *ngIf="r.evidenceTypes"><span i18n="@@standards.detail.req-evidence-expected">Preuve attendue :</span> {{ r.evidenceTypes }}</div>
@@ -198,7 +221,7 @@
         <p class="muted">{{ rm.doneStages }}/{{ rm.totalStages }} <span i18n="@@standards.detail.roadmap-stages-done">étapes terminées</span>
           ({{ rm.completionPercent | number:'1.0-0' }}%).</p>
         <table class="roadmap-table">
-          <thead><tr><th>#</th><th i18n="@@standards.detail.roadmap-col-stage">Étape</th><th i18n="@@standards.detail.roadmap-col-duration">Durée</th><th i18n="@@standards.detail.roadmap-col-responsible">Responsable</th><th i18n="@@common.status">Statut</th></tr></thead>
+          <thead><tr><th>#</th><th i18n="@@standards.detail.roadmap-col-stage">Étape</th><th i18n="@@standards.detail.roadmap-col-deadline">Échéance</th><th i18n="@@standards.detail.roadmap-col-responsible">Responsable</th><th i18n="@@common.status">Statut</th></tr></thead>
           <tbody>
             <tr *ngFor="let st of rm.stages" [class.done]="st.status === 'DONE'">
               <td>{{ st.stepNumber }}</td>
@@ -207,13 +230,35 @@
                 <div class="stage-deliv" *ngIf="st.deliverables">{{ st.deliverables }}</div>
                 <div class="stage-mod" *ngIf="st.involvedModules">⚙ {{ st.involvedModules }}</div>
               </td>
-              <td class="nowrap">{{ st.typicalDuration || '—' }}</td>
-              <td>{{ st.responsibleRole || '—' }}</td>
+              <!-- Une date au calendrier, pas une duree indicative : « 3-5 sem »
+                   ne dit pas quand l'etape doit etre finie. La duree type du
+                   modele reste en indication sous la case. -->
+              <td class="nowrap">
+                <mat-form-field appearance="outline" class="stage-date" subscriptSizing="dynamic">
+                  <input matInput [matDatepicker]="echeance" [value]="dateDeEcheance(st)"
+                         (dateChange)="changeStageDeadline(st, $event.value)"
+                         [attr.data-test]="'echeance-' + st.stepNumber">
+                  <mat-datepicker-toggle matIconSuffix [for]="echeance"
+                                         i18n-aria-label="@@standards.detail.roadmap-deadline-open"
+                                         aria-label="Ouvrir le calendrier"></mat-datepicker-toggle>
+                  <mat-datepicker #echeance></mat-datepicker>
+                  <mat-hint *ngIf="st.typicalDuration">{{ st.typicalDuration }}</mat-hint>
+                </mat-form-field>
+              </td>
+              <!-- Le responsable se choisit dans l'annuaire : une personne, pas
+                   un texte libre. Le role type du modele reste en indication. -->
+              <td class="stage-owner">
+                <qos-user-picker [ngModel]="st.assigneeId ?? null"
+                                 [ngModelOptions]="{ standalone: true }"
+                                 label="Responsable" i18n-label="@@standards.detail.roadmap-col-responsible"
+                                 [hint]="st.responsibleRole || ''"
+                                 (userSelected)="changeStageOwner(st, $event)"></qos-user-picker>
+              </td>
               <td>
                 <mat-form-field appearance="outline" class="status-select">
                   <mat-select [value]="st.status"
                               (selectionChange)="changeStageStatus(st, $event.value)">
-                    <mat-option *ngFor="let s of stageStatuses" [value]="s">{{ s }}</mat-option>
+                    <mat-option *ngFor="let s of stageStatuses" [value]="s">{{ s | statusLabel }}</mat-option>
                   </mat-select>
                 </mat-form-field>
               </td>
@@ -225,20 +270,82 @@
 
     <!-- Onglet Audit blanc -->
     <mat-tab label="Audit blanc" i18n-label="@@standards.detail.tab-audit-blanc">
+      <!-- L'audit blanc IA (ADR 0033) : la capacité existait sans porte depuis
+           ici. Le rapport s'ouvre dans son écran dédié, partageable par URL. -->
+      <div class="tab-body audit-ia" data-test="audit-ia">
+        <div class="audit-ia__tete">
+          <div>
+            <h3 i18n="@@standards.detail.mock-audit-title">Audit blanc IA</h3>
+            <p class="muted" i18n="@@standards.detail.mock-audit-intro">Simule l'audit de certification avant le réel : questions ciblées sur les clauses
+              à risque, écarts confrontés aux preuves disponibles et plan de remédiation.</p>
+          </div>
+          <button mat-flat-button color="primary" type="button" *ngIf="canRunMockAudit"
+                  [disabled]="mockAuditRunning" (click)="runMockAudit()" data-test="lancer-audit-ia">
+            <mat-icon aria-hidden="true">play_arrow</mat-icon>
+            <span *ngIf="!mockAuditRunning" i18n="@@standards.detail.mock-audit-run">Lancer un audit blanc IA</span>
+            <span *ngIf="mockAuditRunning" i18n="@@standards.detail.mock-audit-running">Audit en cours…</span>
+          </button>
+        </div>
+
+        <p class="audit-ia__erreur" *ngIf="mockAuditError" data-test="audit-ia-erreur">{{ mockAuditError }}</p>
+
+        <p class="muted" *ngIf="!mockAuditRuns.length" data-test="audit-ia-vide"
+           i18n="@@standards.detail.mock-audit-empty">Aucun audit blanc IA sur cette norme pour l'instant.</p>
+        <ul class="audit-ia__runs" *ngIf="mockAuditRuns.length" data-test="audit-ia-historique">
+          <li *ngFor="let r of mockAuditRuns">
+            <button mat-button type="button" (click)="openMockAudit(r.id)">
+              <span class="audit-ia__date">{{ r.createdAt | date:'dd/MM/yy HH:mm' }}</span>
+              <span class="audit-ia__score">{{ readinessLabel(r.readiness) }}</span>
+              <span class="muted">{{ r.majorCount }} <ng-container i18n="@@standards.detail.mock-audit-major">majeures</ng-container>,
+                {{ r.minorCount }} <ng-container i18n="@@standards.detail.mock-audit-minor">mineures</ng-container></span>
+            </button>
+          </li>
+        </ul>
+      </div>
+
+      <!-- L'analyse d'écarts par règles : muette jusqu'ici quand elle échouait. -->
+      <div class="tab-body" *ngIf="!audit && auditFailed" data-test="audit-regles-echec">
+        <p class="audit-ia__erreur" i18n="@@standards.detail.audit-rules-failed">L'analyse d'écarts n'a pas pu être calculée.</p>
+        <button mat-stroked-button type="button" (click)="loadAuditBlanc()" data-test="audit-regles-relancer">
+          <mat-icon aria-hidden="true">refresh</mat-icon>
+          <span i18n="@@standards.detail.audit-rules-retry">Relancer l'analyse d'écarts</span>
+        </button>
+      </div>
+
       <div class="tab-body" *ngIf="audit as ab">
         <div class="verdict" [ngClass]="scoreClass(ab.readinessScore)">
           <strong i18n="@@standards.detail.audit-verdict-label">Verdict :</strong> {{ ab.verdict }}
           <span class="verdict-sub"><span i18n="@@standards.detail.audit-must-covered">MUST couvertes :</span> {{ ab.mustCovered }}/{{ ab.mustTotal }}</span>
         </div>
+        <p class="kpi-formule" data-test="verdict-bareme" i18n="@@standards.detail.audit-verdict-scale">Barème du verdict, aligné sur l'ISO/IEC 17021-1 : seule une non-conformité
+          majeure bloque le certificat. « Prêt » demande zéro majeure et une préparation ≥ 95 % ; « quasi prêt », zéro majeure et ≥ 80 % ; au-delà de 50 %, les majeures restent à lever ; en dessous, la préparation est jugée insuffisante.</p>
         <p class="muted">{{ ab.findings.length }} <span i18n="@@standards.detail.audit-gaps-suffix">écart(s) — triés par priorité.</span>
-          {{ ab.criticalGaps }} <span i18n="@@standards.detail.audit-critical">critiques,</span> {{ ab.majorGaps }} <span i18n="@@standards.detail.audit-major">majeurs,</span> {{ ab.minorGaps }} <span i18n="@@standards.detail.audit-minor">mineurs.</span></p>
+          {{ ab.majorGaps }} <span i18n="@@standards.detail.audit-major-nc">non-conformités majeures,</span> {{ ab.minorGaps }} <span i18n="@@standards.detail.audit-minor-nc">mineures,</span> {{ ab.observations }} <span i18n="@@standards.detail.audit-observations">observations.</span></p>
         <p class="empty" *ngIf="ab.findings.length === 0" i18n="@@standards.detail.audit-no-gap">Aucun écart : toutes les exigences sont couvertes 🎉</p>
+        <!-- Les trois degrés, définis là où on les lit. Le tableau les nommait
+             sans dire ce qu'ils engagent, et un client qui prépare son audit a
+             besoin du critère, pas seulement du mot (ADR 0120). -->
+        <dl class="degres" *ngIf="ab.findings.length" data-test="degres-definition">
+          <div>
+            <dt i18n="@@standards.detail.finding-major">Non-conformité majeure</dt>
+            <dd i18n="@@standards.detail.degree-major-def">La disposition demandée est absente : aucune preuve dans toute la clause. L'aptitude du système à atteindre ses résultats est en cause, et le certificat reste bloqué jusqu'à sa levée (ISO/IEC 17021-1, 3.12).</dd>
+          </div>
+          <div>
+            <dt i18n="@@standards.detail.finding-minor">Non-conformité mineure</dt>
+            <dd i18n="@@standards.detail.degree-minor-def">La disposition existe mais n'est pas tenue partout : la clause est démontrée en partie. Manquement isolé, qui n'empêche pas le certificat et demande un plan d'actions (3.13).</dd>
+          </div>
+          <div>
+            <dt i18n="@@standards.detail.finding-observation">Observation</dt>
+            <dd i18n="@@standards.detail.degree-observation-def">Ce que la norme recommande, et non ce qu'elle exige. Ce n'est pas une non-conformité : une piste d'amélioration, qui ne se répond pas à l'auditeur (ISO 19011).</dd>
+          </div>
+        </dl>
         <table class="findings-table" *ngIf="ab.findings.length">
           <thead><tr><th i18n="@@standards.detail.audit-col-requirement">Exigence</th><th i18n="@@standards.detail.audit-col-severity">Sévérité</th><th i18n="@@standards.detail.audit-col-remediation">Action de remédiation</th><th></th></tr></thead>
           <tbody>
             <tr *ngFor="let f of ab.findings">
               <td class="nowrap"><strong>{{ f.requirementCode }}</strong><br><small>§{{ f.sectionCode }}</small></td>
-              <td><span class="sev" [ngClass]="severityClass(f.findingSeverity)">{{ f.findingSeverity }}</span></td>
+              <!-- Le terme de la certification, jamais le code brut du serveur. -->
+              <td><span class="sev" [ngClass]="severityClass(f.findingSeverity)">{{ severityLabel(f.findingSeverity) }}</span></td>
               <td>{{ f.remediationAction }}</td>
               <td class="nowrap">
                 <button mat-stroked-button color="primary" class="cover-btn" (click)="coverRequirement(f.requirementId)">
@@ -311,82 +418,6 @@
       </div>
     </mat-tab>
 
-    <!-- Onglet Certification à blanc -->
-    <mat-tab label="Certification à blanc" i18n-label="@@standards.detail.tab-cert-blanc">
-      <div class="tab-body">
-        <p class="muted" i18n="@@standards.detail.cert-intro">Simule l'audit de certification en 2 étapes (revue documentaire §4-7, audit terrain §8-10)
-          selon ISO/IEC 17021 : classement des non-conformités (majeures / mineures / observations),
-          décision de certification et émission d'un certificat à blanc signé et ancré.</p>
-        <button mat-raised-button color="primary" (click)="runCertificationBlanc()" [disabled]="runningCertBlanc">
-          <mat-icon>verified</mat-icon>
-          <span *ngIf="runningCertBlanc" i18n="@@standards.detail.cert-running">Simulation…</span>
-          <span *ngIf="!runningCertBlanc" i18n="@@standards.detail.cert-run">Lancer la certification à blanc</span>
-        </button>
-
-        <div *ngIf="certBlanc as cb" class="cb-result">
-          <div class="verdict" [ngClass]="decisionClass(cb.decision)">
-            <strong i18n="@@standards.detail.cert-decision-label">Décision :</strong> {{ cb.decisionLabel }}
-            <span class="verdict-sub">{{ cb.majorNonConformities }} <span i18n="@@standards.detail.cert-major-nc">NC majeure(s)</span> ·
-              {{ cb.minorNonConformities }} <span i18n="@@standards.detail.cert-minor-nc">mineure(s)</span> · {{ cb.observations }} <span i18n="@@standards.detail.cert-observations">observation(s)</span></span>
-          </div>
-
-          <div class="stage-row">
-            <mat-card class="stage-card" [ngClass]="cb.stage1.passed ? 'pass' : 'fail'">
-              <h4>① {{ cb.stage1.name }}</h4>
-              <span class="stage-state"><span *ngIf="cb.stage1.passed" i18n="@@standards.detail.cert-stage-passed">Franchie</span><span *ngIf="!cb.stage1.passed" i18n="@@standards.detail.cert-stage-failed">Non franchie</span>
-                · {{ cb.stage1.score | number:'1.0-0' }}%</span>
-              <p>{{ cb.stage1.summary }}</p>
-              <p class="watch" *ngIf="cb.stage1.watchPoints.length">
-                <span i18n="@@standards.detail.cert-watch-points">Points d'attention :</span> {{ cb.stage1.watchPoints.join(', ') }}</p>
-            </mat-card>
-            <mat-card class="stage-card" [ngClass]="cb.stage2.passed ? 'pass' : 'fail'">
-              <h4>② {{ cb.stage2.name }}</h4>
-              <span class="stage-state"><span *ngIf="cb.stage2.passed" i18n="@@standards.detail.cert-stage-passed">Franchie</span><span *ngIf="!cb.stage2.passed" i18n="@@standards.detail.cert-stage-failed">Non franchie</span>
-                · {{ cb.stage2.score | number:'1.0-0' }}%</span>
-              <p>{{ cb.stage2.summary }}</p>
-              <p class="watch" *ngIf="cb.stage2.watchPoints.length">
-                <span i18n="@@standards.detail.cert-watch-points">Points d'attention :</span> {{ cb.stage2.watchPoints.join(', ') }}</p>
-            </mat-card>
-          </div>
-
-          <!-- Certificat à blanc -->
-          <mat-card class="cert-card" *ngIf="cb.certificate as c">
-            <div class="cert-head">
-              <mat-icon>workspace_premium</mat-icon>
-              <div>
-                <h3 i18n="@@standards.detail.cert-certificate-title">Certificat à blanc</h3>
-                <span class="cert-num">{{ c.certificateNumber }}</span>
-              </div>
-            </div>
-            <p><span i18n="@@standards.detail.cert-norm">Norme :</span> <strong>{{ c.standardCode | uppercase }}</strong>
-              · <span i18n="@@standards.detail.cert-body">Organisme :</span> <strong>{{ c.certificationBody }}</strong></p>
-            <p><span i18n="@@standards.detail.cert-scope">Périmètre :</span> {{ c.scope }}</p>
-            <p><span i18n="@@standards.detail.cert-issued-at">Émis le</span> <strong>{{ c.issuedAt | date }}</strong>
-              · <span i18n="@@standards.detail.cert-expires-at">Valide jusqu'au</span> <strong>{{ c.expiresAt | date }}</strong></p>
-            <p class="cert-cond" *ngIf="c.conditions"><span i18n="@@standards.detail.cert-conditions">Conditions :</span> {{ c.conditions }}</p>
-            <p class="cert-disclaimer">{{ c.disclaimer }}</p>
-          </mat-card>
-
-          <!-- Liste des non-conformités -->
-          <h3 class="nc-title" *ngIf="cb.nonConformities.length" i18n="@@standards.detail.cert-nc-title">Non-conformités &amp; observations</h3>
-          <table class="findings-table" *ngIf="cb.nonConformities.length">
-            <thead><tr><th i18n="@@standards.detail.cert-nc-col-requirement">Exigence</th><th i18n="@@standards.detail.cert-nc-col-classification">Classement</th><th i18n="@@standards.detail.cert-nc-col-finding">Constat</th><th i18n="@@standards.detail.cert-nc-col-correction">Correction demandée</th></tr></thead>
-            <tbody>
-              <tr *ngFor="let nc of cb.nonConformities">
-                <td class="nowrap"><strong>{{ nc.requirementCode }}</strong><br><small>§{{ nc.sectionCode }}</small></td>
-                <td><span class="sev" [ngClass]="ncClass(nc.type)">{{ nc.type }}</span></td>
-                <td>{{ nc.requirementText }}</td>
-                <td>{{ nc.requiredCorrection }}</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <p class="hash"><span i18n="@@standards.detail.cert-anchored-sha">Verdict ancré · SHA-256</span><code>{{ cb.sha256 }}</code></p>
-          <p class="hash"><span i18n="@@standards.detail.anchor-label">Ancrage</span><code>{{ cb.anchorTxRef }}</code></p>
-        </div>
-      </div>
-    </mat-tab>
-
     <!-- Onglet Veille normative -->
     <mat-tab label="Veille normative" i18n-label="@@standards.detail.tab-watch">
       <div class="tab-body">
@@ -397,7 +428,7 @@
           <div class="rev" *ngFor="let r of revisions" [ngClass]="revisionClass(r.status)">
             <div class="rev-head">
               <span class="rev-version">{{ r.version }}</span>
-              <span class="rev-status">{{ r.status }}</span>
+              <span class="rev-status">{{ r.status | statusLabel }}</span>
               <span class="rev-date" *ngIf="r.publishedDate">· {{ r.publishedDate | date }}</span>
             </div>
             <p class="rev-summary" *ngIf="r.summary">{{ r.summary }}</p>

@@ -16,6 +16,20 @@ metadata:
     {{- include "qualitos.labels" $ | nindent 4 }}
 spec:
   replicas: {{ $svc.replicas | default 1 }}
+  {{- /*
+  STRATEGIE DE REMPLACEMENT. Par defaut Kubernetes cree le nouveau pod AVANT
+  d'arreter l'ancien (maxSurge 25 %). Sur un noeud unique dont la memoire est
+  deja reservee a 97 %, ce pod supplementaire n'a nulle part ou aller : il reste
+  Pending, le chart attend, et le deploiement ne se termine jamais. Mesure du
+  2026-11-09 : api-quality-engine et ai-service Pending 84 minutes, etiquette de
+  deploiement figee, site de presentation gele avec elle. Poser maxSurge: 0 rend
+  la place avant de la reprendre, au prix de quelques secondes d'indisponibilite
+  — ce qui est le bon arbitrage en preproduction, et se regle par environnement.
+  */}}
+  {{- with ($svc.strategy | default $.Values.global.strategy) }}
+  strategy:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
   selector:
     matchLabels:
       app.kubernetes.io/name: {{ $name }}
@@ -134,14 +148,24 @@ spec:
           resources:
             {{- toYaml ($svc.resources | default dict) | nindent 12 }}
           {{- $writable := $svc.writableDirs | default (ternary (list "/tmp") (list) ($svc.isSpringBoot | default false)) }}
-          {{- if $writable }}
+          {{- $secretMounts := $svc.extraSecretMounts | default (list) }}
+          {{- if or $writable $secretMounts }}
           volumeMounts:
             {{- range $i, $dir := $writable }}
             - name: writable-{{ $i }}
               mountPath: {{ $dir }}
             {{- end }}
+            {{- /* Secrets montés en fichiers, en lecture seule : la licence
+                 on-premise (ADR 0082). Monté sans subPath, un secret mis à jour
+                 se propage de lui-même dans le pod : renouveler une licence ne
+                 demande aucun redémarrage. */}}
+            {{- range $i, $m := $secretMounts }}
+            - name: secret-{{ $i }}
+              mountPath: {{ $m.mountPath }}
+              readOnly: true
+            {{- end }}
           {{- end }}
-      {{- if $writable }}
+      {{- if or $writable $secretMounts }}
       volumes:
         {{/* Le rootfs est monté en lecture seule (durcissement OWASP A05). Les
              quelques répertoires que le conteneur DOIT pouvoir écrire sont
@@ -153,6 +177,15 @@ spec:
         {{- range $i, $dir := $writable }}
         - name: writable-{{ $i }}
           emptyDir: {}
+        {{- end }}
+        {{- range $i, $m := $secretMounts }}
+        - name: secret-{{ $i }}
+          secret:
+            secretName: {{ $m.secret }}
+            {{- /* Facultatif : sans licence montée, le service démarre en
+                 lecture seule et dit pourquoi, plutôt que de rester en attente. */}}
+            optional: true
+            defaultMode: 0440
         {{- end }}
       {{- end }}
 {{- end }}

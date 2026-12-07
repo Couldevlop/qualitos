@@ -1,4 +1,5 @@
 import { Component, Inject, OnInit } from '@angular/core';
+import { catalogCodes } from '../../../../core/catalogs/catalog-overrides';
 import { FormBuilder, FormControl, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -7,6 +8,9 @@ import { finalize } from 'rxjs/operators';
 
 import { safeErrorMessage } from '../../../../core/http/error-message';
 import { DmaicService } from '../../dmaic.service';
+import {
+  POKAYOKE_MECHANISMS, POKAYOKE_TYPES, pokaYokeMechanismLabel, pokaYokeTypeLabel
+} from '../../pokayoke.labels';
 import {
   AssignmentResponse,
   DeviceSummary,
@@ -30,11 +34,13 @@ export class DmaicPokaYokeDialogComponent implements OnInit {
   loading = true;
   loadError: string | null = null;
 
-  readonly types: PokaYokeType[] = ['PREVENTION', 'DETECTION'];
-  readonly mechanisms: PokaYokeMechanism[] = [
-    'PHYSICAL_SHAPE','INTERLOCK','LIMIT_SWITCH','SENSOR','VISION',
-    'CHECKLIST','COLOR_CODING','POSITION_REFERENCE','COUNTER','SOFTWARE_VALIDATION','OTHER'
-  ];
+  readonly types: readonly PokaYokeType[] = POKAYOKE_TYPES;
+  /** Dans l'ordre du client (ADR 0111) ; les mots suivent par `pokaYokeMechanismLabel`. */
+  readonly mechanisms = catalogCodes<PokaYokeMechanism>('pokayoke-mechanism', POKAYOKE_MECHANISMS);
+
+  /** Des mots, jamais le code du serveur : un `PHYSICAL_SHAPE` n'apprend rien. */
+  readonly typeLabel = pokaYokeTypeLabel;
+  readonly mechanismLabel = pokaYokeMechanismLabel;
 
   readonly typeFilter      = new FormControl<PokaYokeType | ''>('');
   readonly mechanismFilter = new FormControl<PokaYokeMechanism | ''>('');

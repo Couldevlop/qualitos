@@ -1,0 +1,138 @@
+<qos-form-dialog
+  [title]="titre"
+  [subtitle]="data.phase.title"
+  [formGroup]="form"
+  [submitting]="envoi"
+  [submitDisabled]="form.invalid || !data.editable"
+  [blockedReason]="blocage"
+  (submitted)="submit()"
+  (cancelled)="fermer()">
+
+  <!-- La case PILOTE l'etat et l'avancement, ici comme au serveur : cocher fixe
+       « acquis » et 100 %, decocher ramene sous les 100. Les trois controles se
+       synchronisent a l'ecran pour qu'on voie la regle plutot que de la
+       decouvrir apres enregistrement. -->
+  <mat-checkbox formControlName="done" data-test="case-fait">
+    <span i18n="@@apqp.deliverable.done">Livrable</span>
+  </mat-checkbox>
+
+  <!-- Qui l'a declare fait, et quand : c'est ce que l'auditeur demande en
+       premier, et un popup qui ne le montrerait pas obligerait a ouvrir le
+       journal. -->
+  <p class="trace" *ngIf="data.deliverable.done && data.deliverable.doneAt">
+    <span i18n="@@apqp.deliverable.done-at">Déclaré acquis le</span>
+    {{ data.deliverable.doneAt | date:'medium' }}
+  </p>
+
+  <mat-form-field appearance="outline" class="full">
+    <mat-label i18n="@@apqp.deliverable.expected-artifact">Artefact attendu</mat-label>
+    <textarea matInput formControlName="expectedArtifact" rows="2" maxlength="1000"
+              data-test="artefact-attendu"
+              i18n-placeholder="@@apqp.deliverable.expected-artifact-placeholder"
+              placeholder="Ex. : plan de surveillance signé, au format tableur"></textarea>
+    <mat-hint i18n="@@apqp.deliverable.expected-artifact-hint">
+      Ce que ce livrable doit produire, dit en clair : c'est ce qu'on vérifiera.
+    </mat-hint>
+  </mat-form-field>
+
+  <!-- Demande n° 7 : c'est l'UTILISATEUR qui décide de ce qui compose son
+       dossier, et non un asterisque herite du referentiel. -->
+  <mat-checkbox formControlName="ppap" data-test="case-ppap">
+    <span i18n="@@apqp.deliverable-dialog.ppap">Ce livrable est requis au dossier PPAP</span>
+  </mat-checkbox>
+
+  <div class="grille">
+    <div class="responsable">
+      <qos-user-picker formControlName="ownerUserId" data-test="responsable"
+                       i18n-label="@@apqp.deliverable.owner" label="Responsable"
+                       (userSelected)="onOwner($event)"></qos-user-picker>
+      <p class="responsable__ancien" *ngIf="legacyOwner as ancien" data-test="responsable-ancien"
+         i18n="@@apqp.deliverable.owner-legacy">Nom enregistré : {{ ancien }}. Choisissez cette personne dans l'annuaire.</p>
+    </div>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@apqp.deliverable.due-date">Échéance</mat-label>
+      <!-- Calendrier Material plutot que le champ date natif : celui-ci se rend
+           differemment selon le navigateur -- calendrier ici, trois cases a
+           taper ailleurs -- et son format suivait la langue de l'OS, pas celle
+           de l'application. Le calendrier, lui, s'affiche pareil partout et dans
+           la langue du build.
+
+           Le controle porte un `Date`, pas une chaine : la conversion vers le
+           « aaaa-mm-jj » attendu par le serveur se fait aux deux bouts, sur les
+           composantes LOCALES de la date (cf. `enDateIso`). -->
+      <input matInput [matDatepicker]="echeance" formControlName="dueDate"
+             data-test="echeance">
+      <mat-datepicker-toggle matIconSuffix [for]="echeance"
+                             i18n-aria-label="@@apqp.deliverable.due-date-open"
+                             aria-label="Ouvrir le calendrier"></mat-datepicker-toggle>
+      <mat-datepicker #echeance></mat-datepicker>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@common.status">Statut</mat-label>
+      <mat-select formControlName="status" data-test="statut">
+        <mat-option *ngFor="let s of statuts" [value]="s">{{ statutLabel(s) }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@apqp.deliverable.percent">Avancement (%)</mat-label>
+      <input matInput type="number" formControlName="percentComplete"
+             min="0" max="100" step="5" data-test="avancement">
+      <mat-error *ngIf="form.get('percentComplete')?.invalid"
+                 i18n="@@apqp.deliverable.percent-range">
+        L'avancement se compte de 0 à 100.
+      </mat-error>
+    </mat-form-field>
+  </div>
+
+  <mat-form-field appearance="outline" class="full">
+    <mat-label i18n="@@apqp.deliverable.comment">Commentaire</mat-label>
+    <textarea matInput formControlName="comment" rows="2" maxlength="2000"
+              i18n-placeholder="@@apqp.deliverable.comment-placeholder"
+              placeholder="Ex. : reçu par courriel le 3 septembre, version 2"></textarea>
+  </mat-form-field>
+
+  <!-- Les pieces sont rendues pour TOUT livrable : un livrable quelconque peut
+       porter une preuve, et c'est ce que l'auditeur demande en premier. -->
+  <section class="pieces" data-test="zone-pieces">
+    <h3 class="sous-titre" i18n="@@apqp.evidence.title">Pièces jointes</h3>
+
+    <ul class="pieces__liste" *ngIf="evidences.length > 0">
+      <li *ngFor="let piece of evidences; trackBy: trackById" data-test="piece">
+        <mat-icon aria-hidden="true">description</mat-icon>
+        <!-- Le nom est un LIEN : l'URL est presignee et courte, elle ne vit pas
+             en base. Un nom non cliquable obligerait a redemander le fichier a
+             celui qui l'a verse. -->
+        <a [href]="piece.url" target="_blank" rel="noopener" data-test="telecharger"
+           class="pieces__nom">{{ piece.originalFilename }}</a>
+        <span class="pieces__taille">{{ taille(piece.sizeBytes) }}</span>
+        <button mat-icon-button type="button" *ngIf="data.editable"
+                [attr.aria-label]="ariaRetirerPiece(piece)"
+                (click)="retirerPiece(piece)">
+          <mat-icon>delete_outline</mat-icon>
+        </button>
+      </li>
+    </ul>
+
+    <p class="aide" *ngIf="!chargement && evidences.length === 0"
+       i18n="@@apqp.evidence.empty">
+      Aucune pièce pour l'instant — le livrable n'est pas encore prouvé.
+    </p>
+
+    <div class="pieces__ajout" *ngIf="data.editable">
+      <input #fichier type="file" hidden [accept]="accept"
+             (change)="choisirFichier(fichier)">
+      <button mat-stroked-button type="button" [disabled]="envoi"
+              (click)="fichier.click()" data-test="verser-piece">
+        <mat-icon aria-hidden="true">attach_file</mat-icon>
+        <span i18n="@@apqp.evidence.add">Joindre un document</span>
+      </button>
+      <span class="aide" i18n="@@apqp.evidence.limits">
+        Word, Excel, PDF ou image — 10 Mo par fichier, 5 par livrable.
+      </span>
+    </div>
+  </section>
+
+</qos-form-dialog>

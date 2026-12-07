@@ -12,12 +12,12 @@
       <div class="opts-row">
         <mat-form-field appearance="outline">
           <mat-label i18n="@@storyboard.period-label">Période</mat-label>
-          <input matInput formControlName="period" placeholder="Mai 2026">
+          <input matInput formControlName="period" placeholder="Mai 2026" i18n-placeholder="@@storyboard.form.period-placeholder">
           <mat-hint i18n="@@storyboard.period-hint">Ex. « Mai 2026 », « T1 2026 »</mat-hint>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label i18n="@@storyboard.context-label">Contexte (optionnel)</mat-label>
-          <input matInput formControlName="context" placeholder="Site de Lyon, atelier mécanique">
+          <input matInput formControlName="context" placeholder="Site de Lyon, atelier mécanique" i18n-placeholder="@@storyboard.form.scope-placeholder">
           <mat-hint i18n="@@storyboard.context-hint">Ex. « Site de Lyon, atelier mécanique »</mat-hint>
         </mat-form-field>
       </div>
@@ -83,7 +83,15 @@
       <mat-icon>smart_toy</mat-icon>
       <span i18n="@@storyboard.provider">Généré par</span> {{ r.provider || 'IA' }} · {{ r.period }}
     </p>
+    <p class="mode" *ngIf="r.mode === 'factual'" role="note" data-test="mode-factual"
+       i18n="@@storyboard.mode-factual">Le modèle a avancé des chiffres absents de vos données : voici le récit factuel, rédigé sans IA à partir des chiffres source.</p>
+    <p class="mode" *ngIf="r.mode === 'ai-corrected'" role="note" data-test="mode-corrected"
+       i18n="@@storyboard.mode-corrected">Récit réécrit par l'IA après correction de chiffres absents des données.</p>
     <p class="narrative">{{ r.narrative }}</p>
+    <p class="unverified" role="alert" *ngIf="r.unverifiedNumbers?.length" data-test="unverified">
+      <span i18n="@@storyboard.unverified">Chiffres absents des données source, à vérifier :</span>
+      <strong>{{ r.unverifiedNumbers!.join(' · ') }}</strong>
+    </p>
     <p class="disclaimer" role="note" i18n="@@storyboard.disclaimer">
       Récit généré par IA, à valider par un humain. Aucune décision ne doit reposer sur ce texte
       sans vérification des chiffres source.

@@ -12,7 +12,7 @@
         </h1>
         <div class="meta-row">
           <span [class]="mechBadge(t.mechanism)">{{ mechLabel(t.mechanism) }}</span>
-          <span [class]="statusBadge(t.status)">{{ t.status }}</span>
+          <span [class]="statusBadge(t.status)">{{ t.status | statusLabel }}</span>
           <span class="dim" *ngIf="t.effectiveFrom"><span i18n="@@transfers.detail.effective-from">Effectif depuis :</span> {{ t.effectiveFrom }}</span>
           <span class="dim" *ngIf="t.effectiveTo"><span i18n="@@transfers.detail.terminated-on">Terminé :</span> {{ t.effectiveTo }}</span>
         </div>
@@ -114,7 +114,7 @@
         <mat-card-header><mat-card-title i18n="@@transfers.detail.trace">Trace</mat-card-title></mat-card-header>
         <mat-card-content>
           <table class="kv">
-            <tr><th i18n="@@transfers.detail.created-by">Créé par</th><td><code>{{ t.createdByUserId }}</code></td></tr>
+            <tr><th i18n="@@transfers.detail.created-by">Créé par</th><td><qos-person-name [accountId]="t.createdByUserId"></qos-person-name></td></tr>
             <tr><th i18n="@@common.created-at">Créé le</th><td>{{ t.createdAt }}</td></tr>
             <tr><th i18n="@@common.last-updated">Dernière MAJ</th><td>{{ t.updatedAt }}</td></tr>
           </table>

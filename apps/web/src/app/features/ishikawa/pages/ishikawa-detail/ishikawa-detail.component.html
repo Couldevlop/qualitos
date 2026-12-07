@@ -2,7 +2,13 @@
 
   <header class="page-header">
     <div class="title-block">
-      <button mat-icon-button (click)="goBack()" i18n-matTooltip="@@ishikawa.detail.back-tooltip" matTooltip="Retour à la liste">
+      <!-- Le retour dit OU il ramene : « la liste » sur un diagramme autonome,
+           « la non-conformite » quand l'analyse part d'un ecart constate. Une
+           fleche muette laissait deviner, et ramenait au mauvais endroit. -->
+      <button mat-icon-button (click)="goBack()" data-test="retour"
+              [matTooltip]="ncOrigine
+                ? retourVersNcLibelle
+                : retourVersListeLibelle">
         <mat-icon>arrow_back</mat-icon>
       </button>
       <div>
@@ -60,15 +66,15 @@
           <div class="info-grid">
             <div class="info-item">
               <span class="info-label" i18n="@@common.status">Statut</span>
-              <span [class]="statusBadge(d.status)">{{ d.status }}</span>
+              <span [class]="statusBadge(d.status)">{{ d.status | statusLabel }}</span>
             </div>
             <div class="info-item">
               <span class="info-label" i18n="@@ishikawa.detail.mode">Mode</span>
-              <span class="mode-pill">{{ d.mode }}</span>
+              <span class="mode-pill">{{ d.mode | enumLabel:'ishikawaMode' }}</span>
             </div>
             <div class="info-item">
               <span class="info-label" i18n="@@ishikawa.detail.owner">Pilote</span>
-              <span class="info-value">{{ d.ownerId }}</span>
+              <span class="info-value"><qos-person-name [accountId]="d.ownerId"></qos-person-name></span>
             </div>
             <div class="info-item">
               <span class="info-label" i18n="@@ishikawa.detail.causes-total">Causes totales</span>
@@ -117,181 +123,54 @@
         </ul>
       </mat-card>
 
-      <!-- La figure d'abord : des cartes rangent les causes, l'arête montre
-           qu'elles convergent toutes vers un même effet. Les cartes qui suivent
-           restent l'équivalent textuel du dessin — libellés entiers, sous-causes
-           dépliées, commandes — et le seul endroit où l'on agit. -->
+      <!-- L'arête, et rien d'autre. Les cartes de branche qui la doublaient
+           disaient deux fois la même chose : le lecteur devait relire en liste
+           ce qu'il venait de voir en figure, et la page s'allongeait d'un écran
+           entier pour ça. Le dessin porte désormais le score et reçoit les
+           clics ; le détail complet reste accessible sous forme de texte, plus
+           bas, pour les lecteurs d'écran. -->
       <qos-ishikawa-fishbone [problem]="d.problemStatement"
-                             [branches]="fishboneBranches(d)"></qos-ishikawa-fishbone>
+                             [branches]="fishboneBranches(d)"
+                             (causeActivate)="onCauseActivate(d, $event)"></qos-ishikawa-fishbone>
 
-      <section class="branches">
-        <mat-card class="branch-card" *ngFor="let b of branches(d)">
-          <mat-card-header>
-            <mat-card-title class="branch-title">
-              <span class="branch-bullet">{{ b.label }}</span>
-              <span class="branch-count">{{ b.roots.length }}</span>
-            </mat-card-title>
-          </mat-card-header>
-          <mat-card-content>
-            <p class="empty" *ngIf="b.roots.length === 0" i18n="@@ishikawa.detail.branch-empty">Aucune cause pour cette branche.</p>
-            <ul class="cause-list" *ngIf="b.roots.length > 0">
-              <ng-container *ngFor="let n of b.roots">
-                <ng-container *ngTemplateOutlet="causeNode; context: { $implicit: n, depth: 0, diagram: d }"></ng-container>
-              </ng-container>
-            </ul>
-          </mat-card-content>
-        </mat-card>
-      </section>
+      <!-- Équivalent textuel du dessin (WCAG 2.2 AA, §15.1). Masqué à l'œil,
+           lu par les technologies d'assistance : une arête parcourue trait par
+           trait n'a aucun sens, et le SVG n'expose que les causes de premier
+           niveau. Ce bloc porte la hiérarchie entière, descriptions et scores
+           compris. Aucun élément focusable ici — un bouton invisible qui reçoit
+           le focus est un piège ; les commandes sont sur la figure. -->
+      <div class="visually-hidden">
+        <h2 i18n="@@ishikawa.detail.text-alternative">Causes du diagramme, en texte</h2>
+        <ng-container *ngFor="let b of branches(d)">
+          <h3>{{ b.label }}</h3>
+          <p *ngIf="b.roots.length === 0" i18n="@@ishikawa.detail.branch-empty">Aucune cause pour cette branche.</p>
+          <ul *ngIf="b.roots.length > 0">
+            <ng-container *ngFor="let n of b.roots">
+              <ng-container *ngTemplateOutlet="causeText; context: { $implicit: n }"></ng-container>
+            </ng-container>
+          </ul>
+        </ng-container>
+      </div>
 
-      <!-- Plan d'actions : identifier les causes est un moyen, décider qui fait
-           quoi est la fin. Le tableau se modifie cellule par cellule — on corrige
-           un intitulé sans rouvrir un formulaire. -->
-      <mat-card class="actions-card">
-        <mat-card-header>
-          <mat-card-title i18n="@@ishikawa.actions.title">Plan d'actions</mat-card-title>
-          <mat-card-subtitle i18n="@@ishikawa.actions.subtitle">
-            Ce qui a été décidé devant ce diagramme : qui fait quoi, et depuis quand.
-          </mat-card-subtitle>
-        </mat-card-header>
-
-        <mat-card-content>
-          <div class="action-add">
-            <mat-form-field appearance="outline" class="action-add__label" subscriptSizing="dynamic">
-              <mat-label i18n="@@ishikawa.actions.col-action">Action</mat-label>
-              <input matInput [value]="newActionLabel"
-                     (input)="newActionLabel = $any($event.target).value"
-                     (keyup.enter)="addAction()" maxlength="500">
-            </mat-form-field>
-
-            <mat-form-field appearance="outline" class="action-add__who" subscriptSizing="dynamic">
-              <mat-label i18n="@@ishikawa.actions.col-responsible">Responsable</mat-label>
-              <input matInput [value]="newActionResponsible"
-                     (input)="newActionResponsible = $any($event.target).value"
-                     (keyup.enter)="addAction()" maxlength="255">
-            </mat-form-field>
-
-            <mat-form-field appearance="outline" class="action-add__when" subscriptSizing="dynamic">
-              <mat-label i18n="@@ishikawa.actions.col-decided">Date de décision</mat-label>
-              <input matInput type="date" [value]="newActionDecidedOn"
-                     (input)="newActionDecidedOn = $any($event.target).value">
-            </mat-form-field>
-
-            <button mat-flat-button color="primary" type="button"
-                    [disabled]="!newActionLabel.trim()" (click)="addAction()">
-              <mat-icon aria-hidden="true">add</mat-icon>
-              <span i18n="@@ishikawa.actions.add">Ajouter</span>
-            </button>
-          </div>
-
-          <p class="empty" *ngIf="!actionsLoading && actions.length === 0"
-             i18n="@@ishikawa.actions.empty">
-            Aucune action décidée pour l'instant.
-          </p>
-
-          <div class="qos-scroll-x" *ngIf="actions.length > 0">
-            <table class="actions-table">
-              <thead>
-                <tr>
-                  <th i18n="@@ishikawa.actions.col-action">Action</th>
-                  <th i18n="@@ishikawa.actions.col-responsible">Responsable</th>
-                  <th i18n="@@ishikawa.actions.col-decided">Date de décision</th>
-                  <th i18n="@@common.status">Statut</th>
-                  <th><span class="visually-hidden" i18n="@@common.actions">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let a of actions" [class.is-done]="a.status === 'DONE'">
-                  <!-- Intitulé : affiché, puis éditable sur place. -->
-                  <td class="cell-label">
-                    <ng-container *ngIf="editingId !== a.id; else editing">
-                      <span class="cell-label__text">{{ a.label }}</span>
-                      <button mat-icon-button type="button" class="cell-edit"
-                              (click)="startEdit(a)"
-                              [attr.aria-label]="'Modifier : ' + a.label"
-                              matTooltip="Modifier l'intitulé"
-                              i18n-matTooltip="@@ishikawa.actions.edit-tooltip">
-                        <mat-icon>edit</mat-icon>
-                      </button>
-                    </ng-container>
-                    <ng-template #editing>
-                      <input class="cell-input" [value]="editLabel"
-                             (input)="editLabel = $any($event.target).value"
-                             (keyup.enter)="commitEdit(a)"
-                             (keyup.escape)="cancelEdit()"
-                             (blur)="commitEdit(a)"
-                             maxlength="500" autofocus
-                             aria-label="Intitulé de l'action"
-                             i18n-aria-label="@@ishikawa.actions.label-aria">
-                    </ng-template>
-                  </td>
-
-                  <td>
-                    <input class="cell-input" [value]="a.responsible || ''"
-                           (change)="changeResponsible(a, $any($event.target).value)"
-                           maxlength="255"
-                           aria-label="Responsable de l'action"
-                           i18n-aria-label="@@ishikawa.actions.responsible-aria">
-                  </td>
-
-                  <td>
-                    <input class="cell-input" type="date" [value]="a.decidedOn || ''"
-                           (change)="changeDecidedOn(a, $any($event.target).value)"
-                           aria-label="Date de décision"
-                           i18n-aria-label="@@ishikawa.actions.decided-aria">
-                  </td>
-
-                  <td>
-                    <mat-select class="cell-select" [value]="a.status"
-                                [disabled]="pendingActionId === a.id"
-                                (selectionChange)="changeStatus(a, $event.value)"
-                                aria-label="Statut de l'action"
-                                i18n-aria-label="@@ishikawa.actions.status-aria">
-                      <mat-option *ngFor="let s of actionStatuses" [value]="s">
-                        {{ actionStatusLabel(s) }}
-                      </mat-option>
-                    </mat-select>
-                  </td>
-
-                  <td class="cell-actions">
-                    <button mat-icon-button color="warn" type="button"
-                            (click)="deleteAction(a)"
-                            [attr.aria-label]="'Supprimer : ' + a.label"
-                            matTooltip="Supprimer l'action"
-                            i18n-matTooltip="@@ishikawa.actions.delete-tooltip">
-                      <mat-icon>delete</mat-icon>
-                    </button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </mat-card-content>
-      </mat-card>
 
     </ng-container>
   </ng-container>
 
   <!-- Recursive cause renderer (parent → 5-Whys children, indented). -->
-  <ng-template #causeNode let-n let-depth="depth" let-diagram="diagram">
-    <li class="cause-item" [class.cause-item-child]="depth > 0">
-      <div class="cause-row">
-        <div class="cause-text">
-          <strong>{{ n.cause.label }}</strong>
-          <small *ngIf="n.cause.description">{{ n.cause.description }}</small>
-        </div>
-        <span [class]="scoreClass(n.cause.rootCauseScore)" *ngIf="n.cause.rootCauseScore !== undefined">
-          {{ (n.cause.rootCauseScore * 100) | number:'1.0-0' }} %
-        </span>
-        <button mat-icon-button type="button"
-                (click)="openAddSubCause(diagram, n.cause)"
-                i18n-matTooltip="@@ishikawa.detail.add-why-tooltip" matTooltip="Ajouter un Pourquoi ?"
-                [attr.aria-label]="'Ajouter un sous-pourquoi à ' + n.cause.label">
-          <mat-icon>add_circle_outline</mat-icon>
-        </button>
-      </div>
-      <ul class="cause-children" *ngIf="n.children.length > 0">
+  <!--
+    L'arbre des causes en TEXTE, pour l'équivalent accessible. Il n'affiche que
+    du contenu : plus de bouton, la figure porte les commandes. C'est ce qui
+    permet de le masquer à l'œil sans créer de piège au clavier.
+  -->
+  <ng-template #causeText let-n>
+    <li>
+      {{ n.cause.label }}<ng-container *ngIf="n.cause.rootCauseScore !== undefined">
+        — <span i18n="@@ishikawa.detail.score-label">score de cause racine</span>
+        {{ (n.cause.rootCauseScore * 100) | number:'1.0-0' }} %</ng-container>
+      <span *ngIf="n.cause.description"> — {{ n.cause.description }}</span>
+      <ul *ngIf="n.children.length > 0">
         <ng-container *ngFor="let child of n.children">
-          <ng-container *ngTemplateOutlet="causeNode; context: { $implicit: child, depth: depth + 1, diagram: diagram }"></ng-container>
+          <ng-container *ngTemplateOutlet="causeText; context: { $implicit: child }"></ng-container>
         </ng-container>
       </ul>
     </li>

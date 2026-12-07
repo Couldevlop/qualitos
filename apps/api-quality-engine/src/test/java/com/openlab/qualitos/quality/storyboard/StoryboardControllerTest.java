@@ -6,7 +6,7 @@ import com.openlab.qualitos.quality.common.MethodSecurityTestConfig;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -44,7 +44,7 @@ class StoryboardControllerTest {
     void generate_returns200_withNarrativeAndSources() throws Exception {
         when(storyboardService.generate(any())).thenReturn(new StoryboardDto.StoryboardResponse(
                 "Sur mai 2026, le taux de NC recule.", "ollama", "Mai 2026",
-                List.of(new StoryboardDto.IndicatorPoint("Taux de NC", "1,8", "-12 %", "< 2", "%"))));
+                List.of(new StoryboardDto.IndicatorPoint("Taux de NC", "1,8", "-12 %", "< 2", "%")), List.of(), "ai"));
 
         mockMvc.perform(post("/api/v1/ai/storyboard").with(csrf())
                         .contentType("application/json")

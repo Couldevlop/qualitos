@@ -58,7 +58,7 @@
           <div class="info-grid">
             <div class="info-item">
               <span class="info-label" i18n="@@common.status">Statut</span>
-              <span [class]="statusBadge(c.status)">{{ c.status }}</span>
+              <span [class]="statusBadge(c.status)">{{ c.status | statusLabel }}</span>
             </div>
             <div class="info-item" *ngIf="c.topic">
               <span class="info-label" i18n="@@circles.detail.topic">Thème</span>
@@ -89,7 +89,7 @@
         <mat-card-header class="members-header">
           <mat-card-title><span i18n="@@circles.detail.members">Membres</span> ({{ c.members.length }})</mat-card-title>
           <button mat-flat-button color="primary" type="button"
-                  (click)="openAddMember()"
+                  (click)="openAddMember(c)"
                   [disabled]="isTerminal(c.status)">
             <mat-icon>person_add</mat-icon> <span i18n="@@circles.detail.add-member">Ajouter un membre</span>
           </button>
@@ -103,7 +103,7 @@
             </ng-container>
             <ng-container matColumnDef="userId">
               <th mat-header-cell *matHeaderCellDef i18n="@@circles.detail.user-id">User ID</th>
-              <td mat-cell *matCellDef="let m" class="mono">{{ m.userId }}</td>
+              <td mat-cell *matCellDef="let m"><qos-person-name [accountId]="m.userId"></qos-person-name></td>
             </ng-container>
             <ng-container matColumnDef="joinedAt">
               <th mat-header-cell *matHeaderCellDef i18n="@@circles.detail.joined-at">Rejoint le</th>
@@ -113,7 +113,7 @@
             <tr mat-row *matRowDef="let row; columns: memberColumns;"></tr>
           </table>
           <p class="empty" *ngIf="c.members.length === 0" i18n="@@circles.detail.no-member">
-            Aucun membre. Clique sur <strong>Ajouter un membre</strong> pour construire l'équipe.
+            Aucun membre. Cliquez sur <strong>Ajouter un membre</strong> pour construire l'équipe.
           </p>
         </mat-card-content>
       </mat-card>
@@ -145,7 +145,7 @@
             </ng-container>
             <ng-container matColumnDef="status">
               <th mat-header-cell *matHeaderCellDef i18n="@@common.status">Statut</th>
-              <td mat-cell *matCellDef="let m"><span [class]="meetingBadge(m.status)">{{ m.status }}</span></td>
+              <td mat-cell *matCellDef="let m"><span [class]="meetingBadge(m.status)">{{ m.status | statusLabel }}</span></td>
             </ng-container>
             <ng-container matColumnDef="location">
               <th mat-header-cell *matHeaderCellDef i18n="@@circles.detail.location">Lieu</th>
@@ -191,11 +191,11 @@
             </ng-container>
             <ng-container matColumnDef="status">
               <th mat-header-cell *matHeaderCellDef i18n="@@common.status">Statut</th>
-              <td mat-cell *matCellDef="let p"><span [class]="proposalBadge(p.status)">{{ p.status }}</span></td>
+              <td mat-cell *matCellDef="let p"><span [class]="proposalBadge(p.status)">{{ p.status | statusLabel }}</span></td>
             </ng-container>
             <ng-container matColumnDef="proposedBy">
               <th mat-header-cell *matHeaderCellDef i18n="@@circles.detail.proposed-by">Proposé par</th>
-              <td mat-cell *matCellDef="let p" class="mono">{{ p.proposedBy || '—' }}</td>
+              <td mat-cell *matCellDef="let p"><qos-person-name [accountId]="p.proposedBy"></qos-person-name></td>
             </ng-container>
             <ng-container matColumnDef="actions">
               <th mat-header-cell *matHeaderCellDef i18n="@@circles.detail.proposal-actions">Actions</th>

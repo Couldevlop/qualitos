@@ -43,28 +43,106 @@ describe('CapaService (mock mode)', () => {
     });
   });
 
-  it('creates a case in OPEN status', (done) => {
-    service.createCase({
-      title: 'Nouvelle action', type: 'CORRECTIVE', criticity: 'LOW', sourceType: 'INTERNAL', ownerId: 'u'
+  it('ouvre un dossier OPEN qui porte son action unique, confiée au pilote (ADR 0088)', (done) => {
+    service.openCase({
+      title: 'Nouvelle action', type: 'PREVENTIVE', criticity: 'LOW', ownerId: 'u',
+      ownerName: 'amina.dridi@demo.qualitos.io', dueDate: '2099-01-01'
     }).subscribe(c => {
       expect(c.status).toBe('OPEN');
       expect(c.title).toBe('Nouvelle action');
-      expect(c.actions).toEqual([]);
+      expect(c.sourceType).toBe('INTERNAL');
+      expect(c.ownerName).toBe('amina.dridi@demo.qualitos.io');
+      expect(c.actions.length).toBe(1);
+      expect(c.actions[0].actionType).toBe('PREVENTIVE');
+      expect(c.actions[0].assigneeId).toBe('u');
+      expect(c.actions[0].dueDate).toBe('2099-01-01');
+      // Sans décision transmise, la question de la vérification reste ouverte.
+      expect(c.verificationRequired).toBeUndefined();
       done();
     });
   });
 
-  it('adds an action to a case', (done) => {
-    service.addAction('capa-1', { title: 'Recalibrer' }).subscribe(a => {
-      expect(a.capaId).toBe('capa-1');
-      expect(a.status).toBe('PENDING');
+  it('garde la décision de vérification prise à l\'ouverture (ADR 0073)', (done) => {
+    service.openCase({
+      title: 'Vérifiée', type: 'CORRECTIVE', criticity: 'HIGH', ownerId: 'u', dueDate: '2099-01-01',
+      verificationRequired: true, verificationAssigneeId: 'kc-c', verificationAssigneeName: 'Claire Contrôle',
+      verificationInstructions: 'Relever 20 pièces'
+    }).subscribe(c => {
+      expect(c.verificationRequired).toBeTrue();
+      expect(c.verificationAssigneeId).toBe('kc-c');
+      expect(c.verificationAssigneeName).toBe('Claire Contrôle');
+      expect(c.verificationInstructions).toBe('Relever 20 pièces');
       done();
+    });
+  });
+
+  it('un « non » à l\'ouverture ne garde ni vérificateur ni consignes', (done) => {
+    service.openCase({
+      title: 'Non vérifiée', type: 'CORRECTIVE', criticity: 'LOW', ownerId: 'u', dueDate: '2099-01-01',
+      verificationRequired: false, verificationAssigneeId: 'kc-c', verificationInstructions: 'x'
+    }).subscribe(c => {
+      expect(c.verificationRequired).toBeFalse();
+      expect(c.verificationAssigneeId).toBeUndefined();
+      expect(c.verificationAssigneeName).toBeUndefined();
+      expect(c.verificationInstructions).toBeUndefined();
+      done();
+    });
+  });
+
+  it('définit l action d un dossier vide, et son responsable devient le pilote', (done) => {
+    service.addAction('capa-2', { title: 'Recalibrer', assigneeId: 'u9', assigneeName: 'Karim' }).subscribe(a => {
+      expect(a.capaId).toBe('capa-2');
+      expect(a.status).toBe('PENDING');
+      service.getCase('capa-2').subscribe(c => {
+        expect(c.ownerId).toBe('u9');
+        expect(c.ownerName).toBe('Karim');
+        done();
+      });
+    });
+  });
+
+  /**
+   * La doublure refusait la DEUXIEME action (409) : c'etait la regle de
+   * l'ADR 0088, que l'ADR 0115 a revisee sur ce seul point. Un ecart se traite
+   * rarement d'un seul geste -- on endigue, on corrige la cause, on previent la
+   * recidive -- et une doublure qui refuse ce que la production accepte fait
+   * echouer la demonstration la ou le produit fonctionne.
+   */
+  it('accepte une seconde action sur un dossier qui en porte deja une', (done) => {
+    service.addAction('capa-1', { title: 'Encore une', actionType: 'PREVENTIVE' }).subscribe({
+      next: ajoutee => {
+        expect(ajoutee.actionType).toBe('PREVENTIVE');
+        service.getCase('capa-1').subscribe(c => {
+          expect(c.actions.length).toBeGreaterThan(1);
+          expect(c.actions.map(x => x.title)).toContain('Encore une');
+          done();
+        });
+      },
+      error: () => fail('un dossier porte plusieurs actions (ADR 0115)')
+    });
+  });
+
+  /**
+   * Le pilote du dossier ne bouge PAS a la deuxieme action : seul le
+   * responsable de la premiere pilote (ADR 0081). Sans cette garde, la
+   * troisieme action d'un dossier deplacerait le pilotage vers qui l'execute.
+   */
+  it('ne deplace pas le pilote du dossier sur une action suivante', (done) => {
+    service.getCase('capa-1').subscribe(avant => {
+      const pilote = avant.ownerId;
+      service.addAction('capa-1', { title: 'Une autre', assigneeId: 'u-42', assigneeName: 'Zoe' })
+        .subscribe(() => {
+          service.getCase('capa-1').subscribe(apres => {
+            expect(apres.ownerId).toBe(pilote);
+            done();
+          });
+        });
     });
   });
 
   it('updateAction advances an action to DONE and stamps completedAt (ANO-011)', (done) => {
-    service.addAction('capa-1', { title: 'Recalibrer' }).subscribe(a => {
-      service.updateAction('capa-1', a.id, { title: a.title, status: 'DONE' }).subscribe(updated => {
+    service.addAction('capa-2', { title: 'Recalibrer' }).subscribe(a => {
+      service.updateAction('capa-2', a.id, { title: a.title, status: 'DONE' }).subscribe(updated => {
         expect(updated.status).toBe('DONE');
         expect(updated.completedAt).toBeTruthy();
         done();
@@ -72,25 +150,10 @@ describe('CapaService (mock mode)', () => {
     });
   });
 
-  it('suggests AI actions', (done) => {
-    service.suggestActions('capa-1').subscribe(actions => {
-      expect(actions.length).toBeGreaterThan(0);
-      expect(actions[0].title).toBeTruthy();
-      done();
-    });
-  });
-
   it('verifyEffectiveness closes the case when effective', (done) => {
     service.verifyEffectiveness('capa-1', true).subscribe(c => {
       expect(c.effectivenessVerified).toBeTrue();
       expect(c.status).toBe('CLOSED');
-      done();
-    });
-  });
-
-  it('startCase transitions to IN_PROGRESS', (done) => {
-    service.startCase('capa-2').subscribe(c => {
-      expect(c.status).toBe('IN_PROGRESS');
       done();
     });
   });
@@ -142,14 +205,6 @@ describe('CapaService (mock mode)', () => {
     });
   });
 
-  it('resolveCase horodate la résolution', (done) => {
-    service.resolveCase('capa-2').subscribe(c => {
-      expect(c.status).toBe('RESOLVED');
-      expect(c.resolvedAt).toBeTruthy();
-      done();
-    });
-  });
-
   it('rejectCase passe en REJECTED sans horodater de résolution', (done) => {
     service.rejectCase('capa-2').subscribe(c => {
       expect(c.status).toBe('REJECTED');
@@ -159,7 +214,7 @@ describe('CapaService (mock mode)', () => {
   });
 
   it('une transition sur un identifiant inconnu ne corrompt aucun cas', (done) => {
-    service.startCase('inexistant').subscribe(c => {
+    service.rejectCase('inexistant').subscribe(c => {
       expect(c.id).toBe('capa-1');
       // Le cas de repli garde son statut : rien n'a été écrit à tort.
       expect(c.status).toBe('IN_PROGRESS');
@@ -168,13 +223,13 @@ describe('CapaService (mock mode)', () => {
   });
 
   it('verifyEffectiveness négatif conserve le cas en l\'état sans le clôturer', (done) => {
-    service.resolveCase('capa-2').subscribe(() => {
-      service.verifyEffectiveness('capa-2', false).subscribe(c => {
-        expect(c.effectivenessVerified).toBeFalse();
-        expect(c.status).toBe('RESOLVED');
-        expect(c.closedAt).toBeUndefined();
-        done();
-      });
+    // `capa-3` est le dossier RESOLVED du jeu de démonstration : son statut ne
+    // s'obtient plus par un appel, il suit ses actions (ADR 0117).
+    service.verifyEffectiveness('capa-3', false).subscribe(c => {
+      expect(c.effectivenessVerified).toBeFalse();
+      expect(c.status).toBe('RESOLVED');
+      expect(c.closedAt).toBeUndefined();
+      done();
     });
   });
 
@@ -248,6 +303,25 @@ describe('CapaService (API réelle)', () => {
     req.flush({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 50 });
   });
 
+  it('transmet le filtre de criticité au serveur, et rien sans filtre', () => {
+    service.listCases(0, 50, undefined, 'CRITICAL').subscribe();
+    const req = http.expectOne(r => r.url === base);
+    expect(req.request.params.get('criticity')).toBe('CRITICAL');
+    expect(req.request.params.has('status')).toBeFalse();
+    req.flush({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 50 });
+  });
+
+  // Le pilote part par son COMPTE : c'est ce que le registre filtre, et la
+  // seule facon de distinguer deux personnes qui portent le meme nom.
+  it('transmet le filtre de pilote au serveur, et rien sans filtre', () => {
+    service.listCases(0, 50, undefined, undefined, 'kc-7').subscribe();
+    const req = http.expectOne(r => r.url === base);
+    expect(req.request.params.get('ownerId')).toBe('kc-7');
+    expect(req.request.params.has('status')).toBeFalse();
+    expect(req.request.params.has('criticity')).toBeFalse();
+    req.flush({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 50 });
+  });
+
   it('lit un cas par son identifiant', (done) => {
     service.getCase('c1').subscribe(c => {
       expect(c.id).toBe('c1');
@@ -258,15 +332,16 @@ describe('CapaService (API réelle)', () => {
     req.flush(aCase());
   });
 
-  it('crée un cas en POST sur la collection', () => {
-    service.createCase({
+  it('ouvre un dossier et son action en POST sur /open (ADR 0088)', () => {
+    service.openCase({
       title: 'Nouveau', type: 'PREVENTIVE', criticity: 'LOW',
-      sourceType: 'INTERNAL', ownerId: 'u1'
+      sourceType: 'COMPLAINT', ownerId: 'u1', ownerName: 'a@b.c', dueDate: '2099-01-01'
     }).subscribe();
-    const req = http.expectOne(base);
+    const req = http.expectOne(`${base}/open`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body.title).toBe('Nouveau');
-    expect(req.request.body.type).toBe('PREVENTIVE');
+    expect(req.request.body.ownerId).toBe('u1');
+    expect(req.request.body.dueDate).toBe('2099-01-01');
     req.flush(aCase());
   });
 
@@ -325,29 +400,6 @@ describe('CapaService (API réelle)', () => {
     req.flush({ id: 'a1', capaId: 'c1', title: 'Réviser le plan de contrôle', status: 'PENDING' });
   });
 
-  it('demande les suggestions IA en POST avec un corps vide', (done) => {
-    service.suggestActions('c1').subscribe(list => {
-      expect(list.length).toBe(1);
-      done();
-    });
-    const req = http.expectOne(`${base}/c1/suggest-actions`);
-    expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({});
-    req.flush([{ title: 'Auditer le fournisseur' }]);
-  });
-
-  it('remonte l\'indisponibilité du service IA à l\'appelant', (done) => {
-    service.suggestActions('c1').subscribe({
-      next: () => fail('un 503 ne doit pas être avalé par le service'),
-      error: err => {
-        expect(err.status).toBe(503);
-        done();
-      }
-    });
-    http.expectOne(`${base}/c1/suggest-actions`)
-      .flush({ title: 'unavailable' }, { status: 503, statusText: 'Service Unavailable' });
-  });
-
   it('vérifie l\'efficacité en PATCH sur la sous-ressource dédiée', () => {
     service.verifyEffectiveness('c1', false).subscribe();
     const req = http.expectOne(`${base}/c1/effectiveness`);
@@ -356,37 +408,29 @@ describe('CapaService (API réelle)', () => {
     req.flush(aCase({ effectivenessVerified: false }));
   });
 
-  it('démarre un cas via le segment /start en PATCH', (done) => {
-    service.startCase('c1').subscribe(c => {
-      expect(c.status).toBe('IN_PROGRESS');
-      done();
-    });
-    const req = http.expectOne(`${base}/c1/start`);
-    expect(req.request.method).toBe('PATCH');
-    expect(req.request.body).toEqual({});
-    req.flush(aCase({ status: 'IN_PROGRESS' }));
-  });
-
-  it('résout et rejette via des segments distincts', () => {
+  /**
+   * Le service ne SAIT plus démarrer ni résoudre : le statut du dossier se
+   * déduit de ses actions, et les deux routes ont disparu du serveur avec les
+   * boutons qui ne décidaient rien (ADR 0117). Un banc qui les appellerait ne
+   * compilerait pas ; celui-ci garde la seule transition qui reste un geste.
+   */
+  it('rejette via son propre segment, seule transition encore demandée', () => {
     const seen: string[] = [];
-    service.resolveCase('c1').subscribe(c => seen.push(c.status));
-    http.expectOne(`${base}/c1/resolve`).flush(aCase({ status: 'RESOLVED' }));
-
     service.rejectCase('c1').subscribe(c => seen.push(c.status));
     http.expectOne(`${base}/c1/reject`).flush(aCase({ status: 'REJECTED' }));
 
-    expect(seen).toEqual(['RESOLVED', 'REJECTED']);
+    expect(seen).toEqual(['REJECTED']);
   });
 
   it('propage un 409 sur une transition interdite au lieu de l\'ignorer', (done) => {
-    service.resolveCase('c1').subscribe({
+    service.rejectCase('c1').subscribe({
       next: () => fail('une transition refusée ne doit pas produire de valeur'),
       error: err => {
         expect(err.status).toBe(409);
         done();
       }
     });
-    http.expectOne(`${base}/c1/resolve`)
+    http.expectOne(`${base}/c1/reject`)
       .flush({ title: 'illegal state' }, { status: 409, statusText: 'Conflict' });
   });
 });
@@ -632,7 +676,7 @@ describe('CapaService — preuves d\'action', () => {
     });
 
     it('déduit explicitement la date de décision à la création d\'une action', (done) => {
-      service.addAction('capa-1', { title: 'Réviser le plan de contrôle' }).subscribe(a => {
+      service.addAction('capa-2', { title: 'Réviser le plan de contrôle' }).subscribe(a => {
         // Déduction assumée, jamais un champ technique renommé : la date est
         // celle du jour, et reste corrigeable.
         expect(a.decidedOn).toBe(new Date().toISOString().slice(0, 10));

@@ -1,4 +1,5 @@
 import { Component, Inject, Optional } from '@angular/core';
+import { catalogCodes } from '../../../../core/catalogs/catalog-overrides';
 import { FormBuilder, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -6,6 +7,7 @@ import { finalize } from 'rxjs/operators';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { safeErrorMessage } from '../../../../core/http/error-message';
+import { kpiFrequencyLabel } from '../../kpis.labels';
 import { KpisService } from '../../kpis.service';
 import { KpiDirection, KpiFrequency, KpiResponse } from '../../kpis.types';
 
@@ -43,9 +45,26 @@ export class KpisDialogComponent {
       ? $localize`:@@common.save:Enregistrer`
       : $localize`:@@common.create:Créer`;
   }
-  readonly frequencies: KpiFrequency[] = [
+  /** Les valeurs de la plateforme : le repli quand le client n'a rien réglé. */
+  private readonly frequenciesPlateforme: KpiFrequency[] = [
     'REALTIME', 'DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY', 'ON_DEMAND'
   ];
+
+    /** Dans l'ordre et les mots du client (ADR 0111). */
+  readonly frequencies = catalogCodes<KpiFrequency>('kpi-frequency', this.frequenciesPlateforme);
+
+  /**
+   * LA CADENCE TELLE QU'ELLE EST ENREGISTRÉE, et non la cadence voulue.
+   *
+   * <p>La fréquence ne se choisit plus — elle est le mois —, mais le champ se
+   * lit sur la valeur du modèle, jamais sur un libellé figé : la fenêtre sert
+   * AUSSI à modifier un KPI existant, et un indicateur trimestriel y afficherait
+   * « Mensuelle » tout en enregistrant « trimestrielle ». L'écran mentirait sur
+   * ce qu'il va écrire.
+   */
+  get frequenceLue(): string {
+    return kpiFrequencyLabel(this.form.controls.frequency.value);
+  }
 
   constructor(
     private readonly fb: FormBuilder,

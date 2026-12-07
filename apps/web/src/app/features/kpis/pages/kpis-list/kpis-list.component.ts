@@ -1,3 +1,5 @@
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
 import { Component, OnInit } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
@@ -8,6 +10,7 @@ import { catchError, finalize, map, shareReplay, startWith, switchMap, tap } fro
 
 import { deferredView } from '../../../../core/rx/deferred-view';
 import { safeErrorMessage } from '../../../../core/http/error-message';
+import { AuthzService } from '../../../../core/authz/authz.service';
 import { KpisService } from '../../kpis.service';
 import { KpiDirection, KpiResponse, KpiStatus } from '../../kpis.types';
 import { KpisDialogComponent } from '../kpis-dialog/kpis-dialog.component';
@@ -46,11 +49,17 @@ export class KpisListComponent implements OnInit {
   private readonly refresh$ = new BehaviorSubject<void>(undefined);
   private readonly page$    = new BehaviorSubject<{ index: number; size: number }>({ index: 0, size: 20 });
 
+  /** Qui ecrit : le serveur tranche (kpi.manage) ; l'ecran n'affiche que ce qui servira. */
+  canManage = false;
+
   constructor(
     private readonly svc: KpisService,
     private readonly dialog: MatDialog,
-    private readonly router: Router
-  ) {}
+    private readonly router: Router,
+    authz: AuthzService
+  ) {
+    authz.can('kpi.manage').pipe(takeUntilDestroyed()).subscribe(v => this.canManage = v);
+  }
 
   ngOnInit(): void {
     this.kpis$ = combineLatest([
@@ -92,12 +101,33 @@ export class KpisListComponent implements OnInit {
       panelClass: 'qos-dialog-panel'
     });
     ref.afterClosed().subscribe(k => {
-      if (k) {
-        this.pageIndex = 0;
-        this.page$.next({ index: 0, size: this.pageSize });
+      if (!k) {
+        return;
+      }
+      this.pageIndex = 0;
+      this.page$.next({ index: 0, size: this.pageSize });
+      // Un KPI naît en brouillon, et le catalogue est filtré sur « Actif »
+      // d'office : laissé tel quel, le KPI qu'on vient d'écrire est absent de la
+      // liste d'où on l'a créé, sans qu'aucun message ne le dise. On aligne le
+      // filtre sur le statut rendu par le serveur, et non sur un « brouillon »
+      // supposé : le contrôle change à l'écran, et dit donc pourquoi la liste
+      // a changé avec lui.
+      if (k.status && this.statusFilter.value && this.statusFilter.value !== k.status) {
+        this.statusFilter.setValue(k.status);  // `valueChanges` recharge déjà
+      } else {
         this.refresh$.next();
       }
     });
+  }
+
+  /** Un filtre est posé (le statut « Actif » l'est d'office) : la liste vide l'est peut-être à cause de lui. */
+  get hasFilters(): boolean {
+    return !!this.statusFilter.value || !!this.categoryFilter.value;
+  }
+
+  resetFilters(): void {
+    this.statusFilter.setValue('');
+    this.categoryFilter.setValue('');
   }
 
   open(k: KpiResponse): void { this.router.navigate(['/kpis', k.id]); }

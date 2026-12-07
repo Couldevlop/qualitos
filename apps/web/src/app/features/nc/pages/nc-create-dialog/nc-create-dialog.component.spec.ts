@@ -5,17 +5,28 @@ import { MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatRadioModule } from '@angular/material/radio';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { of, Subject } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import { environment } from '../../../../../environments/environment';
 import { AuthService, AuthUser } from '../../../../core/auth/auth.service';
 import { ConnectivityService } from '../../../../core/offline/connectivity.service';
 import { InMemoryQueueStore, OfflineQueueStore } from '../../../../core/offline/offline-queue.store';
 import { SharedModule } from '../../../../shared/shared.module';
+import { DirectoryService } from '../../../../core/directory/directory.service';
+import { UserPickerModule } from '../../../../shared/user-picker/user-picker.module';
 import { UiModule } from '../../../../shared/ui/ui.module';
 import { ProductsService } from '../../../products/products.service';
 import { NcResponse } from '../../nc.types';
 import { NcCreateDialogComponent } from './nc-create-dialog.component';
+
+/**
+ * Un annuaire muet : ces bancs ne portent pas sur le choix des personnes, et
+ * un sélecteur sans annuaire doit rester inoffensif.
+ */
+const ANNUAIRE_MUET = {
+  search: () => of({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 }),
+  getByAccount: () => throwError(() => ({ status: 404 }))
+};
 
 /** Connectivité pilotable (navigator.onLine est read-only). */
 class FakeConnectivity {
@@ -58,8 +69,9 @@ describe('NcCreateDialogComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [NcCreateDialogComponent],
-      imports: [SharedModule, UiModule, MatRadioModule, NoopAnimationsModule],
+      imports: [SharedModule, UiModule, UserPickerModule, MatRadioModule, NoopAnimationsModule],
       providers: [
+        { provide: DirectoryService, useValue: ANNUAIRE_MUET },
         provideHttpClient(withInterceptorsFromDi()),
         provideHttpClientTesting(),
         { provide: OfflineQueueStore, useClass: InMemoryQueueStore },
@@ -76,6 +88,11 @@ describe('NcCreateDialogComponent', () => {
     component = fixture.componentInstance;
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
+    // Le catalogue des natures d'écart (V154) part dès l'ouverture du
+    // formulaire : on y répond ici, sinon chaque banc s'achèverait sur une
+    // requête en vol et http.verify() échouerait pour une raison étrangère au
+    // comportement vérifié.
+    http.expectOne(`${endpoint}/subcategories`).flush({ entries: [], defaults: true });
   });
 
   afterEach(() => {
@@ -83,11 +100,30 @@ describe('NcCreateDialogComponent', () => {
     http.verify();
   });
 
-  it('propose des valeurs par défaut exploitables en une saisie terrain', () => {
-    expect(component.form.controls.category.value).toBe('PROCESS');
-    expect(component.form.controls.severity.value).toBe('MAJOR');
+  it('laisse catégorie et sévérité vides : une criticité pré-remplie serait validée sans être lue', () => {
+    // La famille n'est plus saisie : elle se deduit de la nature (ADR 0117
+    // n'y est pour rien -- c'est le meme principe, applique a la saisie).
+    expect(component.form.controls.category.value).toBeNull();
+    expect(component.form.controls.subcategoryCode.value).toBe('');
+    expect(component.form.controls.severity.value).toBeNull();
     expect(component.categories.length).toBe(7);
     expect(component.severities).toEqual(['MINOR', 'MAJOR', 'CRITICAL']);
+  });
+
+  it('exige la nature et la sévérité, et dit laquelle manque', () => {
+    component.form.patchValue({ title: 'NC', description: 'Constat.' });
+    // La NATURE, pas la famille : celle-ci se déduit de celle-là et n'est plus
+    // un champ. Nommer un champ absent ferait chercher ce qui n'est pas à l'écran.
+    expect(component.blockedReason).toContain('nature');
+    component.form.patchValue({ subcategoryCode: 'NAT-1', category: 'PROCESS' });
+    expect(component.blockedReason).toContain('sévérité');
+
+    component.submit();
+    http.expectNone(endpoint);
+    expect(component.form.controls.severity.touched).toBeTrue();
+
+    component.form.patchValue({ severity: 'MINOR' });
+    expect(component.blockedReason).toBeUndefined();
   });
 
   it('exige un titre avant tout envoi', () => {
@@ -97,11 +133,24 @@ describe('NcCreateDialogComponent', () => {
     expect(component.form.controls.title.touched).toBeTrue();
   });
 
+  it("exige une description : un titre seul ne rend pas l’écart instruisible", () => {
+    // « Défaut peinture » ne dit ni ce qui a été constaté, ni où, ni ce que ça
+    // a produit. Six mois plus tard, l'analyse de cause racine partirait de rien.
+    component.form.controls.title.setValue('Défaut peinture');
+    expect(component.form.controls.description.hasError('required')).toBeTrue();
+
+    component.submit();
+
+    http.expectNone(endpoint);
+    expect(component.form.controls.description.touched).toBeTrue();
+    expect(dialogRef.close).not.toHaveBeenCalled();
+  });
+
   it('refuse un titre ou une zone au-delà de 255 caractères', () => {
     component.form.controls.title.setValue('x'.repeat(256));
     expect(component.form.controls.title.hasError('maxlength')).toBeTrue();
 
-    component.form.controls.title.setValue('OK');
+    component.form.patchValue({ subcategoryCode: 'NAT-1', category: 'PROCESS', severity: 'MAJOR', title: 'OK', description: 'Constat valide.' });
     component.form.controls.zone.setValue('z'.repeat(256));
     expect(component.form.controls.zone.hasError('maxlength')).toBeTrue();
     component.submit();
@@ -109,8 +158,9 @@ describe('NcCreateDialogComponent', () => {
   });
 
   it('nettoie les champs optionnels vides plutôt que d\'envoyer des chaînes blanches', () => {
-    component.form.patchValue({
-      title: '  Étiquetage lot manquant  ', zone: '   ', description: '  ', photoUrls: '  \n \n'
+    component.form.patchValue({ subcategoryCode: 'NAT-1', category: 'PROCESS', severity: 'MAJOR',
+      title: '  Étiquetage lot manquant  ', zone: '   ',
+      description: '  Sachet sorti de ligne sans étiquette de lot.  '
     });
     component.submit();
 
@@ -118,7 +168,8 @@ describe('NcCreateDialogComponent', () => {
     expect(req.request.method).toBe('POST');
     expect(req.request.body.title).toBe('Étiquetage lot manquant');
     expect(req.request.body.zone).toBeUndefined();
-    expect(req.request.body.description).toBeUndefined();
+    // La description, elle, n'est PAS optionnelle : elle est seulement rognée.
+    expect(req.request.body.description).toBe('Sachet sorti de ligne sans étiquette de lot.');
     expect(req.request.body.photoUrls).toBeUndefined();
     expect(req.request.body.geoLat).toBeUndefined();
     expect(req.request.body.geoLng).toBeUndefined();
@@ -130,21 +181,106 @@ describe('NcCreateDialogComponent', () => {
     expect(dialogRef.close).toHaveBeenCalledWith(created);
   });
 
-  it('normalise le bloc photos : une URL par ligne, sans ligne vide ni espaces', () => {
-    component.form.patchValue({
-      title: 'NC',
-      photoUrls: '  https://a/1.jpg  \n\n   \n https://a/2.jpg\n'
-    });
+  const photo = (name: string, type = 'image/jpeg', size = 1024): File =>
+    new File([new Uint8Array(size)], name, { type });
+
+  const pick = (...files: File[]): void => {
+    const input = { files, value: 'x' } as unknown as HTMLInputElement;
+    component.onPhotosSelected({ target: input } as unknown as Event);
+  };
+
+  it('envoie les photos choisies une fois la NC créée, puis le dit', () => {
+    const snackSpy = spyOn(TestBed.inject(MatSnackBar), 'open');
+    pick(photo('a.jpg'), photo('b.png', 'image/png'));
+    expect(component.photos.length).toBe(2);
+
+    component.form.patchValue({ subcategoryCode: 'NAT-1', category: 'PRODUCT', severity: 'MINOR', title: 'NC', description: 'Constat photographié.' });
     component.submit();
 
     const req = http.expectOne(endpoint);
-    expect(req.request.body.photoUrls).toBe('https://a/1.jpg\nhttps://a/2.jpg');
+    expect(req.request.body.photoUrls).toBeUndefined();
     req.flush(created);
+
+    const first = http.expectOne(`${endpoint}/srv-1/photos`);
+    expect(first.request.body instanceof FormData).toBeTrue();
+    first.flush({ id: 'p1' });
+    http.expectOne(`${endpoint}/srv-1/photos`).flush({ id: 'p2' });
+
+    expect(component.uploaded).toBe(2);
+    expect(dialogRef.close).toHaveBeenCalledWith(created);
+    expect(snackSpy.calls.mostRecent().args[0]).toContain('photos jointes');
+  });
+
+  it("garde la NC déclarée quand une photo échoue, et invite à la rejoindre depuis la fiche", () => {
+    const snackSpy = spyOn(TestBed.inject(MatSnackBar), 'open');
+    pick(photo('a.jpg'));
+    component.form.patchValue({ subcategoryCode: 'NAT-1', category: 'PRODUCT', severity: 'MINOR', title: 'NC', description: 'Constat.' });
+    component.submit();
+
+    http.expectOne(endpoint).flush(created);
+    http.expectOne(`${endpoint}/srv-1/photos`).flush('boom', { status: 500, statusText: 'KO' });
+
+    expect(dialogRef.close).toHaveBeenCalledWith(created);
+    expect(snackSpy.calls.mostRecent().args[0]).toContain('depuis la fiche');
+  });
+
+  it('refuse tout de suite un format ou un poids que le serveur refuserait', () => {
+    const snackSpy = spyOn(TestBed.inject(MatSnackBar), 'open');
+    pick(photo('doc.pdf', 'application/pdf'));
+    expect(component.photos.length).toBe(0);
+    expect(snackSpy.calls.mostRecent().args[0]).toContain('Format non accepté');
+
+    pick(photo('lourde.jpg', 'image/jpeg', component.maxPhotoBytes + 1));
+    expect(component.photos.length).toBe(0);
+    expect(snackSpy.calls.mostRecent().args[0]).toContain('10 Mo');
+  });
+
+  it("n'offre QU'UN geste pour joindre une photo", () => {
+    // Il y en avait deux, « Prendre une photo » et « Choisir des photos ». Sur un
+    // poste fixe ils ouvraient le même sélecteur de fichier : deux boutons pour
+    // un seul geste, dont l'un promettait un appareil photo absent de la machine.
+    fixture.detectChanges();
+    const hote = fixture.nativeElement as HTMLElement;
+    const champs = hote.querySelectorAll('.photos input[type="file"]');
+
+    expect(champs.length).withContext('un seul champ de fichier').toBe(1);
+    expect(champs[0].hasAttribute('capture'))
+      .withContext('sans `capture`, le téléphone propose appareil photo ET galerie')
+      .toBeFalse();
+    expect(hote.querySelectorAll('.photos__actions button').length).toBe(1);
+    expect(hote.querySelector('[data-test="nc-photo-ajouter"]')).not.toBeNull();
+  });
+
+  it('ouvre la liste des natures dès l’ouverture de la fenêtre', () => {
+    // Le champ attendait jadis qu'une « Catégorie » soit choisie pour s'allumer,
+    // et le déclarant laissait la nature vide en croyant qu'il n'y en avait pas
+    // pour sa famille. La famille se déduit maintenant de la nature : il n'y a
+    // plus qu'une question, et elle est posable tout de suite.
+    fixture.detectChanges();
+    const hote = fixture.nativeElement as HTMLElement;
+
+    const champ = hote.querySelector('[data-test="nc-nature"]');
+    expect(champ).withContext('présent dès l’ouverture').not.toBeNull();
+    expect(champ!.getAttribute('aria-disabled')).not.toBe('true');
+    expect(component.form.controls.subcategoryCode.enabled).toBeTrue();
+  });
+
+  it("plafonne à dix photos et permet d'en retirer une", () => {
+    const snackSpy = spyOn(TestBed.inject(MatSnackBar), 'open');
+    pick(...Array.from({ length: 11 }, (_, i) => photo(`p${i}.jpg`)));
+    expect(component.photos.length).toBe(component.maxPhotos);
+    expect(snackSpy.calls.mostRecent().args[0]).toContain('Dix photos');
+
+    component.removePhoto(component.photos[0]);
+    expect(component.photos.length).toBe(component.maxPhotos - 1);
+    expect(component.removePhotoAria('a.jpg')).toContain('a.jpg');
+    expect(component.formatSize(2048)).toBe('2 Ko');
+    expect(component.formatSize(3 * 1024 * 1024)).toBe('3.0 Mo');
   });
 
   it('reste utilisable sans session : la NC part sans déclarant plutôt que d\'être bloquée', () => {
     currentUser = null;
-    component.form.controls.title.setValue('NC anonyme');
+    component.form.patchValue({ subcategoryCode: 'NAT-1', category: 'PROCESS', severity: 'MAJOR', title: 'NC anonyme', description: 'Constat sans session.' });
     component.submit();
 
     const req = http.expectOne(endpoint);
@@ -156,7 +292,9 @@ describe('NcCreateDialogComponent', () => {
   it('hors-ligne : annonce la mise en file au lieu d\'une création confirmée', async () => {
     connectivity.online = false;
     const snackSpy = spyOn(TestBed.inject(MatSnackBar), 'open');
-    component.form.patchValue({ title: 'Zone blanche', severity: 'CRITICAL' });
+    component.form.patchValue({ subcategoryCode: 'NAT-1', category: 'PROCESS',
+      title: 'Zone blanche', severity: 'CRITICAL', description: 'Constat hors couverture réseau.'
+    });
     component.submit();
     // la mise en file passe par le store (promesse) : on laisse filer la microtâche
     await new Promise<void>(resolve => setTimeout(resolve, 0));
@@ -169,8 +307,21 @@ describe('NcCreateDialogComponent', () => {
       .toContain('synchronisée au retour du réseau');
   });
 
+  it("hors-ligne : n'envoie pas les photos (un fichier ne se met pas en file) et le dit", async () => {
+    connectivity.online = false;
+    const snackSpy = spyOn(TestBed.inject(MatSnackBar), 'open');
+    pick(photo('a.jpg'));
+    component.form.patchValue({ subcategoryCode: 'NAT-1', category: 'PROCESS', severity: 'MAJOR', title: 'Zone blanche', description: 'Constat.' });
+    component.submit();
+    await new Promise<void>(resolve => setTimeout(resolve, 0));
+
+    http.expectNone(endpoint);
+    http.expectNone(req => req.url.endsWith('/photos'));
+    expect(snackSpy.calls.mostRecent().args[0]).toContain("photos n'ont pas pu être jointes");
+  });
+
   it('ignore un second envoi tant que le premier est en vol (anti double-déclaration)', () => {
-    component.form.controls.title.setValue('NC');
+    component.form.patchValue({ subcategoryCode: 'NAT-1', category: 'PROCESS', severity: 'MAJOR', title: 'NC', description: 'Constat en double clic.' });
     component.submit();
     component.submit();
 
@@ -180,7 +331,7 @@ describe('NcCreateDialogComponent', () => {
 
   it('garde le dialogue ouvert quand le serveur refuse la saisie (400)', () => {
     const snackSpy = spyOn(TestBed.inject(MatSnackBar), 'open');
-    component.form.controls.title.setValue('NC');
+    component.form.patchValue({ subcategoryCode: 'NAT-1', category: 'PROCESS', severity: 'MAJOR', title: 'NC', description: 'Constat refusé par le serveur.' });
     component.submit();
     http.expectOne(endpoint).flush(
       { title: 'ConstraintViolation: nc.title' }, { status: 400, statusText: 'Bad Request' });
@@ -245,14 +396,28 @@ describe('NcCreateDialogComponent', () => {
   });
 
   it('retire la position posée sur la fiche', () => {
-    component.form.patchValue({ geoLat: 48.1, geoLng: 2.2 });
+    component.form.patchValue({ subcategoryCode: 'NAT-1', category: 'PROCESS', severity: 'MAJOR', geoLat: 48.1, geoLng: 2.2 });
     component.clearLocation();
     expect(component.form.controls.geoLat.value).toBeNull();
     expect(component.form.controls.geoLng.value).toBeNull();
   });
 
+  it("laisse le serveur trancher l’origine quand la liste n’en impose aucune", () => {
+    // Entrée historique `/nc`, qui montre les deux origines : aucune n'est
+    // impliquée par l'écran, et le serveur applique son défaut.
+    component.form.patchValue({ subcategoryCode: 'NAT-1', category: 'PROCESS', severity: 'MAJOR', title: 'NC', description: 'Constat sans origine imposée.' });
+    component.submit();
+
+    const req = http.expectOne(endpoint);
+    expect(req.request.body.origin).toBeUndefined();
+    req.flush(created);
+  });
+
   it('joint la position au corps de la déclaration quand elle est renseignée', () => {
-    component.form.patchValue({ title: 'NC géolocalisée', geoLat: 48.856612, geoLng: 2.35222 });
+    component.form.patchValue({ subcategoryCode: 'NAT-1', category: 'PROCESS', severity: 'MAJOR',
+      title: 'NC géolocalisée', description: 'Constat relevé sur zone.',
+      geoLat: 48.856612, geoLng: 2.35222
+    });
     component.submit();
 
     const req = http.expectOne(endpoint);

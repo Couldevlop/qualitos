@@ -1,6 +1,20 @@
 spring:
   application:
     name: api-core
+  # Le seul televersement d'api-core est le logo d'un client, borne a 512 Kio
+  # par LogoPolicy. La borne du conteneur est posee juste au-dessus : un
+  # fichier refuse est ainsi coupe AVANT d'etre mis en memoire, au lieu de
+  # l'etre apres par le controle applicatif.
+  servlet:
+    multipart:
+      max-file-size: 600KB
+      max-request-size: 1MB
+  # Boot 4 sérialise en Jackson 3 par défaut ; le code et ses ObjectMapper
+  # sont encore en Jackson 2 (ADR 0100) : les réponses HTTP doivent passer
+  # par le même moteur que le reste de l'application.
+  http:
+    converters:
+      preferred-json-mapper: jackson2
 
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/qualitos}
@@ -103,3 +117,39 @@ springdoc:
     title: QualitOS API Core
     description: Core API — Authentication, Multi-tenancy, RBAC
     version: 0.1.0
+
+# Facturation — appels service à service vers le moteur de qualité.
+#
+# base-url est VIDE par défaut, et volontairement : sans elle, souscrire un
+# module échoue en disant pourquoi (voir QualityEngineActivationAdapter). Une
+# valeur par défaut plausible du genre http://api-quality-engine:8080 ferait
+# pire : dans un environnement où le moteur ne porte pas ce nom, la
+# souscription échouerait sur un timeout obscur au lieu d'un refus explicite.
+qualitos:
+  # Édition de l'installation : saas (défaut) ou onprem (ADR 0082).
+  edition: ${QUALITOS_EDITION:saas}
+  license:
+    # Fichier de licence monté (secret), lu et vérifié hors ligne en on-premise.
+    file: ${QUALITOS_LICENSE_FILE:}
+  quality-engine:
+    base-url: ${QUALITY_ENGINE_BASE_URL:}
+  # Comptes de connexion (ADR 0079) : compte de service « qualitos-provisioner »,
+  # droits de gestion des utilisateurs du realm seulement. URL INTERNE au cluster :
+  # le WAF de l'ingress refuse les écritures de l'API d'administration Keycloak.
+  # Sans secret, créer ou modifier un compte répond 502 — jamais de compte fantôme.
+  # Clé des secrets RELISIBLES (mots de passe SMTP des messageries, ADR 0127).
+  # 32 octets en base64. Vient de l'environnement, JAMAIS du dépôt (§18.2.3) :
+  # chiffrer ne protège une base volée que tant que la clé n'est pas volée avec.
+  # Distincte des autres secrets de déploiement, pour qu'une rotation reste
+  # une rotation et pas un incident (§11.1 A02).
+  secret:
+    key: ${QUALITOS_SECRET_KEY:}
+  identity:
+    # Adresse INTERNE quand KEYCLOAK_URL est publique (préprod) : IDENTITY_KEYCLOAK_URL.
+    base-url: ${IDENTITY_KEYCLOAK_URL:${KEYCLOAK_URL:http://localhost:8080}}
+    realm: ${KEYCLOAK_REALM:qualitos}
+    client-id: ${KEYCLOAK_PROVISIONER_CLIENT_ID:qualitos-provisioner}
+    client-secret: ${KEYCLOAK_PROVISIONER_SECRET:}
+    # temporary-password (mot de passe provisoire montré une fois) ou email
+    # (lien d'activation, exige un SMTP sur le realm).
+    invitation-mode: ${IDENTITY_INVITATION_MODE:temporary-password}

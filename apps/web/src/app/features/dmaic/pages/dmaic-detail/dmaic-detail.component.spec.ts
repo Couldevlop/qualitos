@@ -1,7 +1,9 @@
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { defer, of } from 'rxjs';
@@ -16,6 +18,38 @@ import {
   MeasureResponse
 } from '../../dmaic.types';
 import { DmaicDetailComponent } from './dmaic-detail.component';
+import { STUB_PERSON, provideDirectoryStub } from '../../../../core/directory/testing/directory.stub';
+import { PersonNameModule } from '../../../../shared/person-name/person-name.module';
+
+/**
+ * La fiche de résolution a ses propres tests : ici, seul son onglet compte.
+ *
+ * La doublure reprend les MÊMES quatre fentes que le vrai gabarit, et surtout
+ * pas un `<ng-content>` fourre-tout. Avec un fourre-tout, elle acceptait des
+ * enfants que le vrai composant jette en silence : un panneau sans attribut de
+ * fente passait les tests et n'atteignait jamais l'écran. Une doublure plus
+ * permissive que l'original ne teste rien.
+ */
+@Component({
+  selector: 'qos-dmaic-resolution',
+  template: `<p data-test="fiche">fiche {{ projectId }} {{ projectPhase }}</p>
+    <ng-content select="[qosActions]"></ng-content>
+    <ng-content select="[qosCharter]"></ng-content>
+    <ng-content select="[qosMeasures]"></ng-content>
+    <ng-content select="[qosCapability]"></ng-content>`,
+  standalone: false,
+})
+class ResolutionStubComponent {
+  @Input() projectId = '';
+  @Input() problemStatement: string | null = null;
+  @Input() projectTitle = '';
+  @Input() projectPhase: string | null = null;
+  @Input() spec: unknown = null;
+  @Input() projectClosed = false;
+  @Output() missingChange = new EventEmitter<string[]>();
+  /** La fiche vient d'etre enregistree : le projet a pu se clore du meme geste. */
+  @Output() enregistre = new EventEmitter<void>();
+}
 
 /**
  * L'écran pilote les transitions du projet (avancer / pause / reprendre / annuler)
@@ -28,6 +62,7 @@ describe('DmaicDetailComponent', () => {
   let http: HttpTestingController;
   let prevMock: boolean;
   let routeId: string;
+  let routeQuery: Record<string, string>;
 
   const ID = 'dmaic-1';
   const base = `${environment.apiBaseUrl}/api/v1/dmaic`;
@@ -57,9 +92,16 @@ describe('DmaicDetailComponent', () => {
     createdAt: '2026-07-02T08:00:00Z', updatedAt: '2026-07-02T08:00:00Z', ...over
   });
 
-  /** Une passe de chargement = le projet puis sa capabilité (recalculée à chaque fois). */
-  function flushDetail(p: DmaicProjectResponse = project(), cap: CapabilityResponse | null = capability): void {
+  /** Une passe de chargement = le projet, puis ses mesures, ses Poka-Yoke et sa capabilité (relus à chaque fois). */
+  function flushDetail(
+    p: DmaicProjectResponse = project(),
+    cap: CapabilityResponse | null = capability,
+    measures: MeasureResponse[] = [],
+    assignments: AssignmentResponse[] = []
+  ): void {
     http.expectOne(`${base}/projects/${ID}`).flush(p);
+    http.expectOne(`${base}/projects/${ID}/measures`).flush(measures);
+    http.expectOne(`${base}/projects/${ID}/pokayoke`).flush(assignments);
     const capReq = http.expectOne(`${base}/projects/${ID}/capability`);
     if (cap) {
       capReq.flush(cap);
@@ -79,17 +121,24 @@ describe('DmaicDetailComponent', () => {
     prevMock = environment.useMockApi;
     environment.useMockApi = false;
     routeId = ID;
+    routeQuery = {};
 
     await TestBed.configureTestingModule({
-      declarations: [DmaicDetailComponent],
-      imports: [SharedModule, UiModule, NoopAnimationsModule],
-      providers: [
+      declarations: [DmaicDetailComponent, ResolutionStubComponent],
+      imports: [PersonNameModule, SharedModule, UiModule, NoopAnimationsModule],
+      providers: [provideDirectoryStub(),
         provideHttpClient(withInterceptorsFromDi()),
         provideHttpClientTesting(),
         provideRouter([]),
         // `defer` : l'identifiant est lu à l'abonnement, un test peut donc le
         // remplacer avant la première détection de changements.
-        { provide: ActivatedRoute, useValue: { paramMap: defer(() => of(convertToParamMap({ id: routeId }))) } }
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            paramMap: defer(() => of(convertToParamMap({ id: routeId }))),
+            get snapshot() { return { queryParamMap: convertToParamMap(routeQuery) }; }
+          }
+        }
       ]
     }).compileComponents();
 
@@ -109,9 +158,22 @@ describe('DmaicDetailComponent', () => {
 
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('h1')?.textContent).toContain('Rebut ligne A');
-    expect(el.querySelector('.meta-row')?.textContent).toContain('MEASURE');
+    expect(el.querySelector('.meta-row')?.textContent).toContain('Mesurer');
     expect(el.querySelector('.cap-grid')?.textContent).toContain('40');
     expect(component.capability?.cpk).toBe(1.45);
+  });
+
+  it('nomme le Black Belt et le champion, jamais par leur identifiant (ADR 0092)', () => {
+    fixture.detectChanges();
+    flushDetail(project({ blackBeltId: STUB_PERSON.accountId, championId: '33333333-3333-4333-8333-333333333333' }));
+    fixture.detectChanges();
+
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('[data-test="dmaic-black-belt"]')?.textContent).toContain(STUB_PERSON.displayName);
+    // Un compte que l'annuaire ne connaît pas se dit par un libellé neutre.
+    expect(el.querySelector('[data-test="dmaic-champion"]')?.textContent).toContain('Personne inconnue');
+    expect(el.textContent).not.toContain(STUB_PERSON.accountId);
+    expect(el.textContent).not.toContain('33333333-3333');
   });
 
   it('n\'appelle pas le serveur sur un identifiant qui n\'a pas la forme attendue', (done) => {
@@ -130,6 +192,8 @@ describe('DmaicDetailComponent', () => {
     routeId = 'a1b2c3d4-1111-2222-3333-444455556666';
     fixture.detectChanges();
     http.expectOne(`${base}/projects/${routeId}`).flush(project({ id: routeId }));
+    http.expectOne(`${base}/projects/${routeId}/measures`).flush([]);
+    http.expectOne(`${base}/projects/${routeId}/pokayoke`).flush([]);
     http.expectOne(`${base}/projects/${routeId}/capability`).flush(capability);
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).querySelector('h1')).not.toBeNull();
@@ -168,11 +232,29 @@ describe('DmaicDetailComponent', () => {
 
     fixture.detectChanges();
     flushDetail(project({ phase: 'ANALYZE' }));
-    const steps = (fixture.nativeElement as HTMLElement).querySelectorAll('.phase-stepper li');
-    expect(steps.length).toBe(5);
-    expect(steps[2].classList.contains('current')).toBeTrue();
-    expect(steps[0].classList.contains('done')).toBeTrue();
-    expect(steps[4].classList.contains('done')).toBeFalse();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-test="fiche"]')?.textContent).toContain('ANALYZE');
+  });
+
+  /**
+   * CLOTURE AUTOMATIQUE. Le serveur clot le projet de lui-meme des que la fiche
+   * ne retient plus rien -- questionnaire complet, actions toutes a 100 % -- et
+   * la reponse de l'enregistrement ne porte que la fiche. Sans relecture,
+   * l'en-tete annoncait encore « Actif » sur un projet deja clos : la cloture
+   * n'existait que dans la base.
+   */
+  it('relit le projet quand la fiche s\'enregistre, et montre la cloture venue du serveur', () => {
+    fixture.detectChanges();
+    flushDetail();
+    const fiche = fixture.debugElement
+      .query(By.directive(ResolutionStubComponent)).componentInstance as ResolutionStubComponent;
+
+    fiche.enregistre.emit();
+    fixture.detectChanges();
+
+    flushDetail(project({ status: 'COMPLETED', phase: 'CONTROL' }));
+    expect((fixture.nativeElement as HTMLElement).querySelector('.meta-row')?.textContent)
+      .toContain('Terminé');
   });
 
   it('avance la phase puis recharge l\'état serveur', () => {
@@ -186,7 +268,7 @@ describe('DmaicDetailComponent', () => {
 
     flushDetail(project({ phase: 'ANALYZE' }));
     expect((fixture.nativeElement as HTMLElement).querySelector('.meta-row')?.textContent)
-      .toContain('ANALYZE');
+      .toContain('Analyser');
   });
 
   it('met en pause puis reprend le projet', () => {
@@ -201,7 +283,7 @@ describe('DmaicDetailComponent', () => {
     http.expectOne(`${base}/projects/${ID}/resume`).flush(project());
     flushDetail();
     expect((fixture.nativeElement as HTMLElement).querySelector('.meta-row')?.textContent)
-      .toContain('ACTIVE');
+      .toContain('Actif');
   });
 
   it('ne recharge pas et reste sur l\'état connu quand la transition est refusée', () => {
@@ -214,7 +296,41 @@ describe('DmaicDetailComponent', () => {
 
     http.expectNone(`${base}/projects/${ID}`);
     expect((fixture.nativeElement as HTMLElement).querySelector('.meta-row')?.textContent)
-      .toContain('MEASURE');
+      .toContain('Mesurer');
+  });
+
+  it('ÉNUMÈRE ce que le serveur reproche quand la clôture est refusée', () => {
+    // Le refus arrivait sous la forme « État incompatible — rechargez la page » :
+    // un conseil faux, puisque recharger ne solde aucune action, et sans dire
+    // lequel des points reste à solder. L'écran ne savait pas le dire, parce que
+    // l'avancement des actions n'est connu que du serveur.
+    fixture.detectChanges();
+    flushDetail();
+
+    component.advance(project({ phase: 'CONTROL' }));
+    http.expectOne(`${base}/projects/${ID}/advance`).flush({
+      title: 'DMAIC Gate Not Passed',
+      userMessage: 'Le projet ne peut pas être clos : 2 point(s) à solder.',
+      reasons: ['Action à 60 % : « Revoir le gabarit »', 'Action à 0 % : « Former l’équipe »']
+    }, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+
+    const panneau = (fixture.nativeElement as HTMLElement).querySelector('[data-test="blocage"]');
+    expect(panneau).withContext('la liste reste à l’écran, pas quatre secondes').not.toBeNull();
+    expect(panneau!.textContent).toContain('Revoir le gabarit');
+    expect(panneau!.textContent).toContain('Former l’équipe');
+  });
+
+  it('efface les reproches précédents avant de réessayer', () => {
+    // Sinon l'utilisateur solde un point, réessaie, et relit la liste d'avant.
+    fixture.detectChanges();
+    flushDetail();
+    component.blockers = ['Action à 60 % : « Revoir le gabarit »'];
+
+    component.advance(project({ phase: 'CONTROL' }));
+    expect(component.blockers).toEqual([]);
+    http.expectOne(`${base}/projects/${ID}/advance`).flush(project({ status: 'COMPLETED' }));
+    flushDetail();
   });
 
   it('n\'annule le projet qu\'après confirmation explicite', () => {
@@ -230,7 +346,7 @@ describe('DmaicDetailComponent', () => {
     http.expectOne(`${base}/projects/${ID}/cancel`).flush(project({ status: 'CANCELLED' }));
     flushDetail(project({ status: 'CANCELLED' }));
     expect((fixture.nativeElement as HTMLElement).querySelector('.meta-row')?.textContent)
-      .toContain('CANCELLED');
+      .toContain('Annulé');
   });
 
   it('supprime le projet puis revient à la liste', () => {
@@ -260,15 +376,15 @@ describe('DmaicDetailComponent', () => {
     expect(nav).not.toHaveBeenCalled();
   });
 
-  it('ajoute la mesure saisie en tête de liste et recharge la capabilité', () => {
+  it("relit les mesures et la capabilité après l'ajout d'une mesure", () => {
     fixture.detectChanges();
     flushDetail();
 
     const dialog = stubDialog(measure({ id: 'm-new', value: 9.99 }));
     component.openAddMeasure();
-    expect(component.measures[0].id).toBe('m-new');
     // La capabilité dépend de l'échantillon : elle est recalculée après l'ajout.
-    flushDetail(project({ measureCount: 1 }), { ...capability, sampleSize: 41 });
+    flushDetail(project({ measureCount: 1 }), { ...capability, sampleSize: 41 }, [measure({ id: 'm-new', value: 9.99 })]);
+    expect(component.measures.map(m => m.id)).toEqual(['m-new']);
     expect(component.capability?.sampleSize).toBe(41);
 
     // Dialogue fermé sans saisie : aucune requête, aucun rechargement.
@@ -277,26 +393,20 @@ describe('DmaicDetailComponent', () => {
     http.expectNone(`${base}/projects/${ID}`);
   });
 
-  it('affiche les mesures et les assignations rattachées au projet', () => {
+  it('affiche les mesures et les assignations lues sur le serveur', () => {
     fixture.detectChanges();
-    flushDetail();
-    component.measures = [measure({ id: 'm1', value: 9.99, subgroupId: 'g1' })];
-    component.assignments = [assignment({ note: 'pilote atelier' })];
-    fixture.detectChanges();
+    flushDetail(project(), capability,
+      [measure({ id: 'm1', value: 9.99, subgroupId: 'g1' })],
+      [assignment({ note: 'pilote atelier' })]);
 
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('.measures-card')?.textContent).toContain('9.99');
-    expect(el.querySelector('.measures-card')?.textContent).toContain('g1');
-    expect(el.querySelector('.pokayoke-card')?.textContent).toContain('PK-INT-001');
-    expect(el.querySelector('.pokayoke-card')?.textContent).toContain('pilote atelier');
     expect(el.querySelectorAll('.empty').length).toBe(0);
   });
 
   it('supprime une mesure après confirmation et la retire du tableau', () => {
     fixture.detectChanges();
-    flushDetail();
-    component.measures = [measure({ id: 'm1' }), measure({ id: 'm2', value: 10.04 })];
-    fixture.detectChanges();
+    flushDetail(project(), capability, [measure({ id: 'm1' }), measure({ id: 'm2', value: 10.04 })]);
 
     stubDialog(true);
     component.removeMeasure(measure({ id: 'm1' }));
@@ -305,13 +415,12 @@ describe('DmaicDetailComponent', () => {
     req.flush(null);
 
     expect(component.measures.map(m => m.id)).toEqual(['m2']);
-    flushDetail();
+    flushDetail(project(), capability, [measure({ id: 'm2', value: 10.04 })]);
   });
 
   it('conserve la mesure quand sa suppression est refusée', () => {
     fixture.detectChanges();
-    flushDetail();
-    component.measures = [measure({ id: 'm1' })];
+    flushDetail(project(), capability, [measure({ id: 'm1' })]);
 
     stubDialog(true);
     component.removeMeasure(measure({ id: 'm1' }));
@@ -328,8 +437,8 @@ describe('DmaicDetailComponent', () => {
 
     const dialog = stubDialog(assignment());
     component.openAddPokaYoke();
+    flushDetail(project({ pokaYokeCount: 1 }), capability, [], [assignment()]);
     expect(component.assignments.map(a => a.deviceCode)).toEqual(['PK-INT-001']);
-    flushDetail(project({ pokaYokeCount: 1 }));
 
     dialog.and.returnValue({ afterClosed: () => of(undefined) } as MatDialogRef<unknown>);
     component.openAddPokaYoke();
@@ -338,8 +447,8 @@ describe('DmaicDetailComponent', () => {
 
   it('détache une assignation après confirmation et la retire du tableau', () => {
     fixture.detectChanges();
-    flushDetail();
-    component.assignments = [assignment({ id: 'as1' }), assignment({ id: 'as2', deviceCode: 'PK-VIS-002' })];
+    flushDetail(project(), capability, [],
+      [assignment({ id: 'as1' }), assignment({ id: 'as2', deviceCode: 'PK-VIS-002' })]);
 
     const dialog = stubDialog(false);
     component.removeAssignment(assignment({ id: 'as1' }));
@@ -352,7 +461,7 @@ describe('DmaicDetailComponent', () => {
     expect(req.request.method).toBe('DELETE');
     req.flush(null);
     expect(component.assignments.map(a => a.id)).toEqual(['as2']);
-    flushDetail();
+    flushDetail(project(), capability, [], [assignment({ id: 'as2', deviceCode: 'PK-VIS-002' })]);
   });
 
   it('recharge après une modification, et pas quand le dialogue est annulé', () => {
@@ -374,5 +483,46 @@ describe('DmaicDetailComponent', () => {
     expect(component.statusBadge('COMPLETED')).toBe('badge badge-completed');
     expect(component.assignmentBadge('IN_DESIGN')).toBe('assign assign-in_design');
     expect(component.assignmentBadge('VERIFIED')).toBe('assign assign-verified');
+  });
+
+  it('affiche toujours la fiche, à la phase du projet', () => {
+    fixture.detectChanges();
+    flushDetail(project({ phase: 'MEASURE' }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-test="fiche"]')?.textContent).toContain('MEASURE');
+  });
+
+  it("n'avance pas tant que la fiche est incomplète, et le dit au lieu de s'éteindre", () => {
+    // Le bouton reste CLIQUABLE : un bouton grisé ne dit pas quelles réponses
+    // manquent sur une page de trente questions. Le clic signale les champs.
+    fixture.detectChanges();
+    flushDetail();
+    component.onMissing(['DEF-01']);
+    fixture.detectChanges();
+    const btn = fixture.nativeElement.querySelector('[data-test="avancer"]') as HTMLButtonElement;
+    expect(btn.disabled).toBeFalse();
+
+    btn.click();
+    http.expectNone(`${base}/projects/${ID}/advance`);
+
+    component.onMissing([]);
+    fixture.detectChanges();
+    btn.click();
+    http.expectOne(`${base}/projects/${ID}/advance`).flush(project({ phase: 'MEASURE' }));
+    // L'avance recharge toute la fiche (projet, mesures, poka-yoke,
+    // capabilite) : on repond a ce rechargement, sinon le banc s'acheve sur des
+    // requetes en vol et verify() echoue pour cette raison-la.
+    flushDetail(project({ phase: 'MEASURE' }));
+  });
+
+  it('propose de clôturer le projet quand il est en phase « Contrôler »', () => {
+    fixture.detectChanges();
+    flushDetail(project({ phase: 'CONTROL' }));
+    fixture.detectChanges();
+    const btn = fixture.nativeElement.querySelector('[data-test="avancer"]') as HTMLButtonElement;
+    // Le bouton était éteint en phase « Contrôler » : la clôture était
+    // inatteignable depuis l'écran.
+    expect(btn.disabled).toBeFalse();
+    expect(btn.textContent).toContain('Clôturer');
   });
 });

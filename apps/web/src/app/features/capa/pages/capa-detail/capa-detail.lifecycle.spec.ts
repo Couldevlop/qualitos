@@ -1,13 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { Component, Input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { EMPTY, of, throwError } from 'rxjs';
 
 import { SharedModule } from '../../../../shared/shared.module';
 import { UiModule } from '../../../../shared/ui/ui.module';
+import { DirectoryService } from '../../../../core/directory/directory.service';
 import { CapaService } from '../../capa.service';
 import { CapaCaseResponse, CapaStatus } from '../../capa.types';
 import { CapaDetailComponent } from './capa-detail.component';
@@ -15,6 +17,7 @@ import {
   CapaRevisionImpactComponent
 } from '../capa-revision-impact/capa-revision-impact.component';
 import { ProductsService } from '../../../products/products.service';
+import { AuthzService } from '../../../../core/authz/authz.service';
 
 /**
  * Cycle de vie du dossier depuis la fiche (§4.2, ISO 9001 §10.2).
@@ -24,6 +27,12 @@ import { ProductsService } from '../../../products/products.service';
  * vérification d'efficacité, la suppression, et le fait qu'un refus serveur ne
  * doit jamais laisser l'écran affirmer que le geste a eu lieu.
  */
+/** Le tableau des actions a son propre banc : ici, seule sa PRÉSENCE compte. */
+@Component({ selector: 'qos-capa-action-panel', template: '', standalone: false })
+class PanneauStub {
+  @Input() capaCaseId = '';
+}
+
 describe('CapaDetailComponent — cycle de vie du dossier', () => {
 
   const CASE_ID = '66666666-6666-6666-6666-666666666666';
@@ -55,21 +64,34 @@ describe('CapaDetailComponent — cycle de vie du dossier', () => {
     capa = jasmine.createSpyObj<CapaService>('CapaService',
       ['getCase', 'listEvidences', 'uploadEvidence', 'deleteEvidence',
        'listActionEvidences', 'uploadActionEvidence', 'deleteActionEvidence',
-       'updateAction', 'addAction', 'deleteCase', 'suggestActions',
-       'verifyEffectiveness', 'startCase', 'resolveCase', 'rejectCase']);
+       'updateAction', 'addAction', 'deleteCase',
+       'verifyEffectiveness', 'closeWithoutVerification', 'rejectCase']);
     capa.listEvidences.and.returnValue(of([]));
     capa.listActionEvidences.and.returnValue(of([]));
     snack = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
     dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
     dialog.open.and.returnValue({ afterClosed: () => of(true) } as never);
-    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
+    // `createUrlTree` et `serializeUrl` en plus de `navigate` : la fiche porte
+    // des liens déclaratifs — dont le renvoi vers l'évaluation d'efficacité —
+    // et `routerLink` s'en sert pour calculer le `href`. Sans eux, le banc tombe
+    // sur « createUrlTree is not a function », une erreur qui ne dit rien de ce
+    // que le test vérifie.
+    // `events` est une propriété et non une méthode : la directive s'y abonne
+    // pour repeindre la classe « active ». `EMPTY` suffit, son absence non.
+    router = jasmine.createSpyObj<Router>('Router',
+      ['navigate', 'createUrlTree', 'serializeUrl'], { events: EMPTY });
+    router.createUrlTree.and.returnValue({} as never);
+    router.serializeUrl.and.returnValue('/');
 
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
-      declarations: [CapaDetailComponent, CapaRevisionImpactComponent],
+      declarations: [CapaDetailComponent, CapaRevisionImpactComponent, PanneauStub],
       imports: [SharedModule, UiModule, NoopAnimationsModule],
       providers: [
         { provide: CapaService, useValue: capa },
+        { provide: DirectoryService, useValue: { getByAccount: () => throwError(() => ({ status: 404 })) } },
+        // Tous les droits : ces bancs testent la fiche, pas la matrice (ADR 0078).
+        { provide: AuthzService, useValue: { can: () => of(true) } },
         // L'encart d'impact vit dans la fiche : sans ce doublon, il irait
         // chercher un HttpClient que ce banc de test ne fournit pas.
         { provide: ProductsService, useValue: { revisionRequestsForTrigger: () => of([]) } },
@@ -117,52 +139,128 @@ describe('CapaDetailComponent — cycle de vie du dossier', () => {
 
   // --- transitions ----------------------------------------------------------
 
-  it('enchaîne démarrage, résolution et rejet sur les bons appels', () => {
+  /**
+   * Il n'en reste qu'une.
+   *
+   * <p>« Démarrer » et « Résoudre » accompagnaient le rejet, et ne décidaient
+   * rien : le serveur refusait déjà de résoudre tant qu'une action restait à
+   * faire. Le statut se déduit désormais des actions (ADR 0117) ; renoncer,
+   * lui, ne se déduit de rien.
+   */
+  it('rejette le dossier sur le bon appel', () => {
     setup('OPEN');
-    capa.startCase.and.returnValue(of(dossier('IN_PROGRESS')));
-    capa.resolveCase.and.returnValue(of(dossier('RESOLVED')));
     capa.rejectCase.and.returnValue(of(dossier('REJECTED')));
 
-    component.start();
-    component.resolve();
     component.reject();
 
-    expect(capa.startCase).toHaveBeenCalledWith(CASE_ID);
-    expect(capa.resolveCase).toHaveBeenCalledWith(CASE_ID);
     expect(capa.rejectCase).toHaveBeenCalledWith(CASE_ID);
     expect(component.acting$.value).toBeFalse();
   });
 
-  it('dit pourquoi une transition a échoué au lieu de rester silencieuse', () => {
+  it('dit pourquoi un rejet a échoué au lieu de rester silencieux', () => {
     setup('OPEN');
-    capa.startCase.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
+    capa.rejectCase.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
 
-    component.start();
+    component.reject();
 
     expect(snack.open).toHaveBeenCalled();
     expect(component.acting$.value).toBeFalse();
   });
 
-  it('n\'enchaîne pas deux transitions concurrentes', () => {
+  it('n\'enchaîne pas deux rejets concurrents', () => {
     setup('OPEN');
     component.acting$.next(true);
 
-    component.start();
+    component.reject();
 
-    expect(capa.startCase).not.toHaveBeenCalled();
+    expect(capa.rejectCase).not.toHaveBeenCalled();
   });
 
-  it('borne les transitions au statut qui les autorise', () => {
+  it('borne le rejet au statut qui l\'autorise', () => {
     setup('OPEN');
 
-    expect(component.canStart('OPEN')).toBeTrue();
-    expect(component.canStart('RESOLVED')).toBeFalse();
-    expect(component.canResolve('IN_PROGRESS')).toBeTrue();
+    expect(component.canReject('OPEN')).toBeTrue();
     expect(component.canReject('CLOSED')).toBeFalse();
     expect(component.isTerminal('REJECTED')).toBeTrue();
   });
 
   // --- vérification d'efficacité (ISO 9001 §10.2) ---------------------------
+
+  // --- cloture directe : aucune verification n'a ete promise ----------------
+
+  /**
+   * La question se tranche a l'ouverture, et elle engage. Repondue « non » --
+   * ou jamais posee, ce qui est le cas d'un endiguement -- la cloture ne doit
+   * pas reclamer un verdict : l'ecran n'offrait que « Efficace -- cloturer »,
+   * et fermait donc le dossier en inscrivant au registre une efficacite que
+   * personne n'avait constatee.
+   */
+  it('clôture sans verdict quand aucune vérification n\'a été promise', () => {
+    setup('RESOLVED');
+    capa.closeWithoutVerification.and.returnValue(of(dossier('CLOSED')));
+
+    expect(component.verificationPromise(dossier('RESOLVED'))).toBeFalse();
+    expect(fixture.nativeElement.querySelector('[data-test="capa-cloture-directe"]'))
+      .not.toBeNull();
+
+    component.cloturerSansVerification();
+
+    expect(dialog.open).toHaveBeenCalled();
+    expect(capa.closeWithoutVerification).toHaveBeenCalledWith(CASE_ID);
+    expect(capa.verifyEffectiveness).not.toHaveBeenCalled();
+  });
+
+  it('demande le verdict, et non la clôture directe, quand la vérification a été promise', () => {
+    // `setup` repose le bouchon : on l'arme APRES, puis on remonte la fiche a
+    // la main. Le banc precedent se contentait d'appeler l'aide sur un objet
+    // litteral -- il ne regardait pas l'ecran, et passait quoi qu'il arrive.
+    capa.getCase.and.returnValue(
+      of({ ...dossier('RESOLVED'), verificationRequired: true }));
+    fixture = TestBed.createComponent(CapaDetailComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-test="capa-cloture-directe"]'))
+      .toBeNull();
+    const libelles = Array.from<HTMLButtonElement>(
+      fixture.nativeElement.querySelectorAll('.effectiveness-actions button'))
+      .map(b => b.textContent ?? '').join(' | ');
+    expect(libelles).toContain('Non efficace');
+  });
+
+  /**
+   * Un « oui » porte par une SEULE action engage le dossier (ADR 0131) : la
+   * fiche n'ecrit que le niveau du dossier, et offrir la cloture directe ici
+   * aurait tendu un bouton que le serveur refuse par un 409.
+   */
+  it('refuse la clôture directe quand une seule action a promis sa vérification', () => {
+    const avecAction: CapaCaseResponse = {
+      ...dossier('RESOLVED'),
+      actions: [{
+        id: 'a1', capaId: CASE_ID, title: 'act', status: 'DONE',
+        actionType: 'CORRECTIVE', verificationRequired: true
+      }]
+    };
+
+    capa.getCase.and.returnValue(of(avecAction));
+    fixture = TestBed.createComponent(CapaDetailComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(component.verificationPromise(avecAction)).toBeTrue();
+    expect(fixture.nativeElement.querySelector('[data-test="capa-cloturer"]'))
+      .toBeNull();
+  });
+
+  it('garde le dossier ouvert quand le serveur refuse la clôture, et le dit', () => {
+    setup('RESOLVED');
+    capa.closeWithoutVerification.and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 409 })));
+
+    component.cloturerSansVerification();
+
+    expect(snack.open).toHaveBeenCalled();
+  });
 
   it('clôture après confirmation d\'efficacité', () => {
     setup('RESOLVED');
@@ -247,78 +345,6 @@ describe('CapaDetailComponent — cycle de vie du dossier', () => {
     expect(snack.open).toHaveBeenCalled();
   });
 
-  // --- suggestions IA (§12) -------------------------------------------------
-
-  it('affiche les actions suggérées sans rien persister', () => {
-    setup('OPEN');
-    capa.suggestActions.and.returnValue(of([{ title: 'Auditer le fournisseur' }]));
-
-    component.suggestActions();
-
-    expect(component.suggestions.length).toBe(1);
-    expect(component.suggesting).toBeFalse();
-    expect(capa.addAction).not.toHaveBeenCalled();
-  });
-
-  it('dit quand l\'IA ne rend rien d\'exploitable', () => {
-    setup('OPEN');
-    capa.suggestActions.and.returnValue(of([]));
-
-    component.suggestActions();
-
-    expect(snack.open).toHaveBeenCalled();
-  });
-
-  it('annonce l\'indisponibilité du service IA plutôt qu\'un silence', () => {
-    setup('OPEN');
-    capa.suggestActions.and.returnValue(
-      throwError(() => new HttpErrorResponse({ status: 502 })));
-
-    component.suggestActions();
-
-    expect(component.suggesting).toBeFalse();
-    expect(snack.open).toHaveBeenCalled();
-  });
-
-  it('ajoute une suggestion et la retire de la liste', () => {
-    setup('OPEN');
-    const suggestion = { title: 'Auditer le fournisseur' };
-    capa.suggestActions.and.returnValue(of([suggestion]));
-    capa.addAction.and.returnValue(of({
-      id: 'a1', capaId: CASE_ID, title: suggestion.title, status: 'PENDING',
-      actionType: 'CORRECTIVE'
-    }));
-
-    component.suggestActions();
-    component.addSuggestion(component.suggestions[0]);
-
-    expect(capa.addAction).toHaveBeenCalled();
-    expect(component.suggestions.length).toBe(0);
-    expect(component.addingKey).toBeNull();
-  });
-
-  it('garde la suggestion en liste quand son ajout échoue', () => {
-    setup('OPEN');
-    capa.suggestActions.and.returnValue(of([{ title: 'Auditer le fournisseur' }]));
-    capa.addAction.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
-
-    component.suggestActions();
-    component.addSuggestion(component.suggestions[0]);
-
-    expect(component.suggestions.length).toBe(1);
-    expect(snack.open).toHaveBeenCalled();
-  });
-
-  it('referme le bloc de suggestions à la demande', () => {
-    setup('OPEN');
-    capa.suggestActions.and.returnValue(of([{ title: 'Auditer le fournisseur' }]));
-
-    component.suggestActions();
-    component.dismissSuggestions();
-
-    expect(component.suggestions).toEqual([]);
-  });
-
   // --- dialogues et navigation ---------------------------------------------
 
   it('recharge la fiche après une édition confirmée', () => {
@@ -331,24 +357,19 @@ describe('CapaDetailComponent — cycle de vie du dossier', () => {
     expect(capa.getCase).toHaveBeenCalled();
   });
 
-  it('recharge la fiche après l\'ajout d\'une action', () => {
+  /**
+   * Définir l'action d'un dossier vide appartient au TABLEAU, qui la propose
+   * lui-même et sait en ajouter d'autres (ADR 0115) ; la fiche se contente de
+   * se relire quand il annonce un changement, puisque son statut en dépend
+   * (ADR 0117).
+   */
+  it('se relit quand le tableau annonce qu\'une action a bougé', () => {
     setup('OPEN');
     capa.getCase.calls.reset();
 
-    component.openAddAction();
+    component.reloadCase();
 
-    expect(dialog.open).toHaveBeenCalled();
     expect(capa.getCase).toHaveBeenCalled();
-  });
-
-  it('ne recharge pas quand le dialogue est abandonné', () => {
-    setup('OPEN');
-    dialog.open.and.returnValue({ afterClosed: () => of(undefined) } as never);
-    capa.getCase.calls.reset();
-
-    component.openAddAction();
-
-    expect(capa.getCase).not.toHaveBeenCalled();
   });
 
   it('revient à la liste', () => {
@@ -359,26 +380,7 @@ describe('CapaDetailComponent — cycle de vie du dossier', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/capa']);
   });
 
-  // --- avancement d'action --------------------------------------------------
-
-  it('signale l\'échec d\'un avancement d\'action', () => {
-    setup('IN_PROGRESS');
-    capa.updateAction.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
-
-    component.advanceAction({
-      id: 'a1', capaId: CASE_ID, title: 'x', status: 'PENDING', actionType: 'CORRECTIVE' });
-
-    expect(snack.open).toHaveBeenCalled();
-    expect(component.acting$.value).toBeFalse();
-  });
-
-  it('donne à chaque étape le verbe qui lui revient', () => {
-    setup('IN_PROGRESS');
-
-    expect(component.advanceActionLabel('PENDING')).toBe('Démarrer');
-    expect(component.advanceActionLabel('IN_PROGRESS')).toBe('Terminer');
-    expect(component.nextActionStatus('PENDING')).toBe('IN_PROGRESS');
-  });
+  // L'avancement d'une action se fait dans LE tableau, qui a son propre banc.
 
   // --- pièces du dossier : chemins non couverts ailleurs --------------------
 
@@ -432,7 +434,6 @@ describe('CapaDetailComponent — cycle de vie du dossier', () => {
 
     expect(component.statusBadge('IN_PROGRESS')).toBe('badge badge-in_progress');
     expect(component.criticityBadge('CRITICAL')).toBe('crit crit-critical');
-    expect(component.actionBadge('DONE')).toBe('badge badge-done');
   });
 
   it('compte les preuves du dossier face à leur borne', () => {

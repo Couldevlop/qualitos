@@ -4,7 +4,7 @@
   gap: var(--qos-space-4);
   align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: var(--qos-space-5);
+  margin-bottom: var(--qos-space-3);
 }
 
 .subtitle {
@@ -58,8 +58,10 @@
 
 .eff-table { width: 100%; }
 
+/* Un état vide n'a pas à prendre la hauteur d'un tableau rempli : à 32 px
+   il repoussait seul le reste de la page hors du premier écran. */
 .empty {
-  padding: var(--qos-space-8) 0;
+  padding: var(--qos-space-6) 0;
   text-align: center;
   color: var(--qos-fg-tertiary);
 }
@@ -91,4 +93,46 @@
   font-size: 18px;
   width: 18px;
   height: 18px;
+}
+
+// Les onglets : le contenu respire sous la barre, et la ligne « fenêtre
+// d'observation » reste alignée à droite comme elle l'était dans l'en-tête.
+.tab-body {
+  padding-top: var(--qos-space-4);
+}
+
+.window-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--qos-space-4);
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: var(--qos-space-3);
+
+  .subtitle { margin: 0; max-width: 60ch; }
+}
+
+
+/* ---------- Mesure par récidive déclarée ---------- */
+
+/* La situation se lit d'un coup d'oeil : « après » est l'information qui
+   dément, et elle doit sauter aux yeux sans être criarde. */
+.timing {
+  display: block;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.timing--after {
+  font-weight: 600;
+  color: var(--qos-danger-fg, #b3261e);
+}
+
+.confirm-yes,
+.confirm-no {
+  min-width: 64px;
+}
+
+.confirm-no {
+  margin-left: 8px;
 }

@@ -195,4 +195,39 @@ describe('KpisDialogComponent', () => {
     expect(dialogRef.close).toHaveBeenCalledWith();
     expect(svc.create).not.toHaveBeenCalled();
   });
+
+  // ---- La cadence s'affiche, elle ne se choisit plus --------------------------
+
+  /**
+   * LA CADENCE EST LE MOIS, et le champ la DIT au lieu de la taire : il
+   * affichait le code brut « MONTHLY », que seul un lecteur de base de données
+   * comprend.
+   */
+  it('affiche la cadence en toutes lettres, sans liste de choix', async () => {
+    await setup(null);
+    fixture.detectChanges();
+
+    const champ: HTMLInputElement =
+      fixture.nativeElement.querySelector('[data-test="kpi-frequence"]');
+    expect(champ.value).toBe('Mensuelle');
+    expect(champ.readOnly).toBeTrue();
+    expect(fixture.nativeElement.querySelector('mat-select[formControlName="frequency"]'))
+      .toBeNull();
+  });
+
+  /**
+   * LE CHAMP NE MENT PAS SUR CE QU'IL VA ÉCRIRE. La fenêtre sert AUSSI à
+   * modifier un KPI existant : un libellé figé sur « Mensuelle » aurait affiché
+   * cette cadence à un indicateur trimestriel, tout en enregistrant
+   * « trimestrielle ».
+   */
+  it('affiche la cadence réellement enregistrée quand on modifie un KPI', async () => {
+    await setup({ kpi: { ...existing, frequency: 'QUARTERLY' } });
+    fixture.detectChanges();
+
+    const champ: HTMLInputElement =
+      fixture.nativeElement.querySelector('[data-test="kpi-frequence"]');
+    expect(champ.value).toBe('Trimestrielle');
+    expect(component.form.getRawValue().frequency).toBe('QUARTERLY');
+  });
 });

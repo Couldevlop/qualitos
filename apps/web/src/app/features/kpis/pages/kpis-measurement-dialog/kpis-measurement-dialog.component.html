@@ -6,14 +6,32 @@
   (submitted)="submit()"
   (cancelled)="cancel()">
 
+  <!-- UNE PÉRIODE SE BORNE À LA JOURNÉE, pas à la minute. Le champ réclamait
+       une heure — « 01/07/2026 00:00 » — qu'aucune mesure ne porte : un relevé
+       couvre un mois, une semaine ou un jour, jamais de 14 h 30 à 14 h 30. On
+       la saisissait donc pour rien, et elle se relisait partout ensuite. La
+       convention du minuit LOCAL ne change pas : c'est le code qui l'ajoute. -->
   <div class="row">
-    <mat-form-field appearance="outline" class="col">
+    <!-- `subscriptSizing="dynamic"` : le message d'erreur entre DANS le flux.
+         Par defaut Material lui reserve une bande de 20 px et l'y positionne en
+         absolu ; celui-ci passe sur deux lignes dans une demi-colonne, sortait
+         de cette bande et recouvrait l'etiquette « Valeur » de la rangee
+         suivante. Meme cause et meme remede qu'au D2 d'un ecart : la div
+         concernee appartient au gabarit de Material, que l'encapsulation de vue
+         de ce composant ne peut pas atteindre. -->
+    <mat-form-field appearance="outline" class="col" subscriptSizing="dynamic"
+                    data-test="debut-periode-champ">
       <mat-label i18n="@@kpis.measurement.period-start">Début de période</mat-label>
-      <input matInput formControlName="periodStart" type="datetime-local" required>
+      <!-- Borné à aujourd'hui : on ne relève pas une période qui n'a pas eu lieu. -->
+      <input matInput formControlName="periodStart" type="date" required [max]="aujourdhui"
+             data-test="debut-periode">
+      <mat-error *ngIf="form.controls.periodStart.hasError('future')"
+                 data-test="debut-periode-avenir"
+                 i18n="@@kpis.measurement.start-in-future">Le début de période ne peut pas être après aujourd'hui.</mat-error>
     </mat-form-field>
     <mat-form-field appearance="outline" class="col">
       <mat-label i18n="@@kpis.detail.col-period-end">Fin de période</mat-label>
-      <input matInput formControlName="periodEnd" type="datetime-local" required>
+      <input matInput formControlName="periodEnd" type="date" required>
     </mat-form-field>
   </div>
 

@@ -1,5 +1,6 @@
 package com.openlab.qualitos.quality.audit;
 
+import com.openlab.qualitos.quality.nonconformity.NcCategory;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -20,7 +21,17 @@ public final class AuditDto {
             String scope,
             @NotNull AuditType type,
             @Size(max = 100) String standard,
-            @NotNull UUID leadAuditorId,
+            /*
+             * Auditeur responsable. Facultatif : absent, c'est l'utilisateur
+             * connecté (lu dans le jeton), ce que faisait implicitement l'écran.
+             */
+            UUID leadAuditorId,
+            /*
+             * Nom de l'auditeur désigné, tel que l'annuaire de l'organisation le
+             * montre. Ignoré quand l'auditeur est l'utilisateur connecté : son nom
+             * vient alors du jeton, pas du corps de la requête.
+             */
+            @Size(max = 255) String leadAuditorName,
             UUID auditeeId,
             LocalDate scheduledDate,
             /*
@@ -38,6 +49,8 @@ public final class AuditDto {
             AuditType type,
             @Size(max = 100) String standard,
             UUID leadAuditorId,
+            /* Lu seulement si {@code leadAuditorId} change — même règle qu'à la création. */
+            @Size(max = 255) String leadAuditorName,
             UUID auditeeId,
             LocalDate scheduledDate,
             @Email @Size(max = 320) String reminderEmail
@@ -64,8 +77,13 @@ public final class AuditDto {
             @Size(max = 100) String clauseRef,
             @Size(max = 1024) String photoUrl,
             UUID checklistItemId,
-            UUID capaId,
-            @NotNull UUID raisedBy
+            UUID capaId
+            /*
+             * Pas de « raisedBy » : l'auteur d'un constat est l'identité
+             * authentifiée (§18.2 #2), jamais un champ que l'appelant écrirait
+             * lui-même. Un ancien client qui l'envoie encore (file hors ligne) voit
+             * le champ ignoré, pas sa requête refusée.
+             */
     ) {}
 
     public record UpdateFindingRequest(
@@ -93,6 +111,8 @@ public final class AuditDto {
              */
             UUID standardId,
             UUID leadAuditorId,
+            /** Nom de l'auditeur responsable ; {@code null} sur les audits antérieurs à V140. */
+            String leadAuditorName,
             UUID auditeeId,
             LocalDate scheduledDate,
             Instant startedAt,
@@ -145,6 +165,21 @@ public final class AuditDto {
             Instant updatedAt
     ) {}
 
+    /**
+     * Ce qu'on demande pour déclarer l'écart d'un constat d'audit.
+     *
+     * <p>Trois champs, pas plus : tout ce qui est déjà écrit dans le constat —
+     * la description, la date, la clause, la gravité — est repris par le
+     * serveur. Le redemander ici serait l'occasion de deux versions du même
+     * fait, et c'est précisément ce que ce pont existe pour éviter.
+     */
+    public record DeclareNcRequest(
+            @NotBlank @Size(max = 255) String title,
+            @NotNull NcCategory category,
+            /** La nature fine, sous la catégorie. Facultative : on classe finement ensuite. */
+            @Size(max = 30) String subcategoryCode
+    ) {}
+
     public record FindingResponse(
             UUID id,
             UUID planId,
@@ -154,6 +189,8 @@ public final class AuditDto {
             String clauseRef,
             String photoUrl,
             UUID capaId,
+            /** L'écart ouvert au registre pour instruire ce constat, s'il l'a été. */
+            UUID ncId,
             UUID raisedBy,
             Instant raisedAt,
             Instant createdAt,

@@ -1,0 +1,107 @@
+<form class="filtres" role="search" i18n-aria-label="@@stakeholders.filters"
+      aria-label="Filtrer le registre des parties prenantes" (submit)="$event.preventDefault()">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filtres__recherche">
+    <mat-label i18n="@@stakeholders.filter.search">Rechercher une partie prenante</mat-label>
+    <input matInput [value]="search" (input)="onSearch($any($event.target).value)"
+           data-test="recherche">
+    <mat-icon matSuffix aria-hidden="true">search</mat-icon>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label i18n="@@stakeholders.filter.side">Interne / externe</mat-label>
+    <mat-select [value]="side" (selectionChange)="onSide($event.value)" data-test="filtre-cote">
+      <mat-option value="" i18n="@@common.all">Tous</mat-option>
+      <mat-option value="INTERNAL">{{ sideLabel('INTERNAL') }}</mat-option>
+      <mat-option value="EXTERNAL">{{ sideLabel('EXTERNAL') }}</mat-option>
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label i18n="@@stakeholders.filter.criticality">Niveau de risque</mat-label>
+    <mat-select [value]="criticality" (selectionChange)="onCriticality($event.value)"
+                data-test="filtre-criticite">
+      <mat-option value="" i18n="@@common.all">Tous</mat-option>
+      <mat-option *ngFor="let c of criticalities" [value]="c">{{ impactLabel(c) }}</mat-option>
+    </mat-select>
+  </mat-form-field>
+
+  <button *ngIf="hasFilters" mat-button type="button" (click)="clear()" data-test="effacer-filtres">
+    <mat-icon aria-hidden="true">filter_alt_off</mat-icon>
+    <span i18n="@@stakeholders.filter.clear">Effacer les filtres</span>
+  </button>
+</form>
+
+<div class="table-wrap">
+  <div class="qos-scroll-x">
+    <table mat-table [dataSource]="visibleRows" [trackBy]="trackById">
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef i18n="@@stakeholders.col.name">Partie prenante</th>
+        <td mat-cell *matCellDef="let row">
+          <strong>{{ row.name }}</strong>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="category">
+        <th mat-header-cell *matHeaderCellDef i18n="@@stakeholders.col.category">Catégorie</th>
+        <td mat-cell *matCellDef="let row" class="categorie">{{ categoryLabel(row.category) }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="side">
+        <th mat-header-cell *matHeaderCellDef i18n="@@stakeholders.filter.side">Interne / externe</th>
+        <td mat-cell *matCellDef="let row" class="nowrap">{{ sideLabel(row.side) }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="criticality">
+        <th mat-header-cell *matHeaderCellDef i18n="@@stakeholders.col.criticality">Criticité</th>
+        <td mat-cell *matCellDef="let row">
+          <!-- Le libellé est TOUJOURS écrit : la couleur seule ne se voit pas
+               en déficience chromatique (WCAG 1.4.1). -->
+          <span [class]="impactChip(row.criticality)">{{ impactLabel(row.criticality) }}</span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="relevance">
+        <th mat-header-cell *matHeaderCellDef i18n="@@stakeholders.col.relevance">Pertinence</th>
+        <td mat-cell *matCellDef="let row" class="nowrap">
+          <span [class.dim]="row.relevance === 'TO_DETERMINE'">{{ relevanceLabel(row.relevance) }}</span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="requirements">
+        <th mat-header-cell *matHeaderCellDef class="num" i18n="@@stakeholders.col.requirements">Exigences</th>
+        <td mat-cell *matCellDef="let row" class="num">{{ row.requirementCount }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="review">
+        <th mat-header-cell *matHeaderCellDef i18n="@@stakeholders.col.review">Dernière revue</th>
+        <td mat-cell *matCellDef="let row" class="nowrap">
+          {{ row.lastReviewedOn ? (row.lastReviewedOn | date:'mediumDate') : '—' }}
+          <small class="retard" *ngIf="row.reviewOverdue" data-test="retard"
+                 i18n="@@stakeholders.review-overdue">Réévaluation en retard</small>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+      <!-- La ligne s'ouvre à la souris ET au clavier. `Espace` défile la page
+           par défaut : sans ce `preventDefault`, la fiche s'ouvrait en même
+           temps que le registre sautait d'un écran sous elle. -->
+      <tr mat-row *matRowDef="let row; columns: columns" class="clickable-row" tabindex="0"
+          [attr.aria-label]="row.name" (click)="opened.emit(row.id)"
+          (keydown.enter)="opened.emit(row.id)"
+          (keydown.space)="$event.preventDefault(); opened.emit(row.id)"
+          data-test="ligne"></tr>
+    </table>
+  </div>
+
+  <div class="empty" *ngIf="!loading && visibleRows.length === 0" data-test="vide">
+    <mat-icon aria-hidden="true">groups</mat-icon>
+    <p *ngIf="hasFilters; else aucune" i18n="@@stakeholders.empty-filtered">
+      Aucune partie prenante ne correspond à ces filtres.
+    </p>
+    <ng-template #aucune>
+      <p i18n="@@stakeholders.empty">
+        Aucune partie prenante inscrite. Ajoutez-en une, ou demandez une liste à l'assistant IA.
+      </p>
+    </ng-template>
+  </div>
+</div>

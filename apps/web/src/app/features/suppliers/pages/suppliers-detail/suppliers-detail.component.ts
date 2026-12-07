@@ -25,6 +25,12 @@ import { SuppliersCertDialogComponent } from '../suppliers-cert-dialog/suppliers
 import { SuppliersEditDialogComponent } from '../suppliers-edit-dialog/suppliers-edit-dialog.component';
 import { SuppliersNcDialogComponent } from '../suppliers-nc-dialog/suppliers-nc-dialog.component';
 import { SuppliersStatusDialogComponent } from '../suppliers-status-dialog/suppliers-status-dialog.component';
+import {
+  SupplierDocumentsDialogComponent,
+  SupplierDocumentsDialogData
+} from '../supplier-documents-dialog/supplier-documents-dialog.component';
+import { attachmentName, ncLockReason, ncSubject, saveBlob } from '../../suppliers.labels';
+import { AuthzService } from '../../../../core/authz/authz.service';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -37,7 +43,7 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 export class SuppliersDetailComponent implements OnInit {
 
   readonly auditColumns = ['auditedOn', 'score', 'critical', 'major', 'minor', 'findingsSummary'];
-  readonly ncColumns    = ['detectedOn', 'severity', 'status', 'lotReference', 'description'];
+  readonly ncColumns    = ['reference', 'detectedOn', 'partNumber', 'partQuantity', 'severity', 'status', 'eightD', 'description', 'ncActions'];
   readonly certColumns  = ['standardCode', 'reference', 'issuedOn', 'expiresOn', 'actions'];
 
   supplier$!: Observable<SupplierResponse | null>;
@@ -59,10 +65,29 @@ export class SuppliersDetailComponent implements OnInit {
     private readonly router: Router,
     private readonly svc: SuppliersService,
     private readonly dialog: MatDialog,
-    private readonly snack: MatSnackBar
+    private readonly snack: MatSnackBar,
+    private readonly authz: AuthzService
   ) {}
 
+  /**
+   * Les droits du compte sur ce module, lus une fois.
+   *
+   * <p>AUCUN de ces gestes n'était gardé : radier un fournisseur, effacer son
+   * certificat ISO ou clore un écart était à portée de n'importe quel compte du
+   * client, y compris d'un auditeur de cabinet invité pour la semaine. Les
+   * boutons ne paraissent plus que si le serveur les accepte — plutôt qu'un 403
+   * au clic.
+   */
+  peutGerer = false;
+  peutDeclarerEcart = false;
+  peutInstruireEcart = false;
+  peutGererPieces = false;
+
   ngOnInit(): void {
+    this.authz.can('supplier.manage').subscribe(ok => (this.peutGerer = ok));
+    this.authz.can('supplier.nc.declare').subscribe(ok => (this.peutDeclarerEcart = ok));
+    this.authz.can('supplier.nc.process').subscribe(ok => (this.peutInstruireEcart = ok));
+    this.authz.can('supplier.document.manage').subscribe(ok => (this.peutGererPieces = ok));
     this.supplier$ = this.route.paramMap.pipe(
       tap(() => { this.errorState$.next(null); this.loadingState$.next(true); }),
       switchMap(p => {
@@ -158,6 +183,14 @@ export class SuppliersDetailComponent implements OnInit {
     ref.afterClosed().subscribe(nc => { if (nc) this.refresh$.next(); });
   }
 
+  /** Ouvre la NC pour la modifier : tous ses champs, statut compris. */
+  editNc(s: SupplierResponse, nc: NonConformityResponse): void {
+    this.dialog.open(SuppliersNcDialogComponent, {
+      data: { supplierId: s.id, nc }, autoFocus: 'first-tabbable', restoreFocus: true,
+      panelClass: 'qos-dialog-panel'
+    }).afterClosed().subscribe(saved => { if (saved) this.refresh$.next(); });
+  }
+
   openCert(s: SupplierResponse): void {
     const ref = this.dialog.open(SuppliersCertDialogComponent, {
       data: { supplierId: s.id }, autoFocus: 'first-tabbable', restoreFocus: true,
@@ -181,6 +214,37 @@ export class SuppliersDetailComponent implements OnInit {
         error: err => this.fail(err, $localize`:@@suppliers.detail.delete-failed:Suppression impossible.`)
       });
     });
+  }
+
+  openNcDocuments(s: SupplierResponse, nc: NonConformityResponse): void {
+    const data: SupplierDocumentsDialogData = {
+      supplierId: s.id, ownerType: 'NON_CONFORMITY', ownerId: nc.id,
+      subject: ncSubject(nc), lockReason: ncLockReason(nc)
+    };
+    this.dialog.open(SupplierDocumentsDialogComponent, { data, autoFocus: 'first-tabbable', restoreFocus: true,
+      panelClass: 'qos-dialog-panel' })
+      .afterClosed().subscribe(count => { if (count !== undefined) nc.documentCount = count; });
+  }
+
+  openCertDocuments(s: SupplierResponse, c: CertificateResponse): void {
+    const data: SupplierDocumentsDialogData = {
+      supplierId: s.id, ownerType: 'CERTIFICATE', ownerId: c.id,
+      subject: c.reference ? `${c.standardCode} — ${c.reference}` : c.standardCode
+    };
+    this.dialog.open(SupplierDocumentsDialogComponent, { data, autoFocus: 'first-tabbable', restoreFocus: true,
+      panelClass: 'qos-dialog-panel' })
+      .afterClosed().subscribe(count => { if (count !== undefined) c.documentCount = count; });
+  }
+
+  downloadReport(s: SupplierResponse, nc: NonConformityResponse): void {
+    this.svc.ncReport(s.id, nc.id).subscribe({
+      next: res => { if (res.body) saveBlob(res.body, attachmentName(res, `nc-fournisseur-${nc.id}.pdf`)); },
+      error: err => this.fail(err, $localize`:@@suppliers.nc.report-failed:La fiche NC n'a pas pu être générée.`)
+    });
+  }
+
+  documentsAria(count: number): string {
+    return $localize`:@@suppliers.documents.open-aria:Documents joints (${count}:count:)`;
   }
 
   scoreClass(score: number, status: SupplierStatus): string {
