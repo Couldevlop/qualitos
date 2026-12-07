@@ -77,17 +77,29 @@ class RecurrenceMeasureIntegrationTest {
         SecurityContextHolder.clearContext();
     }
 
-    /** Un dossier CAPA dont l'efficacité a été répondue « oui ». */
+    /**
+     * Un dossier CAPA dont l'efficacité a été répondue « oui ».
+     *
+     * <p>Il porte SA SOURCE, comme la production la pose : le type et la
+     * référence de l'écart. C'est par eux que l'écart d'origine se retrouve —
+     * poser {@code capa_case_id} a la main aurait teste un lien que
+     * l'application ne cree pas sur ce chemin.
+     */
     UUID capaRepondueOui(String titre, String statut) {
+        return capaRepondueOui(titre, statut, null);
+    }
+
+    UUID capaRepondueOui(String titre, String statut, String referenceSource) {
         return dans(() -> {
             UUID id = UUID.randomUUID();
             em.createNativeQuery("INSERT INTO capa_cases (id, tenant_id, title, type, criticity,"
-                            + " status, source_type, owner_id, effectiveness_verified, closed_at,"
-                            + " created_at, updated_at)"
+                            + " status, source_type, source_ref, owner_id,"
+                            + " effectiveness_verified, closed_at, created_at, updated_at)"
                             + " VALUES (?1, ?2, ?3, 'CORRECTIVE', 'HIGH', ?4,"
-                            + " 'EXTERNAL_NON_CONFORMITY', ?6, true, ?5, now(), now())")
+                            + " 'EXTERNAL_NON_CONFORMITY', ?7, ?6, true, ?5, now(), now())")
                     .setParameter(1, id).setParameter(2, tenant).setParameter(3, titre)
                     .setParameter(4, statut).setParameter(5, cloture).setParameter(6, acteur)
+                    .setParameter(7, referenceSource)
                     .executeUpdate();
             return id;
         });
@@ -135,7 +147,7 @@ class RecurrenceMeasureIntegrationTest {
     @Test
     @DisplayName("la requête groupée tourne, et rapporte le jour de fabrication")
     void requeteGroupeeTourne() {
-        UUID capa = capaRepondueOui("Reprise de l'outil", "CLOSED");
+        UUID capa = capaRepondueOui("Reprise de l'outil", "CLOSED", "Ext-NC-2026-0003");
         UUID ancien = ecart("Ext-NC-2026-0003", "Cote hors tolerance", capa, null);
         UUID recidive = ecart("Ext-NC-2026-0019", "La meme cote", null,
                 LocalDate.of(2026, 9, 2));
@@ -151,6 +163,55 @@ class RecurrenceMeasureIntegrationTest {
     }
 
     @Test
+    @DisplayName("LA PORTE ORDINAIRE : l'écart se retrouve SANS capa_case_id")
+    void porteOrdinaire() {
+        // Une CAPA ouverte par /capa/cases/open ne pose RIEN sur l'ecart : la
+        // colonne capa_case_id ne se remplit qu'a l'escalade, qui refuse un
+        // second dossier. Comme un ecart se resout par plusieurs CAPA -- une
+        // action par dossier -- toutes les autres n'avaient aucun ecart en face.
+        UUID capa = capaRepondueOui("Ouverte par la porte ordinaire", "CLOSED",
+                "Ext-NC-2026-0051");
+        UUID origine = ecart("Ext-NC-2026-0051", "Cote hors tolerance", null, null);
+        UUID recidive = ecart("Ext-NC-2026-0052", "La meme cote", null,
+                LocalDate.of(2026, 9, 2));
+        lier(recidive, origine);
+
+        RecurrenceMeasureDto.Row ligne = dans(() -> measure.measure()).rows().stream()
+                .filter(r -> r.capaId().equals(capa))
+                .findFirst().orElseThrow();
+
+        assertThat(ligne.sourceNcReference())
+                .as("sans cet ecart, la ligne paraissait « nee d'un audit », sans recidive")
+                .isEqualTo("Ext-NC-2026-0051");
+        assertThat(ligne.recurrenceAfterClosure()).isTrue();
+        assertThat(ligne.answerableYes()).isFalse();
+    }
+
+    @Test
+    @DisplayName("un dossier né d'un audit n'a pas d'écart, et ne s'en invente pas")
+    void neDUnAudit() {
+        UUID capa = dans(() -> {
+            UUID id = UUID.randomUUID();
+            em.createNativeQuery("INSERT INTO capa_cases (id, tenant_id, title, type, criticity,"
+                            + " status, source_type, owner_id, effectiveness_verified, closed_at,"
+                            + " created_at, updated_at)"
+                            + " VALUES (?1, ?2, 'Nee d''un audit', 'CORRECTIVE', 'HIGH', 'CLOSED',"
+                            + " 'AUDIT', ?3, true, ?4, now(), now())")
+                    .setParameter(1, id).setParameter(2, tenant).setParameter(3, acteur)
+                    .setParameter(4, cloture)
+                    .executeUpdate();
+            return id;
+        });
+
+        RecurrenceMeasureDto.Row ligne = dans(() -> measure.measure()).rows().stream()
+                .filter(r -> r.capaId().equals(capa))
+                .findFirst().orElseThrow();
+
+        assertThat(ligne.sourceNcId()).isNull();
+        assertThat(ligne.recurrenceCount()).isZero();
+    }
+
+    @Test
     @DisplayName("une liste vide d'écarts n'interroge pas la base")
     void listeVide() {
         assertThat(dans(() -> links.recurrencesOf(tenant, List.of(), ReaderScope.all())))
@@ -160,7 +221,7 @@ class RecurrenceMeasureIntegrationTest {
     @Test
     @DisplayName("TOUS STATUTS : un dossier encore ouvert entre dans la mesure")
     void tousStatuts() {
-        UUID ouvert = capaRepondueOui("Jugee efficace, dossier ouvert", "IN_PROGRESS");
+        UUID ouvert = capaRepondueOui("Jugee efficace, dossier ouvert", "IN_PROGRESS", "Ext-NC-2026-0041");
         ecart("Ext-NC-2026-0041", "L'ecart d'origine", ouvert, null);
 
         assertThat(dans(() -> measure.measure()).rows())
@@ -171,7 +232,7 @@ class RecurrenceMeasureIntegrationTest {
     @Test
     @DisplayName("une récidive postérieure à la clôture interdit de confirmer « oui »")
     void refusDeConfirmation() {
-        UUID capa = capaRepondueOui("Reprise de l'outil", "CLOSED");
+        UUID capa = capaRepondueOui("Reprise de l'outil", "CLOSED", "Ext-NC-2026-0005");
         UUID ancien = ecart("Ext-NC-2026-0005", "Cote hors tolerance", capa, null);
         UUID recidive = ecart("Ext-NC-2026-0020", "La meme cote", null,
                 LocalDate.of(2026, 9, 2));
@@ -188,7 +249,7 @@ class RecurrenceMeasureIntegrationTest {
     @Test
     @DisplayName("la ligne porte l'écart d'origine, ses récidives et le compte")
     void laLigneEstComplete() {
-        UUID capa = capaRepondueOui("Reprise de l'outil", "CLOSED");
+        UUID capa = capaRepondueOui("Reprise de l'outil", "CLOSED", "Ext-NC-2026-0007");
         UUID ancien = ecart("Ext-NC-2026-0007", "Cote hors tolerance", capa, null);
         UUID recidive = ecart("Ext-NC-2026-0021", "La meme cote", null,
                 LocalDate.of(2026, 3, 17));
@@ -210,7 +271,7 @@ class RecurrenceMeasureIntegrationTest {
     @Test
     @DisplayName("LE VERDICT S'ÉCRIT VRAIMENT, par le chemin des évaluations")
     void leVerdictSEcritVraiment() {
-        UUID capa = capaRepondueOui("Reprise de l'outil", "CLOSED");
+        UUID capa = capaRepondueOui("Reprise de l'outil", "CLOSED", "Ext-NC-2026-0031");
         UUID ancien = ecart("Ext-NC-2026-0031", "Cote hors tolerance", capa, null);
         UUID recidive = ecart("Ext-NC-2026-0032", "La meme cote", null,
                 LocalDate.of(2026, 9, 2));
@@ -235,7 +296,7 @@ class RecurrenceMeasureIntegrationTest {
     @Test
     @DisplayName("un dossier encore en cours ne laisse pas écrire le verdict")
     void dossierEnCoursNEcritPas() {
-        UUID capa = capaRepondueOui("Jugee efficace, dossier ouvert", "IN_PROGRESS");
+        UUID capa = capaRepondueOui("Jugee efficace, dossier ouvert", "IN_PROGRESS", "Ext-NC-2026-0033");
         ecart("Ext-NC-2026-0033", "L'ecart d'origine", capa, null);
 
         assertThatThrownBy(() -> dans(() -> {
@@ -254,7 +315,7 @@ class RecurrenceMeasureIntegrationTest {
     @Test
     @DisplayName("un dossier RÉSOLU accepte le verdict")
     void dossierResoluAccepte() {
-        UUID capa = capaRepondueOui("Reprise de l'outil", "RESOLVED");
+        UUID capa = capaRepondueOui("Reprise de l'outil", "RESOLVED", "Ext-NC-2026-0034");
         UUID origine = ecart("Ext-NC-2026-0034", "L'ecart d'origine", capa, null);
         clore(origine);
 
@@ -272,7 +333,7 @@ class RecurrenceMeasureIntegrationTest {
     @Test
     @DisplayName("LE REFUS DU VOISIN remonte, au lieu de passer en silence")
     void refusDuVoisinRemonte() {
-        UUID capa = capaRepondueOui("Reprise de l'outil", "RESOLVED");
+        UUID capa = capaRepondueOui("Reprise de l'outil", "RESOLVED", "Ext-NC-2026-0039");
         // L'ecart d'origine reste OUVERT : la cloture que le verdict « oui »
         // declenche refusera. Ce refus nait pendant le traitement de CETTE
         // route, et c'est pour lui que le conseil de ce module le traduit --
@@ -292,8 +353,8 @@ class RecurrenceMeasureIntegrationTest {
     @DisplayName("UN LECTEUR RESTREINT ne voit pas les dossiers nés de l'écart d'un autre")
     void lecteurRestreint() {
         UUID autre = UUID.randomUUID();
-        UUID mien = capaRepondueOui("Mon dossier", "CLOSED");
-        UUID sien = capaRepondueOui("Le dossier d'un collegue", "CLOSED");
+        UUID mien = capaRepondueOui("Mon dossier", "CLOSED", "Ext-NC-2026-0035");
+        UUID sien = capaRepondueOui("Le dossier d'un collegue", "CLOSED", "Ext-NC-2026-0036");
         ecart("Ext-NC-2026-0035", "Mon ecart", mien, null);
         ecart("Ext-NC-2026-0036", "Son ecart", sien, null, autre);
 
@@ -309,7 +370,7 @@ class RecurrenceMeasureIntegrationTest {
     @DisplayName("une récidive déclarée par un autre ne se nomme pas à un lecteur restreint")
     void recidiveDUnAutre() {
         UUID autre = UUID.randomUUID();
-        UUID capa = capaRepondueOui("Mon dossier", "CLOSED");
+        UUID capa = capaRepondueOui("Mon dossier", "CLOSED", "Ext-NC-2026-0037");
         UUID ancien = ecart("Ext-NC-2026-0037", "Mon ecart", capa, null);
         UUID recidive = ecart("Ext-NC-2026-0038", "Son ecart recidivant", null,
                 LocalDate.of(2026, 9, 2), autre);
