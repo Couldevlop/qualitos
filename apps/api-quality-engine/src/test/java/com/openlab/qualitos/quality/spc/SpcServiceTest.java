@@ -368,7 +368,7 @@ class SpcServiceTest {
                 null, null, null, null, null, null,
                 null, null, null,
                 null, null, null, null,
-                now, now, List.of(), null, List.of());
+                now, now, List.of(), null, null, List.of());
     }
 
     /** Serie de quatre mesures : le minimum pour que prevoir ait un sens. */

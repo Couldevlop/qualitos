@@ -45,6 +45,7 @@ public class CapaService implements OpenNonConformityPort {
      * ne se referme pas au-dessus d'un écart encore ouvert.
      */
     private final NonConformityRepository ncRepository;
+    private final com.openlab.qualitos.quality.dmaic.DmaicProjectRepository dmaicProjects;
     /**
      * Lecture seule des preuves : uniquement pour savoir si une action en porte
      * une avant de la supprimer. Le dépôt lui-même reste l'affaire de
@@ -72,6 +73,7 @@ public class CapaService implements OpenNonConformityPort {
     public CapaService(CapaCaseRepository caseRepository, CapaActionRepository actionRepository,
                        CapaLifecycleJournal journal,
                        NonConformityRepository ncRepository,
+                       com.openlab.qualitos.quality.dmaic.DmaicProjectRepository dmaicProjects,
                        CapaEvidenceRepository evidenceRepository,
                        RecordScope scope,
                        EffectivenessReviewPort effectivenessReviews,
@@ -80,6 +82,7 @@ public class CapaService implements OpenNonConformityPort {
         this.actionRepository = actionRepository;
         this.journal = journal;
         this.ncRepository = ncRepository;
+        this.dmaicProjects = dmaicProjects;
         this.evidenceRepository = evidenceRepository;
         this.scope = scope;
         this.effectivenessReviews = effectivenessReviews;
@@ -589,6 +592,7 @@ public class CapaService implements OpenNonConformityPort {
         c.setCriticity(request.criticity());
         c.setSourceType(source);
         c.setSourceRef(nettoyer(sourceRef));
+        c.setSourceDmaicProjectId(request.sourceDmaicProjectId());
         c.setOwnerId(request.ownerId());
         c.setOwnerName(pilote);
         c.setDueDate(request.dueDate());
@@ -1858,6 +1862,43 @@ public class CapaService implements OpenNonConformityPort {
                 .orElse(null);
     }
 
+    /**
+     * Projet DMAIC d'origine du dossier, s'il y en a un.
+     *
+     * <p>Une action du plan d'actions d'un projet ouvre son dossier avec le
+     * TITRE du projet pour référence — c'est tout ce que le dossier en garde.
+     * L'identifiant se retrouve donc par ce titre.
+     *
+     * <p>ET SEULEMENT S'IL N'EN DÉSIGNE QU'UN. Rien n'impose l'unicité d'un
+     * titre : deux projets homonymes rendraient un lien tiré au sort, qui
+     * ouvrirait la mauvaise fiche sans que rien ne le dise. Comme pour la
+     * référence d'écart saisie à la main, on ne montre rien plutôt qu'un
+     * renvoi inventé.
+     */
+    private CapaDto.LinkedDmaicProject resolveSourceDmaic(CapaCase c) {
+        if (c.getSourceType() != CapaSourceType.DMAIC_PROJECT
+                || c.getSourceRef() == null || c.getSourceRef().isBlank()) {
+            return null;
+        }
+        // LA CLE STABLE D'ABORD. Elle est posee a l'ouverture et ne bouge plus.
+        if (c.getSourceDmaicProjectId() != null) {
+            return dmaicProjects.findById(c.getSourceDmaicProjectId())
+                    .filter(p -> p.getTenantId().equals(c.getTenantId()))
+                    .map(p -> new CapaDto.LinkedDmaicProject(p.getId(), p.getTitle()))
+                    .orElse(null);
+        }
+        // A DEFAUT, le titre -- pour les dossiers ouverts avant que la colonne
+        // existe. Et seulement s'il ne designe qu'un projet : deux homonymes
+        // rendraient un renvoi tire au sort, qui ouvrirait la mauvaise fiche
+        // sans que rien ne le dise.
+        var projets = dmaicProjects.findByTenantIdAndTitle(c.getTenantId(), c.getSourceRef().strip());
+        if (projets.size() != 1) {
+            return null;
+        }
+        var p = projets.get(0);
+        return new CapaDto.LinkedDmaicProject(p.getId(), p.getTitle());
+    }
+
     /** Les deux sources qui désignent un écart du registre : interne et externe. */
     private static boolean estEcart(CapaSourceType source) {
         return source == CapaSourceType.NON_CONFORMITY
@@ -1926,6 +1967,7 @@ public class CapaService implements OpenNonConformityPort {
                 c.getCreatedAt(), c.getUpdatedAt(),
                 toActionResponses(c),
                 detailed ? resolveSourceNc(c) : null,
+                detailed ? resolveSourceDmaic(c) : null,
                 detailed ? closureBlockers(c) : null);
     }
 

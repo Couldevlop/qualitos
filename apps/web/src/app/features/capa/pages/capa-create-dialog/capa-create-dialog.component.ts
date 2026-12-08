@@ -53,6 +53,14 @@ export interface CapaCreateSource {
   type: CapaSourceType;
   /** Ce que l'utilisateur reconnaît : « NC-2026-0001 », « AUD-2026-0003 / constat 2 », « R-001 ». */
   reference: string;
+  /**
+   * L'identifiant du projet DMAIC, quand la source EST un projet.
+   *
+   * `reference` en porte le titre, qui s'affiche et qui se modifie. Sans cet
+   * identifiant, le renvoi du dossier vers son projet disparaitrait au premier
+   * renommage, sans erreur et sans trace.
+   */
+  dmaicProjectId?: string;
 }
 
 /** Ce que rend la fenêtre : l'identifiant du dossier, plus ce que l'écran d'origine y a joint. */
@@ -756,7 +764,13 @@ export class CapaCreateDialogComponent implements OnInit, OnDestroy {
     if (this.data.open) {
       return this.data.open(request);
     }
-    return this.capa.openCase(request).pipe(map(c => ({ capaId: c.id })));
+    // La cle du projet ne passe pas par le formulaire : elle vient de l'ecran
+    // d'origine, qui seul la connait, et rien ne la rend modifiable. AJOUTEE
+    // SEULEMENT SI ELLE EXISTE : la poser a `undefined` faisait porter la cle
+    // a toute ouverture, y compris celles qui n'ont pas de projet.
+    const cle = this.data.source?.dmaicProjectId;
+    return this.capa.openCase(cle ? { ...request, sourceDmaicProjectId: cle } : request)
+      .pipe(map(c => ({ capaId: c.id })));
   }
 
   /**

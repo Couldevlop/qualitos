@@ -66,6 +66,14 @@ public final class CapaDto {
             @NotNull CapaCriticity criticity,
             CapaSourceType sourceType,
             @Size(max = 255) String sourceRef,
+            /**
+             * L'identifiant du projet DMAIC d'origine, quand le dossier nait du
+             * plan d'actions d'un projet.
+             *
+             * <p>{@code sourceRef} en porte le TITRE, pour l'affichage. Celui-ci
+             * se modifie : c'est l'identifiant qui tient le renvoi.
+             */
+            UUID sourceDmaicProjectId,
             @NotNull UUID ownerId,
             @Size(max = 255) String ownerName,
             @NotNull LocalDate dueDate,
@@ -93,9 +101,9 @@ public final class CapaDto {
                                CapaSourceType sourceType, String sourceRef, UUID ownerId, String ownerName,
                                LocalDate dueDate, Boolean verificationRequired, UUID verificationAssigneeId,
                                String verificationAssigneeName, String verificationInstructions) {
-            this(title, description, type, null, criticity, sourceType, sourceRef, ownerId, ownerName,
-                    dueDate, verificationRequired, verificationAssigneeId, verificationAssigneeName,
-                    verificationInstructions, null);
+            this(title, description, type, null, criticity, sourceType, sourceRef, null, ownerId,
+                    ownerName, dueDate, verificationRequired, verificationAssigneeId,
+                    verificationAssigneeName, verificationInstructions, null);
         }
     }
 
@@ -288,6 +296,11 @@ public final class CapaDto {
             // croire qu'elle peut différer d'une ligne à l'autre. Nulle quand le
             // dossier ne vient pas d'un écart.
             LinkedNonConformity sourceNonConformity,
+            // Le PROJET DMAIC d'origine, quand le dossier est né du plan
+            // d'actions d'un projet. Nul sinon, et nul aussi quand le titre
+            // porté par le dossier désigne plusieurs projets : un lien au
+            // hasard vaut moins que pas de lien.
+            LinkedDmaicProject sourceDmaicProject,
             // Ce qui s'oppose encore à la clôture, énuméré à l'avance. Renseigné
             // sur la FICHE seulement — comme sourceNonConformity, et pour la même
             // raison : la liste paginée n'en montre rien et le calcul coûterait
@@ -309,6 +322,18 @@ public final class CapaDto {
             ClosureBlockerCode code,
             /** Nombre d'éléments concernés — actions restantes, écarts ouverts… */
             long count
+    ) {}
+
+    /**
+     * Projet DMAIC d'origine, réduit à de quoi l'ouvrir et le nommer.
+     *
+     * <p>Le projet se désigne par l'identifiant posé à l'ouverture. Les
+     * dossiers ouverts avant que cette colonne existe n'ont que le titre : on
+     * s'y replie, et seulement s'il ne désigne qu'un projet.
+     */
+    public record LinkedDmaicProject(
+            UUID id,
+            String title
     ) {}
 
     /** Écart d'origine, réduit à ce qu'un tableau doit en montrer. */

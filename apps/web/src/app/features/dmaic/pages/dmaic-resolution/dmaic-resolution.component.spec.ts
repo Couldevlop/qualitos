@@ -175,15 +175,36 @@ describe('DmaicResolutionComponent', () => {
 
   it("signale aussi la synthèse vide d'une phase, et l'éteint quand elle est écrite", async () => {
     await setup();
-    voir('CONTROL');
-    component.currentPhase = 'CONTROL';
-    component.draft.surveillancePlan = null;
+    voir('ANALYZE');
+    component.currentPhase = 'ANALYZE';
+    component.draft.rootCause = null;
 
     component.markMissing();
 
-    expect(component.missingSummaries.has('CONTROL')).toBeTrue();
-    component.setSummary('CONTROL', 'Carte de contrôle hebdomadaire');
-    expect(component.missingSummaries.has('CONTROL')).toBeFalse();
+    expect(component.missingSummaries.has('ANALYZE')).toBeTrue();
+    component.setSummary('ANALYZE', 'Jeu de came use au-dela de la tolerance');
+    expect(component.missingSummaries.has('ANALYZE')).toBeFalse();
+  });
+
+  /**
+   * « SOLUTIONS RETENUES » ET « PLAN DE SURVEILLANCE » NE FERMENT PLUS LA PORTE.
+   *
+   * Ameliorer se tient par son PLAN D'ACTIONS, qui dit deja ce qui est fait,
+   * par qui et pour quand. Controler porte deja la question « Un plan de
+   * surveillance a-t-il ete developpe ? » : un cadre obligatoire par-dessus
+   * posait deux fois la meme question.
+   */
+  it("ne signale ni « Solutions retenues » ni « Plan de surveillance » vides", async () => {
+    await setup();
+    component.draft.retainedSolutions = null;
+    component.draft.surveillancePlan = null;
+
+    for (const phase of ['IMPROVE', 'CONTROL'] as const) {
+      voir(phase);
+      component.currentPhase = phase;
+      component.markMissing();
+      expect(component.missingSummaries.has(phase)).toBeFalse();
+    }
   });
 
   /**

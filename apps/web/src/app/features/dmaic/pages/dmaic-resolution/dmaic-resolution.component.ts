@@ -497,7 +497,13 @@ export class DmaicResolutionComponent implements OnInit, OnDestroy {
       // n'adosse le dossier à aucun registre, sa référence se tape à la main,
       // et le dossier ouvert ainsi reste orphelin du projet qui l'a fait
       // naître — la raison même pour laquelle elle n'est plus proposée.
-      source: { type: 'DMAIC_PROJECT', reference: project || 'DMAIC' },
+      source: {
+        type: 'DMAIC_PROJECT',
+        reference: project || 'DMAIC',
+        // L'identifiant EN PLUS du titre : c'est lui qui tient le renvoi du
+        // dossier vers ce projet, un titre se corrigeant.
+        dmaicProjectId: this.projectId
+      },
       prefill: {
         // La NATURE proposée suit la place de l'action : une action de la phase
         // Analyser endigue, une action du plan d'amélioration corrige. Le dossier

@@ -50,6 +50,20 @@ public class CapaCase {
     @Column(name = "source_ref", length = 255)
     private String sourceRef;
 
+    /**
+     * Le projet DMAIC d'origine, DESIGNE PAR SON IDENTIFIANT.
+     *
+     * <p>{@code sourceRef} porte le TITRE du projet, parce que c'est lui qui
+     * s'affiche. Mais un titre se corrige, et deux projets peuvent le
+     * partager : s'y fier pour retrouver le projet aurait fait disparaitre le
+     * renvoi au premier renommage, sans erreur et sans trace.
+     *
+     * <p>Nul pour la quasi-totalite des dossiers, qui ne naissent pas d'un
+     * projet, et pour ceux ouverts avant cette colonne.
+     */
+    @Column(name = "source_dmaic_project_id")
+    private UUID sourceDmaicProjectId;
+
     @Column(name = "owner_id", nullable = false)
     private UUID ownerId;
 

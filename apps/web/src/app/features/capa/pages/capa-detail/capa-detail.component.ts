@@ -118,6 +118,11 @@ export class CapaDetailComponent implements OnInit {
   private readonly locale = inject(LOCALE_ID);
 
   /** La reference de source, lisible : voir `capaSourceRefLabel`. */
+  /** La route du projet DMAIC d'origine : ecrite une fois, et verifiable. */
+  projetDmaicLien(id: string): unknown[] {
+    return ['/dmaic', id];
+  }
+
   sourceRefLabel(ref: string | undefined): string {
     return capaSourceRefLabel(ref, this.locale);
   }

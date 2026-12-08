@@ -469,6 +469,19 @@ mat-form-field {
     min-width: 0;
   }
 
+  // UNE REPONSE LIBRE N'A PAS LA MEME FAIM QU'UN « Oui / Non ». Trois boutons
+  // se contentent de leur largeur ; une phrase, non. Avec la meme grille pour
+  // les deux, le libelle prenait tout et la reponse restait coincee sous
+  // 20 rem : on redigeait un constat dans une fente.
+  //
+  // La ligne a texte resserre donc le libelle et donne la moitie de la ligne a
+  // la reponse. Les lignes a choix NE BOUGENT PAS -- les elargir aurait
+  // eloigne les boutons de leur question. Posee ICI, dans `.question`, pour
+  // que la regle sous 600 px garde le dernier mot.
+  &--texte {
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 1.1fr);
+  }
+
   // Signalée en rouge après une tentative d'avancer : un liseré à gauche, le
   // libellé en rouge, et le champ encadré. Le liseré porte autant que la
   // couleur — la couleur seule ne se voit pas en déficience chromatique
@@ -1172,14 +1185,17 @@ mat-form-field {
   }
 }
 
-// Une question à texte libre tenait sur deux lignes de saisie, soit plus du
-// double de la hauteur d'une question à choix. Les phases Définir et Mesurer,
-// qui n'ont presque que du texte libre, occupaient ainsi trois écrans là où
-// deux suffisent. Une ligne, et la poignée de redimensionnement pour qui a
-// besoin de plus.
+// DEUX LIGNES DE SAISIE, pas une. On avait serre a une seule pour que les
+// phases Definir et Mesurer, presque entierement en texte libre, tiennent en
+// deux ecrans plutot qu'en trois. Trop serre : la plupart des constats y
+// etaient coupes au premier mot, et la poignee de redimensionnement ne se
+// decouvre qu'en la cherchant. Deux lignes rendent la reponse lisible sans
+// rendre la fiche interminable.
 .question__reponse .mat-mdc-form-field {
   textarea.mat-mdc-input-element {
-    min-height: 1.6rem;
+    // Deux lignes visibles : une seule coupait la plupart des constats au
+    // premier mot, et la poignee ne se decouvre qu'en la cherchant.
+    min-height: 3.1rem;
     line-height: 1.4;
     resize: vertical;
   }

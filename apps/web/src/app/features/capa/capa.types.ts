@@ -91,6 +91,17 @@ export interface LinkedNonConformity {
   title: string;
 }
 
+/**
+ * Projet DMAIC d'origine du dossier, reduit a de quoi l'ouvrir et le nommer.
+ *
+ * Absent quand le dossier ne nait pas d'un projet, et absent AUSSI quand le
+ * titre qu'il porte en designe plusieurs : le serveur ne tire pas au sort.
+ */
+export interface LinkedDmaicProject {
+  id: string;
+  title: string;
+}
+
 export interface CapaCaseResponse {
   id: string;
   tenantId: string;
@@ -152,6 +163,8 @@ export interface CapaCaseResponse {
    * colonne qu'elle n'affiche pas).
    */
   sourceNonConformity?: LinkedNonConformity;
+  /** Projet DMAIC d'origine. Fiche seulement, comme `sourceNonConformity`. */
+  sourceDmaicProject?: LinkedDmaicProject;
   /**
    * Ce qui s'oppose encore à la clôture, énoncé AVANT le clic.
    *
@@ -206,6 +219,14 @@ export interface OpenCapaRequest {
   actionType?: CapaActionType;
   criticity: CapaCriticity;
   sourceType?: CapaSourceType;
+  /**
+   * L'identifiant du projet DMAIC d'origine, quand le dossier nait du plan
+   * d'actions d'un projet.
+   *
+   * `sourceRef` en porte le TITRE, pour l'affichage. Celui-ci se modifie :
+   * c'est l'identifiant qui tient le renvoi vers le projet.
+   */
+  sourceDmaicProjectId?: string;
   sourceRef?: string;
   ownerId: string;
   ownerName?: string;
