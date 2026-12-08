@@ -358,7 +358,8 @@ export interface CapaEffectivenessRow {
   occurrencesBefore: number;
   occurrencesAfter: number;
   /** Absent quand le statut interdit de conclure. */
-  ratePercent?: number;
+  /** `null` quand le taux n'est pas mesurable : le serveur rend un `Integer`. */
+  ratePercent?: number | null;
   aggravated: boolean;
   daysObserved: number;
   daysInWindow: number;
@@ -373,7 +374,8 @@ export interface CapaEffectivenessSummary {
   measured: number;
   inObservation: number;
   notMeasurable: number;
-  averageRatePercent?: number;
+  /** `null` quand aucun dossier n'est mesurable : le serveur rend un `Integer`. */
+  averageRatePercent?: number | null;
   aggravated: number;
   declaredButFailed: number;
   /** Le perimetre depassait la borne de lecture : les plus anciens sont ecartes. */
@@ -412,6 +414,14 @@ export type EvaluationStage =
    */
   | 'CLOSED_AWAITING_VERIFICATION'
   | 'COMPLEMENTARY_ACTION_EXPECTED'
+  /**
+   * Jugé efficace, mais le dossier n'est pas clos : la clôture reste à poser.
+   *
+   * Le formulaire y est OUVERT, car un verdict se révise (ADR 0108) : une
+   * récidive née après la clôture dément une efficacité déjà prononcée, et
+   * c'est depuis cet écran qu'on enregistre ce démenti.
+   */
+  | 'EFFECTIVE_AWAITING_CLOSURE'
   | 'REOPENED';
 
 /** Une évaluation rendue : le jugement, le critère contre lequel il l'a été, et sa mesure. */

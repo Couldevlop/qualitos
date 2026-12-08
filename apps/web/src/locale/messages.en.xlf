@@ -30294,6 +30294,26 @@ declared income
         <source>Ces écarts portent la même catégorie, la même nature et la même référence de pièce, chez ce fournisseur. Cochez ceux que vous reconnaissez comme le même problème — la gravité n'entre pas dans le rapprochement : un défaut mineur qui revient en majeur reste le même défaut.</source>
         <target state="translated">These NCs share the same category, nature and part number, for this supplier. Tick the ones you recognise as the same problem — severity is ignored for matching: a minor defect that comes back as major is still the same defect.</target>
       </trans-unit>
+      <trans-unit id="capa.evaluation.stage-effective-awaiting-closure" datatype="html">
+        <source>Jugé efficace, à clôturer</source>
+        <target state="translated">Judged effective, to be closed</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-before" datatype="html">
+        <source>Récidive avant clôture</source>
+        <target state="translated">Recur. before CAPA closure</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-after" datatype="html">
+        <source>Récidive après clôture</source>
+        <target state="translated">Recur. after CAPA closure</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.before-closure-no" datatype="html">
+        <source>☐</source>
+        <target state="translated">☐</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.after-closure-no" datatype="html">
+        <source>☐</source>
+        <target state="translated">☐</target>
+      </trans-unit>
       <trans-unit id="common.retry" datatype="html">
         <source>Réessayer</source>
         <target state="translated">Retry</target>

@@ -34,6 +34,25 @@ public enum EvaluationStage {
     CLOSED_EFFECTIVE,
 
     /**
+     * Jugé efficace, mais le dossier n'est pas clos : la clôture reste à poser.
+     *
+     * <p>Sans cet état, un dossier résolu dont l'efficacité venait d'être jugée
+     * repartait en {@link #AWAITING_EVALUATION} : l'écran RÉCLAMAIT une
+     * évaluation DÉJÀ FAITE, et le verdict s'affichait à côté, sur la même
+     * ligne. On ne peut pas demander un travail et en montrer le résultat dans
+     * la même phrase sans apprendre au lecteur à ne plus lire l'écran.
+     *
+     * <p>Le cas se produit normalement : un verdict porté depuis le 8D juge une
+     * ACTION (ADR 0131, 0132) et ne clôt pas le dossier, et une clôture peut
+     * être retenue par ailleurs — une non-conformité liée encore ouverte, par
+     * exemple.
+     *
+     * <p>Le formulaire y reste OUVERT : un verdict se révise (ADR 0108), et le
+     * fermer ici figerait le jugement au moment précis où il devient relisable.
+     */
+    EFFECTIVE_AWAITING_CLOSURE,
+
+    /**
      * Clos, mais sa vérification reste due (ADR 0147).
      *
      * <p>La clôture n'attend plus le verdict : elle se mesure un à deux mois
@@ -105,13 +124,34 @@ public enum EvaluationStage {
             return verificationOwed ? CLOSED_AWAITING_VERIFICATION : CLOSED_EFFECTIVE;
         }
         if (resolved) {
+            // UN VERDICT DEJA RENDU SE LIT. Cette branche sortait sans jamais
+            // regarder `lastVerdict` : un dossier resolu dont l'efficacite
+            // venait d'etre jugee repartait en AWAITING_EVALUATION, et l'ecran
+            // reclamait une evaluation deja faite, verdict affiche a cote.
+            //
+            // SEUL « EFFICACE » FAIT EXCEPTION, et la raison tient en une
+            // phrase : c'est le seul verdict qui NE RENVOIE PERSONNE
+            // TRAVAILLER. « Partiellement efficace » attendait une action
+            // complementaire, « inefficace » faisait reprendre l'analyse ; que
+            // le dossier soit de nouveau RESOLU signifie que ce travail est
+            // fait, et qu'un NOUVEAU jugement est du. Les rendre ici
+            // figerait l'ancien verdict et refuserait la seule chose a faire.
             // Un dossier SANS action n'est pas « prêt à évaluer » : il n'y a
             // rien dont on puisse vérifier l'efficacité. Et une action ajoutée
             // APRÈS la résolution reverrouille le formulaire — c'est le même
             // raisonnement que ClosureBlockerCode.ACTIONS_NOT_DONE, et la même
             // réponse.
             boolean allDone = actionsTotal > 0 && actionsDone == actionsTotal;
-            return allDone ? AWAITING_EVALUATION : ACTIONS_IN_PROGRESS;
+            if (!allDone) {
+                // LA GARDE PASSE AVANT LE VERDICT, et l'ordre inverse etait un
+                // defaut : un verdict rendu puis une action ajoutee laissait le
+                // dossier « juge efficace » alors qu'un travail courait encore,
+                // et rouvrait le formulaire que cette garde ferme.
+                return ACTIONS_IN_PROGRESS;
+            }
+            return lastVerdict == EffectivenessVerdict.EFFECTIVE
+                    ? EFFECTIVE_AWAITING_CLOSURE
+                    : AWAITING_EVALUATION;
         }
         if (lastVerdict == null) {
             return ACTIONS_IN_PROGRESS;
@@ -129,13 +169,21 @@ public enum EvaluationStage {
     /**
      * Le formulaire d'évaluation est-il ouvert dans cet état ?
      *
-     * <p>Un seul état l'ouvre, et c'est volontaire. Un dossier clos n'a plus à
-     * être jugé ; un dossier reparti en traitement doit d'abord être résolu de
-     * nouveau — sans quoi on jugerait l'action complémentaire avant de l'avoir
-     * menée, ce qui est précisément ce que le verrou empêche.
+     * <p>Le verrou tient sur UN point, et un seul : on ne juge pas l'effet d'un
+     * travail qu'on n'a pas mené. Un dossier dont les actions sont en cours
+     * reste donc fermé, et un dossier reparti en traitement doit d'abord être
+     * résolu de nouveau.
+     *
+     * <p>EN REVANCHE, UN VERDICT DÉJÀ RENDU NE FERME RIEN. Il se révise
+     * (ADR 0108), et c'est tout l'objet de la mesure par récidive : une
+     * récidive née après la clôture dément une efficacité déjà prononcée. Un
+     * formulaire fermé sur « efficace » aurait interdit d'enregistrer ce
+     * démenti depuis l'écran même qui sert à le constater.
      */
     public boolean allowsEvaluation() {
-        return this == AWAITING_EVALUATION || this == CLOSED_AWAITING_VERIFICATION;
+        return this == AWAITING_EVALUATION
+                || this == CLOSED_AWAITING_VERIFICATION
+                || this == EFFECTIVE_AWAITING_CLOSURE;
     }
 
     /** Le dossier compte-t-il encore parmi les sujets ouverts ? */

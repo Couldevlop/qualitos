@@ -77,6 +77,45 @@ class EvaluationStageTest {
     }
 
     @Test
+    void unDossierResoluDejaJugeEfficaceNAttendPlusDEvaluation() {
+        // LE DEFAUT REMONTE DE RECETTE. La branche « resolu » sortait sans
+        // jamais regarder le verdict : l'ecran reclamait une evaluation DEJA
+        // FAITE, avec le verdict « Efficace » affiche sur la meme ligne.
+        //
+        // Le cas se produit normalement : un verdict porte depuis le 8D juge
+        // une ACTION et ne clot pas le dossier.
+        assertThat(EvaluationStage.of(false, true, EffectivenessVerdict.EFFECTIVE, 2, 2, false))
+                .isEqualTo(EvaluationStage.EFFECTIVE_AWAITING_CLOSURE);
+    }
+
+    @Test
+    void uneActionAjouteeApresLeVerdictReverrouilleLeDossier() {
+        // L'ORDRE DES DEUX TESTS COMPTE. Place avant la garde, le verdict
+        // laissait le dossier « juge efficace » alors qu'un travail courait
+        // encore, et rouvrait le formulaire que cette garde ferme.
+        assertThat(EvaluationStage.of(false, true, EffectivenessVerdict.EFFECTIVE, 3, 2, false))
+                .isEqualTo(EvaluationStage.ACTIONS_IN_PROGRESS);
+        // Et un dossier SANS aucune action n'est pas « juge » non plus.
+        assertThat(EvaluationStage.of(false, true, EffectivenessVerdict.EFFECTIVE, 0, 0, false))
+                .isEqualTo(EvaluationStage.ACTIONS_IN_PROGRESS);
+    }
+
+    @Test
+    void unDossierJugeEfficaceSeRejugeQuandMeme() {
+        // Un verdict se REVISE (ADR 0108), et c'est tout l'objet de la mesure
+        // par recidive : une recidive nee apres la cloture dement une
+        // efficacite deja prononcee. Fermer le formulaire ici aurait interdit
+        // d'enregistrer ce dementi.
+        assertThat(EvaluationStage.EFFECTIVE_AWAITING_CLOSURE.allowsEvaluation()).isTrue();
+    }
+
+    @Test
+    void unDossierJugeEfficaceMaisNonClosResteUnSujetOuvert() {
+        // Son TRAVAIL n'est pas fini : la cloture reste a poser.
+        assertThat(EvaluationStage.EFFECTIVE_AWAITING_CLOSURE.stillOpen()).isTrue();
+    }
+
+    @Test
     void aNeverJudgedCaseThatIsNotResolvedIsSimplyAtWork() {
         assertThat(EvaluationStage.of(false, false, null, 2, 1, false))
                 .isEqualTo(EvaluationStage.ACTIONS_IN_PROGRESS);

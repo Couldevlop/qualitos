@@ -55,6 +55,10 @@ public class EffectivenessBoardService {
             EvaluationStage.CLOSED_AWAITING_VERIFICATION,
             EvaluationStage.COMPLEMENTARY_ACTION_EXPECTED,
             EvaluationStage.REOPENED,
+            // Juge efficace, cloture a poser : il reste un geste a faire, mais
+            // il ne s'agit plus d'un jugement. Il passe donc apres tout ce qui
+            // attend un verdict, et avant ce qui n'attend rien.
+            EvaluationStage.EFFECTIVE_AWAITING_CLOSURE,
             EvaluationStage.ACTIONS_IN_PROGRESS,
             EvaluationStage.CLOSED_EFFECTIVE);
 

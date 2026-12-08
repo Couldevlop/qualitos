@@ -87,8 +87,20 @@ public interface CapaCaseRepository extends JpaRepository<CapaCase, UUID> {
      * <p>Tous statuts, parce que c'est ce que mesure l'écran de récidive : un
      * dossier encore ouvert peut porter un « oui » prononcé sur une action, et
      * c'est justement celui-là qu'une récidive vient démentir.
+     *
+     * <p>LE « OUI » EST LA QUESTION, PAS SA REPONSE. Cette methode interrogeait
+     * {@code effectivenessVerified}, qui dit « la verification a eu lieu et
+     * elle est concluante » ; la specification demande les dossiers pour
+     * lesquels on a REPONDU OUI a l'evaluation d'efficacite, c'est-a-dire
+     * {@code verificationRequired}. L'ecart se voyait en recette : sur quatre
+     * dossiers portant la question, un seul s'affichait -- le seul deja juge
+     * efficace. Les trois autres etaient introuvables a l'endroit meme ou
+     * l'on vient mesurer si la CAPA a tenu, et nul ne pouvait les y juger.
+     *
+     * <p>Le champ porte d'ailleurs sa propre mise en garde : « a distinguer de
+     * {@code effectivenessVerified}, qui dit si elle a eu lieu ».
      */
-    List<CapaCase> findByTenantIdAndEffectivenessVerifiedTrueOrderByClosedAtDesc(UUID tenantId);
+    List<CapaCase> findByTenantIdAndVerificationRequiredTrueOrderByClosedAtDesc(UUID tenantId);
 
     /**
      * Les dossiers qui entrent dans la boucle d'efficacité (ADR 0108) : tous

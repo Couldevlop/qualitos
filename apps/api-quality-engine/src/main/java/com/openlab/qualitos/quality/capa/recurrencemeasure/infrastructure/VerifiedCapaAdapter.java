@@ -44,7 +44,7 @@ public class VerifiedCapaAdapter implements VerifiedCapaPort {
     public List<VerifiedCapa> findAnsweredEffective(UUID tenantId, ReaderScope scope) {
         List<VerifiedCapa> retenus = new ArrayList<>();
         for (CapaCase capa : capaCases
-                .findByTenantIdAndEffectivenessVerifiedTrueOrderByClosedAtDesc(tenantId)) {
+                .findByTenantIdAndVerificationRequiredTrueOrderByClosedAtDesc(tenantId)) {
             NonConformity source = ecartDe(tenantId, capa);
             // UN LECTEUR RESTREINT NE VOIT QUE SES ECARTS, et donc que les
             // dossiers nes de ses ecarts. Un dossier sans ecart d'origine -- ne

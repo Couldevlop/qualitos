@@ -88,7 +88,13 @@
           -->
           <div class="cards">
             <div class="card">
-              <span class="value">{{ s.averageRatePercent !== undefined ? s.averageRatePercent + ' %' : '—' }}</span>
+              <!--
+                `!= null` ET NON `!== undefined` : le serveur envoie un JSON
+                `null` quand aucun dossier n'est mesurable, et `null !==
+                undefined` est VRAI. La tuile affichait donc « null % » en
+                toutes lettres, la ou elle devait afficher un tiret.
+              -->
+              <span class="value">{{ s.averageRatePercent != null ? s.averageRatePercent + ' %' : '—' }}</span>
               <span class="label" i18n="@@capa.effectiveness.average">Efficacité moyenne</span>
               <span class="hint" i18n="@@capa.effectiveness.average-hint">Sur les seuls dossiers mesurables</span>
             </div>
@@ -151,7 +157,8 @@
               <ng-container matColumnDef="rate">
                 <th mat-header-cell *matHeaderCellDef i18n="@@capa.effectiveness.col-rate">Efficacité</th>
                 <td mat-cell *matCellDef="let row">
-                  <span *ngIf="row.ratePercent !== undefined" [class]="rateClass(row)">{{ row.ratePercent }} %</span>
+                  <!-- Meme piege : la cellule n'affichait qu'un « % » seul. -->
+                  <span *ngIf="row.ratePercent != null" [class]="rateClass(row)">{{ row.ratePercent }} %</span>
                   <span class="dim" *ngIf="row.ratePercent === undefined && row.status === 'IN_OBSERVATION'"
                         i18n="@@capa.effectiveness.too-early">Trop tôt pour conclure</span>
                   <span class="dim" *ngIf="row.ratePercent === undefined && row.status === 'NOT_MEASURABLE'"
@@ -247,21 +254,36 @@
                 </td>
               </ng-container>
 
-              <ng-container matColumnDef="timing">
-                <th mat-header-cell *matHeaderCellDef i18n="@@capa.recurrence.col-timing">
-                  Née avant / après la clôture
+              <ng-container matColumnDef="before">
+                <th mat-header-cell *matHeaderCellDef i18n="@@capa.recurrence.col-before">
+                  Récidive avant clôture
                 </th>
                 <td mat-cell *matCellDef="let row">
+                  <!-- UNE CASE QUI SE LIT DANS LES DEUX ETATS : le PPT demande
+                       « ☐ ou ☒ ». Un vide n'aurait pas dit si la question etait
+                       posee et repondue non, ou pas posee du tout. -->
                   <span class="timing" *ngIf="row.recurrenceBeforeClosure"
                         data-test="recidive-avant" i18n="@@capa.recurrence.before-closure">
                     ☒ avant
                   </span>
+                  <span class="timing timing--vide" *ngIf="!row.recurrenceBeforeClosure"
+                        data-test="recidive-avant-non"
+                        i18n="@@capa.recurrence.before-closure-no">☐</span>
+                </td>
+              </ng-container>
+
+              <ng-container matColumnDef="after">
+                <th mat-header-cell *matHeaderCellDef i18n="@@capa.recurrence.col-after">
+                  Récidive après clôture
+                </th>
+                <td mat-cell *matCellDef="let row">
                   <span class="timing timing--after" *ngIf="row.recurrenceAfterClosure"
                         data-test="recidive-apres" i18n="@@capa.recurrence.after-closure">
                     ☒ après
                   </span>
-                  <span class="dim" *ngIf="!row.recurrenceBeforeClosure && !row.recurrenceAfterClosure"
-                        i18n="@@capa.recurrence.no-timing">—</span>
+                  <span class="timing timing--vide" *ngIf="!row.recurrenceAfterClosure"
+                        data-test="recidive-apres-non"
+                        i18n="@@capa.recurrence.after-closure-no">☐</span>
                 </td>
               </ng-container>
 
