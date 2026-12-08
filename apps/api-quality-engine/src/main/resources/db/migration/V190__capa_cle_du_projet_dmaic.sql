@@ -1,5 +1,8 @@
 -- LE PROJET D'ORIGINE SE DESIGNE PAR SON IDENTIFIANT, PAS PAR SON TITRE.
 --
+-- Suite de la V187, qui a fait entrer `DMAIC_PROJECT` dans la contrainte de
+-- source et pose le TITRE du projet en reference.
+--
 -- Une action du plan d'actions d'un projet DMAIC ouvre son dossier CAPA avec
 -- le TITRE du projet pour reference. Ce titre se modifie : le jour ou on le
 -- corrige, tout renvoi vers le projet disparait, sans erreur et sans trace.
