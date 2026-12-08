@@ -57,7 +57,23 @@ statuts**. Les deux tiennent ensemble parce que la ligne paraît quand même, en
 disant que la réponse ne peut pas encore être posée. Un dossier encore ouvert
 peut porter un « oui » qu'une récidive dément, et c'est le cas le plus frais.
 
-### 3. La mesure par récidive est soumise à la portée du lecteur
+### 3. L'écart d'origine se retrouve par la référence, et par elle seule
+
+Deux chemins mènent d'un dossier à son écart, et ils ne disent pas la même
+chose. La colonne `capa_case_id` de l'écart ne se pose qu'à **l'escalade**, qui
+refuse un second dossier sur un même écart ; or un écart se résout par
+**plusieurs CAPA**, une action par dossier, toutes ouvertes par la porte
+ordinaire. Lire cette colonne aurait donc laissé sans écart toutes les CAPA sauf
+la première : elles seraient parues « nées d'un audit », sans récidive et sans
+contrainte — la mesure aurait été vide **sans rien signaler**, ce qui est pire
+qu'une erreur visible.
+
+La lecture retenue est celle que fait déjà le rapprochement de récidive : le
+**type de source** et la **référence** que la CAPA porte. Une seule définition
+de « l'écart derrière ce dossier » ; deux écrans ne peuvent pas répondre
+différemment à la même question.
+
+### 4. La mesure par récidive est soumise à la portée du lecteur
 
 Le tableau cite la référence et le titre de l'écart d'origine, puis ceux de
 chaque écart récidivant. C'est un **chemin détourné** vers ces écarts : sans le
@@ -70,7 +86,7 @@ lignes.
 Hors portée vaut **introuvable**, et non « interdit » : un refus distinct
 révélerait l'existence du dossier.
 
-### 4. Les exceptions d'un module héritent de celles que le socle traduit
+### 5. Les exceptions d'un module héritent de celles que le socle traduit
 
 Deux conseils de priorité `HIGHEST_PRECEDENCE` — celui du socle NC et celui d'un
 module — se consultent dans un ordre que rien ne fixe. La relecture d'un écart
@@ -83,7 +99,7 @@ Symétriquement, un conseil cadré par `assignableTypes` ne voit pas une excepti
 née ailleurs : le refus de `verifyEffectiveness` est traduit par le conseil du
 socle CAPA, prioritaire, et un `@WebMvcTest` tient cette dépendance.
 
-### 5. Le refus se lit, par le canal déclaré
+### 6. Le refus se lit, par le canal déclaré
 
 Le message de refus passe par `userMessage` — seul canal affichable (OWASP A09).
 Sans lui, l'écran retombait sur « Champs invalides — vérifiez le formulaire », un
@@ -108,8 +124,10 @@ quel côté de la clôture la récidive est née — était perdue.
 - `RecurrenceMeasureServiceTest` (14) : ports simulés ; la confirmation
   interdite est refusée **avant** toute écriture, et la portée descend aux deux
   ports.
-- `RecurrenceMeasureIntegrationTest` (12) : PostgreSQL ; l'écriture réelle par
-  `verifyEffectiveness`, le dossier qui sort du périmètre, le lecteur restreint.
+- `RecurrenceMeasureIntegrationTest` (14) : PostgreSQL ; l'écriture réelle par
+  `verifyEffectiveness`, le dossier qui sort du périmètre, le lecteur restreint,
+  et **la porte ordinaire** — un dossier dont l'écart ne porte pas
+  `capa_case_id`, cas que la lecture précédente manquait en silence.
 - `RecurrenceMeasureControllerTest` (7) et `NcRecurrenceControllerTest` (4) :
   chaque refus est traduit — 400 avec `userMessage`, 404 sans révéler, 409 du
   voisin — et jamais 500.
