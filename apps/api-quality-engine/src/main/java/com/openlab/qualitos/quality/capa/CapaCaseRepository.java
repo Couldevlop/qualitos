@@ -102,39 +102,22 @@ public interface CapaCaseRepository extends JpaRepository<CapaCase, UUID> {
      * parce que la jointure duplique le dossier autant de fois qu'il a
      * d'actions.
      *
-     * <p><b>Seuls les dossiers dont UNE ACTION attend sa vérification</b>
-     * d'efficacité (ADR 0073, 0088, 0131). Ce plan juge l'EFFET d'une action :
-     * sans cette décision il n'y a rien à juger, et la ligne ne faisait
-     * qu'allonger une liste de travaux à ne pas faire. {@code null} n'est pas
-     * un oui : c'est la question laissée ouverte.
+     * <p><b>TOUS LES DOSSIERS DU CLIENT, les rejetés exceptés.</b> Le plan
+     * n'exige plus qu'une vérification d'efficacité ait été promise, ni sur le
+     * dossier ni sur une de ses actions.
      *
-     * <p>Le prédicat porte sur l'ACTION et non sur le dossier, et c'est ce qui
-     * le rend juste. L'ADR 0131 pose que chaque action porte sa propre
-     * évaluation ; c'est elle que {@code verifyAction} interroge, et elle peut
-     * s'écarter de la décision prise à l'ouverture. Un dossier d'ENDIGUEMENT
-     * SEUL s'en trouve exclu sans qu'on ait à l'écrire : le domaine refuse
-     * toute vérification sur une action de confinement -- elle ne promet aucun
-     * effet à mesurer -- de sorte qu'aucune de ses actions ne peut porter le
-     * drapeau. Un dossier SANS AUCUNE action en est exclu de même : il n'y a
-     * rien à juger, et son obstacle à lui est le décompte des actions, que le
-     * registre dit déjà.
+     * <p>Ce filtre existait, et il a ete retire sur constat de recette : une
+     * CAPA ouverte sans cocher « vérification requise » — le cas de celles
+     * nées du 8D — N'ENTRAIT JAMAIS dans cet écran. Elle restait au registre,
+     * invisible au seul endroit qui sert à juger son effet, et la personne qui
+     * la cherchait n'avait aucun moyen de savoir pourquoi elle n'y était pas.
+     * Un écran qui tait ce qu'il omet est pire qu'un écran trop long.
      *
-     * <p><b>Le oui du dossier gouverne les actions qui n'ont rien tranché.</b>
-     * La décision de vérifier vit à deux niveaux : sur le dossier (ADR
-     * 0073/0108) et sur l'action (ADR 0131). N'admettre un dossier que par ses
-     * actions l'a fait disparaître de ce plan dès que le oui n'était écrit que
-     * sur lui — ce qui est le cas de deux chemins courants : la fiche CAPA
-     * ({@code updateCase} ne touche aucune action) et toute ligne antérieure à
-     * V177, qui a créé les colonnes de l'action SANS reprise. Le dossier
-     * restait au registre et sortait du plan : l'écart était invisible.
-     *
-     * <p>Le repli lit {@code NULL} pour ce que l'ADR 0131 dit qu'il est — « la
-     * question n'a pas été tranchée pour cette action » — et non pour un
-     * « non ». Trois bornes l'empêchent de trop ramener : un « non » explicite
-     * sur une action PRIME (sinon répondre ne servirait à rien) ; il faut une
-     * action qui ne soit pas un endiguement (le confinement arrête l'effet sans
-     * supprimer la cause, il ne promet rien à mesurer) ; et le dossier doit
-     * lui-même dire oui.
+     * <p>La spécification le demande en toutes lettres : le tableau porte les
+     * dossiers « tous statuts confondus ». Ce qui décide si l'on peut JUGER
+     * reste l'étape ({@code EvaluationStage}) : on ne juge pas l'effet d'un
+     * travail qu'on n'a pas mené. Lister et autoriser sont deux questions, et
+     * les confondre dans une requête rendait la première muette.
      *
      * <p>Non paginée à dessein, comme la mesure par récidive : les indicateurs
      * portent sur l'ensemble, et un taux calculé sur une page n'aurait aucun
@@ -145,15 +128,6 @@ public interface CapaCaseRepository extends JpaRepository<CapaCase, UUID> {
             left join fetch c.actions
             where c.tenantId = :tenantId
               and c.status not in :excludedStatuses
-              and (exists (select a.id from CapaAction a
-                           where a.capa = c and a.verificationRequired = true)
-                   or (c.verificationRequired = true
-                       and not exists (select a.id from CapaAction a
-                                       where a.capa = c
-                                         and a.verificationRequired is not null)
-                       and exists (select a.id from CapaAction a
-                                   where a.capa = c
-                                     and a.actionType <> com.openlab.qualitos.quality.capa.CapaActionType.CONTAINMENT)))
             """)
     List<CapaCase> findForEffectivenessBoard(
             @Param("tenantId") UUID tenantId,
@@ -180,15 +154,6 @@ public interface CapaCaseRepository extends JpaRepository<CapaCase, UUID> {
             left join fetch c.actions
             where c.tenantId = :tenantId
               and c.status not in :excludedStatuses
-              and (exists (select a.id from CapaAction a
-                           where a.capa = c and a.verificationRequired = true)
-                   or (c.verificationRequired = true
-                       and not exists (select a.id from CapaAction a
-                                       where a.capa = c
-                                         and a.verificationRequired is not null)
-                       and exists (select a.id from CapaAction a
-                                   where a.capa = c
-                                     and a.actionType <> com.openlab.qualitos.quality.capa.CapaActionType.CONTAINMENT)))
               and (c.ownerId = :user
                    or c.verificationAssigneeId = :user
                    or exists (select a.id from CapaAction a

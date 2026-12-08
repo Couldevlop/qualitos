@@ -412,6 +412,14 @@ export type EvaluationStage =
    */
   | 'CLOSED_AWAITING_VERIFICATION'
   | 'COMPLEMENTARY_ACTION_EXPECTED'
+  /**
+   * Jugé efficace, mais le dossier n'est pas clos : la clôture reste à poser.
+   *
+   * Le formulaire y est OUVERT, car un verdict se révise (ADR 0108) : une
+   * récidive née après la clôture dément une efficacité déjà prononcée, et
+   * c'est depuis cet écran qu'on enregistre ce démenti.
+   */
+  | 'EFFECTIVE_AWAITING_CLOSURE'
   | 'REOPENED';
 
 /** Une évaluation rendue : le jugement, le critère contre lequel il l'a été, et sa mesure. */
