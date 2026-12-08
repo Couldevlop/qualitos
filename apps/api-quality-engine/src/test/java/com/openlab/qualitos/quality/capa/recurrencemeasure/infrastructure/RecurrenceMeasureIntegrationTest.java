@@ -92,9 +92,15 @@ class RecurrenceMeasureIntegrationTest {
     UUID capaRepondueOui(String titre, String statut, String referenceSource) {
         return dans(() -> {
             UUID id = UUID.randomUUID();
+            // LE « OUI » EST LA QUESTION, PAS SA REPONSE. Ce banc posait
+            // `effectiveness_verified` -- « la verification a eu lieu et elle
+            // est concluante » -- la ou son nom annonce la question posee a
+            // l'ouverture, `verification_required`. Il tenait donc exactement
+            // la confusion qu'il aurait du attraper, et laissait passer un
+            // ecran qui ne montrait que les dossiers DEJA juges efficaces.
             em.createNativeQuery("INSERT INTO capa_cases (id, tenant_id, title, type, criticity,"
                             + " status, source_type, source_ref, owner_id,"
-                            + " effectiveness_verified, closed_at, created_at, updated_at)"
+                            + " verification_required, closed_at, created_at, updated_at)"
                             + " VALUES (?1, ?2, ?3, 'CORRECTIVE', 'HIGH', ?4,"
                             + " 'EXTERNAL_NON_CONFORMITY', ?7, ?6, true, ?5, now(), now())")
                     .setParameter(1, id).setParameter(2, tenant).setParameter(3, titre)
@@ -193,7 +199,7 @@ class RecurrenceMeasureIntegrationTest {
         UUID capa = dans(() -> {
             UUID id = UUID.randomUUID();
             em.createNativeQuery("INSERT INTO capa_cases (id, tenant_id, title, type, criticity,"
-                            + " status, source_type, owner_id, effectiveness_verified, closed_at,"
+                            + " status, source_type, owner_id, verification_required, closed_at,"
                             + " created_at, updated_at)"
                             + " VALUES (?1, ?2, 'Nee d''un audit', 'CORRECTIVE', 'HIGH', 'CLOSED',"
                             + " 'AUDIT', ?3, true, ?4, now(), now())")
@@ -269,6 +275,32 @@ class RecurrenceMeasureIntegrationTest {
     }
 
     @Test
+    @DisplayName("un dossier jamais jugé figure au tableau : c'est là qu'on le juge")
+    void leDossierPasEncoreJugeFigureAuTableau() {
+        // LE DEFAUT REMONTE DE RECETTE. L'ecran selectionnait
+        // `effectiveness_verified` -- « la verification a eu lieu et elle est
+        // concluante » -- la ou la specification demande les dossiers pour
+        // lesquels on a REPONDU OUI a l'evaluation d'efficacite.
+        //
+        // Sur quatre dossiers portant la question, un seul s'affichait : le
+        // seul DEJA juge efficace. Les trois autres etaient introuvables a
+        // l'endroit meme ou l'on vient mesurer si la CAPA a tenu, et nul ne
+        // pouvait les y juger -- l'ecran ne montrait que les dossiers dont il
+        // n'y avait plus rien a apprendre.
+        UUID jamaisJuge = capaRepondueOui("Jamais jugee", "CLOSED", "Ext-NC-2026-0041");
+        ecart("Ext-NC-2026-0041", "L'ecart d'origine", jamaisJuge, null);
+
+        assertThat(dans(() -> capaCases.findById(jamaisJuge)).orElseThrow()
+                .getEffectivenessVerified())
+                .as("le dossier n'a recu aucun verdict")
+                .isNull();
+
+        assertThat(dans(() -> measure.measure()).rows())
+                .extracting(RecurrenceMeasureDto.Row::capaId)
+                .contains(jamaisJuge);
+    }
+
+    @Test
     @DisplayName("LE VERDICT S'ÉCRIT VRAIMENT, par le chemin des évaluations")
     void leVerdictSEcritVraiment() {
         UUID capa = capaRepondueOui("Reprise de l'outil", "CLOSED", "Ext-NC-2026-0031");
@@ -287,10 +319,15 @@ class RecurrenceMeasureIntegrationTest {
         var ecrit = dans(() -> capaCases.findById(capa)).orElseThrow();
         assertThat(ecrit.getEffectivenessVerified()).isFalse();
 
-        // Et le dossier sort du perimetre : il n'est plus « repondu oui ».
+        // ET LE DOSSIER RESTE AU TABLEAU. Le perimetre est la QUESTION posee a
+        // l'ouverture, pas la reponse qu'on vient d'y faire : juger un dossier
+        // le ferait disparaitre de l'ecran ou on vient de le juger, et un
+        // verdict se revise (ADR 0108). C'est d'ailleurs tout l'objet de la
+        // mesure par recidive -- une recidive nee apres la cloture dement une
+        // efficacite deja prononcee, et il faut pouvoir l'enregistrer.
         assertThat(dans(() -> measure.measure()).rows())
                 .extracting(RecurrenceMeasureDto.Row::capaId)
-                .doesNotContain(capa);
+                .contains(capa);
     }
 
     @Test
@@ -308,8 +345,8 @@ class RecurrenceMeasureIntegrationTest {
 
         assertThat(dans(() -> capaCases.findById(capa)).orElseThrow()
                 .getEffectivenessVerified())
-                .as("rien n'a ete ecrit")
-                .isTrue();
+                .as("rien n'a ete ecrit : le verdict reste a rendre")
+                .isNull();
     }
 
     @Test
