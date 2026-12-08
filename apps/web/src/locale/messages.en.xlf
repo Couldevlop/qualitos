@@ -10546,6 +10546,10 @@ Customer portal</target>
         <source>Responsable</source>
         <target state="translated">Responsible</target>
       </trans-unit>
+      <trans-unit id="capa.detail.progress-open-dmaic" datatype="html">
+        <source>Ouvrir le projet DMAIC</source>
+        <target state="translated">Open the DMAIC project</target>
+      </trans-unit>
       <trans-unit id="nav.cout-qualite" datatype="html">
         <source>Coûts de non-qualité</source>
         <target state="translated">Cost of quality</target>

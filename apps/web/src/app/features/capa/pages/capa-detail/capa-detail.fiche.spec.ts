@@ -258,4 +258,33 @@ describe('CapaDetailComponent — la fiche', () => {
     expect(hote().querySelector('.info-card')?.textContent)
       .toContain('Étiquetage lot 4471 illisible');
   });
+
+  /**
+   * LE PROJET DMAIC D'ORIGINE EST UN LIEN, comme l'ecart.
+   *
+   * Une action nee d'un plan d'actions se relit dans le projet qui l'a
+   * decidee ; on y retournait par le registre, en recherchant le titre.
+   */
+  it('ouvre le projet DMAIC d’origine depuis la fiche de l’action', () => {
+    setup(dossier({
+      sourceType: 'DMAIC_PROJECT',
+      sourceRef: 'Rebuts ligne 3',
+      sourceDmaicProject: { id: 'prj-7', title: 'Rebuts ligne 3' }
+    }));
+
+    const lien = hote().querySelector('[data-test="capa-source-dmaic"]');
+    expect(lien).not.toBeNull();
+    expect(lien?.textContent).toContain('Rebuts ligne 3');
+    // La cible est lue sur la directive : le routeur est simule dans ce banc,
+    // et `href` y vaut « / » quelle que soit la destination.
+    expect(fixture.componentInstance.projetDmaicLien('prj-7')).toEqual(['/dmaic', 'prj-7']);
+  });
+
+  it('ne montre aucun lien de projet quand le serveur n’en a pas resolu', () => {
+    // Projet supprime, ou deux homonymes : le serveur ne tire pas au sort, et
+    // l'ecran n'invente pas un renvoi qu'il n'a pas recu.
+    setup(dossier({ sourceType: 'DMAIC_PROJECT', sourceRef: 'Rebuts ligne 3' }));
+
+    expect(hote().querySelector('[data-test="capa-source-dmaic"]')).toBeNull();
+  });
 });

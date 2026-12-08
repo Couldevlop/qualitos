@@ -1297,7 +1297,7 @@ class NcServiceTest {
                 CapaCriticity.HIGH, com.openlab.qualitos.quality.capa.CapaStatus.OPEN,
                 CapaSourceType.NON_CONFORMITY, n.getReference(), OWNER, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null,
-                java.util.List.of(), null, java.util.List.of());
+                java.util.List.of(), null, null, java.util.List.of());
         when(capaService.openCase(demande, CapaSourceType.NON_CONFORMITY, n.getReference())).thenReturn(ouvert);
         when(repo.save(n)).thenReturn(n);
 
@@ -1328,7 +1328,7 @@ class NcServiceTest {
                 com.openlab.qualitos.quality.capa.CapaStatus.OPEN,
                 CapaSourceType.EXTERNAL_NON_CONFORMITY, n.getReference(), OWNER, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null,
-                java.util.List.of(), null, java.util.List.of());
+                java.util.List.of(), null, null, java.util.List.of());
         when(capaService.openCase(demande, CapaSourceType.EXTERNAL_NON_CONFORMITY, n.getReference()))
                 .thenReturn(ouvert);
         when(repo.save(n)).thenReturn(n);
@@ -1369,7 +1369,7 @@ class NcServiceTest {
                 CapaCriticity.HIGH, com.openlab.qualitos.quality.capa.CapaStatus.OPEN,
                 CapaSourceType.NON_CONFORMITY, n.getReference(), OWNER, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null,
-                java.util.List.of(), null, java.util.List.of());
+                java.util.List.of(), null, null, java.util.List.of());
     }
 
     @Test

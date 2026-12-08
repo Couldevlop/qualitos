@@ -501,6 +501,88 @@ class ResolutionServiceTest {
         assertThat(service.missing(PROJET, List.of(SheetSection.MEASURE))).isEmpty();
     }
 
+    /**
+     * NI « SOLUTIONS RETENUES » NI « PLAN DE SURVEILLANCE » NE FERMENT LA PORTE.
+     *
+     * <p>Le contenu d'essai les remplit : ce banc les laisse BLANCHES, repond a
+     * toutes les questions des deux phases, et tombe si l'exigence revient.
+     *
+     * <p>Ameliorer se tient par son PLAN D'ACTIONS, qui dit deja ce qui est
+     * fait, par qui et pour quand ; exiger en plus une redaction libre faisait
+     * recopier le plan en prose. Controler porte deja la question « Un plan de
+     * surveillance a-t-il ete developpe ? » : un cadre obligatoire par-dessus
+     * posait deux fois la meme question.
+     */
+    @Test
+    void lesSynthesesAmeliorerEtControlerNeSontPasExigees() {
+        Map<String, String> answers = new HashMap<>();
+        for (SheetQuestion q : service.settings().questions()) {
+            if (q.section() == SheetSection.IMPROVE || q.section() == SheetSection.CONTROL) {
+                answers.put(q.code(), "YES");
+            }
+        }
+        ResolutionContent c = contenu(answers);
+        service.save(PROJET, new ResolutionContent(
+                c.clientName(), c.claimNumber(), c.problemOwner(), c.team(), c.openedOn(),
+                c.closedOn(), c.severity(), c.failureTypeCode(), c.customerSymptoms(), c.answers(),
+                c.measureSummary(), c.containmentMeasures(), c.rootCause(),
+                null, null, c.whys(), c.actions(), c.ishikawaId()));
+
+        assertThat(service.missing(PROJET, List.of(SheetSection.IMPROVE))).isEmpty();
+        assertThat(service.missing(PROJET, List.of(SheetSection.CONTROL))).isEmpty();
+    }
+
+    /**
+     * LE RAPPORT SE REND AVEC CES DEUX CADRES VIDES.
+     *
+     * <p>Les rendre facultatifs a rendu cet etat ATTEIGNABLE sur un projet
+     * clos. Un rapport qui tomberait la-dessus se decouvrirait au moment de le
+     * remettre au client -- le pire moment.
+     */
+    @Test
+    void leRapportSeRendAvecLesDeuxSynthesesVides() {
+        ResolutionContent c = contenu(new HashMap<>());
+        service.save(PROJET, new ResolutionContent(
+                c.clientName(), c.claimNumber(), c.problemOwner(), c.team(), c.openedOn(),
+                c.closedOn(), c.severity(), c.failureTypeCode(), c.customerSymptoms(), c.answers(),
+                c.measureSummary(), c.containmentMeasures(), c.rootCause(),
+                null, null, c.whys(), c.actions(), c.ishikawaId()));
+
+        byte[] pdf = service.claimReport(PROJET);
+
+        assertThat(pdf).startsWith('%', 'P', 'D', 'F');
+        assertThat(rendu[0].bestSolutions()).isNull();
+        assertThat(rendu[0].surveillance()).isNull();
+    }
+
+    /**
+     * EN REVANCHE, « Cause racine » ET « Action de confinement » FERMENT TOUJOURS.
+     *
+     * <p>Sans ce banc, ouvrir deux verrous en aurait ouvert quatre sans que rien
+     * ne le dise : une cause racine vide laisse un projet se clore sur un
+     * diagnostic qui n'a jamais ete pose.
+     */
+    @Test
+    void laCauseRacineEtLeConfinementFermentToujours() {
+        Map<String, String> answers = new HashMap<>();
+        for (SheetQuestion q : service.settings().questions()) {
+            if (q.section() == SheetSection.ANALYZE || q.section() == SheetSection.CONTAIN) {
+                answers.put(q.code(), "YES");
+            }
+        }
+        ResolutionContent c = contenu(answers);
+        service.save(PROJET, new ResolutionContent(
+                c.clientName(), c.claimNumber(), c.problemOwner(), c.team(), c.openedOn(),
+                c.closedOn(), c.severity(), c.failureTypeCode(), c.customerSymptoms(), c.answers(),
+                c.measureSummary(), null, null, c.retainedSolutions(), c.surveillancePlan(),
+                c.whys(), List.of(), c.ishikawaId()));
+
+        assertThat(service.missing(PROJET, List.of(SheetSection.ANALYZE)))
+                .contains("Cause racine");
+        assertThat(service.missing(PROJET, List.of(SheetSection.CONTAIN)))
+                .contains("Action de confinement");
+    }
+
     // ---------- clôture du projet ----------
 
     @Test

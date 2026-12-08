@@ -10546,6 +10546,10 @@ Portail clients</source>
         <source>Responsable</source>
         <target state="translated">担当</target>
       </trans-unit>
+      <trans-unit id="capa.detail.progress-open-dmaic" datatype="html">
+        <source>Ouvrir le projet DMAIC</source>
+        <target state="translated">DMAIC プロジェクトを開く</target>
+      </trans-unit>
       <trans-unit id="nav.cout-qualite" datatype="html">
         <source>Coûts de non-qualité</source>
         <target state="translated">品質コスト</target>

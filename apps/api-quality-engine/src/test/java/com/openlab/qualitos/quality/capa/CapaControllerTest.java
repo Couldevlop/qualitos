@@ -488,7 +488,7 @@ class CapaControllerTest {
                 null, null, null,
                 null, null, null, null,
                 Instant.now(), Instant.now(), List.of(),
-                new CapaDto.LinkedNonConformity(NC, "NC-2026-0018", "Étiquetage lot 4471 illisible"), List.of()));
+                new CapaDto.LinkedNonConformity(NC, "NC-2026-0018", "Étiquetage lot 4471 illisible"), null, List.of()));
 
         mockMvc.perform(get("/api/v1/capa/cases/{id}", CAPA))
                 .andExpect(status().isOk())
@@ -530,7 +530,7 @@ class CapaControllerTest {
                 null, null, null, null,
                 null, null, null,
                 null, null, null, null,
-                Instant.now(), Instant.now(), List.of(), null, List.of());
+                Instant.now(), Instant.now(), List.of(), null, null, List.of());
     }
 
     private CapaDto.ActionResponse actionResp() {

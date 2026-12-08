@@ -432,6 +432,8 @@ public class QualityObjectiveService {
                         niveau.criticity(),
                         CapaSourceType.QUALITY_OBJECTIVE,
                         source,
+                        // Ne nait pas d'un projet DMAIC.
+                        null,
                         req.ownerId(),
                         blankToNull(req.ownerName()),
                         req.dueDate(),

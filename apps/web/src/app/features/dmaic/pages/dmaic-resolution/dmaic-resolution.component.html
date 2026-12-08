@@ -216,6 +216,7 @@
           <h3 class="sous-titre" *ngIf="g.label">{{ g.label }}</h3>
           <ol class="questions">
             <li *ngFor="let q of g.questions" class="question" [attr.data-test]="'q-' + q.code"
+                [class.question--texte]="q.answerType === 'TEXT'"
                 [class.question--manque]="missingCodes.has(q.code)"
                 [class.question--attente]="pending(q) && !missingCodes.has(q.code)">
               <span class="question__label" [id]="'ql-' + q.code">{{ q.label }}
