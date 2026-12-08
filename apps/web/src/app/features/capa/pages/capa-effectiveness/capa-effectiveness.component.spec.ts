@@ -154,6 +154,36 @@ describe('CapaEffectivenessComponent', () => {
     expect(texte).not.toContain('%');
   }));
 
+  it('un taux absent s’affiche en tiret, jamais « null % »', fakeAsync(() => {
+    // LE SERVEUR ENVOIE `null`, PAS `undefined` : le taux est un `Integer`
+    // cote Java. Les gardes testaient `!== undefined`, et `null !== undefined`
+    // est VRAI -- la tuile affichait « null % » en toutes lettres, et la
+    // cellule un « % » tout seul. Les bancs voisins passaient `undefined` :
+    // ils tenaient le cas qui ne se produit pas, et manquaient celui qui se
+    // produit toujours.
+    service.effectiveness.and.returnValue(of(summary({
+      measured: 0, notMeasurable: 1, averageRatePercent: null,
+      rows: [row({ status: 'NOT_MEASURABLE', ratePercent: null, occurrencesBefore: 0 })]
+    })));
+
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    const texte = fixture.nativeElement.textContent ?? '';
+    expect(texte).not.toContain('null');
+    expect(texte).toContain('—');
+  }));
+
+  it('un taux absent n’est pas peint comme un mauvais taux', () => {
+    // Avec `null`, les deux comparaisons de rateClass etaient fausses et la
+    // methode retombait sur « rate-poor » : l'ecran annoncait EN ROUGE une
+    // mauvaise efficacite pour des dossiers dont on ne sait rien.
+    expect(component.rateClass(row({ ratePercent: null }))).toBe('rate-unknown');
+    expect(component.rateClass(row({ ratePercent: 0 }))).toBe('rate-poor');
+    expect(component.rateClass(row({ ratePercent: 92 }))).toBe('rate-good');
+  });
+
   it('nomme l’absence d’occurrence antérieure au lieu de conclure', fakeAsync(() => {
     service.effectiveness.and.returnValue(of(summary({
       measured: 0, notMeasurable: 1, averageRatePercent: undefined,

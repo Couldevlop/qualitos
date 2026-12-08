@@ -358,7 +358,8 @@ export interface CapaEffectivenessRow {
   occurrencesBefore: number;
   occurrencesAfter: number;
   /** Absent quand le statut interdit de conclure. */
-  ratePercent?: number;
+  /** `null` quand le taux n'est pas mesurable : le serveur rend un `Integer`. */
+  ratePercent?: number | null;
   aggravated: boolean;
   daysObserved: number;
   daysInWindow: number;
@@ -373,7 +374,8 @@ export interface CapaEffectivenessSummary {
   measured: number;
   inObservation: number;
   notMeasurable: number;
-  averageRatePercent?: number;
+  /** `null` quand aucun dossier n'est mesurable : le serveur rend un `Integer`. */
+  averageRatePercent?: number | null;
   aggravated: number;
   declaredButFailed: number;
   /** Le perimetre depassait la borne de lecture : les plus anciens sont ecartes. */

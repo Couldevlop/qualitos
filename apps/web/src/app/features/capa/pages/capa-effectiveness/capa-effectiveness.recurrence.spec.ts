@@ -162,7 +162,7 @@ describe('CapaEffectivenessComponent — mesure par récidive', () => {
       .toContain('2');
   });
 
-  it('les colonnes suivent l'ordre de la spécification', () => {
+  it('les colonnes suivent l’ordre de la spécification', () => {
     // L'ORDRE EST UNE EXIGENCE, pas une presentation. Il a ete releve a la
     // POSITION des formes de la diapositive, et non a l'ordre du texte
     // extrait du fichier : celui-ci suit l'ordre interne des formes et ne dit

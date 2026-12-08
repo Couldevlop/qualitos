@@ -244,7 +244,12 @@ export class CapaEffectivenessComponent implements OnInit {
   }
 
   rateClass(row: CapaEffectivenessRow): string {
-    if (row.ratePercent === undefined) return 'rate-unknown';
+    // `== null` ET NON `=== undefined` : le serveur rend un `Integer`, donc un
+    // JSON `null` quand le taux n'est pas mesurable. Les deux comparaisons qui
+    // suivent etaient alors fausses toutes les deux, et la methode retombait
+    // sur « rate-poor » : l'ecran annoncait EN ROUGE une mauvaise efficacite
+    // pour des dossiers dont on ne sait simplement rien.
+    if (row.ratePercent == null) return 'rate-unknown';
     if (row.ratePercent >= 70) return 'rate-good';
     if (row.ratePercent >= 30) return 'rate-fair';
     return 'rate-poor';
