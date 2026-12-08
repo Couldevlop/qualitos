@@ -43,8 +43,22 @@ export class CapaEffectivenessComponent implements OnInit {
    * et une ligne qui n'a aucune récidive affichait alors deux cases vides côte
    * à côte sans qu'on sache laquelle lire.
    */
-  readonly recurrenceColumns = ['closedAt', 'count', 'timing', 'capa', 'sourceNc',
-                                'recurrences', 'confirm'];
+  /**
+   * L'ORDRE DES COLONNES EST CELUI DU PPT, releve a la position des formes de
+   * la diapositive 4 : CAPA, l'ecart externe d'origine et son titre, les
+   * ecarts recidivants, la date de cloture, le compte, la recidive avant
+   * cloture, la recidive apres cloture, la confirmation.
+   *
+   * <p>Il ne se deduit PAS de l'ordre du texte extrait du fichier : celui-ci
+   * suit l'ordre interne des formes, qui ne dit rien de leur place a l'ecran.
+   * S'y fier faisait commencer le tableau par la date, la ou la specification
+   * commence par le dossier dont on parle.
+   *
+   * <p>« Avant » et « apres » sont DEUX colonnes. Le PPT permet de les reunir,
+   * et les enumere separement ; l'ordre demande est le sien.
+   */
+  readonly recurrenceColumns = ['capa', 'sourceNc', 'recurrences', 'closedAt',
+    'count', 'before', 'after', 'confirm'];
   readonly windows = [3, 6, 12];
 
   summary?: CapaEffectivenessSummary;

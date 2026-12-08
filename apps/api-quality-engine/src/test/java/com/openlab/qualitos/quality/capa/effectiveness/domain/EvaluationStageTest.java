@@ -89,6 +89,18 @@ class EvaluationStageTest {
     }
 
     @Test
+    void uneActionAjouteeApresLeVerdictReverrouilleLeDossier() {
+        // L'ORDRE DES DEUX TESTS COMPTE. Place avant la garde, le verdict
+        // laissait le dossier « juge efficace » alors qu'un travail courait
+        // encore, et rouvrait le formulaire que cette garde ferme.
+        assertThat(EvaluationStage.of(false, true, EffectivenessVerdict.EFFECTIVE, 3, 2, false))
+                .isEqualTo(EvaluationStage.ACTIONS_IN_PROGRESS);
+        // Et un dossier SANS aucune action n'est pas « juge » non plus.
+        assertThat(EvaluationStage.of(false, true, EffectivenessVerdict.EFFECTIVE, 0, 0, false))
+                .isEqualTo(EvaluationStage.ACTIONS_IN_PROGRESS);
+    }
+
+    @Test
     void unDossierJugeEfficaceSeRejugeQuandMeme() {
         // Un verdict se REVISE (ADR 0108), et c'est tout l'objet de la mesure
         // par recidive : une recidive nee apres la cloture dement une

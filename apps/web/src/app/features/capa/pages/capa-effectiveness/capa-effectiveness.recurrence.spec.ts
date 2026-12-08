@@ -162,6 +162,29 @@ describe('CapaEffectivenessComponent — mesure par récidive', () => {
       .toContain('2');
   });
 
+  it('les colonnes suivent l'ordre de la spécification', () => {
+    // L'ORDRE EST UNE EXIGENCE, pas une presentation. Il a ete releve a la
+    // POSITION des formes de la diapositive, et non a l'ordre du texte
+    // extrait du fichier : celui-ci suit l'ordre interne des formes et ne dit
+    // rien de leur place a l'ecran. S'y fier faisait commencer le tableau par
+    // la date, la ou la specification commence par le dossier dont on parle.
+    expect(component.recurrenceColumns).toEqual([
+      'capa', 'sourceNc', 'recurrences', 'closedAt',
+      'count', 'before', 'after', 'confirm'
+    ]);
+  });
+
+  it('« avant » et « après » sont deux colonnes, cochées ou non', () => {
+    service.recurrenceMeasure.and.returnValue(of(mesure([SANS])));
+    component.onTabChange(1);
+    fixture.detectChanges();
+
+    // Le PPT demande « ☐ ou ☒ ». Une cellule vide n'aurait pas distingue
+    // « repondu non » de « pas renseigne ».
+    expect(fixture.nativeElement.querySelector('[data-test="recidive-avant-non"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-test="recidive-apres-non"]')).not.toBeNull();
+  });
+
   it('« avant » ne laisse cocher que « oui »', () => {
     service.recurrenceMeasure.and.returnValue(of(mesure([AVANT])));
     component.onTabChange(1);

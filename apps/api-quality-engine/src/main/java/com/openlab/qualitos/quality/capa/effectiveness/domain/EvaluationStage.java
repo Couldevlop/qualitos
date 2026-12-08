@@ -136,16 +136,22 @@ public enum EvaluationStage {
             // le dossier soit de nouveau RESOLU signifie que ce travail est
             // fait, et qu'un NOUVEAU jugement est du. Les rendre ici
             // figerait l'ancien verdict et refuserait la seule chose a faire.
-            if (lastVerdict == EffectivenessVerdict.EFFECTIVE) {
-                return EFFECTIVE_AWAITING_CLOSURE;
-            }
             // Un dossier SANS action n'est pas « prêt à évaluer » : il n'y a
             // rien dont on puisse vérifier l'efficacité. Et une action ajoutée
             // APRÈS la résolution reverrouille le formulaire — c'est le même
             // raisonnement que ClosureBlockerCode.ACTIONS_NOT_DONE, et la même
             // réponse.
             boolean allDone = actionsTotal > 0 && actionsDone == actionsTotal;
-            return allDone ? AWAITING_EVALUATION : ACTIONS_IN_PROGRESS;
+            if (!allDone) {
+                // LA GARDE PASSE AVANT LE VERDICT, et l'ordre inverse etait un
+                // defaut : un verdict rendu puis une action ajoutee laissait le
+                // dossier « juge efficace » alors qu'un travail courait encore,
+                // et rouvrait le formulaire que cette garde ferme.
+                return ACTIONS_IN_PROGRESS;
+            }
+            return lastVerdict == EffectivenessVerdict.EFFECTIVE
+                    ? EFFECTIVE_AWAITING_CLOSURE
+                    : AWAITING_EVALUATION;
         }
         if (lastVerdict == null) {
             return ACTIONS_IN_PROGRESS;

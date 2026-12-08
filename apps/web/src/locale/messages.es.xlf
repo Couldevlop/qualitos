@@ -30298,6 +30298,22 @@ historial de 12 meses</target>
         <source>Jugé efficace, à clôturer</source>
         <target state="translated">Juzgado eficaz, por cerrar</target>
       </trans-unit>
+      <trans-unit id="capa.recurrence.col-before" datatype="html">
+        <source>Récidive avant clôture</source>
+        <target state="translated">Reincidencia antes del cierre</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.col-after" datatype="html">
+        <source>Récidive après clôture</source>
+        <target state="translated">Reincidencia después del cierre</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.before-closure-no" datatype="html">
+        <source>☐</source>
+        <target state="translated">☐</target>
+      </trans-unit>
+      <trans-unit id="capa.recurrence.after-closure-no" datatype="html">
+        <source>☐</source>
+        <target state="translated">☐</target>
+      </trans-unit>
       <trans-unit id="common.retry" datatype="html">
         <source>Réessayer</source>
         <target state="translated">Reintentar</target>

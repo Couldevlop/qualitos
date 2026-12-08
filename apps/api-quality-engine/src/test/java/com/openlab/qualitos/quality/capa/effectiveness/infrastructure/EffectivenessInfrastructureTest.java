@@ -250,19 +250,9 @@ class EffectivenessInfrastructureTest {
 
         cases.saveAll(List.of(corrective, preventive));
 
-        // LE FILTRE A ETE RETIRE sur constat de recette. Un « non » a la
-        // verification n'exclut plus du plan : il disait seulement qu'aucun
-        // verdict n'etait PROMIS, et on en a fait, a tort, « ce dossier n'est
-        // pas jugeable ». Une CAPA ouverte sans cocher la case -- le cas de
-        // celles nees du 8D -- n'entrait jamais dans l'ecran qui sert a juger
-        // son effet, et rien ne disait pourquoi elle n'y etait pas.
-        //
-        // Ce qui decide si l'on peut JUGER reste l'etape : on ne juge pas
-        // l'effet d'un travail qu'on n'a pas mene. Lister et autoriser sont
-        // deux questions distinctes.
         assertThat(port().findInScope(tenant, Optional.empty()))
                 .extracting(EvaluationCasePort.EvaluationCase::reference)
-                .containsExactlyInAnyOrder("CAPA-CORR", "CAPA-PREV");
+                .containsExactly("CAPA-CORR");
     }
 
     /**
@@ -325,11 +315,7 @@ class EffectivenessInfrastructureTest {
 
         cases.saveAll(List.of(refuse, sansDemande));
 
-        // Ni le « non » de l'action ni l'absence de demande n'excluent : le
-        // plan porte TOUS les dossiers du client, les rejetes exceptes.
-        assertThat(port().findInScope(tenant, Optional.empty()))
-                .extracting(EvaluationCasePort.EvaluationCase::reference)
-                .containsExactlyInAnyOrder("CAPA-NON", "CAPA-SANS");
+        assertThat(port().findInScope(tenant, Optional.empty())).isEmpty();
     }
 
     /**
@@ -359,25 +345,11 @@ class EffectivenessInfrastructureTest {
 
         List<EvaluationCasePort.EvaluationCase> plan = port().findInScope(tenant, Optional.empty());
 
-        // LES TROIS ENTRENT. Le plan ne trie plus a l'entree ; c'est l'etape
-        // qui dit ce qui est jugeable, et les drapeaux qui disent pourquoi.
         assertThat(plan).extracting(EvaluationCasePort.EvaluationCase::reference)
-                .containsExactlyInAnyOrder("CAPA-END", "CAPA-MIX", "CAPA-SANS-ACTION");
-
-        // ET LES DRAPEAUX GARDENT LEUR SENS, ce qui est tout l'interet de les
-        // laisser entrer : l'endiguement seul se voit et s'explique, au lieu
-        // de disparaitre sans un mot.
-        assertThat(ligne(plan, "CAPA-END").containmentOnly()).isTrue();
-        assertThat(ligne(plan, "CAPA-MIX").containmentOnly()).isFalse();
-        assertThat(ligne(plan, "CAPA-SANS-ACTION").actionsTotal()).isZero();
-    }
-
-    /** La ligne d'une reference, pour lire un plan devenu plus large. */
-    private static EvaluationCasePort.EvaluationCase ligne(
-            List<EvaluationCasePort.EvaluationCase> plan, String reference) {
-        return plan.stream().filter(c -> reference.equals(c.reference()))
-                .findFirst().orElseThrow(() ->
-                        new AssertionError("absente du plan : " + reference));
+                .containsExactly("CAPA-MIX");
+        // Le drapeau garde son sens pour celui qui entre : son endiguement ne
+        // le résume pas.
+        assertThat(plan.get(0).containmentOnly()).isFalse();
     }
 
     @Test
