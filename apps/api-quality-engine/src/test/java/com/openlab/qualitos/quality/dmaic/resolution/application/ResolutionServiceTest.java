@@ -57,7 +57,11 @@ class ResolutionServiceTest {
     FakeSettings settings;
     FakePhotos photos;
     FakeStorage storage;
+    /** Le jour ou le projet a ete cree : il sert de date d'ouverture par defaut. */
+    static final LocalDate CREATION = LocalDate.of(2026, 9, 15);
+
     List<String> journal;
+    Map<UUID, ResolutionPorts.CapaState> dossiers;
     ClaimReport[] rendu;
     UUID tenantCourant;
     ResolutionService service;
@@ -69,6 +73,7 @@ class ResolutionServiceTest {
         photos = new FakePhotos();
         storage = new FakeStorage();
         journal = new ArrayList<>();
+        dossiers = new HashMap<>();
         rendu = new ClaimReport[1];
         tenantCourant = TENANT;
         ResolutionPorts.Context context = new ResolutionPorts.Context() {
@@ -84,7 +89,18 @@ class ResolutionServiceTest {
             @Override public void photoAdded(SheetPhoto p, UUID a) { journal.add("photo+" + p.slot()); }
             @Override public void photoRemoved(SheetPhoto p, UUID a) { journal.add("photo-" + p.slot()); }
         };
-        service = new ResolutionService(context, projets, sheets, settings, photos, storage, ishikawas, audit,
+        ResolutionPorts.Capas capas = (t, ids) -> {
+            Map<UUID, ResolutionPorts.CapaState> etats = new HashMap<>();
+            for (UUID id : ids) {
+                ResolutionPorts.CapaState etat = dossiers.get(id);
+                if (etat != null) {
+                    etats.put(id, etat);
+                }
+            }
+            return etats;
+        };
+        service = new ResolutionService(context, projets, sheets, settings, photos, storage, ishikawas,
+                capas, audit,
                 r -> {
                     rendu[0] = r;
                     return new byte[]{'%', 'P', 'D', 'F'};
@@ -280,16 +296,144 @@ class ResolutionServiceTest {
         assertThat(r.ownerName()).isEqualTo("Alice");
         assertThat(r.severity()).isEqualTo("1 - Sévère");
         assertThat(r.failureType()).startsWith("V10 - Defect - Linear");
-        // Les trois questions clés de « Définir » du modèle client, avec leur libellé.
-        assertThat(r.define()).extracting(ClaimReport.Answer::question).hasSize(3);
-        assertThat(r.define()).extracting(ClaimReport.Answer::answer).containsExactly("Fissure à la base", null, null);
-        assertThat(r.containmentMeasures()).isEqualTo("Tri");
-        assertThat(r.containmentPlan()).isEqualTo("Confiner le stock");
-        assertThat(r.bestSolutions()).isNull();
-        assertThat(r.surveillance()).isEqualTo("Audit mensuel du taux de rebut");
-        assertThat(r.actions()).extracting(ClaimReport.Action::action, ClaimReport.Action::status)
+        // TOUTES les questions du catalogue paraissent, étape par étape : elles
+        // sont toutes exigées pour clore la fiche, donc aucune ne se taît.
+        assertThat(r.steps()).extracting(ClaimReport.Step::title)
+                .containsExactly("D : Définir — étape 1", "M : Mesurer — étape 2",
+                        "A : Analyser — étape 3", "I : Améliorer — étape 4",
+                        "C : Contrôler — étape 5");
+        assertThat(reponses(r, "D : Définir — étape 1")).hasSize(14);
+        assertThat(reponse(r, "Quel est le problème et comment a-t-il été identifié ?"))
+                .isEqualTo("Fissure à la base");
+        assertThat(reponse(r, "Avons-nous des preuves matérielles du problème ?")).isEqualTo("Oui");
+        assertThat(reponse(r, "Quel est le plan d'action temporaire pour contenir le problème ?"))
+                .isEqualTo("Confiner le stock");
+        assertThat(reponse(r, "Décrivez les meilleures solutions sélectionnées.")).isNull();
+        assertThat(prose(r, "Mesures conservatoires")).isEqualTo("Tri");
+        assertThat(prose(r, "Solutions retenues")).isEqualTo("Nouvel outil");
+        assertThat(prose(r, "Cause racine")).isEqualTo("Outil");
+        assertThat(actions(r, "Plan d'actions (dossiers CAPA)"))
+                .extracting(ClaimReport.Action::action, ClaimReport.Action::status)
                 .containsExactly(org.assertj.core.groups.Tuple.tuple("Changer", "Ouverte"));
-        assertThat(r.ishikawaCauses()).isEmpty();
+        assertThat(figures(r, "Diagramme d'Ishikawa")).isEmpty();
+    }
+
+    /** Le libellé de la troisième question de « Définir » porte sur le PRODUIT, pas sur le problème. */
+    @Test
+    void laTroisiemeQuestionDeDefinirDemandeLeProduit() {
+        service.claimReport(PROJET);
+
+        assertThat(reponses(rendu[0], "D : Définir — étape 1"))
+                .extracting(ClaimReport.Answer::question)
+                .contains("Quel est le produit concerné (n° de pièce, de lot, etc.) ?");
+    }
+
+    /**
+     * LE DOSSIER DECIDE. Une action close depuis le module CAPA laissait la
+     * ligne de la fiche sur son dernier etat enregistre -- « Ouverte », à 0 %,
+     * sans date de cloture -- et le rapport client l'imprimait tel quel.
+     */
+    @Test
+    void uneActionCloseDansSonDossierSortCloseAuRapport() {
+        UUID capa = UUID.randomUUID();
+        service.save(PROJET, avecAction(new ActionLine(CREATION, "Changer", null, ActionStatus.OPEN,
+                LocalDate.of(2026, 11, 2), null, 0, null, capa)));
+        dossiers.put(capa, new ResolutionPorts.CapaState(ActionStatus.CLOSED, LocalDate.of(2026, 11, 20)));
+
+        service.claimReport(PROJET);
+
+        assertThat(actions(rendu[0], "Plan d'actions (dossiers CAPA)"))
+                .extracting(ClaimReport.Action::status, ClaimReport.Action::percent,
+                        ClaimReport.Action::doneOn)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("Clôturée", 100,
+                        LocalDate.of(2026, 11, 20)));
+    }
+
+    /** Une ligne sans dossier garde le statut qu'elle porte : rien à quoi s'aligner. */
+    @Test
+    void uneLigneSansDossierGardeSonStatut() {
+        service.save(PROJET, avecAction(new ActionLine(CREATION, "Changer", null, ActionStatus.IN_PROGRESS,
+                null, null, 40, null)));
+
+        service.claimReport(PROJET);
+
+        assertThat(actions(rendu[0], "Plan d'actions (dossiers CAPA)"))
+                .extracting(ClaimReport.Action::status, ClaimReport.Action::percent)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("En cours", 40));
+    }
+
+    /** Un dossier qui n'est pas clos ne force ni les 100 % ni la date de clôture. */
+    @Test
+    void unDossierEnCoursNeForcePasLAchevement() {
+        UUID capa = UUID.randomUUID();
+        service.save(PROJET, avecAction(new ActionLine(CREATION, "Changer", null, ActionStatus.OPEN,
+                null, null, 30, null, capa)));
+        dossiers.put(capa, new ResolutionPorts.CapaState(ActionStatus.IN_REVIEW, null));
+
+        service.claimReport(PROJET);
+
+        assertThat(actions(rendu[0], "Plan d'actions (dossiers CAPA)"))
+                .extracting(ClaimReport.Action::status, ClaimReport.Action::percent,
+                        ClaimReport.Action::doneOn)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("En revue", 30, null));
+    }
+
+    /**
+     * Une action close dont le dossier ne dit pas QUAND garde la date deja
+     * inscrite : mieux vaut celle que la fiche connaît qu'une case vide.
+     */
+    @Test
+    void uneActionCloseSansDateDeDossierGardeLaSienne() {
+        UUID capa = UUID.randomUUID();
+        service.save(PROJET, avecAction(new ActionLine(CREATION, "Changer", null, ActionStatus.OPEN,
+                null, LocalDate.of(2026, 10, 5), 0, null, capa)));
+        dossiers.put(capa, new ResolutionPorts.CapaState(ActionStatus.CLOSED, null));
+
+        service.claimReport(PROJET);
+
+        assertThat(actions(rendu[0], "Plan d'actions (dossiers CAPA)"))
+                .extracting(ClaimReport.Action::doneOn)
+                .containsExactly(LocalDate.of(2026, 10, 5));
+    }
+
+    /**
+     * La date de creation du PROJET tient lieu de date d'ouverture tant que la
+     * fiche n'en porte pas : elle se constate, elle ne se saisit pas.
+     */
+    @Test
+    void laDateDOuvertureVientDuProjetQuandLaFicheNEnAPas() {
+        service.claimReport(PROJET);
+
+        assertThat(rendu[0].openedOn()).isEqualTo(CREATION);
+    }
+
+    /** Une date d'ouverture saisie l'emporte sur celle du projet. */
+    @Test
+    void uneDateDOuvertureSaisieResteCelleQuiSort() {
+        service.save(PROJET, contenu(Map.of()));
+
+        service.claimReport(PROJET);
+
+        assertThat(rendu[0].openedOn()).isEqualTo(LocalDate.of(2026, 10, 1));
+    }
+
+    /** Les études rattachées ne paraissent que COCHÉES. */
+    @Test
+    void lesEtudesNeParaissentQueCochees() {
+        service.claimReport(PROJET);
+        assertThat(coches(rendu[0], "Études rattachées")).isNull();
+
+        ResolutionContent c = contenu(Map.of());
+        service.save(PROJET, new ResolutionContent(c.clientName(), c.claimNumber(), c.problemOwner(), c.team(),
+                c.openedOn(), c.closedOn(), c.severity(), c.failureTypeCode(), c.customerSymptoms(),
+                c.answers(), c.measureSummary(), c.containmentMeasures(), c.rootCause(),
+                c.retainedSolutions(), c.surveillancePlan(), c.whys(), c.actions(), c.ishikawaId(),
+                false, true, true));
+
+        service.claimReport(PROJET);
+
+        assertThat(coches(rendu[0], "Études rattachées"))
+                .containsExactly("Étude Cp/Cpk et carte de contrôle", "Gage R&R");
     }
 
     @Test
@@ -300,8 +444,10 @@ class ResolutionServiceTest {
         assertThat(rendu[0].severity()).isNull();
         assertThat(rendu[0].failureType()).isNull();
         assertThat(rendu[0].ownerName()).isNull();
-        assertThat(rendu[0].define()).allSatisfy(a -> assertThat(a.answer()).isNull());
-        assertThat(rendu[0].whys()).isEmpty();
+        assertThat(reponses(rendu[0], "D : Définir — étape 1"))
+                .isNotEmpty()
+                .allSatisfy(a -> assertThat(a.answer()).isNull());
+        assertThat(figures(rendu[0], "5 pourquoi")).isEmpty();
     }
 
     @Test
@@ -324,6 +470,78 @@ class ResolutionServiceTest {
         assertThat(ResolutionService.readable(AnswerType.YES_NO, "AUTRE")).isEqualTo("AUTRE");
     }
 
+    // ---------- lire le rapport ----------
+
+    /** Tous les blocs du rapport, toutes étapes confondues. */
+    static List<ClaimReport.Block> blocs(ClaimReport r) {
+        return r.steps().stream().flatMap(e -> e.blocks().stream()).toList();
+    }
+
+    /** Les questions d'une étape, par son titre. */
+    static List<ClaimReport.Answer> reponses(ClaimReport r, String etape) {
+        return r.steps().stream().filter(e -> e.title().equals(etape))
+                .flatMap(e -> e.blocks().stream())
+                .filter(ClaimReport.Questions.class::isInstance)
+                .map(ClaimReport.Questions.class::cast)
+                .flatMap(q -> q.answers().stream())
+                .toList();
+    }
+
+    /** La réponse à une question, par son libellé ; nulle si la question n'a pas été posée. */
+    static String reponse(ClaimReport r, String question) {
+        return blocs(r).stream().filter(ClaimReport.Questions.class::isInstance)
+                .map(ClaimReport.Questions.class::cast)
+                .flatMap(q -> q.answers().stream())
+                .filter(a -> a.question().equals(question))
+                .map(ClaimReport.Answer::answer)
+                .findFirst().orElse(null);
+    }
+
+    /** Un texte libre, par son intitulé ; nul quand le bloc est absent. */
+    static String prose(ClaimReport r, String label) {
+        return blocs(r).stream().filter(ClaimReport.Prose.class::isInstance)
+                .map(ClaimReport.Prose.class::cast)
+                .filter(p -> p.label().equals(label))
+                .map(ClaimReport.Prose::text)
+                .findFirst().orElse(null);
+    }
+
+    /** Un tableau d'actions, par son intitulé. */
+    static List<ClaimReport.Action> actions(ClaimReport r, String label) {
+        return blocs(r).stream().filter(ClaimReport.Actions.class::isInstance)
+                .map(ClaimReport.Actions.class::cast)
+                .filter(a -> a.label().equals(label))
+                .flatMap(a -> a.lines().stream())
+                .toList();
+    }
+
+    /** Des schémas, par leur intitulé. */
+    static List<ClaimReport.Figure> figures(ClaimReport r, String label) {
+        return blocs(r).stream().filter(ClaimReport.Figures.class::isInstance)
+                .map(ClaimReport.Figures.class::cast)
+                .filter(f -> f.label().equals(label))
+                .flatMap(f -> f.figures().stream())
+                .toList();
+    }
+
+    /** Les cases cochées, par leur intitulé ; nulles quand le bloc est absent. */
+    static List<String> coches(ClaimReport r, String label) {
+        return blocs(r).stream().filter(ClaimReport.Checks.class::isInstance)
+                .map(ClaimReport.Checks.class::cast)
+                .filter(c -> c.label().equals(label))
+                .map(ClaimReport.Checks::items)
+                .findFirst().orElse(null);
+    }
+
+    /** La fiche de référence, dont on remplace la seule ligne d'action. */
+    static ResolutionContent avecAction(ActionLine ligne) {
+        ResolutionContent c = contenu(Map.of());
+        return new ResolutionContent(c.clientName(), c.claimNumber(), c.problemOwner(), c.team(),
+                c.openedOn(), c.closedOn(), c.severity(), c.failureTypeCode(), c.customerSymptoms(),
+                c.answers(), c.measureSummary(), c.containmentMeasures(), c.rootCause(),
+                c.retainedSolutions(), c.surveillancePlan(), c.whys(), List.of(ligne), c.ishikawaId());
+    }
+
     // ---------- ports en mémoire ----------
 
     /**
@@ -339,7 +557,8 @@ class ResolutionServiceTest {
         @Override
         public Optional<ResolutionPorts.ProjectHeader> find(UUID tenantId, UUID projectId) {
             return tenantId.equals(TENANT) && projectId.equals(PROJET)
-                    ? Optional.of(new ResolutionPorts.ProjectHeader(PROJET, "Fissures carter", "Carters fissurés"))
+                    ? Optional.of(new ResolutionPorts.ProjectHeader(PROJET, "Fissures carter",
+                            "Carters fissurés", CREATION))
                     : Optional.empty();
         }
 
@@ -551,8 +770,8 @@ class ResolutionServiceTest {
         byte[] pdf = service.claimReport(PROJET);
 
         assertThat(pdf).startsWith('%', 'P', 'D', 'F');
-        assertThat(rendu[0].bestSolutions()).isNull();
-        assertThat(rendu[0].surveillance()).isNull();
+        assertThat(prose(rendu[0], "Solutions retenues")).isNull();
+        assertThat(prose(rendu[0], "Plan de surveillance")).isNull();
     }
 
     /**

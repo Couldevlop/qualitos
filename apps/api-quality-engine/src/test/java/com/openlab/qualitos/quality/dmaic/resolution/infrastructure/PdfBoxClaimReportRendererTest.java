@@ -8,35 +8,64 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Le rapport client suit la feuille du classeur : en-tête, puis les cinq
- * étapes ; une rubrique vide se dit, un long texte passe à la page suivante.
+ * Le rapport client suit l'ordre que l'application lui donne : en-tête, puis
+ * les étapes et leurs blocs. Une rubrique obligatoire vide se dit ; un long
+ * texte passe à la page suivante ; un schéma se trace et ne se recopie pas.
  */
 class PdfBoxClaimReportRendererTest {
 
     final PdfBoxClaimReportRenderer renderer = new PdfBoxClaimReportRenderer();
 
+    static final ClaimReport.Figure ARETE = new ClaimReport.Figure(ClaimReport.FigureKind.FISHBONE,
+            "Carters fissurés en sortie de presse",
+            List.of(new ClaimReport.Node("Machines", "Outil usé", 1),
+                    new ClaimReport.Node("Méthodes", "Instruction pas claire", 1),
+                    new ClaimReport.Node("Machines", "Jeu de matrice", 1)));
+
+    static final ClaimReport.Figure DESCENTE = new ClaimReport.Figure(ClaimReport.FigureKind.WHY_CHAIN,
+            "Pourquoi le problème est-il survenu ?",
+            List.of(new ClaimReport.Node("FACT", "Bavure en pied de carter", 1),
+                    new ClaimReport.Node("WHY", "Outil usé", 2),
+                    new ClaimReport.Node("ROOT", "Absence de compteur de coups", 3),
+                    new ClaimReport.Node("ACTION", "Poser un compteur de coups", 4)));
+
     static ClaimReport rapport(String surveillance) {
         return new ClaimReport("Acme Industrie", "CL-2026-042", "Fissures carter", "Alice Martin",
                 LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 20), "1 - Sévère",
                 "V10 - Defect - Linear, cracks, tears, seams, broken, etc. and a much longer tail that is cut",
-                List.of(new ClaimReport.Answer("Quel est le problème et comment a-t-il été identifié ?",
-                                "Fissure à la base du carter"),
-                        new ClaimReport.Answer("Quelle est la quantité ?", null)),
-                null, "Tri à 100 % du stock", "Isolement des lots",
-                List.of(new ClaimReport.Action("Trier le stock suspect", "Endiguement", "Élevée", "Alice",
-                        "Clôturée", LocalDate.of(2026, 9, 30), LocalDate.of(2026, 9, 30), 100)),
-                List.of(new ClaimReport.Answer("Machines", "Outil usé")),
-                List.of(new ClaimReport.Why("Pourquoi le problème est-il survenu ?", "Bavure",
-                        List.of("Outil usé", "Absence de compteur"), true, "Compteur de coups")),
-                "Absence de compteur", "Nouvel outil",
-                List.of(new ClaimReport.Action("Changer l'outil", "Corrective", "Moyenne", "Bob", "En cours",
-                        LocalDate.of(2026, 10, 5), null, 50)),
-                surveillance);
+                List.of(
+                        new ClaimReport.Step("D : Définir — étape 1", List.of(
+                                new ClaimReport.Questions(List.of(
+                                        new ClaimReport.Answer(
+                                                "Quel est le problème et comment a-t-il été identifié ?",
+                                                "Fissure à la base du carter"),
+                                        new ClaimReport.Answer("Quelle est la quantité ?", null))))),
+                        new ClaimReport.Step("M : Mesurer — étape 2", List.of(
+                                new ClaimReport.Prose("Synthèse des mesures", "Tri à 100 % du stock"))),
+                        new ClaimReport.Step("A : Analyser — étape 3", List.of(
+                                new ClaimReport.Prose("Mesures conservatoires", "Isolement des lots"),
+                                new ClaimReport.Actions("Actions de confinement", List.of(
+                                        new ClaimReport.Action("Trier le stock suspect", "Endiguement",
+                                                "Élevée", "Alice", "Clôturée", LocalDate.of(2026, 9, 25),
+                                                LocalDate.of(2026, 9, 30), 100))),
+                                new ClaimReport.Checks("Études rattachées", List.of("Gage R&R")),
+                                new ClaimReport.Figures("Diagramme d'Ishikawa", List.of(ARETE)),
+                                new ClaimReport.Figures("5 pourquoi", List.of(DESCENTE)))),
+                        new ClaimReport.Step("I : Améliorer — étape 4", List.of(
+                                new ClaimReport.Prose("Solutions retenues", "Nouvel outil"),
+                                new ClaimReport.Actions("Plan d'actions (dossiers CAPA)", List.of(
+                                        new ClaimReport.Action("Changer l'outil", "Corrective", "Moyenne",
+                                                "Bob", "En cours", LocalDate.of(2026, 10, 5), null, 50))))),
+                        new ClaimReport.Step("C : Contrôler — étape 5", List.of(
+                                new ClaimReport.Questions(List.of(new ClaimReport.Answer(
+                                        "Le plan de surveillance élimine-t-il la récurrence ?",
+                                        surveillance)))))));
     }
 
     static String texte(byte[] pdf) throws IOException {
@@ -49,19 +78,71 @@ class PdfBoxClaimReportRendererTest {
     void lesCinqEtapesEtLEnTeteSontEcrits() throws IOException {
         String t = texte(renderer.render(rapport("Contrôle horaire")));
 
-        assertThat(t).contains("Rapport d'action corrective client DMAIC", "Acme Industrie", "CL-2026-042",
+        assertThat(t).contains(PdfBoxClaimReportRenderer.TITLE, "Acme Industrie", "CL-2026-042",
                 "Alice Martin", "01/10/2026", "20/10/2026", "1 - Sévère", "Fissure à la base du carter",
-                "Tri à 100 % du stock", "Isolement des lots", "Machines : Outil usé", "Pourquoi 2 : Absence de compteur",
-                "cause racine", "Compteur de coups", "Nouvel outil", "Contrôle horaire",
+                "Tri à 100 % du stock", "Isolement des lots", "Nouvel outil", "Contrôle horaire",
                 "étape 1", "étape 2", "étape 3", "étape 4", "étape 5",
-                "Plan d'action temporaire", "Diagramme d'Ishikawa", "5 pourquoi", "Plan d'actions",
+                "Diagramme d'Ishikawa", "5 pourquoi", "Plan d'actions",
                 "Le plan de surveillance élimine-t-il");
-        // Les actions sortent en TABLEAU, aux colonnes du registre CAPA : le
-        // confinement en phase Analyser, le plan d'actions en phase Améliorer.
-        assertThat(t).contains("Intitulé Nature Criticité Statut Responsable Échéance");
-        assertThat(t).contains("Trier le stock suspect Endiguement Élevée Clôturée Alice 30/09/2026");
-        assertThat(t).contains("Changer l'outil Corrective Moyenne En cours Bob 05/10/2026");
+        // Une question sans réponse se dit, elle ne se tait pas.
         assertThat(t).contains(PdfBoxClaimReportRenderer.EMPTY);
+        // Une case cochée sort en liste, pas en phrase.
+        assertThat(t).contains("Études rattachées", "- Gage R&R");
+    }
+
+    /** Le titre est celui que le client nomme, et c'est aussi celui du document. */
+    @Test
+    void leTitreEstCeluiDuClient() throws IOException {
+        byte[] pdf = renderer.render(rapport("x"));
+
+        assertThat(texte(pdf)).contains("Customer DMAIC report");
+        try (PDDocument doc = Loader.loadPDF(pdf)) {
+            assertThat(doc.getDocumentInformation().getTitle()).isEqualTo("Customer DMAIC report CL-2026-042");
+        }
+    }
+
+    /**
+     * La dernière colonne porte la DATE DE CLÔTURE, et non plus l'échéance :
+     * sur un rapport qui se lit le problème traité, ce qu'un client vérifie,
+     * c'est quand l'action a été close.
+     */
+    @Test
+    void lesActionsSortentEnTableauAvecLeurDateDeCloture() throws IOException {
+        String t = texte(renderer.render(rapport("Contrôle horaire")));
+
+        assertThat(t).contains("Intitulé Nature Criticité Statut Responsable Date de clôture Avanc.");
+        assertThat(t).contains("Trier le stock suspect Endiguement Élevée Clôturée Alice 30/09/2026 100 %");
+        // L'action en cours n'a pas de date de clôture : la case se lit « — ».
+        assertThat(t).contains("Changer l'outil Corrective Moyenne En cours Bob — 50 %");
+        // L'échéance a quitté le tableau : 25/09 et 05/10 n'y paraissent plus.
+        assertThat(t).doesNotContain("25/09/2026", "05/10/2026");
+    }
+
+    /**
+     * L'Ishikawa et les 5 pourquoi sont TRACÉS. Le texte extrait porte donc les
+     * étiquettes du schéma — catégories, rails de la descente — et non des
+     * lignes « catégorie : libellé ».
+     */
+    @Test
+    void lesSchemasSontTracesEtNonRecopiesEnTexte() throws IOException {
+        String t = texte(renderer.render(rapport("Contrôle horaire")));
+
+        assertThat(t).contains("Carters fissurés en sortie de presse", "Machines", "Méthodes",
+                "Outil usé", "Instruction pas claire", "Jeu de matrice");
+        assertThat(t).contains("Constat", "Bavure en pied de carter", "Pourquoi 2", "Cause racine",
+                "Absence de compteur de coups", "Action", "Poser un compteur de coups");
+        assertThat(t).doesNotContain("Machines : Outil usé");
+    }
+
+    /** Un diagramme ouvert puis laissé vide se dit : une épine nue passerait pour un défaut de rendu. */
+    @Test
+    void unSchemaSansNoeudSeDit() throws IOException {
+        ClaimReport vide = new ClaimReport(null, null, "Projet", null, null, null, null, null,
+                List.of(new ClaimReport.Step("A : Analyser — étape 3", List.of(
+                        new ClaimReport.Figures("Diagramme d'Ishikawa", List.of(
+                                new ClaimReport.Figure(ClaimReport.FigureKind.FISHBONE, null, List.of())))))));
+
+        assertThat(texte(renderer.render(vide))).contains("(sans énoncé)", "Ouvert, mais laissé vide.");
     }
 
     @Test
@@ -75,10 +156,31 @@ class PdfBoxClaimReportRendererTest {
         }
     }
 
+    /** Une descente plus longue qu'une page se poursuit à la suivante, barreau entier. */
+    @Test
+    void uneLongueDescentePasseALaPageSuivante() throws IOException {
+        List<ClaimReport.Node> barreaux = new ArrayList<>();
+        for (int i = 1; i <= 40; i++) {
+            barreaux.add(new ClaimReport.Node("WHY", ("Raison " + i + " détaillée ").repeat(4), i));
+        }
+        ClaimReport r = new ClaimReport(null, null, "Projet", null, null, null, null, null,
+                List.of(new ClaimReport.Step("A : Analyser — étape 3", List.of(
+                        new ClaimReport.Figures("5 pourquoi", List.of(new ClaimReport.Figure(
+                                ClaimReport.FigureKind.WHY_CHAIN, "Longue descente", barreaux)))))));
+
+        try (PDDocument doc = Loader.loadPDF(renderer.render(r))) {
+            assertThat(doc.getNumberOfPages()).isGreaterThan(1);
+            assertThat(new PDFTextStripper().getText(doc)).contains("Pourquoi 40");
+        }
+    }
+
     @Test
     void unRapportViergeSortQuandMeme() throws IOException {
         String t = texte(renderer.render(new ClaimReport(null, null, "Projet", null, null, null, null, null,
-                List.of(), null, null, null, List.of(), List.of(), List.of(), null, null, List.of(), null)));
+                List.of(new ClaimReport.Step("D : Définir — étape 1", List.of(
+                        new ClaimReport.Questions(List.of()),
+                        new ClaimReport.Actions("Plan d'actions (dossiers CAPA)", List.of()),
+                        new ClaimReport.Figures("Diagramme d'Ishikawa", List.of())))))));
 
         assertThat(t).contains("Projet", PdfBoxClaimReportRenderer.EMPTY);
     }

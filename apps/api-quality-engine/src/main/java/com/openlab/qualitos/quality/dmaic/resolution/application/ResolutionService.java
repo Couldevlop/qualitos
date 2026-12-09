@@ -16,14 +16,18 @@ import com.openlab.qualitos.quality.dmaic.resolution.domain.SheetPhoto;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.SheetQuestion;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.SheetSection;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.WhyBranch;
+import com.openlab.qualitos.quality.dmaic.resolution.domain.WhyChain;
 import com.openlab.qualitos.quality.nonconformity.storage.UploadedBinaryGuard;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -42,6 +46,7 @@ public class ResolutionService {
     private final ResolutionPorts.Photos photos;
     private final ResolutionPorts.PhotoStorage storage;
     private final ResolutionPorts.Ishikawas ishikawas;
+    private final ResolutionPorts.Capas capas;
     private final ResolutionPorts.Audit audit;
     private final ResolutionPorts.ClaimReportRenderer renderer;
     private final Clock clock;
@@ -50,7 +55,8 @@ public class ResolutionService {
     public ResolutionService(ResolutionPorts.Context context, ResolutionPorts.Projects projects,
                              ResolutionPorts.Sheets sheets, ResolutionPorts.Settings settingsStore,
                              ResolutionPorts.Photos photos, ResolutionPorts.PhotoStorage storage,
-                             ResolutionPorts.Ishikawas ishikawas, ResolutionPorts.Audit audit,
+                             ResolutionPorts.Ishikawas ishikawas, ResolutionPorts.Capas capas,
+                             ResolutionPorts.Audit audit,
                              ResolutionPorts.ClaimReportRenderer renderer, Clock clock) {
         this.context = context;
         this.projects = projects;
@@ -59,6 +65,7 @@ public class ResolutionService {
         this.photos = photos;
         this.storage = storage;
         this.ishikawas = ishikawas;
+        this.capas = capas;
         this.audit = audit;
         this.renderer = renderer;
         this.clock = clock;
@@ -121,7 +128,7 @@ public class ResolutionService {
         // franchir (`completionBlockers`) : rien ne se clôt plus tôt
         // qu'avant, c'est la main de trop qui disparaît. Le projet mis en
         // attente ou annulé n'est pas touché.
-        if (completionBlockers(settings, saved.getContent()).isEmpty()) {
+        if (completionBlockers(settings, reconciled(tenant, project, saved.getContent())).isEmpty()) {
             projects.completeIfSettled(tenant, projectId, now);
         }
         return view(project, saved, true, settings, tenant);
@@ -228,10 +235,10 @@ public class ResolutionService {
      */
     public List<String> completionBlockers(UUID projectId) {
         UUID tenant = context.requireTenantId();
-        project(tenant, projectId);
-        ResolutionContent c = sheets.findByProject(tenant, projectId)
+        ResolutionPorts.ProjectHeader project = project(tenant, projectId);
+        ResolutionContent c = reconciled(tenant, project, sheets.findByProject(tenant, projectId)
                 .map(ResolutionSheet::getContent)
-                .orElseGet(ResolutionContent::empty);
+                .orElseGet(ResolutionContent::empty));
         return completionBlockers(settingsOf(tenant), c);
     }
 
@@ -305,43 +312,167 @@ public class ResolutionService {
 
     // ---------- rapport client ----------
 
+    /**
+     * Le rapport d'action corrective client.
+     *
+     * <p>Il reprend TOUTES les questions du catalogue, étape par étape, dans
+     * l'ordre du catalogue : elles sont toutes exigées pour clore la fiche
+     * ({@link #missing}), et un rapport client qui en tairait une le laisserait
+     * conclure sur un dossier qu'il n'a pas vu en entier. Ce qui est facultatif
+     * — les synthèses, les études — ne paraît que renseigné.
+     */
     public byte[] claimReport(UUID projectId) {
         UUID tenant = context.requireTenantId();
         ResolutionPorts.ProjectHeader project = project(tenant, projectId);
         ResolutionSettings settings = settingsOf(tenant);
-        ResolutionContent c = sheets.findByProject(tenant, projectId)
+        ResolutionContent c = reconciled(tenant, project, sheets.findByProject(tenant, projectId)
                 .map(ResolutionSheet::getContent)
-                .orElseGet(ResolutionContent::empty);
-        List<ClaimReport.Answer> causes = c.ishikawaId() == null ? List.of()
-                : ishikawas.causes(tenant, c.ishikawaId()).stream()
-                        .map(k -> new ClaimReport.Answer(k.category(), k.label())).toList();
+                .orElseGet(ResolutionContent::empty));
         return renderer.render(new ClaimReport(c.clientName(), c.claimNumber(), project.title(),
                 c.problemOwner() == null ? null : c.problemOwner().name(), c.openedOn(), c.closedOn(),
                 severityLabel(settings, c.severity()), failureTypeLabel(settings, c.failureTypeCode()),
-                answers(settings, c, REPORT_DEFINE), c.measureSummary(), answer(settings, c, REPORT_CONTAINMENT),
-                c.containmentMeasures(), containmentActions(c), causes, whys(c), c.rootCause(),
-                answer(settings, c, REPORT_SOLUTIONS), actions(c),
-                answer(settings, c, REPORT_SURVEILLANCE)));
+                steps(tenant, settings, c)));
     }
 
-    /** Les questions que le modèle de rapport client reprend, par leur code de catalogue. */
-    static final List<String> REPORT_DEFINE = List.of("DEF-01", "DEF-03", "DEF-14");
-    static final String REPORT_CONTAINMENT = "CON-04";
-    static final String REPORT_SOLUTIONS = "AME-04";
-    static final String REPORT_SURVEILLANCE = "CTL-05";
+    /**
+     * Les cinq étapes du rapport, et ce que chacune porte dans l'ordre.
+     *
+     * <p>L'ordre est celui de la FICHE à l'écran : un lecteur qui a rempli la
+     * fiche retrouve le rapport dans la même suite, sans avoir à chercher où sa
+     * réponse est passée.
+     */
+    private List<ClaimReport.Step> steps(UUID tenant, ResolutionSettings settings, ResolutionContent c) {
+        List<ClaimReport.Step> etapes = new ArrayList<>();
+        etapes.add(new ClaimReport.Step("D : Définir — étape 1",
+                List.of(questions(settings, c, SheetSection.DEFINE))));
 
-    /** Les questions demandées, avec leur libellé du catalogue ; une question retirée du catalogue est omise. */
-    static List<ClaimReport.Answer> answers(ResolutionSettings settings, ResolutionContent c, List<String> codes) {
-        List<ClaimReport.Answer> out = new ArrayList<>();
-        for (String code : codes) {
-            settings.question(code).ifPresent(q -> out.add(new ClaimReport.Answer(q.label(),
-                    readableOrNull(q.answerType(), c.answers().get(code)))));
+        List<ClaimReport.Block> mesurer = new ArrayList<>();
+        mesurer.add(questions(settings, c, SheetSection.MEASURE));
+        addProse(mesurer, "Synthèse des mesures", c.measureSummary());
+        etapes.add(new ClaimReport.Step("M : Mesurer — étape 2", mesurer));
+
+        List<ClaimReport.Block> analyser = new ArrayList<>();
+        analyser.add(questions(settings, c, SheetSection.CONTAIN));
+        addProse(analyser, "Mesures conservatoires", c.containmentMeasures());
+        analyser.add(new ClaimReport.Actions("Actions de confinement", containmentActions(c)));
+        analyser.add(questions(settings, c, SheetSection.ANALYZE));
+        addChecks(analyser, c);
+        analyser.add(new ClaimReport.Figures("Diagramme d'Ishikawa", ishikawaFigures(tenant, c)));
+        analyser.add(new ClaimReport.Figures("5 pourquoi", whyFigures(c)));
+        addProse(analyser, "Cause racine", c.rootCause());
+        etapes.add(new ClaimReport.Step("A : Analyser — étape 3", analyser));
+
+        List<ClaimReport.Block> ameliorer = new ArrayList<>();
+        ameliorer.add(questions(settings, c, SheetSection.IMPROVE));
+        addProse(ameliorer, "Solutions retenues", c.retainedSolutions());
+        ameliorer.add(new ClaimReport.Actions("Plan d'actions (dossiers CAPA)", actions(c)));
+        etapes.add(new ClaimReport.Step("I : Améliorer — étape 4", ameliorer));
+
+        List<ClaimReport.Block> controler = new ArrayList<>();
+        controler.add(questions(settings, c, SheetSection.CONTROL));
+        addProse(controler, "Plan de surveillance", c.surveillancePlan());
+        etapes.add(new ClaimReport.Step("C : Contrôler — étape 5", controler));
+        return etapes;
+    }
+
+    /** Un texte libre ne paraît que RENSEIGNÉ : il est facultatif, et un cadre vide n'apprend rien. */
+    private static void addProse(List<ClaimReport.Block> blocs, String label, String texte) {
+        if (texte != null && !texte.isBlank()) {
+            blocs.add(new ClaimReport.Prose(label, texte));
         }
-        return out;
     }
 
-    static String answer(ResolutionSettings settings, ResolutionContent c, String code) {
-        return settings.question(code).map(q -> readableOrNull(q.answerType(), c.answers().get(code))).orElse(null);
+    /** Les études rattachées à l'analyse ne paraissent que COCHÉES. */
+    private static void addChecks(List<ClaimReport.Block> blocs, ResolutionContent c) {
+        List<String> etudes = new ArrayList<>();
+        if (c.capabilityStudy()) {
+            etudes.add("Étude Cp/Cpk et carte de contrôle");
+        }
+        if (c.gageRrStudy()) {
+            etudes.add("Gage R&R");
+        }
+        if (!etudes.isEmpty()) {
+            blocs.add(new ClaimReport.Checks("Études rattachées", etudes));
+        }
+    }
+
+    /** Toutes les questions d'une étape, dans l'ordre du catalogue, avec leur réponse en clair. */
+    static ClaimReport.Questions questions(ResolutionSettings settings, ResolutionContent c,
+                                           SheetSection section) {
+        List<ClaimReport.Answer> out = new ArrayList<>();
+        for (SheetQuestion q : settings.questions()) {
+            if (q.section() == section) {
+                out.add(new ClaimReport.Answer(q.label(),
+                        readableOrNull(q.answerType(), c.answers().get(q.code()))));
+            }
+        }
+        return new ClaimReport.Questions(out);
+    }
+
+    /**
+     * L'arête d'Ishikawa du diagramme lié : une branche par catégorie, les
+     * causes dans l'ordre du diagramme.
+     *
+     * <p>Les causes sortaient en lignes de texte « catégorie : libellé ». Un
+     * Ishikawa vaut par sa FORME — ce qu'on y lit, c'est quelle famille porte le
+     * plus de causes — et une liste ne la montre pas.
+     */
+    private List<ClaimReport.Figure> ishikawaFigures(UUID tenant, ResolutionContent c) {
+        if (c.ishikawaId() == null) {
+            return List.of();
+        }
+        return ishikawas.tree(tenant, c.ishikawaId())
+                .map(arbre -> List.of(new ClaimReport.Figure(ClaimReport.FigureKind.FISHBONE,
+                        arbre.problemStatement(),
+                        arbre.causes().stream()
+                                .map(k -> new ClaimReport.Node(k.category(), k.label(), 1))
+                                .toList())))
+                .orElseGet(List::of);
+    }
+
+    /** Le constat qui ouvre une descente de 5 pourquoi. */
+    static final String RAIL_FACT = "FACT";
+    /** Un pourquoi de la descente ; son rang est son ordre. */
+    static final String RAIL_WHY = "WHY";
+    /** La cause racine qui conclut la descente. */
+    static final String RAIL_ROOT = "ROOT";
+    /** L'action qui découle de la descente. */
+    static final String RAIL_ACTION = "ACTION";
+
+    /**
+     * Les descentes de 5 pourquoi, une par chaîne renseignée.
+     *
+     * <p>La descente PORTE le sens : chaque pourquoi répond au précédent, et
+     * c'est l'enchaînement qu'un auditeur vient vérifier. Une chaîne qui conclut
+     * à une cause racine ferme son dernier barreau sous ce titre-là ; une chaîne
+     * qui s'arrête sans conclure ne se lit pas pareil.
+     */
+    static List<ClaimReport.Figure> whyFigures(ResolutionContent c) {
+        List<ClaimReport.Figure> figures = new ArrayList<>();
+        for (WhyChain w : c.whys()) {
+            List<String> pourquoi = w.whys() == null ? List.<String>of()
+                    : w.whys().stream().filter(x -> x != null && !x.isBlank()).toList();
+            boolean sansConstat = w.cause() == null || w.cause().isBlank();
+            if (pourquoi.isEmpty() && sansConstat) {
+                continue;
+            }
+            List<ClaimReport.Node> noeuds = new ArrayList<>();
+            int rang = 1;
+            if (!sansConstat) {
+                noeuds.add(new ClaimReport.Node(RAIL_FACT, w.cause().strip(), rang++));
+            }
+            for (int i = 0; i < pourquoi.size(); i++) {
+                boolean dernier = i == pourquoi.size() - 1;
+                noeuds.add(new ClaimReport.Node(dernier && w.rootCause() ? RAIL_ROOT : RAIL_WHY,
+                        pourquoi.get(i).strip(), rang++));
+            }
+            if (w.action() != null && !w.action().isBlank()) {
+                noeuds.add(new ClaimReport.Node(RAIL_ACTION, w.action().strip(), rang));
+            }
+            figures.add(new ClaimReport.Figure(ClaimReport.FigureKind.WHY_CHAIN,
+                    BRANCHES.get(w.branch()), noeuds));
+        }
+        return figures;
     }
 
     private static String readableOrNull(AnswerType type, String value) {
@@ -358,12 +489,6 @@ public class ResolutionService {
             ActionStatus.IN_PROGRESS, "En cours",
             ActionStatus.IN_REVIEW, "En revue",
             ActionStatus.CLOSED, "Clôturée");
-
-    static List<ClaimReport.Why> whys(ResolutionContent c) {
-        return c.whys().stream().map(w -> new ClaimReport.Why(BRANCHES.get(w.branch()), w.cause(),
-                w.whys() == null ? List.of() : w.whys().stream().filter(x -> x != null && !x.isBlank()).toList(),
-                w.rootCause(), w.action())).toList();
-    }
 
     /** Les actions de confinement, en tableau, comme le plan d'amélioration. */
     static List<ClaimReport.Action> containmentActions(ResolutionContent c) {
@@ -423,6 +548,69 @@ public class ResolutionService {
                 .map(f -> f.code() + " - " + f.label()).findFirst().orElse(code);
     }
 
+    // ---------- l'etat reel des lignes d'action ----------
+
+    /**
+     * La fiche telle qu'elle se LIT vraiment : ses lignes d'action alignees sur
+     * leur dossier CAPA, et sa date de creation prise au projet quand elle n'a
+     * pas ete saisie.
+     *
+     * <p>C'est une lecture, pas une ecriture : rien n'est reenregistre. La
+     * fiche et le dossier ne divergent donc plus, quel que soit l'ecran par
+     * lequel l'action a bouge.
+     */
+    private ResolutionContent reconciled(UUID tenant, ResolutionPorts.ProjectHeader project,
+                                         ResolutionContent c) {
+        List<ActionLine> lignes = aligned(tenant, c.actions());
+        LocalDate ouverture = c.openedOn() == null ? project.createdOn() : c.openedOn();
+        if (lignes == c.actions() && ouverture == c.openedOn()) {
+            return c;
+        }
+        return new ResolutionContent(c.clientName(), c.claimNumber(), c.problemOwner(), c.team(),
+                ouverture, c.closedOn(), c.severity(), c.failureTypeCode(), c.customerSymptoms(),
+                c.answers(), c.measureSummary(), c.containmentMeasures(), c.rootCause(),
+                c.retainedSolutions(), c.surveillancePlan(), c.whys(), lignes, c.ishikawaId(),
+                c.measuresEnabled(), c.capabilityStudy(), c.gageRrStudy());
+    }
+
+    /** Les lignes, chacune alignee sur son dossier ; celles sans dossier gardent le leur. */
+    private List<ActionLine> aligned(UUID tenant, List<ActionLine> lignes) {
+        Set<UUID> dossiers = new LinkedHashSet<>();
+        for (ActionLine a : lignes) {
+            if (a.capaId() != null) {
+                dossiers.add(a.capaId());
+            }
+        }
+        if (dossiers.isEmpty()) {
+            return lignes;
+        }
+        Map<UUID, ResolutionPorts.CapaState> etats = capas.states(tenant, dossiers);
+        return lignes.stream().map(a -> align(a, a.capaId() == null ? null : etats.get(a.capaId()))).toList();
+    }
+
+    /**
+     * Une ligne et son dossier, remis d'accord.
+     *
+     * <p>LE DOSSIER DECIDE (ADR 0117). La ligne portait son propre statut, que
+     * seul un geste fait DEPUIS LA FICHE mettait a jour : une action close
+     * depuis le module CAPA laissait la fiche -- et le rapport client -- sur
+     * « Ouverte ».
+     *
+     * <p>Une action close est une action FAITE : son avancement vaut 100 %, et
+     * sa date de cloture est celle que le dossier a inscrite. Les deux se
+     * constatent, elles ne se saisissent pas.
+     */
+    static ActionLine align(ActionLine a, ResolutionPorts.CapaState etat) {
+        if (etat == null) {
+            return a;
+        }
+        boolean close = etat.status() == ActionStatus.CLOSED;
+        int pourcent = close ? 100 : a.percent();
+        LocalDate faitLe = close && etat.doneOn() != null ? etat.doneOn() : a.doneOn();
+        return new ActionLine(a.createdOn(), a.action(), a.responsible(), etat.status(), a.plannedOn(),
+                faitLe, pourcent, a.notes(), a.capaId(), a.containment(), a.nature(), a.criticity());
+    }
+
     // ---------- outils ----------
 
     private ResolutionSettings settingsOf(UUID tenant) {
@@ -441,7 +629,7 @@ public class ResolutionService {
 
     private ResolutionDto.SheetView view(ResolutionPorts.ProjectHeader project, ResolutionSheet sheet, boolean saved,
                                          ResolutionSettings settings, UUID tenant) {
-        ResolutionContent c = sheet.getContent();
+        ResolutionContent c = reconciled(tenant, project, sheet.getContent());
         Map<String, String> posees = new HashMap<>();
         c.answers().forEach((code, value) -> {
             if (settings.question(code).isPresent()) {

@@ -18,12 +18,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Met en page le rapport d'action corrective client, dans l'ordre de la feuille
- * « Client Claim Rapport » du classeur : en-tête de la réclamation, puis les
- * cinq étapes D, M, A, I, C, chacune avec ce qu'en reprend le modèle client.
+ * Met en page le rapport d'action corrective client, dans l'ordre que
+ * l'application lui donne : en-tête de la réclamation, puis les cinq étapes D,
+ * M, A, I, C, chacune faite des blocs que l'application y a rangés.
  *
- * <p>Une rubrique vide est écrite « Non renseigné » plutôt que tue : le client
- * doit voir ce qui manque, pas deviner.
+ * <p>Le moteur ne connaît AUCUNE règle métier : il sait dessiner un bloc de
+ * questions, un texte, un tableau d'actions, des schémas, une liste de cases
+ * cochées — c'est tout. Ce qui paraît et dans quel ordre se décide dans
+ * {@code ResolutionService}.
+ *
+ * <p>Une question sans réponse est écrite « Non renseigné » plutôt que tue : le
+ * client doit voir ce qui manque, pas deviner. Ce qui est facultatif n'arrive
+ * tout simplement pas jusqu'ici quand c'est vide.
  *
  * <p>Polices standard seulement (aucune dépendance à la machine) ; le texte est
  * ramené au jeu WinAnsi, qui garde les accents français.
@@ -47,6 +53,8 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
+    /** Le titre du rapport, tel que le client le nomme. */
+    static final String TITLE = "Customer DMAIC report";
 
     static final String EMPTY = "Non renseigné";
 
@@ -54,66 +62,22 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
     public byte[] render(ClaimReport r) {
         try (PDDocument doc = new PDDocument()) {
             Writer w = new Writer(doc);
-            doc.getDocumentInformation().setTitle(sanitize("Rapport d'action corrective client "
-                    + (r.claimNumber() == null ? "" : r.claimNumber())));
+            doc.getDocumentInformation().setTitle(sanitize(TITLE
+                    + (r.claimNumber() == null ? "" : " " + r.claimNumber())));
             doc.getDocumentInformation().setProducer("QualitOS");
 
-            w.text(w.bold, 18, INDIGO, "Rapport d'action corrective client DMAIC");
+            w.text(w.bold, 18, INDIGO, TITLE);
             w.y -= 8;
             w.rule();
             w.y -= 18;
             header(w, r);
 
-            w.step("D : Définir — étape 1");
-            answers(w, r.define());
-
-            w.step("M : Mesurer — étape 2");
-            w.label("Synthèse des mesures");
-            w.body(r.measureSummary());
-
-            w.step("A : Analyser — étape 3");
-            w.label("Plan d'action temporaire pour contenir le problème");
-            w.body(r.containmentPlan());
-            w.label("Mesures conservatoires");
-            w.body(r.containmentMeasures());
-            w.label("Actions de confinement");
-            actionTable(w, r.containmentActions());
-            w.label("Diagramme d'Ishikawa");
-            if (r.ishikawaCauses().isEmpty()) {
-                w.body(null);
-            }
-            for (ClaimReport.Answer c : r.ishikawaCauses()) {
-                w.paragraph(c.question() + " : " + c.answer(), INK, w.regular, 9.5f);
-            }
-            w.y -= 6;
-            w.label("5 pourquoi");
-            if (r.whys().isEmpty()) {
-                w.body(null);
-            }
-            for (ClaimReport.Why why : r.whys()) {
-                w.sub(why.branch() + (why.rootCause() ? " — cause racine" : ""));
-                w.paragraph("Constat : " + orEmpty(why.cause()), INK, w.regular, 9.5f);
-                for (int i = 0; i < why.whys().size(); i++) {
-                    w.paragraph("Pourquoi " + (i + 1) + " : " + why.whys().get(i), INK, w.regular, 9.5f);
+            for (ClaimReport.Step step : r.steps()) {
+                w.step(step.title());
+                for (ClaimReport.Block block : step.blocks()) {
+                    block(w, block);
                 }
-                if (why.action() != null && !why.action().isBlank()) {
-                    w.paragraph("Action : " + why.action(), INK, w.regular, 9.5f);
-                }
-                w.y -= 6;
             }
-            w.label("Cause racine");
-            w.body(r.rootCause());
-
-            w.step("I : Améliorer — étape 4");
-            w.label("Meilleures solutions sélectionnées");
-            w.body(r.bestSolutions());
-            w.label("Plan d'actions (dossiers CAPA)");
-            actionTable(w, r.actions());
-
-            w.step("C : Contrôler — étape 5");
-            answers(w, List.of(new ClaimReport.Answer(
-                    "Le plan de surveillance élimine-t-il ou minimise-t-il la récurrence, et comment est-ce mesuré ?",
-                    r.surveillance())));
 
             w.flux.close();
             ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -124,13 +88,97 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
         }
     }
 
+    /** Dessine un bloc, quel qu'il soit. Le {@code switch} couvre la hiérarchie scellée. */
+    private static void block(Writer w, ClaimReport.Block block) throws IOException {
+        switch (block) {
+            case ClaimReport.Questions q -> answers(w, q.answers());
+            case ClaimReport.Prose p -> {
+                w.label(p.label());
+                w.body(p.text());
+            }
+            case ClaimReport.Actions a -> {
+                w.label(a.label());
+                actionTable(w, a.lines());
+            }
+            case ClaimReport.Figures f -> {
+                w.label(f.label());
+                figures(w, f.figures());
+            }
+            case ClaimReport.Checks c -> {
+                w.label(c.label());
+                for (String item : c.items()) {
+                    w.paragraph("- " + item, INK, w.regular, 9.5f);
+                }
+                w.y -= 6;
+            }
+        }
+    }
+
+    /**
+     * Les schémas d'un bloc, chacun d'un seul tenant.
+     *
+     * <p>UNE FIGURE NE SE COUPE PAS : elle vaut par sa forme, et une arête dont
+     * la moitié des branches passe à la page suivante ne montre plus rien. Elle
+     * est donc placée entière — sauf si elle est plus haute qu'une page, auquel
+     * cas aucune place ne suffirait.
+     */
+    private static void figures(Writer w, List<ClaimReport.Figure> figures) throws IOException {
+        if (figures.isEmpty()) {
+            w.body(null);
+            return;
+        }
+        for (ClaimReport.Figure figure : figures) {
+            float corps = ClaimReportFigures.heightOf(figure, w.regular, MARGIN, CONTENT_W);
+            w.room(Math.min(corps + 16f, HEIGHT - 2 * MARGIN));
+            w.sub(figure.caption() == null || figure.caption().isBlank()
+                    ? "(sans énoncé)" : figure.caption());
+            if (figure.nodes().isEmpty()) {
+                w.paragraph("Ouvert, mais laissé vide.", MUTED, w.regular, 9f);
+                w.y -= 6;
+                continue;
+            }
+            if (figure.kind() == ClaimReport.FigureKind.FISHBONE) {
+                ClaimReportFigures.Bone plan =
+                        ClaimReportFigures.layout(figure, w.regular, MARGIN, CONTENT_W);
+                w.y -= ClaimReportFigures.drawBone(w.flux, figure, plan, w.bold, w.regular, w.y, w);
+            } else {
+                ladder(w, figure);
+            }
+            w.y -= 8;
+        }
+    }
+
+    /**
+     * La descente des 5 pourquoi, barreau par barreau.
+     *
+     * <p>Un barreau ne se coupe JAMAIS entre deux pages : un « pourquoi » à
+     * cheval sur une coupure perdrait son rang, qui est tout ce qui le relie à
+     * la question précédente.
+     */
+    private static void ladder(Writer w, ClaimReport.Figure figure) throws IOException {
+        float largeur = CONTENT_W - 36;
+        float x = MARGIN + 18;
+        boolean premier = true;
+        for (ClaimReport.Node node : figure.nodes()) {
+            List<String> lignes = ClaimReportFigures.rungLines(node, w.regular, largeur);
+            float besoin = ClaimReportFigures.rungHeight(lignes) + ClaimReportFigures.RUNG_GAP;
+            if (w.y - besoin < MARGIN) {
+                w.newPage();
+                premier = true;
+            }
+            w.y -= ClaimReportFigures.drawRung(w.flux, node, lignes, w.bold, w.regular, x, largeur,
+                    w.y, premier, w);
+            premier = false;
+        }
+    }
+
     /**
      * Les actions en TABLEAU, aux colonnes du registre CAPA : intitulé, nature,
-     * criticité, statut, responsable, échéance.
+     * criticité, statut, responsable, date de clôture, avancement.
      *
-     * <p>En paragraphes, le lecteur devait reconstruire mentalement la colonne
-     * qu'il cherchait, ligne après ligne. Le tableau la lui donne : c'est la même
-     * lecture que dans l'application, donc rien à réapprendre.
+     * <p>La sixième colonne portait l'ÉCHÉANCE. Sur un rapport qui se lit une
+     * fois le problème traité, la date attendue n'apprend plus rien ; ce qu'un
+     * client vient y vérifier, c'est QUAND l'action a été close.
      *
      * <p>L'intitulé passe à la ligne dans sa colonne ; la hauteur de la ligne
      * suit. Un tableau qui ne tient pas sur la page se poursuit à la suivante,
@@ -141,8 +189,9 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
             w.body(null);
             return;
         }
-        float[] widths = {0.34f, 0.13f, 0.12f, 0.12f, 0.17f, 0.12f};
-        String[] headers = {"Intitulé", "Nature", "Criticité", "Statut", "Responsable", "Échéance"};
+        float[] widths = {0.30f, 0.12f, 0.11f, 0.12f, 0.16f, 0.12f, 0.07f};
+        String[] headers = {"Intitulé", "Nature", "Criticité", "Statut", "Responsable",
+                "Date de clôture", "Avanc."};
         w.tableHead(headers, widths);
         for (ClaimReport.Action a : actions) {
             w.tableRow(new String[]{
@@ -151,7 +200,8 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
                     orDash(a.criticity()),
                     orDash(a.status()),
                     orDash(a.responsible()),
-                    orDash(date(a.plannedOn()))}, widths, headers);
+                    orDash(date(a.doneOn())),
+                    a.percent() + " %"}, widths, headers);
         }
         w.y -= 6;
     }
@@ -202,7 +252,7 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
     }
 
     /** Le curseur d'écriture : une page ouverte et la hauteur où l'on écrit. */
-    private static final class Writer {
+    private static final class Writer implements ClaimReportFigures.Pen {
         private final PDDocument doc;
         private final PDType1Font regular = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
         private final PDType1Font bold = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
@@ -388,7 +438,7 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
                 return parts;
             }
             StringBuilder ligne = new StringBuilder();
-            for (String mot : couper(rest.split("\s+"), width, size)) {
+            for (String mot : couper(rest.split("\\s+"), width, size)) {
                 String essai = ligne.isEmpty() ? mot : ligne + " " + mot;
                 if (regular.getStringWidth(essai) / 1000 * size > width && !ligne.isEmpty()) {
                     parts.add(ligne.toString());
@@ -417,6 +467,32 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
             flux.newLineAtOffset(x, atY);
             flux.showText(sanitize(s));
             flux.endText();
+        }
+
+        // ---------- les gestes que les figures empruntent ----------
+
+        @Override
+        public void line(PDPageContentStream f, float[] color, float x1, float y1, float x2, float y2,
+                         float w) throws IOException {
+            f.setStrokingColor(color[0], color[1], color[2]);
+            f.setLineWidth(w);
+            f.moveTo(x1, y1);
+            f.lineTo(x2, y2);
+            f.stroke();
+        }
+
+        @Override
+        public void rect(PDPageContentStream f, float[] color, float x, float atY, float w, float h)
+                throws IOException {
+            f.setNonStrokingColor(color[0], color[1], color[2]);
+            f.addRect(x, atY, w, h);
+            f.fill();
+        }
+
+        @Override
+        public void text(PDPageContentStream f, PDType1Font font, float size, float[] color, float x,
+                         float atY, String s) throws IOException {
+            at(font, size, color, x, atY, s);
         }
     }
 

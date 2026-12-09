@@ -1,6 +1,9 @@
 package com.openlab.qualitos.quality.dmaic.resolution.infrastructure;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openlab.qualitos.quality.capa.CapaAction;
+import com.openlab.qualitos.quality.capa.CapaCase;
+import com.openlab.qualitos.quality.capa.CapaStatus;
 import com.openlab.qualitos.quality.common.TenantContext;
 import com.openlab.qualitos.quality.common.MissingTenantContextException;
 import com.openlab.qualitos.quality.dmaic.DmaicPhase;
@@ -64,6 +67,7 @@ class ResolutionAdaptersTest {
     @Autowired ResolutionPhotoJpaRepository photoJpa;
     @Autowired DmaicProjectRepository projectJpa;
     @Autowired IshikawaDiagramRepository ishikawaJpa;
+    @Autowired com.openlab.qualitos.quality.capa.CapaCaseRepository capaJpa;
     @Autowired ObjectMapper objectMapper;
 
     ResolutionAdapters.Json json;
@@ -212,11 +216,20 @@ class ResolutionAdaptersTest {
     void leProjetEtLIshikawaSeLisentDansLeTenant() {
         ResolutionAdapters.Projects projects = new ResolutionAdapters.Projects(projectJpa);
         assertThat(projects.find(tenant, projet)).get()
-                .isEqualTo(new ResolutionPorts.ProjectHeader(projet, "Fissures carter", "Carters fissurés"));
+                .extracting(ResolutionPorts.ProjectHeader::id, ResolutionPorts.ProjectHeader::title,
+                        ResolutionPorts.ProjectHeader::problemStatement)
+                .containsExactly(projet, "Fissures carter", "Carters fissurés");
+        // Le JOUR de creation du projet accompagne son en-tete : il sert de date
+        // d'ouverture a la fiche tant que personne n'en a saisi une.
+        assertThat(projects.find(tenant, projet).orElseThrow().createdOn())
+                .isEqualTo(projectJpa.findByIdAndTenantId(projet, tenant).orElseThrow()
+                        .getCreatedAt().atZone(java.time.ZoneOffset.UTC).toLocalDate());
         assertThat(projects.find(UUID.randomUUID(), projet)).isEmpty();
 
         ResolutionAdapters.Ishikawas ishikawas = new ResolutionAdapters.Ishikawas(ishikawaJpa);
         assertThat(ishikawas.exists(tenant, UUID.randomUUID())).isFalse();
+        // Un diagramme qui n'est pas chez ce client ne livre rien.
+        assertThat(ishikawas.tree(tenant, UUID.randomUUID())).isEmpty();
     }
 
     @Test
@@ -263,5 +276,70 @@ class ResolutionAdaptersTest {
             }
         });
         assertThatThrownBy(() -> casse.write(Map.of())).isInstanceOf(IllegalStateException.class);
+    }
+
+    /**
+     * Le statut du dossier, traduit dans les codes de la fiche.
+     *
+     * <p>Un dossier REFUSE se lit comme clos : il ne produira rien, et c'est le
+     * dossier qu'on ouvre pour en savoir la raison.
+     */
+    @Test
+    void leStatutDuDossierSeTraduitDansLesCodesDeLaFiche() {
+        assertThat(ResolutionAdapters.Capas.statut(dossier(null))).isEqualTo(ActionStatus.OPEN);
+        assertThat(ResolutionAdapters.Capas.statut(dossier(CapaStatus.OPEN))).isEqualTo(ActionStatus.OPEN);
+        assertThat(ResolutionAdapters.Capas.statut(dossier(CapaStatus.IN_PROGRESS)))
+                .isEqualTo(ActionStatus.IN_PROGRESS);
+        assertThat(ResolutionAdapters.Capas.statut(dossier(CapaStatus.RESOLVED)))
+                .isEqualTo(ActionStatus.IN_REVIEW);
+        assertThat(ResolutionAdapters.Capas.statut(dossier(CapaStatus.CLOSED))).isEqualTo(ActionStatus.CLOSED);
+        assertThat(ResolutionAdapters.Capas.statut(dossier(CapaStatus.REJECTED))).isEqualTo(ActionStatus.CLOSED);
+    }
+
+    /**
+     * UNE CAPA = UNE ACTION : c'est la date d'achevement de CETTE action qui
+     * fait foi. Le dossier se clot apres verification, parfois des semaines
+     * apres que l'action a ete faite ; prendre sa date de cloture daterait
+     * l'action du jour ou on a fini de la controler.
+     */
+    @Test
+    void laDateDAchevementVientDeLActionQuandLeDossierNEnPorteQuUne() {
+        CapaCase c = dossier(CapaStatus.CLOSED);
+        c.setClosedAt(Instant.parse("2026-11-30T09:00:00Z"));
+        CapaAction action = new CapaAction();
+        action.setCompletedAt(Instant.parse("2026-11-12T16:00:00Z"));
+        c.getActions().add(action);
+
+        assertThat(ResolutionAdapters.Capas.faitLe(c)).isEqualTo(LocalDate.of(2026, 11, 12));
+    }
+
+    /** Sans action achevee, la date de cloture du dossier prend le relais. */
+    @Test
+    void sansActionAcheveeLaDateDuDossierPrendLeRelais() {
+        CapaCase c = dossier(CapaStatus.CLOSED);
+        c.setClosedAt(Instant.parse("2026-11-30T09:00:00Z"));
+
+        assertThat(ResolutionAdapters.Capas.faitLe(c)).isEqualTo(LocalDate.of(2026, 11, 30));
+    }
+
+    /** Un dossier encore ouvert n'a aucune date d'achevement a donner. */
+    @Test
+    void unDossierOuvertNaPasDeDateDAchevement() {
+        assertThat(ResolutionAdapters.Capas.faitLe(dossier(CapaStatus.IN_PROGRESS))).isNull();
+    }
+
+    /** Les dossiers se lisent dans LEUR tenant ; ceux d'ailleurs manquent a l'appel. */
+    @Test
+    void lesDossiersSeLisentDansLeTenant() {
+        ResolutionAdapters.Capas capas = new ResolutionAdapters.Capas(capaJpa);
+
+        assertThat(capas.states(tenant, List.of(UUID.randomUUID()))).isEmpty();
+        assertThat(capas.states(tenant, List.of())).isEmpty();
+    }
+
+    static CapaCase dossier(CapaStatus statut) {
+        CapaCase c = new CapaCase();
+        c.setStatus(statut);
+        return c;
     }
 }
