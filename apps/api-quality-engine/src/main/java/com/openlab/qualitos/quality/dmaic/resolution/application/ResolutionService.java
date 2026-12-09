@@ -457,17 +457,19 @@ public class ResolutionService {
                 continue;
             }
             List<ClaimReport.Node> noeuds = new ArrayList<>();
-            int rang = 1;
             if (!sansConstat) {
-                noeuds.add(new ClaimReport.Node(RAIL_FACT, w.cause().strip(), rang++));
+                noeuds.add(new ClaimReport.Node(RAIL_FACT, w.cause().strip(), 1));
             }
+            // LE RANG COMPTE LES POURQUOI, et rien d'autre. Compter les barreaux
+            // faisait commencer la descente a « Pourquoi 2 » des qu'un constat
+            // l'ouvrait : le premier pourquoi n'est pas le deuxieme.
             for (int i = 0; i < pourquoi.size(); i++) {
                 boolean dernier = i == pourquoi.size() - 1;
                 noeuds.add(new ClaimReport.Node(dernier && w.rootCause() ? RAIL_ROOT : RAIL_WHY,
-                        pourquoi.get(i).strip(), rang++));
+                        pourquoi.get(i).strip(), i + 1));
             }
             if (w.action() != null && !w.action().isBlank()) {
-                noeuds.add(new ClaimReport.Node(RAIL_ACTION, w.action().strip(), rang));
+                noeuds.add(new ClaimReport.Node(RAIL_ACTION, w.action().strip(), pourquoi.size() + 1));
             }
             figures.add(new ClaimReport.Figure(ClaimReport.FigureKind.WHY_CHAIN,
                     BRANCHES.get(w.branch()), noeuds));

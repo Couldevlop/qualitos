@@ -545,9 +545,9 @@ class ResolutionServiceTest {
                             ClaimReport.Node::depth)
                     .containsExactly(
                             org.assertj.core.groups.Tuple.tuple("FACT", "Bavure", 1),
-                            org.assertj.core.groups.Tuple.tuple("WHY", "Outil usé", 2),
-                            org.assertj.core.groups.Tuple.tuple("ROOT", "Pas de compteur", 3),
-                            org.assertj.core.groups.Tuple.tuple("ACTION", "Poser un compteur", 4));
+                            org.assertj.core.groups.Tuple.tuple("WHY", "Outil usé", 1),
+                            org.assertj.core.groups.Tuple.tuple("ROOT", "Pas de compteur", 2),
+                            org.assertj.core.groups.Tuple.tuple("ACTION", "Poser un compteur", 3));
         });
     }
 

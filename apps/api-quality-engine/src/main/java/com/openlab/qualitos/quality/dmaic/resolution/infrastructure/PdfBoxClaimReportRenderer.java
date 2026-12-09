@@ -101,6 +101,10 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
                 actionTable(w, a.lines());
             }
             case ClaimReport.Figures f -> {
+                // L'INTITULE NE RESTE PAS SEUL EN BAS DE PAGE : on reserve de quoi
+                // ecrire l'intitule ET poser le premier schema. Ecrit d'abord, il
+                // annoncait un diagramme que la page suivante seule portait.
+                w.room(Math.min(28f + premiere(w, f.figures()), HEIGHT - 2 * MARGIN));
                 w.label(f.label());
                 figures(w, f.figures());
             }
@@ -112,6 +116,12 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
                 w.y -= 6;
             }
         }
+    }
+
+    /** La hauteur du premier schéma d'un bloc, ou celle d'une ligne quand il n'y en a pas. */
+    private static float premiere(Writer w, List<ClaimReport.Figure> figures) throws IOException {
+        return figures.isEmpty() ? 14f
+                : ClaimReportFigures.heightOf(figures.get(0), w.regular, MARGIN, CONTENT_W) + 16f;
     }
 
     /**

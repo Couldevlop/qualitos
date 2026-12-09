@@ -31,9 +31,9 @@ class PdfBoxClaimReportRendererTest {
     static final ClaimReport.Figure DESCENTE = new ClaimReport.Figure(ClaimReport.FigureKind.WHY_CHAIN,
             "Pourquoi le problème est-il survenu ?",
             List.of(new ClaimReport.Node("FACT", "Bavure en pied de carter", 1),
-                    new ClaimReport.Node("WHY", "Outil usé", 2),
-                    new ClaimReport.Node("ROOT", "Absence de compteur de coups", 3),
-                    new ClaimReport.Node("ACTION", "Poser un compteur de coups", 4)));
+                    new ClaimReport.Node("WHY", "Outil usé", 1),
+                    new ClaimReport.Node("ROOT", "Absence de compteur de coups", 2),
+                    new ClaimReport.Node("ACTION", "Poser un compteur de coups", 3)));
 
     static ClaimReport rapport(String surveillance) {
         return new ClaimReport("Acme Industrie", "CL-2026-042", "Fissures carter", "Alice Martin",
@@ -129,7 +129,7 @@ class PdfBoxClaimReportRendererTest {
 
         assertThat(t).contains("Carters fissurés en sortie de presse", "Machines", "Méthodes",
                 "Outil usé", "Instruction pas claire", "Jeu de matrice");
-        assertThat(t).contains("Constat", "Bavure en pied de carter", "Pourquoi 2", "Cause racine",
+        assertThat(t).contains("Constat", "Bavure en pied de carter", "Pourquoi 1", "Cause racine",
                 "Absence de compteur de coups", "Action", "Poser un compteur de coups");
         assertThat(t).doesNotContain("Machines : Outil usé");
     }
