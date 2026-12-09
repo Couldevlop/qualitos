@@ -425,15 +425,15 @@
               <qos-user-picker label="Responsable" i18n-label="@@dmaic.res.responsible"
                                [ngModel]="a.responsible?.accountId ?? null" [disabled]="!canEdit"
                                (userSelected)="onResponsible(a, $event)"></qos-user-picker>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label i18n="@@dmaic.res.created-on">Créée le</mat-label>
+                <input matInput type="date" [(ngModel)]="a.createdOn" [disabled]="!canEdit">
+              </mat-form-field>
               <mat-form-field *ngIf="!statusFromCapa(a)" appearance="outline" subscriptSizing="dynamic">
                 <mat-label i18n="@@common.status">Statut</mat-label>
                 <mat-select [(ngModel)]="a.status" [disabled]="!canEdit">
                   <mat-option *ngFor="let st of actionStatuses" [value]="st">{{ actionStatusLabel(st) }}</mat-option>
                 </mat-select>
-              </mat-form-field>
-              <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                <mat-label i18n="@@dmaic.res.created-on">Créée le</mat-label>
-                <input matInput type="date" [(ngModel)]="a.createdOn" [disabled]="!canEdit">
               </mat-form-field>
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
                 <mat-label i18n="@@dmaic.res.planned-on">Prévue le</mat-label>
