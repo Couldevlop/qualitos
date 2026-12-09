@@ -148,7 +148,11 @@ class ResolutionServiceTest {
         assertThat(v.saved()).isFalse();
         assertThat(v.projectTitle()).isEqualTo("Fissures carter");
         assertThat(v.problemStatement()).isEqualTo("Carters fissurés");
-        assertThat(v.content()).isEqualTo(ResolutionContent.empty());
+        // Vierge, SAUF la date d'ouverture : elle vient du projet, et se constate
+        // plutot qu'elle ne se saisit. Rien n'est ecrit pour autant.
+        assertThat(v.content().openedOn()).isEqualTo(CREATION);
+        assertThat(v.content()).usingRecursiveComparison().ignoringFields("openedOn")
+                .isEqualTo(ResolutionContent.empty());
         assertThat(v.settings().defaults()).isTrue();
         assertThat(sheets.store).isEmpty();
         assertThat(journal).isEmpty();
@@ -493,8 +497,7 @@ class ResolutionServiceTest {
                 .map(ClaimReport.Questions.class::cast)
                 .flatMap(q -> q.answers().stream())
                 .filter(a -> a.question().equals(question))
-                .map(ClaimReport.Answer::answer)
-                .findFirst().orElse(null);
+                .findFirst().map(ClaimReport.Answer::answer).orElse(null);
     }
 
     /** Un texte libre, par son intitulé ; nul quand le bloc est absent. */
