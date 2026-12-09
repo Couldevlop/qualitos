@@ -15,6 +15,8 @@ import com.openlab.qualitos.quality.dmaic.resolution.domain.SeverityLevel;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.SheetPhoto;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.SheetQuestion;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.SheetSection;
+import com.openlab.qualitos.quality.dmaic.resolution.domain.WhyBranch;
+import com.openlab.qualitos.quality.dmaic.resolution.domain.WhyChain;
 import com.openlab.qualitos.quality.nonconformity.storage.StorageDisabledException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,6 +29,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,6 +63,11 @@ class ResolutionServiceTest {
     /** Le jour ou le projet a ete cree : il sert de date d'ouverture par defaut. */
     static final LocalDate CREATION = LocalDate.of(2026, 9, 15);
 
+    /** Ce que le port des diagrammes livre : l'arête attendue par le rapport. */
+    ResolutionPorts.CauseTree arbre = new ResolutionPorts.CauseTree("Carters fissurés",
+            List.of(new ResolutionPorts.CauseLine("Machines", "Outil usé"),
+                    new ResolutionPorts.CauseLine("Méthodes", "Instruction pas claire")));
+
     List<String> journal;
     Map<UUID, ResolutionPorts.CapaState> dossiers;
     ClaimReport[] rendu;
@@ -81,7 +89,17 @@ class ResolutionServiceTest {
             @Override public UUID requireActorId() { return ACTEUR; }
         };
         projets = new FakeProjects();
-        ResolutionPorts.Ishikawas ishikawas = (t, id) -> t.equals(TENANT) && id.equals(ISHIKAWA);
+        ResolutionPorts.Ishikawas ishikawas = new ResolutionPorts.Ishikawas() {
+            @Override
+            public boolean exists(UUID t, UUID id) {
+                return t.equals(TENANT) && id.equals(ISHIKAWA);
+            }
+
+            @Override
+            public Optional<ResolutionPorts.CauseTree> tree(UUID t, UUID id) {
+                return exists(t, id) ? Optional.of(arbre) : Optional.empty();
+            }
+        };
         ResolutionPorts.Audit audit = new ResolutionPorts.Audit() {
             @Override public void sheetSaved(ResolutionSheet s, UUID a) { journal.add("saved"); }
             @Override public void settingsReplaced(UUID t, ResolutionSettings s, UUID a) { journal.add("settings"); }
@@ -342,7 +360,7 @@ class ResolutionServiceTest {
         UUID capa = UUID.randomUUID();
         service.save(PROJET, avecAction(new ActionLine(CREATION, "Changer", null, ActionStatus.OPEN,
                 LocalDate.of(2026, 11, 2), null, 0, null, capa)));
-        dossiers.put(capa, new ResolutionPorts.CapaState(ActionStatus.CLOSED, LocalDate.of(2026, 11, 20)));
+        dossiers.put(capa, new ResolutionPorts.CapaState(ActionStatus.CLOSED, true, LocalDate.of(2026, 11, 20)));
 
         service.claimReport(PROJET);
 
@@ -372,7 +390,7 @@ class ResolutionServiceTest {
         UUID capa = UUID.randomUUID();
         service.save(PROJET, avecAction(new ActionLine(CREATION, "Changer", null, ActionStatus.OPEN,
                 null, null, 30, null, capa)));
-        dossiers.put(capa, new ResolutionPorts.CapaState(ActionStatus.IN_REVIEW, null));
+        dossiers.put(capa, new ResolutionPorts.CapaState(ActionStatus.IN_REVIEW, false, null));
 
         service.claimReport(PROJET);
 
@@ -391,7 +409,7 @@ class ResolutionServiceTest {
         UUID capa = UUID.randomUUID();
         service.save(PROJET, avecAction(new ActionLine(CREATION, "Changer", null, ActionStatus.OPEN,
                 null, LocalDate.of(2026, 10, 5), 0, null, capa)));
-        dossiers.put(capa, new ResolutionPorts.CapaState(ActionStatus.CLOSED, null));
+        dossiers.put(capa, new ResolutionPorts.CapaState(ActionStatus.CLOSED, true, null));
 
         service.claimReport(PROJET);
 
@@ -474,6 +492,176 @@ class ResolutionServiceTest {
         assertThat(ResolutionService.readable(AnswerType.YES_NO, "AUTRE")).isEqualTo("AUTRE");
     }
 
+    /**
+     * L'ISHIKAWA SORT EN SCHÉMA : une branche par catégorie, les causes dans
+     * l'ordre du diagramme, l'énoncé en tête. En lignes de texte, le lecteur ne
+     * voyait plus quelle famille de causes était la plus chargée.
+     */
+    @Test
+    void leDiagrammeDIshikawaSortEnSchema() {
+        service.save(PROJET, avecIshikawa(ISHIKAWA));
+
+        service.claimReport(PROJET);
+
+        assertThat(figures(rendu[0], "Diagramme d'Ishikawa")).singleElement()
+                .satisfies(f -> {
+                    assertThat(f.kind()).isEqualTo(ClaimReport.FigureKind.FISHBONE);
+                    assertThat(f.caption()).isEqualTo("Carters fissurés");
+                    assertThat(f.nodes()).extracting(ClaimReport.Node::group, ClaimReport.Node::label,
+                                    ClaimReport.Node::depth)
+                            .containsExactly(
+                                    org.assertj.core.groups.Tuple.tuple("Machines", "Outil usé", 1),
+                                    org.assertj.core.groups.Tuple.tuple("Méthodes",
+                                            "Instruction pas claire", 1));
+                });
+    }
+
+    /** Sans diagramme lié, le bloc reste, vide : le client doit voir ce qui manque. */
+    @Test
+    void sansDiagrammeLieLeBlocResteVide() {
+        service.save(PROJET, contenu(Map.of()));
+
+        service.claimReport(PROJET);
+
+        assertThat(figures(rendu[0], "Diagramme d'Ishikawa")).isEmpty();
+    }
+
+    /**
+     * LA DESCENTE DES 5 POURQUOI SORT EN SCHÉMA : le constat ouvre, les pourquoi
+     * descendent dans leur rang, la cause racine conclut, l'action ferme.
+     */
+    @Test
+    void lesCinqPourquoiSortentEnSchema() {
+        service.save(PROJET, avecPourquoi(new WhyChain(WhyBranch.OCCURRENCE, "Bavure",
+                List.of("Outil usé", "", "Pas de compteur"), true, "Poser un compteur")));
+
+        service.claimReport(PROJET);
+
+        assertThat(figures(rendu[0], "5 pourquoi")).singleElement().satisfies(f -> {
+            assertThat(f.kind()).isEqualTo(ClaimReport.FigureKind.WHY_CHAIN);
+            assertThat(f.caption()).isEqualTo("Pourquoi le problème est-il survenu ?");
+            // Le pourquoi laissé vide ne fait pas un barreau : il n'y a rien à y lire.
+            assertThat(f.nodes()).extracting(ClaimReport.Node::group, ClaimReport.Node::label,
+                            ClaimReport.Node::depth)
+                    .containsExactly(
+                            org.assertj.core.groups.Tuple.tuple("FACT", "Bavure", 1),
+                            org.assertj.core.groups.Tuple.tuple("WHY", "Outil usé", 2),
+                            org.assertj.core.groups.Tuple.tuple("ROOT", "Pas de compteur", 3),
+                            org.assertj.core.groups.Tuple.tuple("ACTION", "Poser un compteur", 4));
+        });
+    }
+
+    /**
+     * Une chaîne qui n'a PAS conclu à une cause racine ferme son dernier barreau
+     * sous « Pourquoi », pas sous « Cause racine » : une descente interrompue et
+     * une descente conclue ne se lisent pas pareil.
+     */
+    @Test
+    void uneChaineSansCauseRacineNeConclutPas() {
+        service.save(PROJET, avecPourquoi(new WhyChain(WhyBranch.DETECTION, "Non vu",
+                List.of("Pas de contrôle"), false, null)));
+
+        service.claimReport(PROJET);
+
+        assertThat(figures(rendu[0], "5 pourquoi")).singleElement().satisfies(f -> {
+            assertThat(f.caption()).isEqualTo("Pourquoi n'a-t-il pas été détecté ?");
+            assertThat(f.nodes()).extracting(ClaimReport.Node::group)
+                    .containsExactly("FACT", "WHY");
+        });
+    }
+
+    /**
+     * Une chaîne sans constat ni pourquoi n'est pas une descente : elle ne sort
+     * pas. La fiche refuse déjà de l'enregistrer ; on lit ici la défense du
+     * rapport, pour qu'une fiche plus ancienne ne trace pas une échelle vide.
+     */
+    @Test
+    void uneChaineVideNeFaitPasDeSchema() {
+        ResolutionContent c = avecPourquoi(new WhyChain(WhyBranch.SYSTEMIC, "  ",
+                Arrays.asList("", null), false, null));
+
+        assertThat(ResolutionService.whyFigures(c)).isEmpty();
+    }
+
+    /** Un constat seul fait une descente d'un barreau : il y a quelque chose à lire. */
+    @Test
+    void unConstatSeulFaitUneDescenteDUnBarreau() {
+        service.save(PROJET, avecPourquoi(new WhyChain(WhyBranch.SYSTEMIC, "Procédure muette",
+                List.of(), false, null)));
+
+        service.claimReport(PROJET);
+
+        assertThat(figures(rendu[0], "5 pourquoi")).singleElement()
+                .extracting(ClaimReport.Figure::nodes, org.assertj.core.api.InstanceOfAssertFactories.LIST)
+                .singleElement()
+                .isEqualTo(new ClaimReport.Node("FACT", "Procédure muette", 1));
+    }
+
+    /**
+     * L'ACHÈVEMENT JOUE DANS LES DEUX SENS. Une action rouverte gardait ses
+     * 100 % et sa date de clôture : le projet se refermait tout seul sur une
+     * action redevenue à traiter.
+     */
+    @Test
+    void uneActionRouverteRendSesCentPourCentEtSaDate() {
+        UUID capa = UUID.randomUUID();
+        service.save(PROJET, avecAction(new ActionLine(CREATION, "Changer", null, ActionStatus.CLOSED,
+                null, LocalDate.of(2026, 11, 20), 100, null, capa)));
+        dossiers.put(capa, new ResolutionPorts.CapaState(ActionStatus.IN_PROGRESS, false, null));
+
+        service.claimReport(PROJET);
+
+        assertThat(actions(rendu[0], "Plan d'actions (dossiers CAPA)"))
+                .extracting(ClaimReport.Action::status, ClaimReport.Action::percent,
+                        ClaimReport.Action::doneOn)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("En cours", 0, null));
+        // Et le projet ne peut plus se clore : l'action bloque de nouveau.
+        assertThat(service.completionBlockers(PROJET)).anySatisfy(
+                r -> assertThat(r).contains("Action à 0 %"));
+    }
+
+    /**
+     * Un dossier REFUSÉ se lit comme clos, mais rien n'a été fait : ni 100 %, ni
+     * date de clôture, et le projet reste bloqué.
+     */
+    @Test
+    void unDossierRefuseNeVautPasUneActionFaite() {
+        UUID capa = UUID.randomUUID();
+        service.save(PROJET, avecAction(new ActionLine(CREATION, "Changer", null, ActionStatus.OPEN,
+                null, null, 20, null, capa)));
+        dossiers.put(capa, new ResolutionPorts.CapaState(ActionStatus.CLOSED, false, null));
+
+        service.claimReport(PROJET);
+
+        assertThat(actions(rendu[0], "Plan d'actions (dossiers CAPA)"))
+                .extracting(ClaimReport.Action::status, ClaimReport.Action::percent,
+                        ClaimReport.Action::doneOn)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("Clôturée", 20, null));
+        assertThat(service.completionBlockers(PROJET)).anySatisfy(
+                r -> assertThat(r).contains("Action à 20 %"));
+    }
+
+    /**
+     * Une action FAITE dont le dossier reste « en revue » vaut 100 % : c'est le
+     * cas de l'endiguement, fait alors que l'écart n'est pas encore réglé.
+     */
+    @Test
+    void uneActionFaiteVautCentPourCentMemeDossierEnRevue() {
+        UUID capa = UUID.randomUUID();
+        service.save(PROJET, avecAction(new ActionLine(CREATION, "Trier", null, ActionStatus.OPEN,
+                null, null, 0, null, capa)));
+        dossiers.put(capa, new ResolutionPorts.CapaState(ActionStatus.IN_REVIEW, true,
+                LocalDate.of(2026, 11, 12)));
+
+        service.claimReport(PROJET);
+
+        assertThat(actions(rendu[0], "Plan d'actions (dossiers CAPA)"))
+                .extracting(ClaimReport.Action::status, ClaimReport.Action::percent,
+                        ClaimReport.Action::doneOn)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("En revue", 100,
+                        LocalDate.of(2026, 11, 12)));
+    }
+
     // ---------- lire le rapport ----------
 
     /** Tous les blocs du rapport, toutes étapes confondues. */
@@ -534,6 +722,24 @@ class ResolutionServiceTest {
                 .filter(c -> c.label().equals(label))
                 .map(ClaimReport.Checks::items)
                 .findFirst().orElse(null);
+    }
+
+    /** La fiche de référence, dont on remplace les chaînes de pourquoi. */
+    static ResolutionContent avecPourquoi(WhyChain... chaines) {
+        ResolutionContent c = contenu(Map.of());
+        return new ResolutionContent(c.clientName(), c.claimNumber(), c.problemOwner(), c.team(),
+                c.openedOn(), c.closedOn(), c.severity(), c.failureTypeCode(), c.customerSymptoms(),
+                c.answers(), c.measureSummary(), c.containmentMeasures(), c.rootCause(),
+                c.retainedSolutions(), c.surveillancePlan(), List.of(chaines), c.actions(), c.ishikawaId());
+    }
+
+    /** La fiche de référence, rattachée à un diagramme. */
+    static ResolutionContent avecIshikawa(UUID diagramme) {
+        ResolutionContent c = contenu(Map.of());
+        return new ResolutionContent(c.clientName(), c.claimNumber(), c.problemOwner(), c.team(),
+                c.openedOn(), c.closedOn(), c.severity(), c.failureTypeCode(), c.customerSymptoms(),
+                c.answers(), c.measureSummary(), c.containmentMeasures(), c.rootCause(),
+                c.retainedSolutions(), c.surveillancePlan(), c.whys(), c.actions(), diagramme);
     }
 
     /** La fiche de référence, dont on remplace la seule ligne d'action. */

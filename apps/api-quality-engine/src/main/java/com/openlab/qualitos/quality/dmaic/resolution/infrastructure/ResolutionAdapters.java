@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openlab.qualitos.quality.capa.CapaAction;
+import com.openlab.qualitos.quality.capa.CapaActionStatus;
 import com.openlab.qualitos.quality.capa.CapaCase;
 import com.openlab.qualitos.quality.capa.CapaCaseRepository;
 import com.openlab.qualitos.quality.capa.CapaStatus;
@@ -364,10 +365,32 @@ final class ResolutionAdapters {
         public Map<UUID, ResolutionPorts.CapaState> states(UUID tenantId, Collection<UUID> capaIds) {
             Map<UUID, ResolutionPorts.CapaState> etats = new HashMap<>();
             for (UUID id : capaIds) {
-                cases.findByIdAndTenantId(id, tenantId)
-                        .ifPresent(c -> etats.put(id, new ResolutionPorts.CapaState(statut(c), faitLe(c))));
+                cases.findByIdAndTenantId(id, tenantId).ifPresent(c ->
+                        etats.put(id, new ResolutionPorts.CapaState(statut(c), faite(c), faitLe(c))));
             }
             return etats;
+        }
+
+        /**
+         * L'action du dossier est-elle FAITE ?
+         *
+         * <p>Pas la meme question que « le dossier est-il clos ». Une mesure
+         * d'endiguement est faite alors que son dossier reste « resolu », et un
+         * dossier REFUSE est clos sans que rien n'ait ete fait.
+         */
+        static boolean faite(CapaCase c) {
+            CapaAction seule = action(c);
+            if (seule != null) {
+                return seule.getStatus() == CapaActionStatus.DONE;
+            }
+            // Sans action unique a interroger, le dossier CLOS fait foi ; un
+            // dossier refuse, lui, n'a rien produit.
+            return c.getStatus() == CapaStatus.CLOSED;
+        }
+
+        /** L'action unique du dossier, s'il n'en porte qu'une (ADR 0135). */
+        static CapaAction action(CapaCase c) {
+            return c.getActions() != null && c.getActions().size() == 1 ? c.getActions().get(0) : null;
         }
 
         /**
@@ -391,15 +414,11 @@ final class ResolutionAdapters {
 
         /** Le jour ou l'action a ete faite ; a defaut, celui ou son dossier s'est ferme. */
         static LocalDate faitLe(CapaCase c) {
-            if (c.getActions() != null && c.getActions().size() == 1) {
-                CapaAction action = c.getActions().get(0);
-                if (action.getCompletedAt() != null) {
-                    return jour(action.getCompletedAt());
-                }
+            CapaAction seule = action(c);
+            if (seule != null && seule.getCompletedAt() != null) {
+                return jour(seule.getCompletedAt());
             }
-            return c.getStatus() == CapaStatus.CLOSED || c.getStatus() == CapaStatus.REJECTED
-                    ? jour(c.getClosedAt())
-                    : null;
+            return c.getStatus() == CapaStatus.CLOSED ? jour(c.getClosedAt()) : null;
         }
     }
 

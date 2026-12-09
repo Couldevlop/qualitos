@@ -2,6 +2,7 @@ package com.openlab.qualitos.quality.dmaic.resolution.infrastructure;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openlab.qualitos.quality.capa.CapaAction;
+import com.openlab.qualitos.quality.capa.CapaActionStatus;
 import com.openlab.qualitos.quality.capa.CapaCase;
 import com.openlab.qualitos.quality.capa.CapaStatus;
 import com.openlab.qualitos.quality.common.TenantContext;
@@ -326,6 +327,56 @@ class ResolutionAdaptersTest {
     @Test
     void unDossierOuvertNaPasDeDateDAchevement() {
         assertThat(ResolutionAdapters.Capas.faitLe(dossier(CapaStatus.IN_PROGRESS))).isNull();
+    }
+
+    /**
+     * UN DOSSIER REFUSE NEST PAS UNE ACTION FAITE. Il se lit comme clos --- il
+     * ne produira plus rien --- mais rien n a ete fait : ni date d achevement,
+     * ni 100 %.
+     */
+    @Test
+    void unDossierRefuseNestPasUneActionFaite() {
+        CapaCase c = dossier(CapaStatus.REJECTED);
+        c.setClosedAt(Instant.parse("2026-11-30T09:00:00Z"));
+
+        assertThat(ResolutionAdapters.Capas.faite(c)).isFalse();
+        assertThat(ResolutionAdapters.Capas.faitLe(c)).isNull();
+    }
+
+    /**
+     * L ACTION dit si le travail a eu lieu, le dossier dit ou en est son
+     * traitement : une action FAITE dont le dossier reste « resolu » --- le cas
+     * de l endiguement --- compte bien comme faite.
+     */
+    @Test
+    void lActionFaiteCompteMemeQuandSonDossierResteEnRevue() {
+        CapaCase c = dossier(CapaStatus.RESOLVED);
+        CapaAction action = new CapaAction();
+        action.setStatus(CapaActionStatus.DONE);
+        action.setCompletedAt(Instant.parse("2026-11-12T16:00:00Z"));
+        c.getActions().add(action);
+
+        assertThat(ResolutionAdapters.Capas.faite(c)).isTrue();
+        assertThat(ResolutionAdapters.Capas.faitLe(c)).isEqualTo(LocalDate.of(2026, 11, 12));
+    }
+
+    /** Une action remise en traitement n est plus faite, quoi qu en dise le dossier. */
+    @Test
+    void uneActionRemiseEnTraitementNestPlusFaite() {
+        CapaCase c = dossier(CapaStatus.CLOSED);
+        c.setClosedAt(Instant.parse("2026-11-30T09:00:00Z"));
+        CapaAction action = new CapaAction();
+        action.setStatus(CapaActionStatus.IN_PROGRESS);
+        c.getActions().add(action);
+
+        assertThat(ResolutionAdapters.Capas.faite(c)).isFalse();
+    }
+
+    /** Sans action unique a interroger, le dossier CLOS fait foi. */
+    @Test
+    void sansActionUniqueLeDossierClosFaitFoi() {
+        assertThat(ResolutionAdapters.Capas.faite(dossier(CapaStatus.CLOSED))).isTrue();
+        assertThat(ResolutionAdapters.Capas.faite(dossier(CapaStatus.RESOLVED))).isFalse();
     }
 
     /** Les dossiers se lisent dans LEUR tenant ; ceux d'ailleurs manquent a l'appel. */

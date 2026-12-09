@@ -356,9 +356,9 @@ public class ResolutionService {
         addProse(analyser, "Mesures conservatoires", c.containmentMeasures());
         analyser.add(new ClaimReport.Actions("Actions de confinement", containmentActions(c)));
         analyser.add(questions(settings, c, SheetSection.ANALYZE));
-        addChecks(analyser, c);
         analyser.add(new ClaimReport.Figures("Diagramme d'Ishikawa", ishikawaFigures(tenant, c)));
         analyser.add(new ClaimReport.Figures("5 pourquoi", whyFigures(c)));
+        addChecks(analyser, c);
         addProse(analyser, "Cause racine", c.rootCause());
         etapes.add(new ClaimReport.Step("A : Analyser — étape 3", analyser));
 
@@ -596,17 +596,31 @@ public class ResolutionService {
      * depuis le module CAPA laissait la fiche -- et le rapport client -- sur
      * « Ouverte ».
      *
-     * <p>Une action close est une action FAITE : son avancement vaut 100 %, et
-     * sa date de cloture est celle que le dossier a inscrite. Les deux se
-     * constatent, elles ne se saisissent pas.
+     * <p>L'ACHEVEMENT JOUE DANS LES DEUX SENS, et c'est ce qui compte ici.
+     * Une action faite vaut 100 %, et sa date est celle que son dossier a
+     * inscrite : les deux se constatent, elles ne se saisissent pas. Une action
+     * qui n'est PAS faite ne peut ni valoir 100 % ni porter une date de
+     * cloture -- une action rouverte gardait les deux, et le projet se
+     * refermait tout seul sur une action redevenue a traiter.
+     *
+     * <p>Les 100 % d'une action pas faite sont donc repris : ils avaient ete
+     * poses PAR l'achevement, et l'achevement est defait. Un avancement saisi a
+     * la main en dessous de 100 reste, lui : personne ne l'a contredit.
      */
     static ActionLine align(ActionLine a, ResolutionPorts.CapaState etat) {
         if (etat == null) {
             return a;
         }
-        boolean close = etat.status() == ActionStatus.CLOSED;
-        int pourcent = close ? 100 : a.percent();
-        LocalDate faitLe = close && etat.doneOn() != null ? etat.doneOn() : a.doneOn();
+        int pourcent;
+        if (etat.done()) {
+            pourcent = 100;
+        } else {
+            pourcent = a.percent() >= 100 ? 0 : a.percent();
+        }
+        LocalDate faitLe = null;
+        if (etat.done()) {
+            faitLe = etat.doneOn() != null ? etat.doneOn() : a.doneOn();
+        }
         return new ActionLine(a.createdOn(), a.action(), a.responsible(), etat.status(), a.plannedOn(),
                 faitLe, pourcent, a.notes(), a.capaId(), a.containment(), a.nature(), a.criticity());
     }

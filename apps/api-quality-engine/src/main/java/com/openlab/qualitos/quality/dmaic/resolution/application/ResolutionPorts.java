@@ -116,9 +116,16 @@ public final class ResolutionPorts {
     /**
      * Ce que le dossier dit de son action.
      *
-     * @param doneOn le jour où l'action a été faite, {@code null} tant qu'elle ne l'est pas
+     * <p>{@code done} ne se déduit PAS du statut du dossier. Une action
+     * d'endiguement est faite alors que son dossier reste « résolu », en
+     * attente du règlement de l'écart ; et un dossier REFUSÉ se lit comme clos
+     * sans que rien n'ait été fait. C'est l'ACTION qui dit si le travail a eu
+     * lieu, le dossier qui dit où en est son traitement.
+     *
+     * @param done   vrai quand l'action du dossier est faite
+     * @param doneOn le jour où elle l'a été, {@code null} tant qu'elle ne l'est pas
      */
-    public record CapaState(ActionStatus status, LocalDate doneOn) {
+    public record CapaState(ActionStatus status, boolean done, LocalDate doneOn) {
     }
 
     /** Le diagramme d'Ishikawa lié doit exister chez CE client. */
