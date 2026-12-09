@@ -19,6 +19,11 @@
     <mat-icon>check</mat-icon>
     <span i18n="@@capa.detail.action-complete">Terminer</span>
   </button>
+  <button mat-stroked-button type="button" *ngIf="canReopen(a)" (click)="reopenAction(a)"
+          [attr.data-test]="'action-rouvrir'">
+    <mat-icon>restart_alt</mat-icon>
+    <span i18n="@@nc.8d.reopen-action">Rouvrir</span>
+  </button>
 </ng-template>
 
 <!-- La synthèse d'une phase : une seule écriture, posée à deux endroits selon la phase. -->
@@ -253,7 +258,8 @@
                 <mat-option *ngFor="let d of ishikawas" [value]="d.id">{{ d.label }}</mat-option>
               </mat-select>
             </mat-form-field>
-            <a mat-button *ngIf="draft.ishikawaId" [routerLink]="['/ishikawa', draft.ishikawaId]" data-test="ishikawa-open">
+            <a mat-button *ngIf="draft.ishikawaId" [routerLink]="['/ishikawa', draft.ishikawaId]"
+               [queryParams]="{ dmaic: projectId }" data-test="ishikawa-open">
               <mat-icon>open_in_new</mat-icon> <span i18n="@@dmaic.res.ishikawa-open">Ouvrir le diagramme</span>
             </a>
             <button mat-button type="button" *ngIf="!draft.ishikawaId && canEdit" (click)="createIshikawa()"
@@ -426,6 +432,10 @@
                 </mat-select>
               </mat-form-field>
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label i18n="@@dmaic.res.created-on">Créée le</mat-label>
+                <input matInput type="date" [(ngModel)]="a.createdOn" [disabled]="!canEdit">
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
                 <mat-label i18n="@@dmaic.res.planned-on">Prévue le</mat-label>
                 <input matInput type="date" [(ngModel)]="a.plannedOn" [disabled]="!canEdit">
               </mat-form-field>
@@ -436,10 +446,6 @@
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
                 <mat-label i18n="@@dmaic.res.percent">Avancement (%)</mat-label>
                 <input matInput type="number" min="0" max="100" step="5" [(ngModel)]="a.percent" [disabled]="!canEdit">
-              </mat-form-field>
-              <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                <mat-label i18n="@@dmaic.res.created-on">Créée le</mat-label>
-                <input matInput type="date" [(ngModel)]="a.createdOn" [disabled]="!canEdit">
               </mat-form-field>
             </div>
             <div class="action__capa">

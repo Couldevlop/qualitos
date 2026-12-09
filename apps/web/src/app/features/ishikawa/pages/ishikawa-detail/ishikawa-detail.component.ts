@@ -68,6 +68,17 @@ export class IshikawaDetailComponent implements OnInit {
     $localize`:@@ishikawa.detail.back-to-nc:Retour à la non-conformité`;
   readonly retourVersListeLibelle =
     $localize`:@@ishikawa.detail.back-tooltip:Retour à la liste`;
+  readonly retourVersDmaicLibelle =
+    $localize`:@@ishikawa.detail.back-to-dmaic:Retour au projet DMAIC`;
+
+  /**
+   * Le projet DMAIC d'ou l'on vient, quand on vient de la.
+   *
+   * <p>Il ne se lit pas sur le diagramme : un meme Ishikawa sert a plusieurs
+   * fiches, et c'est le CHEMIN emprunte qui dit ou revenir, pas l'objet. La
+   * phase « Analyser » passe donc son projet en parametre de l'adresse.
+   */
+  dmaicOrigine: string | null = null;
 
   /** Arbre des branches mémorisé (cf. `branches`), indexé par référence. */
   private branchCache: {
@@ -106,6 +117,10 @@ export class IshikawaDetailComponent implements OnInit {
       return;
     }
     this.diagramId = raw;
+    // Le projet d'ou l'on vient, quand la fiche DMAIC l'a passe. Verifie :
+    // une adresse se bricole, et on ne navigue pas vers n'importe quoi.
+    const dmaic = this.route.snapshot.queryParamMap.get('dmaic');
+    this.dmaicOrigine = dmaic && UUID_RE.test(dmaic) ? dmaic : null;
     this.diagram$ = this.reload$.pipe(
       // Le cache de branches est indexé par référence ; on le vide quand même
       // ici, au cas où le serveur (ou le magasin de démonstration) renverrait
@@ -120,7 +135,13 @@ export class IshikawaDetailComponent implements OnInit {
         }),
         // L'origine est retenue ICI : `goBack` repond a un clic et n'a pas de
         // point d'accroche sur le flux au moment ou il s'execute.
-        tap(diagramme => (this.ncOrigine = diagramme?.ncId ?? null)),
+        // HORS DU CYCLE EN COURS : l'infobulle du retour lit cette origine, et
+        // l'ecrire pendant que la vue se verifie la fait changer sous Angular
+        // (NG0100) -- des qu'un diagramme vient d'un ecart, c'est-a-dire
+        // presque toujours. Le microtache tombe avant la verification
+        // suivante : l'infobulle est juste a l'affichage.
+        tap(diagramme => queueMicrotask(
+          () => (this.ncOrigine = diagramme?.ncId ?? null))),
         finalize(() => this.loadingState$.next(false))
       )),
       shareReplay({ bufferSize: 1, refCount: true })
@@ -142,6 +163,13 @@ export class IshikawaDetailComponent implements OnInit {
    * cette origine et retombe sur la liste, faute de mieux.
    */
   goBack(): void {
+    // L'ORIGINE DU CHEMIN PASSE AVANT CELLE DE L'OBJET : on revient d'ou l'on
+    // vient. Un diagramme ne a d'un ecart mais ouvert depuis une fiche DMAIC
+    // ramenait a l'ecart, et l'analyse en cours etait perdue.
+    if (this.dmaicOrigine) {
+      this.router.navigate(['/dmaic', this.dmaicOrigine]);
+      return;
+    }
     if (this.ncOrigine) {
       this.router.navigate(['/nc', this.ncOrigine]);
       return;

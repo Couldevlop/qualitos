@@ -13540,6 +13540,10 @@ Coordonnées professionnelles</source>
         <source>Phases du projet</source>
         <target state="translated">مراحل المشروع</target>
       </trans-unit>
+      <trans-unit id="ishikawa.detail.back-to-dmaic" datatype="html">
+        <source>Retour au projet DMAIC</source>
+        <target state="translated">العودة إلى مشروع DMAIC</target>
+      </trans-unit>
       <trans-unit id="nav.doc-gen-ia" datatype="html">
         <source>Génération doc IA</source>
         <target state="translated">إنشاء الوثائق بالذكاء الاصطناعي</target>

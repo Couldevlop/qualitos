@@ -601,9 +601,41 @@ export class DmaicResolutionComponent implements OnInit, OnDestroy {
     return this.canEdit && !!st && st !== 'DONE' && !this.moving.has(line.capaId!);
   }
 
+  /**
+   * « Rouvrir » se propose APRÈS la clôture : une action terminée trop vite se
+   * reprend, et c'est son dossier qui se rouvre, une CAPA ne portant qu'une
+   * action (ADR 0135). Un dossier REJETÉ n'y figure pas : la décision a été de
+   * ne pas traiter, il n'y a rien à reprendre.
+   *
+   * <p>Rouvrir un dossier né d'un projet DMAIC remet le projet en cours s'il
+   * s'était refermé : c'est le serveur qui s'en charge, la fiche d'un projet
+   * clos ne s'éditant pas.
+   */
+  canReopen(line: ActionLine): boolean {
+    const c = this.caseOf(line);
+    return this.canEdit && !!c && (c.status === 'CLOSED' || c.status === 'RESOLVED')
+      && !this.moving.has(line.capaId!);
+  }
+
   startAction(line: ActionLine): void { this.moveAction(line, 'IN_PROGRESS'); }
 
   completeAction(line: ActionLine): void { this.moveAction(line, 'DONE'); }
+
+  /** Rouvre le dossier de la ligne, puis relit ce qu'il en dit. */
+  reopenAction(line: ActionLine): void {
+    const c = this.caseOf(line);
+    if (!this.canReopen(line) || !c) return;
+    this.moving = new Set([...this.moving, c.id]);
+    this.subs.add(this.capa.reopenCase(c.id).subscribe({
+      next: () => this.reloadCase(c.id, line),
+      error: err => {
+        this.moving = new Set([...this.moving].filter(x => x !== c.id));
+        this.snack.open(
+          safeErrorMessage(err, $localize`:@@nc.8d.reopen-error:L'action n'a pas pu être rouverte.`),
+          $localize`:@@common.close:Fermer`, { duration: 4000 });
+      }
+    }));
+  }
 
   /**
    * Fait avancer l'action DANS SON DOSSIER, puis réaligne la ligne.
@@ -618,7 +650,7 @@ export class DmaicResolutionComponent implements OnInit, OnDestroy {
     if (!this.canEdit || !c || !action || this.moving.has(c.id)) return;
     this.moving = new Set([...this.moving, c.id]);
     this.subs.add(this.capa.updateAction(c.id, action.id, { status: target }).subscribe({
-      next: () => this.reloadCase(c.id, line, target),
+      next: () => this.reloadCase(c.id, line),
       error: err => {
         this.moving = new Set([...this.moving].filter(x => x !== c.id));
         this.snack.open(
@@ -628,17 +660,33 @@ export class DmaicResolutionComponent implements OnInit, OnDestroy {
     }));
   }
 
-  private reloadCase(capaId: string, line: ActionLine, target: CapaActionStatus): void {
+  /**
+   * Relit le dossier et REMET LA LIGNE D'ACCORD AVEC LUI, dans les deux sens.
+   *
+   * <p>Une action faite vaut 100 %, et le jour en est connu : le rapport
+   * client lit ces deux colonnes, pas le dossier. Une action qui n'est PLUS
+   * faite les rend — sans quoi une action rouverte garderait ses 100 % et sa
+   * date de clôture, et le projet se refermerait tout seul sur une action
+   * redevenue à traiter. Le serveur tient la même règle à la lecture ; on
+   * l'écrit ici pour que l'écran ne mente pas en attendant le rechargement.
+   */
+  private reloadCase(capaId: string, line: ActionLine): void {
     this.subs.add(this.capa.getCase(capaId).subscribe({
       next: dossier => {
         this.capas.set(capaId, dossier);
         this.moving = new Set([...this.moving].filter(x => x !== capaId));
         this.align(line, dossier);
-        // Une action faite est une action à 100 %, et le jour en est connu :
-        // le rapport client lit ces deux colonnes, pas le dossier.
-        if (target === 'DONE') {
+        const faite = this.actionOf(dossier)?.status === 'DONE';
+        if (faite) {
           line.percent = 100;
-          line.doneOn = line.doneOn ?? new Date().toISOString().slice(0, 10);
+          line.doneOn = line.doneOn
+            ?? this.actionOf(dossier)?.completedAt?.slice(0, 10)
+            ?? new Date().toISOString().slice(0, 10);
+        } else {
+          line.doneOn = null;
+          if (line.percent >= 100) {
+            line.percent = 0;
+          }
         }
         this.save();
       },
