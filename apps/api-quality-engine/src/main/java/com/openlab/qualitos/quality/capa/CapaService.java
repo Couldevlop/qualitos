@@ -1,5 +1,6 @@
 package com.openlab.qualitos.quality.capa;
 
+import com.openlab.qualitos.quality.dmaic.DmaicStatus;
 import com.openlab.qualitos.quality.authz.application.RecordScope;
 import com.openlab.qualitos.quality.authz.domain.Permission;
 import com.openlab.qualitos.quality.capa.effectiveness.application.EffectivenessReviewPort;
@@ -1367,13 +1368,22 @@ public class CapaService implements OpenNonConformityPort {
      * état par quelqu'un, et ce n'est pas à une action de l'en sortir.
      */
     private void rouvrirLeProjetDmaicDe(CapaCase c) {
-        if (c.getSourceDmaicProjectId() == null) {
+        // Le MEME resolveur que le renvoi vers la fiche : la cle stable
+        // d'abord, le titre a defaut pour les dossiers ouverts avant qu'elle
+        // existe. Ne lire que la cle aurait laisse ces dossiers-la dans
+        // l'impasse decrite plus haut -- action rouverte, projet clos.
+        CapaDto.LinkedDmaicProject lien = resolveSourceDmaic(c);
+        if (lien == null) {
             return;
         }
-        dmaicProjects.findByIdAndTenantId(c.getSourceDmaicProjectId(), c.getTenantId())
-                .filter(p -> p.getStatus() == com.openlab.qualitos.quality.dmaic.DmaicStatus.COMPLETED)
+        dmaicProjects.findByIdAndTenantId(lien.id(), c.getTenantId())
+                .filter(p -> p.getStatus() == DmaicStatus.COMPLETED)
                 .ifPresent(p -> {
-                    p.setStatus(com.openlab.qualitos.quality.dmaic.DmaicStatus.ACTIVE);
+                    // La PHASE ne se rembobine pas : le questionnaire reste
+                    // complet, c'est une seule action qui redevient a traiter.
+                    // On defait exactement ce que la cloture automatique a
+                    // ecrit de plus : l'etat et son jour.
+                    p.setStatus(DmaicStatus.ACTIVE);
                     p.setCompletedAt(null);
                     dmaicProjects.save(p);
                 });

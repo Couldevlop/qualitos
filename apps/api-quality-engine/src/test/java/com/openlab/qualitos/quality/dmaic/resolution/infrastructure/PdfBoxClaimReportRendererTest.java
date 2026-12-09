@@ -174,6 +174,84 @@ class PdfBoxClaimReportRendererTest {
         }
     }
 
+    /**
+     * UNE ARÊTE PLUS HAUTE QU'UNE PAGE NE PERD AUCUNE CAUSE.
+     *
+     * <p>Elle se trace d'un seul tenant : au-delà d'une page, elle débordait
+     * par le bas et les branches du dessous disparaissaient, sans que rien ne
+     * le signale. Elle se lit maintenant en plusieurs plaques, chacune sous le
+     * même énoncé — et la DERNIÈRE cause est là.
+     */
+    @Test
+    void uneAreteTropHautePasseEnPlusieursPlaques() throws IOException {
+        List<ClaimReport.Node> causes = new ArrayList<>();
+        for (String famille : List.of("Machines", "Méthodes", "Matières", "Milieu")) {
+            for (int i = 1; i <= 10; i++) {
+                causes.add(new ClaimReport.Node(famille,
+                        "Cause " + i + " de " + famille + ", décrite en toutes lettres parce que "
+                        + "c'est ainsi qu'on l'a relevée sur le terrain", 1));
+            }
+        }
+        ClaimReport r = new ClaimReport("Acme", "CL-1", "Projet", null, null, null, null, null,
+                List.of(new ClaimReport.Step("A : Analyser — étape 3", List.of(
+                        new ClaimReport.Figures("Diagramme d'Ishikawa", List.of(
+                                new ClaimReport.Figure(ClaimReport.FigureKind.FISHBONE,
+                                        "Carters fissurés", causes)))))));
+
+        try (PDDocument doc = Loader.loadPDF(renderer.render(r))) {
+            String t = new PDFTextStripper().getText(doc);
+            assertThat(doc.getNumberOfPages()).isGreaterThan(1);
+            assertThat(t)
+                    .as("la dernière cause de la dernière branche doit paraître")
+                    .contains("Cause 10 de Milieu");
+            // L'énoncé se répète : c'est le même diagramme, lu en deux fois.
+            assertThat(t.split("Carters fissurés", -1).length - 1).isGreaterThan(2);
+        }
+    }
+
+    /**
+     * L'INTITULÉ RESTE AVEC SON SCHÉMA : une arête de plusieurs pages réservait
+     * sa hauteur entière, et « Diagramme d'Ishikawa » partait seul sur une page
+     * vide, loin de ce qu'il annonçait.
+     */
+    @Test
+    void lIntituleNeResteJamaisSeulSurSaPage() throws IOException {
+        List<ClaimReport.Node> causes = new ArrayList<>();
+        for (int i = 1; i <= 24; i++) {
+            causes.add(new ClaimReport.Node("Machines",
+                    "Cause " + i + " de la presse, décrite en toutes lettres sur le terrain", 1));
+        }
+        ClaimReport r = new ClaimReport("Acme", "CL-1", "Projet", null, null, null, null, null,
+                List.of(new ClaimReport.Step("A : Analyser — étape 3", List.of(
+                        new ClaimReport.Figures("Diagramme d'Ishikawa", List.of(
+                                new ClaimReport.Figure(ClaimReport.FigureKind.FISHBONE,
+                                        "Carters fissurés", causes)))))));
+
+        try (PDDocument doc = Loader.loadPDF(renderer.render(r))) {
+            for (int p = 0; p < doc.getNumberOfPages(); p++) {
+                PDFTextStripper lecteur = new PDFTextStripper();
+                lecteur.setStartPage(p + 1);
+                lecteur.setEndPage(p + 1);
+                String page = lecteur.getText(doc);
+                if (page.contains("Diagramme d'Ishikawa")) {
+                    assertThat(page)
+                            .as("l'intitulé annonce un schéma qui doit être sur la même page")
+                            .contains("Carters fissurés", "Machines");
+                }
+            }
+        }
+    }
+
+    /** Le NOM DU PROJET sort en entier : un rapport client ne nomme pas à moitié. */
+    @Test
+    void leNomDuProjetNeSAbregePas() throws IOException {
+        String titre = "Pièces non fonctionnelles en sortie de ligne d'assemblage du site de Vernon";
+        String t = texte(renderer.render(new ClaimReport("Acme", "CL-1", titre, null, null, null,
+                null, null, List.of(new ClaimReport.Step("D : Définir — étape 1", List.of())))));
+
+        assertThat(t).contains(titre);
+    }
+
     @Test
     void unRapportViergeSortQuandMeme() throws IOException {
         String t = texte(renderer.render(new ClaimReport(null, null, "Projet", null, null, null, null, null,

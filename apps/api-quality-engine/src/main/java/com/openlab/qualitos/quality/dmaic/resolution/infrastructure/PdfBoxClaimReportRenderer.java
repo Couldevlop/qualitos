@@ -46,6 +46,8 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
     private static final float HEIGHT = PDRectangle.A4.getHeight();
     private static final float CONTENT_W = WIDTH - 2 * MARGIN;
     private static final int WRAP = 100;
+    /** La hauteur qu'une plaque de schéma peut occuper : une page, sous son énoncé. */
+    private static final float PLATE_H = HEIGHT - 2 * MARGIN - 40f;
     /** Caractères d'une valeur d'en-tête sur sa demi-largeur. */
     private static final int PAIR_MAX = 30;
     /** Caractères d'une valeur d'en-tête sur toute la largeur. */
@@ -118,10 +120,24 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
         }
     }
 
-    /** La hauteur du premier schéma d'un bloc, ou celle d'une ligne quand il n'y en a pas. */
+    /** L'énoncé du schéma, ou le dire quand il n'y en a pas. */
+    private static String caption(ClaimReport.Figure f) {
+        return f.caption() == null || f.caption().isBlank() ? "(sans énoncé)" : f.caption();
+    }
+
+    /**
+     * La hauteur à réserver avec l'intitulé d'un bloc de schémas.
+     *
+     * <p>Plafonnée à ce qu'une PLAQUE occupe, et non le schéma entier : une
+     * arête chargée vaut plusieurs pages, et réserver sa hauteur totale
+     * renvoyait l'intitulé sur une page vide, loin de son schéma.
+     */
     private static float premiere(Writer w, List<ClaimReport.Figure> figures) throws IOException {
-        return figures.isEmpty() ? 14f
-                : ClaimReportFigures.heightOf(figures.get(0), w.regular, MARGIN, CONTENT_W) + 16f;
+        if (figures.isEmpty()) {
+            return 14f;
+        }
+        return Math.min(ClaimReportFigures.heightOf(figures.get(0), w.regular, MARGIN, CONTENT_W),
+                PLATE_H) + 16f;
     }
 
     /**
@@ -138,23 +154,33 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
             return;
         }
         for (ClaimReport.Figure figure : figures) {
-            float corps = ClaimReportFigures.heightOf(figure, w.regular, MARGIN, CONTENT_W);
-            w.room(Math.min(corps + 16f, HEIGHT - 2 * MARGIN));
-            w.sub(figure.caption() == null || figure.caption().isBlank()
-                    ? "(sans énoncé)" : figure.caption());
             if (figure.nodes().isEmpty()) {
+                w.room(40f);
+                w.sub(caption(figure));
                 w.paragraph("Ouvert, mais laissé vide.", MUTED, w.regular, 9f);
                 w.y -= 6;
                 continue;
             }
-            if (figure.kind() == ClaimReport.FigureKind.FISHBONE) {
-                ClaimReportFigures.Bone plan =
-                        ClaimReportFigures.layout(figure, w.regular, MARGIN, CONTENT_W);
-                w.y -= ClaimReportFigures.drawBone(w.flux, figure, plan, w.bold, w.regular, w.y, w);
-            } else {
+            if (figure.kind() != ClaimReport.FigureKind.FISHBONE) {
+                w.room(Math.min(ClaimReportFigures.heightOf(figure, w.regular, MARGIN, CONTENT_W) + 16f,
+                        HEIGHT - 2 * MARGIN));
+                w.sub(caption(figure));
                 ladder(w, figure);
+                w.y -= 8;
+                continue;
             }
-            w.y -= 8;
+            // Une arête ne se coupe pas en route : on la découpe AVANT, en
+            // plaques qui tiennent chacune sous son énoncé.
+            for (ClaimReport.Figure plaque
+                    : ClaimReportFigures.plates(figure, w.regular, MARGIN, CONTENT_W, PLATE_H)) {
+                float corps = ClaimReportFigures.heightOf(plaque, w.regular, MARGIN, CONTENT_W);
+                w.room(corps + 16f);
+                w.sub(caption(plaque));
+                ClaimReportFigures.Bone plan =
+                        ClaimReportFigures.layout(plaque, w.regular, MARGIN, CONTENT_W);
+                w.y -= ClaimReportFigures.drawBone(w.flux, plaque, plan, w.bold, w.regular, w.y, w);
+                w.y -= 8;
+            }
         }
     }
 
@@ -239,11 +265,13 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
     private static void header(Writer w, ClaimReport r) throws IOException {
         String[][] rows = {
                 {"Client", r.clientName(), "Réclamation n°", r.claimNumber()},
-                {"Projet", r.projectName(), "Date de création", date(r.openedOn())},
-                {"Propriétaire", r.ownerName(), "Date de fermeture", date(r.closedOn())},
-                {"Sévérité", r.severity(), null, null}};
-        // Le type de défaillance a sa ligne entière : ses libellés sont longs.
-        float height = (rows.length + 1) * 18f + 12f;
+                {"Propriétaire", r.ownerName(), "Date de création", date(r.openedOn())},
+                {"Sévérité", r.severity(), "Date de fermeture", date(r.closedOn())}};
+        // LE NOM DU PROJET A SA LIGNE ENTIÈRE, comme le type de défaillance :
+        // sur une demi-largeur, il s'abrégeait d'un « … » dès la trentaine de
+        // caractères — et un rapport client ne nomme pas à moitié ce dont il
+        // traite.
+        float height = (rows.length + 2) * 18f + 12f;
         w.panel(height);
         float y = w.y - 18;
         for (String[] row : rows) {
@@ -253,7 +281,8 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
             }
             y -= 18;
         }
-        w.wide(MARGIN + 12, y, "Type de défaillance", r.failureType());
+        w.wide(MARGIN + 12, y, "Projet", r.projectName());
+        w.wide(MARGIN + 12, y - 18, "Type de défaillance", r.failureType());
         w.y -= height + 16;
     }
 

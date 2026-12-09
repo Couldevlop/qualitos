@@ -27,6 +27,8 @@ import com.openlab.qualitos.quality.capa.effectiveness.domain.EffectivenessVerdi
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Map;
+import com.openlab.qualitos.quality.dmaic.DmaicPhase;
+import com.openlab.qualitos.quality.dmaic.DmaicStatus;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -1767,6 +1769,118 @@ class CapaServiceTest {
 
         assertThatThrownBy(() -> service.reopenCase(c.getId()))
                 .isInstanceOf(CapaStateException.class);
+    }
+
+    // ---------- rouvrir l'action d'un projet DMAIC ----------
+
+    /** Un dossier de projet, clos, dont l'action est faite. */
+    private CapaCase dossierDeProjetClos(UUID cle) {
+        CapaCase c = dossierDeProjet("Rebuts ligne 3", cle);
+        c.setStatus(CapaStatus.CLOSED);
+        c.setClosedAt(Instant.now());
+        CapaAction a = action(c, CapaActionStatus.DONE);
+        a.setCompletedAt(Instant.now());
+        when(caseRepo.save(c)).thenReturn(c);
+        return c;
+    }
+
+    /**
+     * UN PROJET DMAIC N'A PAS D'ECART, ET N'EN A PAS BESOIN.
+     *
+     * <p>Le garde-fou exigeait un ecart encore ouvert : ecrit pour le 8D, il
+     * refusait toute action nee d'un projet, ou c'est LE PROJET qui tient lieu
+     * de dossier. Le bouton demande n'aurait jamais rien pu rouvrir.
+     */
+    @Test
+    void reopenCase_dmaicProject_isAccepted() {
+        var p = projet(TENANT, "Rebuts ligne 3");
+        CapaCase c = dossierDeProjetClos(p.getId());
+        when(dmaicProjects.findById(p.getId())).thenReturn(Optional.of(p));
+        when(dmaicProjects.findByIdAndTenantId(p.getId(), TENANT)).thenReturn(Optional.of(p));
+
+        service.reopenCase(c.getId());
+
+        assertThat(c.getStatus()).isEqualTo(CapaStatus.IN_PROGRESS);
+        assertThat(c.getActions().get(0).getStatus()).isEqualTo(CapaActionStatus.IN_PROGRESS);
+        verify(journal).record(c, CapaTransition.REOPENED);
+        // Et il n'est jamais alle chercher d'ecart : il n'y en a pas.
+        verify(ncRepo, never()).findByTenantIdAndReference(any(), any());
+    }
+
+    /**
+     * LE PROJET REPART AVEC SON ACTION. Un projet DMAIC se clot de lui-meme des
+     * que ses actions sont a 100 % ; le laisser « termine » avec une action a
+     * traiter rendait cette action inatteignable, la fiche d'un projet clos ne
+     * s'editant pas.
+     */
+    @Test
+    void reopenCase_dmaicProject_reopensItsCompletedProject() {
+        var p = projet(TENANT, "Rebuts ligne 3");
+        p.setStatus(DmaicStatus.COMPLETED);
+        p.setPhase(DmaicPhase.CONTROL);
+        p.setCompletedAt(Instant.now());
+        CapaCase c = dossierDeProjetClos(p.getId());
+        when(dmaicProjects.findById(p.getId())).thenReturn(Optional.of(p));
+        when(dmaicProjects.findByIdAndTenantId(p.getId(), TENANT)).thenReturn(Optional.of(p));
+
+        service.reopenCase(c.getId());
+
+        assertThat(p.getStatus()).isEqualTo(DmaicStatus.ACTIVE);
+        assertThat(p.getCompletedAt()).isNull();
+        // LA PHASE NE SE REMBOBINE PAS : le questionnaire reste complet, c'est
+        // une seule action qui redevient a traiter.
+        assertThat(p.getPhase()).isEqualTo(DmaicPhase.CONTROL);
+        verify(dmaicProjects).save(p);
+    }
+
+    /**
+     * UN PROJET MIS EN ATTENTE OU ANNULE N'EST PAS TOUCHE : quelqu'un l'a mis
+     * dans cet etat, et ce n'est pas a une action de l'en sortir.
+     */
+    @Test
+    void reopenCase_dmaicProject_leavesSuspendedAndCancelledAlone() {
+        for (DmaicStatus etat : List.of(DmaicStatus.ON_HOLD, DmaicStatus.CANCELLED, DmaicStatus.ACTIVE)) {
+            var p = projet(TENANT, "Rebuts ligne 3");
+            p.setStatus(etat);
+            CapaCase c = dossierDeProjetClos(p.getId());
+            when(dmaicProjects.findById(p.getId())).thenReturn(Optional.of(p));
+            when(dmaicProjects.findByIdAndTenantId(p.getId(), TENANT)).thenReturn(Optional.of(p));
+
+            service.reopenCase(c.getId());
+
+            assertThat(p.getStatus()).as("etat %s", etat).isEqualTo(etat);
+            verify(dmaicProjects, never()).save(p);
+        }
+    }
+
+    /**
+     * LES DOSSIERS SANS CLE STABLE ne sont pas laisses dans l'impasse : le
+     * projet se retrouve par son titre, comme pour le renvoi vers la fiche.
+     */
+    @Test
+    void reopenCase_dmaicProject_findsItsProjectByTitleWhenTheKeyIsMissing() {
+        var p = projet(TENANT, "Rebuts ligne 3");
+        p.setStatus(DmaicStatus.COMPLETED);
+        CapaCase c = dossierDeProjetClos(null);
+        when(dmaicProjects.findByTenantIdAndTitle(TENANT, "Rebuts ligne 3")).thenReturn(List.of(p));
+        when(dmaicProjects.findByIdAndTenantId(p.getId(), TENANT)).thenReturn(Optional.of(p));
+
+        service.reopenCase(c.getId());
+
+        assertThat(p.getStatus()).isEqualTo(DmaicStatus.ACTIVE);
+    }
+
+    /** L'ecart reste la borne des dossiers qui en ont un : rien n'est relache. */
+    @Test
+    void reopenCase_closedNc_stillThrows_afterTheDmaicPath() {
+        CapaCase c = capa(TENANT, CapaStatus.CLOSED);
+        action(c, CapaActionStatus.DONE);
+        ecartOuvert(c, com.openlab.qualitos.quality.nonconformity.NcStatus.CLOSED);
+        when(caseRepo.findByIdAndTenantId(c.getId(), TENANT)).thenReturn(Optional.of(c));
+
+        assertThatThrownBy(() -> service.reopenCase(c.getId()))
+                .isInstanceOf(CapaStateException.class);
+        verify(dmaicProjects, never()).save(any());
     }
 
     /** Sans reference d'ecart, ce chemin ne sait pas a quoi se borner. */

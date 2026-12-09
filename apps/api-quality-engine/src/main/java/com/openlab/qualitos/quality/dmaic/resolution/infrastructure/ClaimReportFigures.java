@@ -92,6 +92,12 @@ final class ClaimReportFigures {
         for (Map.Entry<String, List<String>> branche : parBranche.entrySet()) {
             List<String> repliees = new ArrayList<>();
             for (String cause : branche.getValue()) {
+                // UNE LIGNE VIDE ENTRE DEUX CAUSES : sur une colonne etroite,
+                // deux causes repliees se suivaient sans rupture et se lisaient
+                // comme une seule phrase.
+                if (!repliees.isEmpty()) {
+                    repliees.add("");
+                }
                 repliees.addAll(wrap(cause, font, CAUSE_FONT, column));
             }
             lignes.put(branche.getKey(), repliees);
@@ -103,6 +109,43 @@ final class ClaimReportFigures {
             indice++;
         }
         return new Bone(lignes, left, right, step, 30f + LINE * hautMax, 30f + LINE * basMax);
+    }
+
+    /**
+     * DÉCOUPE une arête en plaques dont chacune tient dans la hauteur donnée.
+     *
+     * <p>Une arête se trace d'un seul tenant : elle n'a pas de ligne où se
+     * couper. Au-delà d'une page, elle débordait donc PAR LE BAS, et les
+     * branches du dessous disparaissaient — sur un rapport client qui doit
+     * porter TOUTES les causes relevées, c'est la pire des issues, parce que
+     * rien ne la signale.
+     *
+     * <p>On reprend donc les causes dans l'ordre, et on ouvre une nouvelle
+     * plaque dès que la suivante ne tiendrait plus. Chaque plaque porte le même
+     * énoncé : c'est le même diagramme, lu en deux fois.
+     *
+     * @param hauteur la hauteur disponible pour une plaque
+     * @return au moins une plaque, toujours
+     */
+    static List<ClaimReport.Figure> plates(ClaimReport.Figure figure, PDType1Font font, float margin,
+                                           float contentWidth, float hauteur) throws IOException {
+        List<ClaimReport.Figure> plaques = new ArrayList<>();
+        List<ClaimReport.Node> courante = new ArrayList<>();
+        for (ClaimReport.Node noeud : figure.nodes()) {
+            courante.add(noeud);
+            if (courante.size() > 1
+                    && heightOf(plaque(figure, courante), font, margin, contentWidth) > hauteur) {
+                courante.remove(courante.size() - 1);
+                plaques.add(plaque(figure, courante));
+                courante = new ArrayList<>(List.of(noeud));
+            }
+        }
+        plaques.add(plaque(figure, courante));
+        return plaques;
+    }
+
+    private static ClaimReport.Figure plaque(ClaimReport.Figure modele, List<ClaimReport.Node> noeuds) {
+        return new ClaimReport.Figure(modele.kind(), modele.caption(), List.copyOf(noeuds));
     }
 
     /**
