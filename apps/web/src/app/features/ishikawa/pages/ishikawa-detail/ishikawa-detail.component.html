@@ -6,9 +6,9 @@
            « la non-conformite » quand l'analyse part d'un ecart constate. Une
            fleche muette laissait deviner, et ramenait au mauvais endroit. -->
       <button mat-icon-button (click)="goBack()" data-test="retour"
-              [matTooltip]="ncOrigine
-                ? retourVersNcLibelle
-                : retourVersListeLibelle">
+              [matTooltip]="dmaicOrigine
+                ? retourVersDmaicLibelle
+                : (ncOrigine ? retourVersNcLibelle : retourVersListeLibelle)">
         <mat-icon>arrow_back</mat-icon>
       </button>
       <div>

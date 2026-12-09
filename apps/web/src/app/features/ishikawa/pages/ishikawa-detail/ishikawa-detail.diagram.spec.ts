@@ -35,6 +35,8 @@ describe('IshikawaDetailComponent (arête de poisson)', () => {
   let svc: jasmine.SpyObj<IshikawaService>;
 
   const DIAGRAM = '22222222-2222-2222-2222-222222222222';
+  const PROJET = '33333333-3333-4333-8333-333333333333';
+  const NC = '44444444-4444-4444-4444-444444444444';
 
   const cause = (over: Partial<IshikawaCauseResponse>): IshikawaCauseResponse => ({
     id: 'c-0', diagramId: DIAGRAM, category: 'METHODS', label: 'Cause',
@@ -50,7 +52,7 @@ describe('IshikawaDetailComponent (arête de poisson)', () => {
     createdAt: '2026-08-07T08:00:00Z', updatedAt: '2026-08-07T08:00:00Z'
   } as unknown as IshikawaDiagramResponse);
 
-  function setup(d: IshikawaDiagramResponse): void {
+  function setup(d: IshikawaDiagramResponse, params: [string, string][] = []): void {
     svc = jasmine.createSpyObj<IshikawaService>('IshikawaService',
       ['getDiagram', 'listActions', 'addAction', 'updateAction', 'deleteAction',
        'suggestCauses', 'convertToPdca', 'deleteDiagram', 'addCause']);
@@ -68,7 +70,14 @@ describe('IshikawaDetailComponent (arête de poisson)', () => {
         { provide: Router, useValue: jasmine.createSpyObj('Router', ['navigate']) },
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: new Map([['id', DIAGRAM]]) as never } }
+          useValue: {
+            snapshot: {
+              paramMap: new Map([['id', DIAGRAM]]) as never,
+              // Le retour lit l'origine du chemin dans l'adresse ; sans cette
+              // carte, c'est le decor qui tombe, pas le composant.
+              queryParamMap: new Map<string, string>(params) as never
+            }
+          }
         }
       ]
     });
@@ -78,6 +87,60 @@ describe('IshikawaDetailComponent (arête de poisson)', () => {
   }
 
   const host = () => fixture.nativeElement as HTMLElement;
+
+  const routeur = () => TestBed.inject(Router) as jasmine.SpyObj<Router>;
+
+  // --- le retour ramene d'ou l'on vient -----------------------------------
+
+  it('RAMÈNE AU PROJET DMAIC quand l’analyse a été ouverte depuis sa fiche', () => {
+    setup(diagram('SIX_M'), [['dmaic', PROJET]]);
+
+    component.goBack();
+
+    expect(routeur().navigate).toHaveBeenCalledWith(['/dmaic', PROJET]);
+  });
+
+  it('et l’ORIGINE DU CHEMIN PASSE AVANT celle de l’objet : on revient d’où l’on vient', () => {
+    const neDUnEcart = diagram('SIX_M');
+    (neDUnEcart as unknown as { ncId: string }).ncId = NC;
+    setup(neDUnEcart, [['dmaic', PROJET]]);
+
+    component.goBack();
+
+    expect(routeur().navigate)
+      .withContext('sinon l’analyse en cours sur la fiche DMAIC est perdue')
+      .toHaveBeenCalledWith(['/dmaic', PROJET]);
+  });
+
+  it('sans ce paramètre, le diagramme né d’un écart ramène à l’écart', async () => {
+    const neDUnEcart = diagram('SIX_M');
+    (neDUnEcart as unknown as { ncId: string }).ncId = NC;
+    setup(neDUnEcart);
+    // L'origine de l'écart s'écrit hors du cycle de vérification (NG0100) ;
+    // elle est posée au microtache suivant, pas à la détection.
+    await Promise.resolve();
+
+    component.goBack();
+
+    expect(routeur().navigate).toHaveBeenCalledWith(['/nc', NC]);
+  });
+
+  it('et un diagramme autonome retombe sur la liste, faute de mieux', () => {
+    setup(diagram('SIX_M'));
+
+    component.goBack();
+
+    expect(routeur().navigate).toHaveBeenCalledWith(['/ishikawa']);
+  });
+
+  it('UNE ORIGINE BRICOLÉE DANS L’ADRESSE est ignorée : on ne navigue pas n’importe où', () => {
+    setup(diagram('SIX_M'), [['dmaic', '../../admin']]);
+
+    component.goBack();
+
+    expect(component.dmaicOrigine).toBeNull();
+    expect(routeur().navigate).toHaveBeenCalledWith(['/ishikawa']);
+  });
 
   // --- le mode commande le nombre de branches -----------------------------------
 

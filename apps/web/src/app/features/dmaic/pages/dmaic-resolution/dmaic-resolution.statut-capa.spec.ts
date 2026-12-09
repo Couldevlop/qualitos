@@ -122,7 +122,9 @@ describe('DmaicResolutionComponent — le statut vient du dossier CAPA', () => {
     svc.sheet.and.returnValue(of(avecActions));
     svc.save.and.returnValue(of(avecActions));
 
-    capa = jasmine.createSpyObj<CapaService>('CapaService', ['getCase', 'updateAction']);
+    capa = jasmine.createSpyObj<CapaService>('CapaService',
+      ['getCase', 'updateAction', 'reopenCase']);
+    capa.reopenCase.and.returnValue(of(dossier('PENDING', 'IN_PROGRESS')));
     capa.getCase.and.returnValue(of(lu));
     capa.updateAction.and.returnValue(of(dossier().actions![0]));
 
@@ -334,6 +336,101 @@ describe('DmaicResolutionComponent — le statut vient du dossier CAPA', () => {
     expect(component.draft.actions[0].percent)
       .withContext('on ne pose pas 100 % sur la foi d’une écriture non relue')
       .toBe(0);
+  });
+
+  // ---------- rouvrir ----------
+
+  it('PROPOSE « Rouvrir » APRÈS la clôture : une action terminée trop vite se reprend', async () => {
+    await setup(true, [ligne(CAPA)], dossier('DONE', 'CLOSED'));
+
+    expect(component.canReopen(component.draft.actions[0])).toBeTrue();
+  });
+
+  it('et le propose aussi sur un dossier résolu, où le verdict n’est pas encore rendu', async () => {
+    await setup(true, [ligne(CAPA)], dossier('DONE', 'RESOLVED'));
+
+    expect(component.canReopen(component.draft.actions[0])).toBeTrue();
+  });
+
+  it('mais PAS sur un dossier en cours : il n’y a pas eu de clôture à défaire', async () => {
+    await setup(true, [ligne(CAPA)], dossier('IN_PROGRESS', 'IN_PROGRESS'));
+
+    expect(component.canReopen(component.draft.actions[0])).toBeFalse();
+  });
+
+  it('ni sur un dossier REJETÉ : la décision a été de ne pas traiter', async () => {
+    await setup(true, [ligne(CAPA)], dossier('PENDING', 'REJECTED'));
+
+    expect(component.canReopen(component.draft.actions[0])).toBeFalse();
+  });
+
+  it('ni sans le droit de modifier : la fiche se lit alors seulement', async () => {
+    await setup(false, [ligne(CAPA)], dossier('DONE', 'CLOSED'));
+
+    expect(component.canReopen(component.draft.actions[0])).toBeFalse();
+  });
+
+  it('ni sans dossier à qui parler : il n’y a personne à rouvrir', async () => {
+    await setup(true, [ligne(null)]);
+
+    expect(component.canReopen(component.draft.actions[0])).toBeFalse();
+  });
+
+  it('ROUVRIR ÉCRIT DANS LE DOSSIER, et la ligne REND ses 100 % et sa date', async () => {
+    await setup(true, [{
+      ...ligne(CAPA), status: 'CLOSED', percent: 100, doneOn: '2026-12-01'
+    }], dossier('DONE', 'CLOSED'));
+    capa.getCase.and.returnValue(of(dossier('PENDING', 'IN_PROGRESS')));
+
+    component.reopenAction(component.draft.actions[0]);
+
+    expect(capa.reopenCase).toHaveBeenCalledWith(CAPA);
+    const envoye = svc.save.calls.mostRecent().args[1];
+    expect(envoye.actions[0].status).toBe('IN_PROGRESS');
+    expect(envoye.actions[0].percent)
+      .withContext('sinon le projet se refermerait seul sur une action à traiter')
+      .toBe(0);
+    expect(envoye.actions[0].doneOn)
+      .withContext('une action qui n’est plus faite n’a pas de date de clôture')
+      .toBeNull();
+  });
+
+  it('une action rouverte dont l’avancement était saisi sous 100 % le garde', async () => {
+    await setup(true, [{
+      ...ligne(CAPA), status: 'CLOSED', percent: 60, doneOn: '2026-12-01'
+    }], dossier('DONE', 'CLOSED'));
+    capa.getCase.and.returnValue(of(dossier('IN_PROGRESS', 'IN_PROGRESS')));
+
+    component.reopenAction(component.draft.actions[0]);
+
+    expect(svc.save.calls.mostRecent().args[1].actions[0].percent)
+      .withContext('personne n’a contredit ce 60 %')
+      .toBe(60);
+  });
+
+  it('UN REFUS DU SERVEUR le dit et ne touche à rien', async () => {
+    await setup(true, [{
+      ...ligne(CAPA), status: 'CLOSED', percent: 100
+    }], dossier('DONE', 'CLOSED'));
+    svc.save.calls.reset();
+    capa.reopenCase.and.returnValue(throwError(() => ({ status: 409 })));
+
+    component.reopenAction(component.draft.actions[0]);
+
+    expect(snack.open).toHaveBeenCalled();
+    expect(component.draft.actions[0].percent).toBe(100);
+    expect(svc.save).not.toHaveBeenCalled();
+  });
+
+  it('TERMINER reprend la date du dossier, et n’invente la sienne qu’à défaut', async () => {
+    await setup();
+    const avecJour = dossier('DONE', 'RESOLVED');
+    avecJour.actions![0].completedAt = '2026-11-12T16:00:00Z';
+    capa.getCase.and.returnValue(of(avecJour));
+
+    component.completeAction(component.draft.actions[0]);
+
+    expect(svc.save.calls.mostRecent().args[1].actions[0].doneOn).toBe('2026-11-12');
   });
 
   it('un geste en cours ne se redéclenche pas : une action ne part pas deux fois', async () => {

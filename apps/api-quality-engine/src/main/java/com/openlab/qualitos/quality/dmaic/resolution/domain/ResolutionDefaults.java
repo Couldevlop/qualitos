@@ -36,7 +36,7 @@ public final class ResolutionDefaults {
     public static final List<SheetQuestion> QUESTIONS = List.of(
             q("DEF-01", DEFINE, WHAT, "Quel est le problème et comment a-t-il été identifié ?", TEXT),
             q("DEF-02", DEFINE, WHAT, "Quel est l'impact du problème ?", TEXT),
-            q("DEF-03", DEFINE, WHAT, "Quel est le problème (n° de pièce, de lot, etc.) ?", TEXT),
+            q("DEF-03", DEFINE, WHAT, "Quel est le produit concerné (n° de pièce, de lot, etc.) ?", TEXT),
             q("DEF-04", DEFINE, WHAT, "Avons-nous des preuves matérielles du problème ?", YES_NO),
             q("DEF-05", DEFINE, WHO, "Qui est concerné par le problème ?", TEXT),
             q("DEF-06", DEFINE, WHO, "Qui a observé le problème en premier ?", TEXT),

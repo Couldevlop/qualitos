@@ -2,6 +2,7 @@ package com.openlab.qualitos.quality.dmaic.resolution.infrastructure;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openlab.qualitos.quality.auditlog.AuditEventService;
+import com.openlab.qualitos.quality.capa.CapaCaseRepository;
 import com.openlab.qualitos.quality.dmaic.DmaicPhaseGate;
 import com.openlab.qualitos.quality.dmaic.DmaicProjectRepository;
 import com.openlab.qualitos.quality.dmaic.resolution.application.ResolutionService;
@@ -31,6 +32,7 @@ public class ResolutionBeanConfiguration {
                                                     ResolutionPhotoJpaRepository photos,
                                                     ObjectProvider<ObjectStorage> storage,
                                                     IshikawaDiagramRepository ishikawas,
+                                                    CapaCaseRepository capaCases,
                                                     AuditEventService auditEvents,
                                                     ObjectMapper objectMapper,
                                                     Clock clock) {
@@ -43,6 +45,7 @@ public class ResolutionBeanConfiguration {
                 new ResolutionAdapters.Photos(photos),
                 new ResolutionAdapters.Storage(storage),
                 new ResolutionAdapters.Ishikawas(ishikawas),
+                new ResolutionAdapters.Capas(capaCases),
                 new AuditLogResolutionPublisher(auditEvents),
                 new PdfBoxClaimReportRenderer(),
                 clock);

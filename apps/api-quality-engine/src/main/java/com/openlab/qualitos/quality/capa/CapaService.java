@@ -1,5 +1,6 @@
 package com.openlab.qualitos.quality.capa;
 
+import com.openlab.qualitos.quality.dmaic.DmaicStatus;
 import com.openlab.qualitos.quality.authz.application.RecordScope;
 import com.openlab.qualitos.quality.authz.domain.Permission;
 import com.openlab.qualitos.quality.capa.effectiveness.application.EffectivenessReviewPort;
@@ -1318,7 +1319,7 @@ public class CapaService implements OpenNonConformityPort {
             throw new CapaStateException(
                     "Only a done or closed action can be reopened; this one is " + c.getStatus());
         }
-        exigerUnEcartOuvert(c);
+        exigerUneOrigineReprenable(c);
 
         c.setStatus(CapaStatus.IN_PROGRESS);
         c.setClosedAt(null);
@@ -1328,8 +1329,64 @@ public class CapaService implements OpenNonConformityPort {
         c.setResolvedAt(null);
         remettreEnTraitementLesActionsFaites(c);
         CapaCase saved = caseRepository.save(c);
+        rouvrirLeProjetDmaicDe(saved);
         journal.record(saved, CapaTransition.REOPENED);
         return toResponse(saved);
+    }
+
+    /**
+     * L'origine du dossier doit pouvoir accueillir une action rouverte.
+     *
+     * <p>Un dossier né d'un ÉCART exige que l'écart soit encore ouvert : on ne
+     * remet pas en traitement l'action d'un problème qu'on a déclaré réglé sans
+     * rouvrir d'abord le problème.
+     *
+     * <p>Un dossier né d'un PROJET DMAIC n'a pas d'écart ; c'est le projet qui
+     * tient lieu de dossier, et il se referme TOUT SEUL dès que ses actions
+     * sont à 100 % — rouvrir une action après cette clôture est précisément le
+     * geste demandé. L'origine ne bloque donc pas : c'est
+     * {@link #rouvrirLeProjetDmaicDe} qui remet le projet en face de son
+     * action.
+     */
+    private void exigerUneOrigineReprenable(CapaCase c) {
+        if (c.getSourceType() == CapaSourceType.DMAIC_PROJECT) {
+            return;
+        }
+        exigerUnEcartOuvert(c);
+    }
+
+    /**
+     * ROUVRE LE PROJET DMAIC dont ce dossier traite, s'il s'était refermé.
+     *
+     * <p>Un projet DMAIC se clôt de lui-même dès que sa fiche ne retient plus
+     * rien, actions comprises. Rouvrir une de ses actions sans rouvrir le
+     * projet laisserait un projet « terminé » porteur d'une action à traiter :
+     * personne ne pourrait plus y revenir, puisque la fiche d'un projet clos ne
+     * s'édite pas.
+     *
+     * <p>Un projet SUSPENDU ou ANNULÉ n'est pas touché : il a été mis dans cet
+     * état par quelqu'un, et ce n'est pas à une action de l'en sortir.
+     */
+    private void rouvrirLeProjetDmaicDe(CapaCase c) {
+        // Le MEME resolveur que le renvoi vers la fiche : la cle stable
+        // d'abord, le titre a defaut pour les dossiers ouverts avant qu'elle
+        // existe. Ne lire que la cle aurait laisse ces dossiers-la dans
+        // l'impasse decrite plus haut -- action rouverte, projet clos.
+        CapaDto.LinkedDmaicProject lien = resolveSourceDmaic(c);
+        if (lien == null) {
+            return;
+        }
+        dmaicProjects.findByIdAndTenantId(lien.id(), c.getTenantId())
+                .filter(p -> p.getStatus() == DmaicStatus.COMPLETED)
+                .ifPresent(p -> {
+                    // La PHASE ne se rembobine pas : le questionnaire reste
+                    // complet, c'est une seule action qui redevient a traiter.
+                    // On defait exactement ce que la cloture automatique a
+                    // ecrit de plus : l'etat et son jour.
+                    p.setStatus(DmaicStatus.ACTIVE);
+                    p.setCompletedAt(null);
+                    dmaicProjects.save(p);
+                });
     }
 
     /**

@@ -1,12 +1,16 @@
 package com.openlab.qualitos.quality.dmaic.resolution.application;
 
+import com.openlab.qualitos.quality.dmaic.resolution.domain.ActionStatus;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.ResolutionSettings;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.ResolutionSheet;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.SheetPhoto;
 
 import java.net.URL;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -85,17 +89,64 @@ public final class ResolutionPorts {
         boolean completeIfSettled(UUID tenantId, UUID projectId, java.time.Instant now);
     }
 
-    /** Ce que la fiche reprend du projet : son titre et son énoncé du problème. */
-    public record ProjectHeader(UUID id, String title, String problemStatement) {
+    /**
+     * Ce que la fiche reprend du projet : son titre, son énoncé du problème et
+     * le JOUR DE SA CRÉATION.
+     *
+     * <p>Le jour de création sert de date d'ouverture tant que la fiche n'en
+     * porte pas : une date de création se constate, elle ne se saisit pas.
+     */
+    public record ProjectHeader(UUID id, String title, String problemStatement, LocalDate createdOn) {
+    }
+
+    /**
+     * L'état des dossiers CAPA des lignes d'action de la fiche.
+     *
+     * <p>Le dossier décide (ADR 0117) : la ligne de la fiche n'a de statut
+     * propre que tant qu'elle n'a pas de dossier. Sans cette lecture, une action
+     * close DEPUIS LE MODULE CAPA laissait la fiche — et le rapport client —
+     * sur le dernier état enregistré ici, c'est-à-dire « Ouverte ».
+     */
+    public interface Capas {
+
+        /** L'état de chaque dossier demandé qui existe chez CE client ; les autres manquent à l'appel. */
+        Map<UUID, CapaState> states(UUID tenantId, Collection<UUID> capaIds);
+    }
+
+    /**
+     * Ce que le dossier dit de son action.
+     *
+     * <p>{@code done} ne se déduit PAS du statut du dossier. Une action
+     * d'endiguement est faite alors que son dossier reste « résolu », en
+     * attente du règlement de l'écart ; et un dossier REFUSÉ se lit comme clos
+     * sans que rien n'ait été fait. C'est l'ACTION qui dit si le travail a eu
+     * lieu, le dossier qui dit où en est son traitement.
+     *
+     * @param done   vrai quand l'action du dossier est faite
+     * @param doneOn le jour où elle l'a été, {@code null} tant qu'elle ne l'est pas
+     */
+    public record CapaState(ActionStatus status, boolean done, LocalDate doneOn) {
     }
 
     /** Le diagramme d'Ishikawa lié doit exister chez CE client. */
     public interface Ishikawas {
         boolean exists(UUID tenantId, UUID ishikawaId);
 
-        /** Les causes du diagramme, pour le rapport client ; aucune quand il n'existe pas chez ce client. */
-        default List<CauseLine> causes(UUID tenantId, UUID ishikawaId) {
-            return List.of();
+        /**
+         * Le diagramme lié, pour le SCHÉMA du rapport client : son énoncé ferme
+         * l'arête, ses causes en font les branches. Vide quand le diagramme
+         * n'existe pas chez ce client.
+         */
+        default Optional<CauseTree> tree(UUID tenantId, UUID ishikawaId) {
+            return Optional.empty();
+        }
+    }
+
+    /** Un diagramme d'Ishikawa : son énoncé, et ses causes dans l'ordre du diagramme. */
+    public record CauseTree(String problemStatement, List<CauseLine> causes) {
+
+        public CauseTree {
+            causes = List.copyOf(causes);
         }
     }
 

@@ -13540,6 +13540,10 @@ Datos de contacto profesionales</target>
         <source>Phases du projet</source>
         <target state="translated">Fases del proyecto</target>
       </trans-unit>
+      <trans-unit id="ishikawa.detail.back-to-dmaic" datatype="html">
+        <source>Retour au projet DMAIC</source>
+        <target state="translated">Volver al proyecto DMAIC</target>
+      </trans-unit>
       <trans-unit id="nav.doc-gen-ia" datatype="html">
         <source>Génération doc IA</source>
         <target state="translated">Generación de docs IA</target>

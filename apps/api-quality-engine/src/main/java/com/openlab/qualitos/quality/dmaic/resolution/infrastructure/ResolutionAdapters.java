@@ -3,6 +3,11 @@ package com.openlab.qualitos.quality.dmaic.resolution.infrastructure;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openlab.qualitos.quality.capa.CapaAction;
+import com.openlab.qualitos.quality.capa.CapaActionStatus;
+import com.openlab.qualitos.quality.capa.CapaCase;
+import com.openlab.qualitos.quality.capa.CapaCaseRepository;
+import com.openlab.qualitos.quality.capa.CapaStatus;
 import com.openlab.qualitos.quality.common.CurrentUser;
 import com.openlab.qualitos.quality.common.MissingTenantContextException;
 import com.openlab.qualitos.quality.common.TenantContext;
@@ -10,6 +15,7 @@ import com.openlab.qualitos.quality.dmaic.DmaicPhase;
 import com.openlab.qualitos.quality.dmaic.DmaicProjectRepository;
 import com.openlab.qualitos.quality.dmaic.DmaicStatus;
 import com.openlab.qualitos.quality.dmaic.resolution.application.ResolutionPorts;
+import com.openlab.qualitos.quality.dmaic.resolution.domain.ActionStatus;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.FailureType;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.ResolutionContent;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.ResolutionNotFoundException;
@@ -27,6 +33,10 @@ import org.springframework.beans.factory.ObjectProvider;
 import java.net.URL;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -282,7 +292,8 @@ final class ResolutionAdapters {
         @Override
         public Optional<ResolutionPorts.ProjectHeader> find(UUID tenantId, UUID projectId) {
             return projects.findByIdAndTenantId(projectId, tenantId)
-                    .map(p -> new ResolutionPorts.ProjectHeader(p.getId(), p.getTitle(), p.getProblemStatement()));
+                    .map(p -> new ResolutionPorts.ProjectHeader(p.getId(), p.getTitle(),
+                            p.getProblemStatement(), jour(p.getCreatedAt())));
         }
 
         @Override
@@ -313,13 +324,15 @@ final class ResolutionAdapters {
         }
 
         @Override
-        public List<ResolutionPorts.CauseLine> causes(UUID tenantId, UUID ishikawaId) {
+        public Optional<ResolutionPorts.CauseTree> tree(UUID tenantId, UUID ishikawaId) {
             return diagrams.findByIdAndTenantId(ishikawaId, tenantId)
-                    .map(d -> d.getCauses().stream()
-                            .map(c -> new ResolutionPorts.CauseLine(CATEGORIES.getOrDefault(c.getCategory(),
-                                    String.valueOf(c.getCategory())), c.getLabel()))
-                            .toList())
-                    .orElse(List.of());
+                    .map(d -> new ResolutionPorts.CauseTree(d.getProblemStatement(),
+                            d.getCauses().stream()
+                                    .map(c -> new ResolutionPorts.CauseLine(
+                                            CATEGORIES.getOrDefault(c.getCategory(),
+                                                    String.valueOf(c.getCategory())),
+                                            c.getLabel()))
+                                    .toList()));
         }
 
         private static final Map<CauseCategory, String> CATEGORIES = Map.of(
@@ -331,5 +344,86 @@ final class ResolutionAdapters {
                 CauseCategory.ENVIRONMENT, "Milieu",
                 CauseCategory.MANAGEMENT, "Management",
                 CauseCategory.MONEY, "Moyens financiers");
+    }
+
+    /**
+     * L'etat des dossiers CAPA des lignes d'action, lu dans LE tenant.
+     *
+     * <p>Une CAPA = une action (ADR 0135) : quand le dossier n'en porte qu'une,
+     * c'est SA date d'achevement qui fait foi, et non la date de cloture du
+     * dossier -- un dossier se clot apres verification, parfois des semaines
+     * apres que l'action a ete faite.
+     */
+    static final class Capas implements ResolutionPorts.Capas {
+        private final CapaCaseRepository cases;
+
+        Capas(CapaCaseRepository cases) {
+            this.cases = cases;
+        }
+
+        @Override
+        public Map<UUID, ResolutionPorts.CapaState> states(UUID tenantId, Collection<UUID> capaIds) {
+            Map<UUID, ResolutionPorts.CapaState> etats = new HashMap<>();
+            for (UUID id : capaIds) {
+                cases.findByIdAndTenantId(id, tenantId).ifPresent(c ->
+                        etats.put(id, new ResolutionPorts.CapaState(statut(c), faite(c), faitLe(c))));
+            }
+            return etats;
+        }
+
+        /**
+         * L'action du dossier est-elle FAITE ?
+         *
+         * <p>Pas la meme question que « le dossier est-il clos ». Une mesure
+         * d'endiguement est faite alors que son dossier reste « resolu », et un
+         * dossier REFUSE est clos sans que rien n'ait ete fait.
+         */
+        static boolean faite(CapaCase c) {
+            CapaAction seule = action(c);
+            if (seule != null) {
+                return seule.getStatus() == CapaActionStatus.DONE;
+            }
+            // Sans action unique a interroger, le dossier CLOS fait foi ; un
+            // dossier refuse, lui, n'a rien produit.
+            return c.getStatus() == CapaStatus.CLOSED;
+        }
+
+        /** L'action unique du dossier, s'il n'en porte qu'une (ADR 0135). */
+        static CapaAction action(CapaCase c) {
+            return c.getActions() != null && c.getActions().size() == 1 ? c.getActions().get(0) : null;
+        }
+
+        /**
+         * Le statut du dossier, dans les codes de la fiche.
+         *
+         * <p>Un dossier REFUSE ne produira rien : la ligne se lit comme close,
+         * et c'est le dossier qu'on ouvre pour en savoir la raison. C'est la
+         * meme lecture qu'a l'ecran.
+         */
+        static ActionStatus statut(CapaCase c) {
+            if (c.getStatus() == null) {
+                return ActionStatus.OPEN;
+            }
+            return switch (c.getStatus()) {
+                case IN_PROGRESS -> ActionStatus.IN_PROGRESS;
+                case RESOLVED -> ActionStatus.IN_REVIEW;
+                case CLOSED, REJECTED -> ActionStatus.CLOSED;
+                case OPEN -> ActionStatus.OPEN;
+            };
+        }
+
+        /** Le jour ou l'action a ete faite ; a defaut, celui ou son dossier s'est ferme. */
+        static LocalDate faitLe(CapaCase c) {
+            CapaAction seule = action(c);
+            if (seule != null && seule.getCompletedAt() != null) {
+                return jour(seule.getCompletedAt());
+            }
+            return c.getStatus() == CapaStatus.CLOSED ? jour(c.getClosedAt()) : null;
+        }
+    }
+
+    /** Un instant ramene a son jour, dans le fuseau que le module CAPA emploie deja. */
+    static LocalDate jour(Instant instant) {
+        return instant == null ? null : instant.atZone(ZoneOffset.UTC).toLocalDate();
     }
 }
