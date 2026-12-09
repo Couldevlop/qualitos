@@ -316,6 +316,19 @@ exit 0
 DOCKER
 printf '#!/usr/bin/env bash\nexec "%s" "$@"\n' "$PY" > "$WORK/cbin/python3"
 printf '#!/usr/bin/env bash\nexit 7\n' > "$WORK/cbin/curl"
+# Fausse sonde de ports : aucune socket en écoute.
+#
+# POURQUOI. La vérification des prérequis demande si 80 et 443 sont libres, et
+# elle le demandait à la VRAIE machine. Le banc déroule pourtant une
+# installation à blanc contre un faux cluster : il n'a rien à demander au
+# réseau du poste qui l'exécute. Le jour où un service du coureur d'intégration
+# a pris le 443, le prérequis est tombé, l'installation a refusé d'aller plus
+# loin — c'est son rôle — et TRENTE-TROIS bancs sont tombés en cascade, sur un
+# dépôt que rien n'avait modifié de ce côté.
+#
+# L'en-tête seul, comme `ss` l'écrit quand rien n'écoute.
+printf '#!/usr/bin/env bash\necho "State Recv-Q Send-Q Local Address:Port Peer Address:Port"\n' \
+  > "$WORK/cbin/ss"
 chmod +x "$WORK/cbin/"*
 # Un vrai certificat pour l'hôte : la vérification des prérequis l'éprouve.
 # Chemins relatifs : l'openssl natif d'un poste Windows ne lit pas /tmp.
