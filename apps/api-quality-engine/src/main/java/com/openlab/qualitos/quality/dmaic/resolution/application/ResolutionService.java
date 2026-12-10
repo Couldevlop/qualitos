@@ -425,7 +425,8 @@ public class ResolutionService {
         }
         return ishikawas.tree(tenant, c.ishikawaId())
                 .map(arbre -> List.of(new ClaimReport.Figure(ClaimReport.FigureKind.FISHBONE,
-                        arbre.problemStatement(), fishboneNodes(arbre.causes()))))
+                        arbre.problemStatement(), fishboneNodes(arbre.causes()),
+                        arbre.branches())))
                 .orElseGet(List::of);
     }
 

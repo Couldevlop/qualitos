@@ -239,6 +239,34 @@ class ResolutionAdaptersTest {
     }
 
     /**
+     * LES BRANCHES VIENNENT DU MODE, DANS L'ORDRE DE LA METHODE.
+     *
+     * <p>Un qualiticien lit une arete en s'attendant a Methodes, Main-d'oeuvre,
+     * Machines, Matieres, Mesures, Milieu. L'ordre n'est pas trie : les
+     * constantes de {@code CauseCategory} sont declarees dans cet ordre, et un
+     * {@code EnumSet} itere ainsi. Le banc le FIXE, pour qu'un ajout de
+     * categorie range au mauvais endroit de l'enumeration ne passe pas
+     * inapercu.
+     *
+     * <p>Faute de mode, on rend le socle du 6M : une arete sans branche ne se
+     * dessinerait pas du tout.
+     */
+    @Test
+    void lesBranchesViennentDuModeDansLOrdreDeLaMethode() {
+        assertThat(ResolutionAdapters.Ishikawas.branches(IshikawaMode.SIX_M))
+                .containsExactly("Méthodes", "Main-d'œuvre", "Machines", "Matières", "Mesures",
+                        "Milieu");
+        assertThat(ResolutionAdapters.Ishikawas.branches(IshikawaMode.SEVEN_M))
+                .containsExactly("Méthodes", "Main-d'œuvre", "Machines", "Matières", "Mesures",
+                        "Milieu", "Management");
+        assertThat(ResolutionAdapters.Ishikawas.branches(IshikawaMode.EIGHT_M))
+                .containsExactly("Méthodes", "Main-d'œuvre", "Machines", "Matières", "Mesures",
+                        "Milieu", "Management", "Moyens financiers");
+        assertThat(ResolutionAdapters.Ishikawas.branches(null))
+                .isEqualTo(ResolutionAdapters.Ishikawas.branches(IshikawaMode.SIX_M));
+    }
+
+    /**
      * LE PORT LIVRE LA PARENTE DES CAUSES, lue sur l'entite.
      *
      * <p>C'est la couche ou le defaut de recette prenait sa source : l'adaptateur
@@ -277,6 +305,7 @@ class ResolutionAdaptersTest {
         ResolutionPorts.CauseTree arbre =
                 new ResolutionAdapters.Ishikawas(ishikawaJpa).tree(tenant, enregistre.getId())
                         .orElseThrow();
+        assertThat(arbre.branches()).startsWith("Méthodes", "Main-d'œuvre", "Machines");
         assertThat(arbre.causes())
                 .extracting(ResolutionPorts.CauseLine::label, ResolutionPorts.CauseLine::parentId)
                 .contains(org.assertj.core.groups.Tuple.tuple("Outil usé", null),

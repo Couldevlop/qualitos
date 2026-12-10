@@ -88,14 +88,32 @@ public record ClaimReport(String clientName, String claimNumber, String projectN
     }
 
     /**
-     * Un schéma : sa forme, son énoncé, ses nœuds.
+     * Un schéma : sa forme, son énoncé, ses nœuds, et ses branches annoncées.
      *
-     * @param caption l'énoncé qui ferme l'arête, ou le constat qui ouvre la descente
+     * <p>Les BRANCHES sont déclarées, et pas seulement déduites des nœuds. Une
+     * arête ne montrait que les familles qui portaient au moins une cause, et
+     * un diagramme 6M dont deux familles n'avaient rien se dessinait donc à
+     * quatre branches : le lecteur ne pouvait pas distinguer une famille
+     * explorée sans résultat d'une famille jamais ouverte. Sur un rapport qui
+     * rend compte d'une analyse, ce sont deux affirmations différentes, et la
+     * seconde est la plus grave.
+     *
+     * @param caption  l'énoncé qui ferme l'arête, ou le constat qui ouvre la descente
+     * @param branches les familles à tracer, dans l'ordre de la méthode, même
+     *                 celles qui ne portent aucune cause ; vide pour une figure
+     *                 qui n'en déclare pas, et les familles sont alors déduites
+     *                 des nœuds comme avant
      */
-    public record Figure(FigureKind kind, String caption, List<Node> nodes) {
+    public record Figure(FigureKind kind, String caption, List<Node> nodes, List<String> branches) {
 
         public Figure {
             nodes = List.copyOf(nodes);
+            branches = List.copyOf(branches);
+        }
+
+        /** Une figure qui ne déclare pas ses branches : la descente des 5 pourquoi. */
+        public Figure(FigureKind kind, String caption, List<Node> nodes) {
+            this(kind, caption, nodes, List.of());
         }
     }
 
