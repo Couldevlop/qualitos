@@ -253,6 +253,46 @@
 
 .phase,
 .badge,
+// La liste des detrompeurs du projet. Pas un tableau : deux a quatre lignes
+// de trois valeurs se lisent mieux en liste, et une note facultative y tient
+// sa propre ligne sans colonne vide chez les voisines.
+.assign-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li + li {
+    margin-top: var(--qos-space-3);
+    padding-top: var(--qos-space-3);
+    border-top: 1px solid var(--qos-border-subtle);
+  }
+}
+
+.assign-row {
+  display: flex;
+  align-items: center;
+  gap: var(--qos-space-2);
+}
+
+.assign-code {
+  font-family: var(--qos-font-mono);
+  font-size: var(--qos-fs-xs);
+  color: var(--qos-fg-secondary);
+}
+
+// Le nom prend la place restante et repousse la pastille et l'action a droite.
+.assign-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.assign-note {
+  margin: var(--qos-space-1) 0 0;
+  font-size: var(--qos-fs-xs);
+  overflow-wrap: anywhere;
+}
+
 .assign {
   display: inline-block;
   padding: 2px var(--qos-space-3);

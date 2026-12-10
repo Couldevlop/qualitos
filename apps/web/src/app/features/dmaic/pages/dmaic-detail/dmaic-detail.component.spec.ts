@@ -36,7 +36,8 @@ import { PersonNameModule } from '../../../../shared/person-name/person-name.mod
     <ng-content select="[qosActions]"></ng-content>
     <ng-content select="[qosCharter]"></ng-content>
     <ng-content select="[qosMeasures]"></ng-content>
-    <ng-content select="[qosCapability]"></ng-content>`,
+    <ng-content select="[qosCapability]"></ng-content>
+    <ng-content select="[qosPokaYoke]"></ng-content>`,
   standalone: false,
 })
 class ResolutionStubComponent {
@@ -443,6 +444,54 @@ describe('DmaicDetailComponent', () => {
     dialog.and.returnValue({ afterClosed: () => of(undefined) } as MatDialogRef<unknown>);
     component.openAddPokaYoke();
     http.expectNone(`${base}/projects/${ID}`);
+  });
+
+  /**
+   * LES DETROMPEURS DU PROJET SONT A L'ECRAN, et pas seulement en memoire.
+   *
+   * <p>C'est le banc qui manquait, et son absence a laisse la section morte des
+   * mois. Les bancs voisins appellent `openAddPokaYoke()` ou lisent
+   * `component.assignments` : tous passaient alors que la carte n'etait POSEE
+   * SUR AUCUNE PAGE, et que la fiche n'avait pas de fente pour la recevoir.
+   * Angular jette un contenu projete sans fente correspondante SANS RIEN DIRE.
+   *
+   * <p>On interroge donc le DOM rendu : le code du dispositif, son nom, son
+   * statut EN CLAIR, et le bouton qui ouvre la bibliotheque.
+   */
+  it('affiche les détrompeurs du projet dans le DOM et ouvre la bibliothèque', () => {
+    fixture.detectChanges();
+    flushDetail(project({ pokaYokeCount: 1 }), capability, [],
+      [assignment({ status: 'IN_DESIGN', note: 'Gabarit en cours d’usinage' })]);
+    fixture.detectChanges();
+
+    const texte: string = fixture.nativeElement.textContent;
+    expect(texte).toContain('PK-INT-001');
+    expect(texte).toContain('Verrouillage capot');
+    // Le statut se lit en clair, et non « IN_DESIGN ».
+    expect(texte).toContain('En conception');
+    expect(texte).not.toContain('IN_DESIGN');
+    expect(texte).toContain('Gabarit en cours d’usinage');
+
+    const bouton: HTMLButtonElement | null =
+      fixture.nativeElement.querySelector('.pokayoke-card .card-head button');
+    expect(bouton).withContext('le bouton de la bibliothèque est rendu').not.toBeNull();
+
+    // Le dialogue se referme SANS RIEN : ce banc verifie qu'il s'ouvre, et une
+    // affectation rendue ici declencherait un rechargement du projet dont la
+    // requete resterait ouverte a la verification d'`afterEach`. Le
+    // rechargement apres assignation a son propre banc.
+    const dialog = stubDialog(undefined);
+    bouton!.click();
+    expect(dialog).toHaveBeenCalled();
+  });
+
+  /** Sans détrompeur, la carte le dit : une carte vide passerait pour un défaut de chargement. */
+  it('dit qu’aucun détrompeur n’est assigné', () => {
+    fixture.detectChanges();
+    flushDetail();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Aucun Poka-Yoke assigné.');
   });
 
   it('détache une assignation après confirmation et la retire du tableau', () => {

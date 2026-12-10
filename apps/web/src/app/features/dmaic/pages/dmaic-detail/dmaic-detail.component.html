@@ -142,6 +142,47 @@
         </mat-card>
 
       </div>
+      <!-- LES DETROMPEURS DU PROJET. Cette section manquait, et elle seule :
+           le composant chargeait deja les affectations (`loadAssignments`),
+           savait ouvrir la bibliotheque (`openAddPokaYoke`), styler un statut
+           (`assignmentBadge`) et detacher un dispositif (`removeAssignment`),
+           et le SCSS portait deja les pastilles `.assign-*`. Rien de tout cela
+           n'etait pose sur la page : la bibliotheque n'etait donc joignable
+           depuis AUCUN ecran, et une action inscrite s'annoncait « deployee
+           sur ce projet » sans que rien ne le montre jamais. -->
+      <div qosPokaYoke>
+        <mat-card class="pokayoke-card">
+          <mat-card-header class="card-head">
+            <mat-card-title>
+              <span i18n="@@dmaic.detail.pokayoke-title">Détrompeurs (Poka-Yoke)</span>
+              ({{ assignments.length }})
+            </mat-card-title>
+            <button mat-stroked-button color="primary" (click)="openAddPokaYoke()">
+              <mat-icon>add</mat-icon>
+              <span i18n="@@dmaic.detail.assign-pokayoke">Assigner un Poka-Yoke</span>
+            </button>
+          </mat-card-header>
+          <mat-card-content>
+            <ul class="assign-list" *ngIf="assignments.length; else emptyPy">
+              <li *ngFor="let a of assignments">
+                <div class="assign-row">
+                  <code class="assign-code">{{ a.deviceCode }}</code>
+                  <span class="assign-name">{{ a.deviceName }}</span>
+                  <span [class]="assignmentBadge(a.status)">{{ assignmentLabel(a.status) }}</span>
+                  <button mat-icon-button (click)="removeAssignment(a)" class="row-action"
+                          i18n-matTooltip="@@common.delete" matTooltip="Supprimer">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </div>
+                <p class="dim assign-note" *ngIf="a.note">{{ a.note }}</p>
+              </li>
+            </ul>
+            <ng-template #emptyPy>
+              <p class="dim empty" i18n="@@dmaic.detail.pokayoke-empty">Aucun Poka-Yoke assigné.</p>
+            </ng-template>
+          </mat-card-content>
+        </mat-card>
+      </div>
       <div qosCapability>
           <mat-card class="capability-card">
             <mat-card-header><mat-card-title i18n="@@dmaic.detail.capability">Capabilité (Cp / Cpk)</mat-card-title></mat-card-header>

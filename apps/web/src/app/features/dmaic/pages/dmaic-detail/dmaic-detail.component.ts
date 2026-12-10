@@ -333,6 +333,29 @@ export class DmaicDetailComponent implements OnInit {
     return 'assign assign-' + s.toLowerCase();
   }
 
+  /**
+   * Le statut d'un détrompeur, en clair.
+   *
+   * <p>La pastille portait le code brut du serveur — « IN_DESIGN ». Un statut
+   * est lu par un pilote qualité, pas par une machine, et il doit donc se
+   * traduire comme le reste de la page. Le `switch` couvre l'union complète :
+   * un statut ajouté au type sans l'être ici ne compilerait pas.
+   */
+  assignmentLabel(s: PokaYokeAssignmentStatus): string {
+    switch (s) {
+      case 'PROPOSED':
+        return $localize`:@@dmaic.detail.assign-proposed:Proposé`;
+      case 'IN_DESIGN':
+        return $localize`:@@dmaic.detail.assign-in-design:En conception`;
+      case 'IMPLEMENTED':
+        return $localize`:@@dmaic.detail.assign-implemented:Implémenté`;
+      case 'VERIFIED':
+        return $localize`:@@dmaic.detail.assign-verified:Vérifié`;
+      case 'ABANDONED':
+        return $localize`:@@dmaic.detail.assign-abandoned:Abandonné`;
+    }
+  }
+
   private fail(err: unknown, fallback: string): void {
     // eslint-disable-next-line no-console
     console.warn('[dmaic-detail] action failed', (err as any)?.status, (err as any)?.error?.title);
