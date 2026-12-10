@@ -96,9 +96,9 @@ class PdfBoxClaimReportRendererTest {
     void leTitreEstCeluiDuClient() throws IOException {
         byte[] pdf = renderer.render(rapport("x"));
 
-        assertThat(texte(pdf)).contains("Customer DMAIC report");
+        assertThat(texte(pdf)).contains("DMAIC report");
         try (PDDocument doc = Loader.loadPDF(pdf)) {
-            assertThat(doc.getDocumentInformation().getTitle()).isEqualTo("Customer DMAIC report CL-2026-042");
+            assertThat(doc.getDocumentInformation().getTitle()).isEqualTo("DMAIC report CL-2026-042");
         }
     }
 
@@ -111,12 +111,34 @@ class PdfBoxClaimReportRendererTest {
     void lesActionsSortentEnTableauAvecLeurDateDeCloture() throws IOException {
         String t = texte(renderer.render(rapport("Contrôle horaire")));
 
-        assertThat(t).contains("Intitulé Nature Criticité Statut Responsable Date de clôture Avanc.");
-        assertThat(t).contains("Trier le stock suspect Endiguement Élevée Clôturée Alice 30/09/2026 100 %");
+        assertThat(t).contains("Intitulé Nature Criticité Statut Responsable Date de clôture");
+        assertThat(t).contains("Trier le stock suspect Endiguement Élevée Clôturée Alice 30/09/2026");
         // L'action en cours n'a pas de date de clôture : la case se lit « — ».
-        assertThat(t).contains("Changer l'outil Corrective Moyenne En cours Bob — 50 %");
+        assertThat(t).contains("Changer l'outil Corrective Moyenne En cours Bob —");
         // L'échéance a quitté le tableau : 25/09 et 05/10 n'y paraissent plus.
         assertThat(t).doesNotContain("25/09/2026", "05/10/2026");
+    }
+
+    /**
+     * L'AVANCEMENT A QUITTÉ LES DEUX TABLEAUX d'actions — confinement et CAPA.
+     *
+     * <p>Le statut le dit déjà, et mieux : « Clôturée » et « 100 % » se
+     * répètent, tandis que « En cours » et « 50 % » invitent un client à
+     * discuter un chiffre d'avancement interne sur un document qui lui rend
+     * compte d'un problème traité.
+     *
+     * <p>Le banc cherche l'EN-TÊTE et les deux pourcentages des actions, et non
+     * « % » tout court : la synthèse des mesures du rapport dit « Tri à 100 %
+     * du stock », et proscrire le signe ferait tomber un texte libre légitime.
+     */
+    @Test
+    void lAvancementAQuitteLesTableauxDActions() throws IOException {
+        String t = texte(renderer.render(rapport("Contrôle horaire")));
+
+        assertThat(t).doesNotContain("Avanc.");
+        assertThat(t).doesNotContain("Alice 30/09/2026 100 %", "Bob — 50 %");
+        // Le texte libre garde son pourcentage : il n'est pas dans un tableau.
+        assertThat(t).contains("Tri à 100 % du stock");
     }
 
     /**
@@ -186,6 +208,42 @@ class PdfBoxClaimReportRendererTest {
         }
         assertThat(trouvees).as("le mot « %s » doit être écrit une fois", mot).hasSize(1);
         return trouvees.get(0);
+    }
+
+    /**
+     * UNE FAMILLE SANS CAUSE GARDE SA BRANCHE ET SON ÉTIQUETTE.
+     *
+     * <p>L'arête ne montrait que les familles portant au moins une cause : un
+     * diagramme 6M dont deux familles n'avaient rien se dessinait à quatre
+     * branches. Le lecteur ne pouvait pas distinguer une famille EXPLORÉE SANS
+     * RÉSULTAT d'une famille JAMAIS OUVERTE — deux affirmations différentes sur
+     * l'analyse, et la seconde est la plus grave sur un rapport client.
+     *
+     * <p>Les branches sont donc DÉCLARÉES par la figure, et non déduites de ses
+     * causes. Le banc n'en fournit qu'une seule, sur « Machines », et exige que
+     * les six familles du 6M paraissent tout de même.
+     */
+    @Test
+    void uneFamilleSansCauseGardeSaBranche() throws IOException {
+        List<String> familles = List.of("Méthodes", "Main-d'œuvre", "Machines", "Matières",
+                "Mesures", "Milieu");
+        ClaimReport.Figure arete = new ClaimReport.Figure(ClaimReport.FigureKind.FISHBONE,
+                "Carters fissurés en sortie de presse",
+                List.of(new ClaimReport.Node("Machines", "Outil usé", 1)),
+                familles);
+
+        String t = texte(renderer.render(new ClaimReport(null, null, "Projet", null, null, null, null,
+                null, List.of(new ClaimReport.Step("A : Analyser — étape 3", List.of(
+                        new ClaimReport.Figures("Diagramme d'Ishikawa", List.of(arete))))))));
+
+        assertThat(t).contains("Outil usé");
+        // Les libellés sont comparés ASSAINIS, et non recopiés à la main : les
+        // polices standard du PDF ne portent pas la ligature « œ », que le
+        // rendu replie donc en « oe ». Recopier « Main-d'oeuvre » dans le banc
+        // cacherait ce repli ; le mesurer avec la même fonction le dit.
+        assertThat(t).as("les six familles du 6M paraissent, même sans cause")
+                .contains(familles.stream().map(PdfBoxClaimReportRenderer::sanitize)
+                        .toArray(String[]::new));
     }
 
     /** Un diagramme ouvert puis laissé vide se dit : une épine nue passerait pour un défaut de rendu. */

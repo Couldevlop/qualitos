@@ -26,6 +26,7 @@ import com.openlab.qualitos.quality.dmaic.resolution.domain.SheetPhoto;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.SheetQuestion;
 import com.openlab.qualitos.quality.ishikawa.CauseCategory;
 import com.openlab.qualitos.quality.ishikawa.IshikawaDiagramRepository;
+import com.openlab.qualitos.quality.ishikawa.IshikawaMode;
 import com.openlab.qualitos.quality.nonconformity.storage.ObjectStorage;
 import com.openlab.qualitos.quality.nonconformity.storage.StorageDisabledException;
 import org.springframework.beans.factory.ObjectProvider;
@@ -340,6 +341,7 @@ final class ResolutionAdapters {
         public Optional<ResolutionPorts.CauseTree> tree(UUID tenantId, UUID ishikawaId) {
             return diagrams.findByIdAndTenantId(ishikawaId, tenantId)
                     .map(d -> new ResolutionPorts.CauseTree(d.getProblemStatement(),
+                            branches(d.getMode()),
                             d.getCauses().stream()
                                     .map(c -> new ResolutionPorts.CauseLine(
                                             c.getId(),
@@ -348,6 +350,27 @@ final class ResolutionAdapters {
                                                     String.valueOf(c.getCategory())),
                                             c.getLabel()))
                                     .toList()));
+        }
+
+        /**
+         * Les familles du mode, dans l'ordre de la methode.
+         *
+         * <p>L'ordre vient de l'ENUMERATION, et il n'y a rien a trier : les
+         * constantes de {@code CauseCategory} sont declarees dans l'ordre
+         * conventionnel des M -- Methodes, Main-d'oeuvre, Machines, Matieres,
+         * Mesures, Milieu, puis Management et Moyens financiers -- et un
+         * {@code EnumSet} itere dans cet ordre-la. Un qualiticien lit une arete
+         * en s'attendant a cette suite ; l'ordre alphabetique ou celui de la
+         * base la lui prendrait.
+         *
+         * <p>Un mode absent ne fait pas disparaitre l'arete : faute de mode, on
+         * rend les familles du 6M, le socle commun aux trois modes.
+         */
+        static List<String> branches(IshikawaMode mode) {
+            IshikawaMode retenu = mode == null ? IshikawaMode.SIX_M : mode;
+            return retenu.allowedCategories().stream()
+                    .map(c -> CATEGORIES.getOrDefault(c, String.valueOf(c)))
+                    .toList();
         }
 
         private static final Map<CauseCategory, String> CATEGORIES = Map.of(

@@ -56,7 +56,7 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     /** Le titre du rapport, tel que le client le nomme. */
-    static final String TITLE = "Customer DMAIC report";
+    static final String TITLE = "DMAIC report";
 
     static final String EMPTY = "Non renseigné";
 
@@ -210,11 +210,18 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
 
     /**
      * Les actions en TABLEAU, aux colonnes du registre CAPA : intitulé, nature,
-     * criticité, statut, responsable, date de clôture, avancement.
+     * criticité, statut, responsable, date de clôture.
      *
      * <p>La sixième colonne portait l'ÉCHÉANCE. Sur un rapport qui se lit une
      * fois le problème traité, la date attendue n'apprend plus rien ; ce qu'un
      * client vient y vérifier, c'est QUAND l'action a été close.
+     *
+     * <p>UNE SEPTIÈME COLONNE PORTAIT L'AVANCEMENT, en pourcentage. Elle a été
+     * retirée des deux tableaux — confinement et CAPA. Le statut le dit déjà, et
+     * mieux : « Close » et « 100 % » se répètent, tandis que « En cours » et
+     * « 50 % » invitent un client à discuter un chiffre d'avancement interne sur
+     * un document qui lui rend compte d'un problème traité. La largeur libérée
+     * va à l'intitulé, le seul texte du tableau qui se replie.
      *
      * <p>L'intitulé passe à la ligne dans sa colonne ; la hauteur de la ligne
      * suit. Un tableau qui ne tient pas sur la page se poursuit à la suivante,
@@ -225,9 +232,9 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
             w.body(null);
             return;
         }
-        float[] widths = {0.30f, 0.12f, 0.11f, 0.12f, 0.16f, 0.12f, 0.07f};
+        float[] widths = {0.37f, 0.12f, 0.11f, 0.12f, 0.16f, 0.12f};
         String[] headers = {"Intitulé", "Nature", "Criticité", "Statut", "Responsable",
-                "Date de clôture", "Avanc."};
+                "Date de clôture"};
         w.tableHead(headers, widths);
         for (ClaimReport.Action a : actions) {
             w.tableRow(new String[]{
@@ -236,8 +243,7 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
                     orDash(a.criticity()),
                     orDash(a.status()),
                     orDash(a.responsible()),
-                    orDash(date(a.doneOn())),
-                    a.percent() + " %"}, widths, headers);
+                    orDash(date(a.doneOn()))}, widths, headers);
         }
         w.y -= 6;
     }
