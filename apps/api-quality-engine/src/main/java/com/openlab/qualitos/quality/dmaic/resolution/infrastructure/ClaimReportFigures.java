@@ -36,6 +36,17 @@ final class ClaimReportFigures {
     static final float CAUSE_FONT = 7f;
     /** La taille des étiquettes de branche et de l'énoncé. */
     static final float LABEL_FONT = 7.5f;
+    /** Le retrait d'un rang de sous-cause sur une branche. */
+    static final float INDENT = 7f;
+    /**
+     * La part de la colonne qu'un retrait ne dépassera pas.
+     *
+     * <p>Une descente profonde pousserait sinon son dernier rang contre la
+     * pointe de la branche voisine, sur une colonne qui ne fait déjà que 38
+     * points au plus étroit. Passé ce plafond, les rangs continuent de se
+     * distinguer par leur amorce, mais plus par leur retrait.
+     */
+    static final float INDENT_MAX = 0.4f;
     /** La hauteur d'une ligne de texte dans un barreau de descente. */
     static final float RUNG_LINE = 11f;
     /** La largeur du rail d'un barreau : ce qui est réservé à son intitulé. */
@@ -55,12 +66,37 @@ final class ClaimReportFigures {
      * La géométrie d'une arête, calculée sans rien tracer : ses branches déjà
      * repliées sur leur colonne, et la hauteur qu'elle occupera.
      */
-    record Bone(Map<String, List<String>> linesByBranch, float left, float right, float step,
+    record Bone(Map<String, List<Trait>> linesByBranch, float left, float right, float step,
                 float halfUp, float halfDown) {
 
         float height() {
             return halfUp + halfDown;
         }
+    }
+
+    /**
+     * Une ligne déjà repliée, avec le retrait auquel elle s'écrit.
+     *
+     * <p>Le retrait est CALCULÉ au plan, pas au tracé, et c'est ce qui garantit
+     * que la largeur sur laquelle la ligne a été repliée est exactement celle
+     * dont elle disposera : les deux se déduiraient séparément du rang, et
+     * divergeraient au premier ajustement.
+     *
+     * @param texte   ce qui s'écrit, déjà replié
+     * @param retrait le décalage par rapport au pied de la branche
+     * @param amorce  vrai sur la PREMIÈRE ligne d'une sous-cause : c'est elle
+     *                qui reçoit le trait de rattachement à sa cause parente
+     */
+    record Trait(String texte, float retrait, boolean amorce) {
+    }
+
+    /**
+     * Le retrait d'un rang, borné à une part de sa colonne.
+     *
+     * <p>Le premier niveau ne se retire pas : c'est lui qui donne le bord.
+     */
+    static float retrait(int profondeur, float colonne) {
+        return Math.min(Math.max(0, profondeur - 1) * INDENT, colonne * INDENT_MAX);
     }
 
     /**
@@ -73,9 +109,9 @@ final class ClaimReportFigures {
      */
     static Bone layout(ClaimReport.Figure figure, PDType1Font font, float margin, float contentWidth)
             throws IOException {
-        Map<String, List<String>> parBranche = new LinkedHashMap<>();
+        Map<String, List<ClaimReport.Node>> parBranche = new LinkedHashMap<>();
         for (ClaimReport.Node node : figure.nodes()) {
-            parBranche.computeIfAbsent(text(node.group()), k -> new ArrayList<>()).add(node.label());
+            parBranche.computeIfAbsent(text(node.group()), k -> new ArrayList<>()).add(node);
         }
         float left = margin + 18;
         // La tête est HORS de la zone des branches : une branche qui finissait
@@ -85,20 +121,28 @@ final class ClaimReportFigures {
         // La colonne d'écriture s'arrête avant la pointe de la branche suivante.
         float column = Math.max(38f, step - 23f);
 
-        Map<String, List<String>> lignes = new LinkedHashMap<>();
+        Map<String, List<Trait>> lignes = new LinkedHashMap<>();
         int hautMax = 0;
         int basMax = 0;
         int indice = 0;
-        for (Map.Entry<String, List<String>> branche : parBranche.entrySet()) {
-            List<String> repliees = new ArrayList<>();
-            for (String cause : branche.getValue()) {
+        for (Map.Entry<String, List<ClaimReport.Node>> branche : parBranche.entrySet()) {
+            List<Trait> repliees = new ArrayList<>();
+            for (ClaimReport.Node cause : branche.getValue()) {
                 // UNE LIGNE VIDE ENTRE DEUX CAUSES : sur une colonne etroite,
                 // deux causes repliees se suivaient sans rupture et se lisaient
                 // comme une seule phrase.
                 if (!repliees.isEmpty()) {
-                    repliees.add("");
+                    repliees.add(new Trait("", 0f, false));
                 }
-                repliees.addAll(wrap(cause, font, CAUSE_FONT, column));
+                // Le retrait d'un rang est pris SUR la colonne : replier sur la
+                // colonne entiere puis decaler ferait deborder la sous-cause de
+                // la largeur meme de son retrait.
+                float retrait = retrait(cause.depth(), column);
+                boolean premiere = true;
+                for (String part : wrap(cause.label(), font, CAUSE_FONT, column - retrait)) {
+                    repliees.add(new Trait(part, retrait, premiere && retrait > 0f));
+                    premiere = false;
+                }
             }
             lignes.put(branche.getKey(), repliees);
             if (indice % 2 == 0) {
@@ -136,8 +180,42 @@ final class ClaimReportFigures {
             if (courante.size() > 1
                     && heightOf(plaque(figure, courante), font, margin, contentWidth) > hauteur) {
                 courante.remove(courante.size() - 1);
-                plaques.add(plaque(figure, courante));
-                courante = new ArrayList<>(List.of(noeud));
+                int coupe = courante.size();
+                // UNE DESCENTE NE SE COUPE PAS EN DEUX PLAQUES. Quand c'est une
+                // SOUS-CAUSE qui ne tient plus, la couper ici laisserait sur la
+                // plaque suivante un rang 2 retire d'un cran sous rien, amorce
+                // partant d'une colonne vide : le lecteur verrait une cause en
+                // retrait sans voir de quoi elle decoule. On reporte donc toute
+                // la descente entamee, SA CAUSE DE PREMIER NIVEAU COMPRISE.
+                //
+                // Quand c'est une cause de premier niveau qui deborde, la
+                // coupure tombe deja juste devant elle : il n'y a rien a
+                // reporter, et toucher a ce cas-la casserait le cas courant.
+                if (noeud.depth() > 1) {
+                    int debut = coupe;
+                    while (debut > 1 && courante.get(debut - 1).depth() > 1) {
+                        debut--;
+                    }
+                    // La cause de premier niveau part AVEC sa descendance.
+                    debut--;
+                    if (debut >= 1) {
+                        List<ClaimReport.Node> essai =
+                                new ArrayList<>(courante.subList(debut, courante.size()));
+                        essai.add(noeud);
+                        // Une descente qui ne tient pas dans une plaque entiere
+                        // se coupe tout de meme : perdre une cause serait pire
+                        // que la montrer sans sa parente, et une plaque reportee
+                        // sans etre remesuree deborderait de la page.
+                        if (heightOf(plaque(figure, essai), font, margin, contentWidth) <= hauteur) {
+                            coupe = debut;
+                        }
+                    }
+                }
+                plaques.add(plaque(figure, courante.subList(0, coupe)));
+                List<ClaimReport.Node> suite =
+                        new ArrayList<>(courante.subList(coupe, courante.size()));
+                suite.add(noeud);
+                courante = suite;
             }
         }
         plaques.add(plaque(figure, courante));
@@ -172,7 +250,7 @@ final class ClaimReportFigures {
         }
 
         int indice = 0;
-        for (Map.Entry<String, List<String>> branche : plan.linesByBranch().entrySet()) {
+        for (Map.Entry<String, List<Trait>> branche : plan.linesByBranch().entrySet()) {
             boolean haut = indice % 2 == 0;
             float pied = plan.left() + 24f + plan.step() * indice;
             float pointe = pied - 20f;
@@ -184,8 +262,18 @@ final class ClaimReportFigures {
             // écrites à la pointe, elles étaient barrées par leur propre branche.
             // Et elles se lisent de HAUT en BAS des deux côtés de l'épine.
             float causeY = haut ? sommet - LINE : epine - 12f;
-            for (String ligne : branche.getValue()) {
-                pen.text(flux, regular, CAUSE_FONT, Pen.INK, pied + 3f, causeY, ligne);
+            for (Trait ligne : branche.getValue()) {
+                float x = pied + 3f + ligne.retrait();
+                // L'AMORCE : un court trait de la colonne de la cause parente
+                // jusqu'au libelle de la sous-cause. Le retrait seul ne suffit
+                // pas — sur une colonne etroite, deux rangs decales de sept
+                // points se lisent comme un alinea de mise en page, pas comme
+                // une filiation. Le trait, lui, DIT que l'un repond a l'autre.
+                if (ligne.amorce()) {
+                    float depart = Math.max(pied + 3f, x - INDENT + 1f);
+                    pen.line(flux, Pen.MUTED, depart, causeY + 2f, x - 1.5f, causeY + 2f, 0.6f);
+                }
+                pen.text(flux, regular, CAUSE_FONT, Pen.INK, x, causeY, ligne.texte());
                 causeY -= LINE;
             }
             indice++;

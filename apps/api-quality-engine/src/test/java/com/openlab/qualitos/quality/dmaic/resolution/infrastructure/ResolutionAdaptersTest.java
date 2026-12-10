@@ -22,7 +22,12 @@ import com.openlab.qualitos.quality.dmaic.resolution.domain.ResolutionSheet;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.SheetPhoto;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.WhyBranch;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.WhyChain;
+import com.openlab.qualitos.quality.ishikawa.CauseCategory;
+import com.openlab.qualitos.quality.ishikawa.IshikawaCause;
+import com.openlab.qualitos.quality.ishikawa.IshikawaDiagram;
 import com.openlab.qualitos.quality.ishikawa.IshikawaDiagramRepository;
+import com.openlab.qualitos.quality.ishikawa.IshikawaMode;
+import com.openlab.qualitos.quality.ishikawa.IshikawaStatus;
 import com.openlab.qualitos.quality.nonconformity.storage.ObjectStorage;
 import com.openlab.qualitos.quality.nonconformity.storage.StorageDisabledException;
 import org.junit.jupiter.api.AfterEach;
@@ -231,6 +236,51 @@ class ResolutionAdaptersTest {
         assertThat(ishikawas.exists(tenant, UUID.randomUUID())).isFalse();
         // Un diagramme qui n'est pas chez ce client ne livre rien.
         assertThat(ishikawas.tree(tenant, UUID.randomUUID())).isEmpty();
+    }
+
+    /**
+     * LE PORT LIVRE LA PARENTE DES CAUSES, lue sur l'entite.
+     *
+     * <p>C'est la couche ou le defaut de recette prenait sa source : l'adaptateur
+     * lisait la categorie et le libelle, et laissait tomber le parent. Toutes les
+     * causes arrivaient donc a plat au rapport, qui les dessinait au meme rang.
+     *
+     * <p>Le banc tourne sur base REELLE, et c'est necessaire : {@code getCauses()}
+     * est une collection paresseuse triee par la base, et c'est precisement son
+     * contenu — sous-causes comprises, a plat — qui est en cause ici. Un faux
+     * depot aurait rendu l'arbre qu'on souhaite, pas celui que la base rend.
+     */
+    @Test
+    void lePortLivreLaParenteDesCauses() {
+        IshikawaDiagram d = new IshikawaDiagram();
+        d.setTenantId(tenant);
+        d.setProblemStatement("Carters fissurés");
+        d.setMode(IshikawaMode.SIX_M);
+        d.setStatus(IshikawaStatus.DRAFT);
+        d.setOwnerId(UUID.randomUUID());
+        IshikawaCause parente = new IshikawaCause();
+        parente.setDiagram(d);
+        parente.setCategory(CauseCategory.MACHINES);
+        parente.setLabel("Outil usé");
+        d.getCauses().add(parente);
+        IshikawaDiagram enregistre = ishikawaJpa.saveAndFlush(d);
+        UUID idParente = enregistre.getCauses().get(0).getId();
+
+        IshikawaCause fille = new IshikawaCause();
+        fille.setDiagram(enregistre);
+        fille.setParent(enregistre.getCauses().get(0));
+        fille.setCategory(CauseCategory.MANPOWER);
+        fille.setLabel("Habilitation non vérifiée");
+        enregistre.getCauses().add(fille);
+        ishikawaJpa.saveAndFlush(enregistre);
+
+        ResolutionPorts.CauseTree arbre =
+                new ResolutionAdapters.Ishikawas(ishikawaJpa).tree(tenant, enregistre.getId())
+                        .orElseThrow();
+        assertThat(arbre.causes())
+                .extracting(ResolutionPorts.CauseLine::label, ResolutionPorts.CauseLine::parentId)
+                .contains(org.assertj.core.groups.Tuple.tuple("Outil usé", null),
+                        org.assertj.core.groups.Tuple.tuple("Habilitation non vérifiée", idParente));
     }
 
     @Test

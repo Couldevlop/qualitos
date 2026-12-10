@@ -150,8 +150,20 @@ public final class ResolutionPorts {
         }
     }
 
-    /** Une cause d'Ishikawa : sa catégorie en clair et son libellé. */
-    public record CauseLine(String category, String label) {
+    /**
+     * Une cause d'Ishikawa : son identité, sa parente, sa catégorie en clair et
+     * son libellé.
+     *
+     * <p>Le lien de PARENTÉ voyage avec la cause, et c'est tout l'objet de ce
+     * record. L'arête du rapport le réclame : une sous-cause dessinée au même
+     * rang que la cause dont elle découle dit quelque chose de FAUX de
+     * l'analyse — elle la présente comme une piste indépendante alors qu'elle
+     * en est la réponse. Sans ce lien, le tracé ne pouvait pas faire autrement.
+     *
+     * @param id       l'identité de la cause, celle que ses enfants citent
+     * @param parentId la cause dont celle-ci découle, {@code null} au premier niveau
+     */
+    public record CauseLine(UUID id, UUID parentId, String category, String label) {
     }
 
     /**
