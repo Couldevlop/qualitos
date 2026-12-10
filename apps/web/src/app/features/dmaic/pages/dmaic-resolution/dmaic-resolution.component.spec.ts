@@ -1,3 +1,5 @@
+import { Component } from '@angular/core';
+
 import { DmaicPhase } from '../../dmaic.types';
 import { HttpHeaders, HttpResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -828,8 +830,14 @@ describe('DmaicResolutionComponent', () => {
       mechanism: 'PHYSICAL_SHAPE', sourceReference: 'origine', projectId: PROJET
     });
 
+    // La page hote doit APPRENDRE l'inscription : sans cela le message annonce
+    // « deploye sur ce projet » et sa carte des detrompeurs reste a zero.
+    let prevenue = 0;
+    component.detrompeurInscrit.subscribe(() => prevenue++);
+
     component.inscribePokaYoke(ligne, 0);
 
+    expect(prevenue).withContext('la page hote est prevenue une fois').toBe(1);
     const data = (ouvert.calls.mostRecent().args[1] as { data: Record<string, unknown> }).data;
     expect(data).toEqual(jasmine.objectContaining({ projectId: PROJET, position: 1,
       action: 'Poser un gabarit asymétrique' }));
@@ -903,5 +911,91 @@ describe('DmaicResolutionComponent', () => {
     const vide = clean({ answers: undefined, team: undefined, whys: undefined, actions: undefined } as unknown as ResolutionContent);
     expect(vide.answers).toEqual({});
     expect(vide.team).toEqual([]);
+  });
+});
+
+/**
+ * LA FENTE DES DETROMPEURS EXISTE DANS LA VRAIE FICHE.
+ *
+ * <p>Ce banc monte la fiche DANS UN HOTE qui lui projette du contenu. C'est le
+ * seul montage qui prouve la fente : partout ailleurs la fiche est creee
+ * directement, et les bancs de la page projet s'appuient sur une DOUBLURE de
+ * fiche dont la fente est ecrite a la main. Retirer `ng-content` de la vraie
+ * fiche les laisserait tous au vert.
+ *
+ * <p>Angular jette un contenu projete sans fente correspondante SANS EMETTRE
+ * D'ERREUR : c'est ainsi que la carte des detrompeurs a pu etre posee sur la
+ * page sans jamais apparaitre.
+ */
+@Component({
+  template: `<qos-dmaic-resolution [projectId]="projet">
+      <div qosPokaYoke><p data-test="carte-projetee">la carte des détrompeurs</p></div>
+    </qos-dmaic-resolution>`,
+  standalone: false
+})
+class HotePokaYokeComponent {
+  projet = PROJET;
+}
+
+describe('DmaicResolutionComponent — projection des détrompeurs', () => {
+  let fixture: ComponentFixture<HotePokaYokeComponent>;
+
+  beforeEach(async () => {
+    const svc = jasmine.createSpyObj<DmaicResolutionService>('DmaicResolutionService',
+      ['sheet', 'save', 'uploadPhoto', 'updateRemark', 'deletePhoto', 'claimReport']);
+    svc.sheet.and.returnValue(of(fiche()));
+    const ishikawa = jasmine.createSpyObj<IshikawaService>('IshikawaService',
+      ['listDiagrams', 'createDiagram']);
+    ishikawa.listDiagrams.and.returnValue(of({
+      content: [], totalElements: 0, totalPages: 0, number: 0, size: 50
+    } as unknown as IshikawaPage));
+    const dmaic = jasmine.createSpyObj<DmaicService>('DmaicService', ['createDevice']);
+    const capa = jasmine.createSpyObj<CapaService>('CapaService', ['getCase', 'updateAction']);
+    capa.getCase.and.returnValue(throwError(() => ({ status: 404 })));
+    capa.updateAction.and.returnValue(throwError(() => ({ status: 404 })));
+    const authz = jasmine.createSpyObj<AuthzService>('AuthzService', ['can']);
+    authz.can.and.returnValue(of(true));
+
+    await TestBed.configureTestingModule({
+      declarations: [DmaicResolutionComponent, HotePokaYokeComponent],
+      imports: [SharedModule, UiModule, FormsModule, UserPickerModule, NoopAnimationsModule],
+      providers: [
+        provideRouter([]),
+        provideDirectoryStub(),
+        { provide: DmaicResolutionService, useValue: svc },
+        { provide: IshikawaService, useValue: ishikawa },
+        { provide: DmaicService, useValue: dmaic },
+        { provide: AuthzService, useValue: authz },
+        { provide: AuthService, useValue: { snapshot: () => ({ userId: 'u-1' }) } },
+        { provide: CapaService, useValue: capa },
+        { provide: MatSnackBar, useValue: jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']) }
+      ]
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(HotePokaYokeComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  });
+
+  it('rend le contenu projeté en [qosPokaYoke] dans la phase Improve', () => {
+    const laFiche: DmaicResolutionComponent = fixture.debugElement
+      .children[0].componentInstance as DmaicResolutionComponent;
+    laFiche.projectPhase = 'CONTROL';
+    laFiche.view = 'IMPROVE';
+    fixture.detectChanges();
+
+    const carte = fixture.nativeElement.querySelector('[data-test="carte-projetee"]');
+    expect(carte).withContext('la fente [qosPokaYoke] existe et recoit le contenu').not.toBeNull();
+  });
+
+  it('ne rend pas les détrompeurs hors de la phase Improve', () => {
+    const laFiche: DmaicResolutionComponent = fixture.debugElement
+      .children[0].componentInstance as DmaicResolutionComponent;
+    laFiche.projectPhase = 'CONTROL';
+    laFiche.view = 'DEFINE';
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-test="carte-projetee"]')).toBeNull();
   });
 });
