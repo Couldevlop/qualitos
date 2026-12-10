@@ -50,6 +50,7 @@ class ResolutionStubComponent {
   @Output() missingChange = new EventEmitter<string[]>();
   /** La fiche vient d'etre enregistree : le projet a pu se clore du meme geste. */
   @Output() enregistre = new EventEmitter<void>();
+  @Output() detrompeurInscrit = new EventEmitter<void>();
 }
 
 /**

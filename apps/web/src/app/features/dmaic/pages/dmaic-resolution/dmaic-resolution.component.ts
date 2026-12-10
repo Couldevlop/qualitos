@@ -142,6 +142,16 @@ export class DmaicResolutionComponent implements OnInit, OnDestroy {
    */
   @Output() readonly enregistre = new EventEmitter<void>();
 
+  /**
+   * Un detrompeur vient d'etre inscrit et deploye sur le projet.
+   *
+   * <p>Sans cette sortie, l'inscription annoncait « deploye sur ce projet »
+   * et la page hote n'en savait rien : sa carte des detrompeurs restait a
+   * zero jusqu'au prochain rechargement complet. Le message disait donc vrai
+   * tandis que l'ecran le dementait.
+   */
+  @Output() readonly detrompeurInscrit = new EventEmitter<void>();
+
   readonly phases: readonly DmaicPhase[] = ['DEFINE', 'MEASURE', 'ANALYZE', 'IMPROVE', 'CONTROL'];
   currentPhase: DmaicPhase = 'DEFINE';
   /** La phase affichée. */
@@ -791,6 +801,9 @@ export class DmaicResolutionComponent implements OnInit, OnDestroy {
           this.snack.open(
             $localize`:@@pokayoke.create.done:Détrompeur ${d.code}:code: inscrit à la bibliothèque et déployé sur ce projet.`,
             undefined, { duration: 5000 });
+          // La page hote recharge ses affectations : c'est ce qui fait
+          // apparaitre le dispositif que le message vient d'annoncer.
+          this.detrompeurInscrit.emit();
         },
         error: err => {
           this.inscribing.delete(index);
