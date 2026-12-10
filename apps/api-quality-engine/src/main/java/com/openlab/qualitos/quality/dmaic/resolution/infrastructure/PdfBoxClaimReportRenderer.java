@@ -41,8 +41,8 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
     private static final float[] MUTED = {0.45f, 0.45f, 0.50f};
     private static final float[] PANEL = {0.96f, 0.97f, 0.99f};
 
-    private static final float MARGIN = 48f;
-    private static final float WIDTH = PDRectangle.A4.getWidth();
+    static final float MARGIN = 48f;
+    static final float WIDTH = PDRectangle.A4.getWidth();
     private static final float HEIGHT = PDRectangle.A4.getHeight();
     private static final float CONTENT_W = WIDTH - 2 * MARGIN;
     private static final int WRAP = 100;
@@ -328,10 +328,22 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
             y -= 16;
         }
 
+        /**
+         * Un libellé, replié sur autant de lignes qu'il en faut.
+         *
+         * <p>Il se mesure à la police GRASSE dont il est écrit, et non à la
+         * police courante : à taille égale la grasse est plus large, et un
+         * repli calculé sur la maigre laisse encore déborder. Les questions des
+         * cinq étapes sont les plus longues ; sans repli, la fin du libellé
+         * sortait de la page et la question devenait illisible alors même
+         * qu'elle doit figurer au rapport.
+         */
         void label(String s) throws IOException {
-            room(28);
-            text(bold, 9.5f, INK, s);
-            y -= 14;
+            for (String ligne : wrapTo(bold, s, CONTENT_W, 9.5f)) {
+                room(28);
+                text(bold, 9.5f, INK, ligne);
+                y -= 14;
+            }
         }
 
         void sub(String s) throws IOException {
@@ -415,7 +427,7 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
             List<List<String>> wrapped = new ArrayList<>(cells.length);
             int lignes = 1;
             for (int i = 0; i < cells.length; i++) {
-                List<String> parts = wrapTo(cells[i], widths[i] * CONTENT_W - 8, CELL_FONT);
+                List<String> parts = wrapTo(regular, cells[i], widths[i] * CONTENT_W - 8, CELL_FONT);
                 wrapped.add(parts);
                 lignes = Math.max(lignes, parts.size());
             }
@@ -442,13 +454,14 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
          * référence sans espace (« PN-7781-A-REV-C-LOT-20260421 ») débordait de sa
          * case et chevauchait la voisine.
          */
-        private List<String> couper(String[] mots, float width, float size) throws IOException {
+        private List<String> couper(PDType1Font font, String[] mots, float width, float size)
+                throws IOException {
             List<String> sortie = new ArrayList<>(mots.length);
             for (String mot : mots) {
                 String reste = mot;
-                while (regular.getStringWidth(reste) / 1000 * size > width && reste.length() > 1) {
+                while (font.getStringWidth(reste) / 1000 * size > width && reste.length() > 1) {
                     int coupe = reste.length();
-                    while (coupe > 1 && regular.getStringWidth(reste.substring(0, coupe)) / 1000 * size > width) {
+                    while (coupe > 1 && font.getStringWidth(reste.substring(0, coupe)) / 1000 * size > width) {
                         coupe--;
                     }
                     sortie.add(reste.substring(0, coupe));
@@ -468,8 +481,9 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
             flux.stroke();
         }
 
-        /** Le texte découpé pour tenir dans une largeur donnée, à la police des cases. */
-        private List<String> wrapTo(String s, float width, float size) throws IOException {
+        /** Le texte découpé pour tenir dans une largeur donnée, mesuré à sa propre police. */
+        private List<String> wrapTo(PDType1Font font, String s, float width, float size)
+                throws IOException {
             List<String> parts = new ArrayList<>();
             String rest = sanitize(s == null ? "" : s).strip();
             if (rest.isEmpty()) {
@@ -477,9 +491,9 @@ public class PdfBoxClaimReportRenderer implements ResolutionPorts.ClaimReportRen
                 return parts;
             }
             StringBuilder ligne = new StringBuilder();
-            for (String mot : couper(rest.split("\\s+"), width, size)) {
+            for (String mot : couper(font, rest.split("\\s+"), width, size)) {
                 String essai = ligne.isEmpty() ? mot : ligne + " " + mot;
-                if (regular.getStringWidth(essai) / 1000 * size > width && !ligne.isEmpty()) {
+                if (font.getStringWidth(essai) / 1000 * size > width && !ligne.isEmpty()) {
                     parts.add(ligne.toString());
                     ligne = new StringBuilder(mot);
                 } else {

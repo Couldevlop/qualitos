@@ -4,6 +4,7 @@ import com.openlab.qualitos.quality.dmaic.resolution.application.ClaimReport;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.apache.pdfbox.text.TextPosition;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -261,6 +262,46 @@ class PdfBoxClaimReportRendererTest {
                         new ClaimReport.Figures("Diagramme d'Ishikawa", List.of())))))));
 
         assertThat(t).contains("Projet", PdfBoxClaimReportRenderer.EMPTY);
+    }
+
+    /**
+     * Une question longue se replie au lieu de sortir de la page.
+     *
+     * <p>On mesure, et on ne se contente pas de chercher le texte : un libellé
+     * qui déborde est tout de même écrit dans le flux, le lire ne prouve donc
+     * rien. C'est l'abscisse du dernier glyphe qui dit la vérité.
+     */
+    @Test
+    void uneQuestionLongueNeSortPasDeLaPage() throws IOException {
+        String question = "Les procédures ou leurs modifications ont-elles été documentées, "
+                + "et les modifications correspondantes du système qualité ont-elles été "
+                + "communiquées à l'ensemble des sites concernés par la fabrication ?";
+
+        byte[] pdf = renderer.render(new ClaimReport("Acme", "CL-1", "Projet", null, null, null, null,
+                null, List.of(new ClaimReport.Step("C : Contrôler — étape 5", List.of(
+                        new ClaimReport.Questions(List.of(
+                                new ClaimReport.Answer(question, "Oui"))))))));
+
+        assertThat(texte(pdf)).contains("concernés par la fabrication ?");
+        assertThat(borDroitMaximal(pdf))
+                .isLessThanOrEqualTo(PdfBoxClaimReportRenderer.WIDTH - PdfBoxClaimReportRenderer.MARGIN);
+    }
+
+    /** L'abscisse droite du glyphe le plus avancé de tout le document. */
+    static float borDroitMaximal(byte[] pdf) throws IOException {
+        List<Float> bords = new ArrayList<>();
+        try (PDDocument doc = Loader.loadPDF(pdf)) {
+            PDFTextStripper arpenteur = new PDFTextStripper() {
+                @Override
+                protected void writeString(String texte, List<TextPosition> glyphes) {
+                    for (TextPosition g : glyphes) {
+                        bords.add(g.getXDirAdj() + g.getWidthDirAdj());
+                    }
+                }
+            };
+            arpenteur.getText(doc);
+        }
+        return bords.stream().reduce(0f, Float::max);
     }
 
     @Test
