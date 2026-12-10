@@ -110,6 +110,15 @@ final class ClaimReportFigures {
     static Bone layout(ClaimReport.Figure figure, PDType1Font font, float margin, float contentWidth)
             throws IOException {
         Map<String, List<ClaimReport.Node>> parBranche = new LinkedHashMap<>();
+        // LES BRANCHES DECLAREES OUVRENT LE PLAN, et dans leur ordre. Une famille
+        // restee vide garde ainsi son trait et son etiquette : deduite des seules
+        // causes, elle disparaissait du schema, et un 6M dont deux familles
+        // n'avaient rien se dessinait a quatre branches. Le lecteur ne pouvait
+        // pas distinguer une famille exploree sans resultat d'une famille jamais
+        // ouverte -- deux affirmations differentes sur l'analyse.
+        for (String branche : figure.branches()) {
+            parBranche.put(text(branche), new ArrayList<>());
+        }
         for (ClaimReport.Node node : figure.nodes()) {
             parBranche.computeIfAbsent(text(node.group()), k -> new ArrayList<>()).add(node);
         }
@@ -222,8 +231,14 @@ final class ClaimReportFigures {
         return plaques;
     }
 
+    /**
+     * Une plaque garde l'enonce ET les branches du modele : c'est le meme
+     * diagramme, lu en deux fois. Une plaque qui perdrait les branches
+     * declarees n'y montrerait que les familles de ses propres causes.
+     */
     private static ClaimReport.Figure plaque(ClaimReport.Figure modele, List<ClaimReport.Node> noeuds) {
-        return new ClaimReport.Figure(modele.kind(), modele.caption(), List.copyOf(noeuds));
+        return new ClaimReport.Figure(modele.kind(), modele.caption(), List.copyOf(noeuds),
+                modele.branches());
     }
 
     /**

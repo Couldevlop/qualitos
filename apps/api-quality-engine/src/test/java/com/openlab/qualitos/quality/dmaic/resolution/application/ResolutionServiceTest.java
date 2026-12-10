@@ -84,6 +84,7 @@ class ResolutionServiceTest {
      * sa parente et non sous la sienne.
      */
     ResolutionPorts.CauseTree arbre = new ResolutionPorts.CauseTree("Carters fissurés",
+            List.of("Méthodes", "Main-d'œuvre", "Machines", "Matières", "Mesures", "Milieu"),
             List.of(new ResolutionPorts.CauseLine(CAUSE_OUTIL, null, "Machines", "Outil usé"),
                     new ResolutionPorts.CauseLine(CAUSE_INSTRUCTION, null, "Méthodes",
                             "Instruction pas claire"),
@@ -566,6 +567,27 @@ class ResolutionServiceTest {
                         org.assertj.core.groups.Tuple.tuple(
                                 "L'habilitation de l'intérimaire n'est pas vérifiée", 2),
                         org.assertj.core.groups.Tuple.tuple("Instruction pas claire", 1));
+    }
+
+    /**
+     * LA FIGURE ANNONCE SES BRANCHES, et le tracé peut donc garder les familles
+     * vides.
+     *
+     * <p>Déduites des seules causes, deux familles du 6M sans cause
+     * disparaîtraient du schéma, et une famille explorée sans résultat se
+     * confondrait avec une famille jamais ouverte. La fixture ne renseigne que
+     * « Machines » et « Méthodes » ; les six familles doivent tout de même
+     * être annoncées, dans l'ordre de la méthode.
+     */
+    @Test
+    void laFigureAnnonceToutesLesBranchesDuMode() {
+        service.save(PROJET, avecIshikawa(ISHIKAWA));
+
+        service.claimReport(PROJET);
+
+        assertThat(figures(rendu[0], "Diagramme d'Ishikawa").get(0).branches())
+                .containsExactly("Méthodes", "Main-d'œuvre", "Machines", "Matières", "Mesures",
+                        "Milieu");
     }
 
     /**

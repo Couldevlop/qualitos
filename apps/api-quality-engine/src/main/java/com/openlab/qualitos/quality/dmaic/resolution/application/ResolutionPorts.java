@@ -142,10 +142,21 @@ public final class ResolutionPorts {
         }
     }
 
-    /** Un diagramme d'Ishikawa : son énoncé, et ses causes dans l'ordre du diagramme. */
-    public record CauseTree(String problemStatement, List<CauseLine> causes) {
+    /**
+     * Un diagramme d'Ishikawa : son énoncé, ses branches, et ses causes dans
+     * l'ordre du diagramme.
+     *
+     * <p>Les BRANCHES viennent du mode du diagramme — 6M, 7M ou 8M — et non des
+     * causes relevées. C'est la seule façon de tracer une famille restée vide :
+     * déduite des causes, elle disparaîtrait du schéma, et une famille explorée
+     * sans résultat se confondrait avec une famille jamais ouverte.
+     *
+     * @param branches les familles du mode, dans l'ordre de la méthode
+     */
+    public record CauseTree(String problemStatement, List<String> branches, List<CauseLine> causes) {
 
         public CauseTree {
+            branches = List.copyOf(branches);
             causes = List.copyOf(causes);
         }
     }
