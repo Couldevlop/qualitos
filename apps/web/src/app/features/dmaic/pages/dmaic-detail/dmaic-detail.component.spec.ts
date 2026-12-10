@@ -259,6 +259,46 @@ describe('DmaicDetailComponent', () => {
       .toContain('Terminé');
   });
 
+  /**
+   * LA LIAISON DU GABARIT EST EXERCEE.
+   *
+   * <p>Ce banc mesure l'EMISSION SEULE, et non l'affichage. Une premiere
+   * version nourrissait la page en reponses puis constatait que la carte
+   * montrait le dispositif : elle restait verte quand on retirait
+   * `(detrompeurInscrit)="ficheEnregistree()"` du gabarit, parce que d'autres
+   * requetes etaient de toute facon en attente et que les assertions ne
+   * portaient que sur des donnees fournies a la main.
+   *
+   * <p>On compte donc les requetes que l'emission DECLENCHE, sur un etat sans
+   * requete pendante et sans cycle de rendu entre les deux. Liaison retiree,
+   * ce compte tombe a zero.
+   */
+  it('relit le projet quand la fiche inscrit un detrompeur', () => {
+    fixture.detectChanges();
+    flushDetail();
+    // Plus rien en vol : c'est ce qui rend le compte suivant lisible.
+    http.verify();
+
+    const fiche = fixture.debugElement
+      .query(By.directive(ResolutionStubComponent)).componentInstance as ResolutionStubComponent;
+
+    fiche.detrompeurInscrit.emit();
+
+    const relectures = http.match(`${base}/projects/${ID}`);
+    expect(relectures.length)
+      .withContext('l inscription declenche une relecture du projet').toBe(1);
+
+    relectures[0].flush(project({ pokaYokeCount: 1 }));
+    http.expectOne(`${base}/projects/${ID}/measures`).flush([]);
+    http.expectOne(`${base}/projects/${ID}/pokayoke`)
+      .flush([assignment({ deviceCode: 'PY-FD3C738C-002', deviceName: 'Gabarit asymetrique' })]);
+    http.expectOne(`${base}/projects/${ID}/capability`).flush(capability);
+    fixture.detectChanges();
+
+    const texte = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texte).toContain('PY-FD3C738C-002');
+  });
+
   it('avance la phase puis recharge l\'état serveur', () => {
     fixture.detectChanges();
     flushDetail();
