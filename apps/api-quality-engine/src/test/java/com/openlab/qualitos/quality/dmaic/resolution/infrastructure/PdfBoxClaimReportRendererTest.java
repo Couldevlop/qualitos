@@ -135,6 +135,59 @@ class PdfBoxClaimReportRendererTest {
         assertThat(t).doesNotContain("Machines : Outil usé");
     }
 
+    /**
+     * UNE SOUS-CAUSE EST DESSINÉE EN RETRAIT DE SA PARENTE.
+     *
+     * <p>C'est le défaut constaté en recette : la sous-cause était tracée au
+     * même rang que la cause dont elle découle, et l'arête présentait donc une
+     * réponse comme une piste indépendante. Sur un rapport client, c'est une
+     * affirmation fausse sur l'analyse.
+     *
+     * <p>On MESURE, et on ne cherche pas le texte : les deux libellés sont
+     * présents dans le flux du PDF dans les deux cas, défaut compris. C'est
+     * l'abscisse de leur premier glyphe qui dit si la filiation est dessinée.
+     */
+    @Test
+    void uneSousCauseEstDessineeEnRetraitDeSaParente() throws IOException {
+        ClaimReport.Figure arete = new ClaimReport.Figure(ClaimReport.FigureKind.FISHBONE,
+                "Carters fissurés en sortie de presse",
+                List.of(new ClaimReport.Node("Machines", "Outil usé", 1),
+                        new ClaimReport.Node("Machines", "Habilitation non vérifiée", 2)));
+
+        byte[] pdf = renderer.render(new ClaimReport(null, null, "Projet", null, null, null, null,
+                null, List.of(new ClaimReport.Step("A : Analyser — étape 3", List.of(
+                        new ClaimReport.Figures("Diagramme d'Ishikawa", List.of(arete)))))));
+
+        float parente = abscisseDe(pdf, "Outil");
+        float sousCause = abscisseDe(pdf, "Habilitation");
+        assertThat(sousCause)
+                .as("la sous-cause s'écrit en retrait de sa parente")
+                .isGreaterThan(parente);
+    }
+
+    /**
+     * L'abscisse du premier glyphe du mot donné, cherché sur tout le document.
+     *
+     * <p>Le repli coupe une ligne en plusieurs morceaux : on vise donc un MOT
+     * du libellé, pas le libellé entier, et on prend la ligne qui le porte.
+     */
+    static float abscisseDe(byte[] pdf, String mot) throws IOException {
+        List<Float> trouvees = new ArrayList<>();
+        try (PDDocument doc = Loader.loadPDF(pdf)) {
+            PDFTextStripper arpenteur = new PDFTextStripper() {
+                @Override
+                protected void writeString(String texte, List<TextPosition> glyphes) {
+                    if (texte.contains(mot) && !glyphes.isEmpty()) {
+                        trouvees.add(glyphes.get(0).getXDirAdj());
+                    }
+                }
+            };
+            arpenteur.getText(doc);
+        }
+        assertThat(trouvees).as("le mot « %s » doit être écrit une fois", mot).hasSize(1);
+        return trouvees.get(0);
+    }
+
     /** Un diagramme ouvert puis laissé vide se dit : une épine nue passerait pour un défaut de rendu. */
     @Test
     void unSchemaSansNoeudSeDit() throws IOException {

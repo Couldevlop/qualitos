@@ -24,6 +24,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -423,11 +425,87 @@ public class ResolutionService {
         }
         return ishikawas.tree(tenant, c.ishikawaId())
                 .map(arbre -> List.of(new ClaimReport.Figure(ClaimReport.FigureKind.FISHBONE,
-                        arbre.problemStatement(),
-                        arbre.causes().stream()
-                                .map(k -> new ClaimReport.Node(k.category(), k.label(), 1))
-                                .toList())))
+                        arbre.problemStatement(), fishboneNodes(arbre.causes()))))
                 .orElseGet(List::of);
+    }
+
+    /**
+     * Les causes d'un Ishikawa dans l'ordre et au rang où l'arête doit les tracer.
+     *
+     * <p>Deux choses se décident ici, et aucune ne peut se décider plus bas.
+     *
+     * <p>LE RANG. Le port livre les causes à plat, chacune avec sa parente. Toutes
+     * partaient donc au rang 1, et une sous-cause se dessinait en sœur de la cause
+     * dont elle découle : l'arête disait que « l'habilitation de l'intérimaire »
+     * était une piste indépendante, alors qu'elle est la réponse à la cause du
+     * dessus. Sur un rapport client, c'est une affirmation fausse sur l'analyse.
+     *
+     * <p>L'ORDRE. La source trie par catégorie puis par date de création : une
+     * sous-cause créée après coup se retrouve loin de sa parente, parfois après
+     * une autre cause de premier niveau. Un rang sans l'ordre ne servirait à rien
+     * — on reprend donc chaque cause de premier niveau, puis SA descendance.
+     *
+     * <p>LA FAMILLE est celle de la cause de premier niveau, pour toute sa
+     * descendance : une sous-cause porte sa propre catégorie en base, et la suivre
+     * ferait sauter la sous-cause sur une autre branche que sa parente, où plus
+     * rien ne la rattacherait.
+     *
+     * <p>Une cause dont la parente est absente de la liste est traitée comme une
+     * cause de premier niveau, et une parenté qui bouclerait s'arrête au premier
+     * nœud déjà vu : aucune cause ne disparaît du rapport, quelle que soit la
+     * cohérence des données — un rapport client qui perd une cause en silence est
+     * le pire des aboutissements.
+     */
+    static List<ClaimReport.Node> fishboneNodes(List<ResolutionPorts.CauseLine> causes) {
+        Set<UUID> connues = new HashSet<>();
+        for (ResolutionPorts.CauseLine cause : causes) {
+            if (cause.id() != null) {
+                connues.add(cause.id());
+            }
+        }
+        Map<UUID, List<ResolutionPorts.CauseLine>> enfants = new LinkedHashMap<>();
+        List<ResolutionPorts.CauseLine> racines = new ArrayList<>();
+        for (ResolutionPorts.CauseLine cause : causes) {
+            UUID parent = cause.parentId();
+            if (parent == null || !connues.contains(parent)) {
+                racines.add(cause);
+            } else {
+                enfants.computeIfAbsent(parent, k -> new ArrayList<>()).add(cause);
+            }
+        }
+        List<ClaimReport.Node> sortie = new ArrayList<>();
+        Set<UUID> vues = new HashSet<>();
+        for (ResolutionPorts.CauseLine racine : racines) {
+            descendre(racine, racine.category(), 1, enfants, vues, sortie);
+        }
+        // LE RAMASSAGE. Une parenté qui bouclerait ne laisserait AUCUNE racine,
+        // et la boucle ci-dessus ne rendrait rien du tout : les causes
+        // concernées disparaîtraient du rapport en silence. On reprend donc au
+        // premier niveau tout ce que la descente n'a pas atteint. Rien ne
+        // garantit cette cohérence côté base, et le rapport engage l'entreprise.
+        //
+        // La condition porte sur une identite CONNUE, et pas seulement sur
+        // l'absence de la cause parmi les vues : une cause sans identite est
+        // deja sortie — racine faute de parente reconnue, ou enfant d'une
+        // parente qui l'est — et le ramassage la doublerait.
+        for (ResolutionPorts.CauseLine cause : causes) {
+            if (cause.id() != null && !vues.contains(cause.id())) {
+                descendre(cause, cause.category(), 1, enfants, vues, sortie);
+            }
+        }
+        return sortie;
+    }
+
+    private static void descendre(ResolutionPorts.CauseLine cause, String famille, int profondeur,
+                                  Map<UUID, List<ResolutionPorts.CauseLine>> enfants, Set<UUID> vues,
+                                  List<ClaimReport.Node> sortie) {
+        if (cause.id() != null && !vues.add(cause.id())) {
+            return;
+        }
+        sortie.add(new ClaimReport.Node(famille, cause.label(), profondeur));
+        for (ResolutionPorts.CauseLine enfant : enfants.getOrDefault(cause.id(), List.of())) {
+            descendre(enfant, famille, profondeur + 1, enfants, vues, sortie);
+        }
     }
 
     /** Le constat qui ouvre une descente de 5 pourquoi. */

@@ -323,12 +323,27 @@ final class ResolutionAdapters {
             return diagrams.findByIdAndTenantId(ishikawaId, tenantId).isPresent();
         }
 
+        /**
+         * Le diagramme lie, SES CAUSES AVEC LEUR PARENTE.
+         *
+         * <p>{@code getCauses()} ramene toutes les causes du diagramme, sous-causes
+         * COMPRISES et a plat, triees par categorie puis par date de creation. On
+         * lit donc le parent de chacune ici, au seul endroit ou l'entite l'a sous
+         * la main : la parcourir par {@code getChildren()} couterait une requete
+         * par noeud.
+         *
+         * <p>Le parent se lit sur l'entite deja chargee, pas par un nouvel acces :
+         * la cause parente appartient au meme diagramme, donc au meme tenant, et
+         * elle est deja dans la collection qu'on parcourt.
+         */
         @Override
         public Optional<ResolutionPorts.CauseTree> tree(UUID tenantId, UUID ishikawaId) {
             return diagrams.findByIdAndTenantId(ishikawaId, tenantId)
                     .map(d -> new ResolutionPorts.CauseTree(d.getProblemStatement(),
                             d.getCauses().stream()
                                     .map(c -> new ResolutionPorts.CauseLine(
+                                            c.getId(),
+                                            c.getParent() == null ? null : c.getParent().getId(),
                                             CATEGORIES.getOrDefault(c.getCategory(),
                                                     String.valueOf(c.getCategory())),
                                             c.getLabel()))

@@ -63,10 +63,32 @@ class ResolutionServiceTest {
     /** Le jour ou le projet a ete cree : il sert de date d'ouverture par defaut. */
     static final LocalDate CREATION = LocalDate.of(2026, 9, 15);
 
-    /** Ce que le port des diagrammes livre : l'arête attendue par le rapport. */
+    /** La cause de premier niveau dont découle la sous-cause de la fixture. */
+    static final UUID CAUSE_OUTIL = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
+    /** Une autre cause de premier niveau, créée APRÈS la première et AVANT sa sous-cause. */
+    static final UUID CAUSE_INSTRUCTION = UUID.fromString("00000000-0000-0000-0000-0000000000a2");
+    /** La sous-cause : elle répond à « Outil usé », et vient en dernier. */
+    static final UUID SOUS_CAUSE_HABILITATION = UUID.fromString("00000000-0000-0000-0000-0000000000a3");
+
+    /**
+     * Ce que le port des diagrammes livre : l'arête attendue par le rapport.
+     *
+     * <p>L'ordre est celui de la SOURCE — catégorie, puis date de création — et
+     * non celui de l'arbre : la sous-cause d'« Outil usé » a été créée après
+     * « Instruction pas claire », elle arrive donc en dernier, séparée de sa
+     * parente. Une fixture qui les livrerait déjà voisines ne dirait rien du
+     * reclassement, et passerait aussi bien sans lui.
+     *
+     * <p>Sa catégorie en base est « Main-d'œuvre », différente de celle de sa
+     * parente : c'est volontaire, le rapport doit la ranger sous la branche de
+     * sa parente et non sous la sienne.
+     */
     ResolutionPorts.CauseTree arbre = new ResolutionPorts.CauseTree("Carters fissurés",
-            List.of(new ResolutionPorts.CauseLine("Machines", "Outil usé"),
-                    new ResolutionPorts.CauseLine("Méthodes", "Instruction pas claire")));
+            List.of(new ResolutionPorts.CauseLine(CAUSE_OUTIL, null, "Machines", "Outil usé"),
+                    new ResolutionPorts.CauseLine(CAUSE_INSTRUCTION, null, "Méthodes",
+                            "Instruction pas claire"),
+                    new ResolutionPorts.CauseLine(SOUS_CAUSE_HABILITATION, CAUSE_OUTIL,
+                            "Main-d'œuvre", "L'habilitation de l'intérimaire n'est pas vérifiée")));
 
     List<String> journal;
     Map<UUID, ResolutionPorts.CapaState> dossiers;
@@ -511,9 +533,86 @@ class ResolutionServiceTest {
                                     ClaimReport.Node::depth)
                             .containsExactly(
                                     org.assertj.core.groups.Tuple.tuple("Machines", "Outil usé", 1),
+                                    org.assertj.core.groups.Tuple.tuple("Machines",
+                                            "L'habilitation de l'intérimaire n'est pas vérifiée", 2),
                                     org.assertj.core.groups.Tuple.tuple("Méthodes",
                                             "Instruction pas claire", 1));
                 });
+    }
+
+    /**
+     * UNE SOUS-CAUSE PREND LE RANG 2, ET SUIT SA PARENTE.
+     *
+     * <p>C'est le défaut constaté en recette : toutes les causes partaient au
+     * rang 1, et « l'habilitation de l'intérimaire » se dessinait en sœur de la
+     * cause dont elle découle. Sur un rapport client, l'arête affirmait alors
+     * une piste indépendante là où il y avait une réponse.
+     *
+     * <p>Le banc vérifie les DEUX choses que le reclassement décide, car l'une
+     * sans l'autre ne sert à rien : le RANG, et l'ORDRE. La fixture livre la
+     * sous-cause en dernier, après une autre cause de premier niveau — c'est
+     * l'ordre de la source, catégorie puis date de création.
+     */
+    @Test
+    void uneSousCausePrendLeRangDeuxEtSuitSaParente() {
+        service.save(PROJET, avecIshikawa(ISHIKAWA));
+
+        service.claimReport(PROJET);
+
+        List<ClaimReport.Node> noeuds = figures(rendu[0], "Diagramme d'Ishikawa").get(0).nodes();
+        assertThat(noeuds).extracting(ClaimReport.Node::label, ClaimReport.Node::depth)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("Outil usé", 1),
+                        org.assertj.core.groups.Tuple.tuple(
+                                "L'habilitation de l'intérimaire n'est pas vérifiée", 2),
+                        org.assertj.core.groups.Tuple.tuple("Instruction pas claire", 1));
+    }
+
+    /**
+     * UNE SOUS-CAUSE RESTE SOUS LA BRANCHE DE SA PARENTE, et non sous la sienne.
+     *
+     * <p>Une sous-cause porte sa propre catégorie en base — celle de la fixture
+     * est « Main-d'œuvre » alors que sa parente est « Machines ». Suivre cette
+     * catégorie ferait sauter la sous-cause sur une autre branche de l'arête, où
+     * plus rien ne la rattacherait à ce à quoi elle répond : elle y apparaîtrait
+     * en retrait sous une cause qui ne la concerne pas.
+     */
+    @Test
+    void uneSousCauseResteSousLaBrancheDeSaParente() {
+        service.save(PROJET, avecIshikawa(ISHIKAWA));
+
+        service.claimReport(PROJET);
+
+        assertThat(figures(rendu[0], "Diagramme d'Ishikawa").get(0).nodes())
+                .filteredOn(n -> n.depth() == 2)
+                .singleElement()
+                .satisfies(n -> assertThat(n.group()).isEqualTo("Machines"));
+    }
+
+    /**
+     * UNE CAUSE NE DISPARAÎT JAMAIS DU RAPPORT, quelles que soient les données.
+     *
+     * <p>Deux cas tordus, et un seul exigence : tout ce qui a été relevé paraît.
+     * Une sous-cause dont la parente n'est pas dans la liste remonte au premier
+     * niveau plutôt que d'être perdue ; une parenté qui boucle s'arrête au
+     * premier nœud déjà vu plutôt que de faire tourner le rendu sans fin. Un
+     * rapport client qui perd une cause en silence est le pire aboutissement —
+     * personne ne le voit, et il engage l'entreprise.
+     */
+    @Test
+    void uneCauseNeDisparaitJamaisDuRapport() {
+        UUID absente = UUID.fromString("00000000-0000-0000-0000-0000000000b9");
+        List<ClaimReport.Node> orpheline = ResolutionService.fishboneNodes(List.of(
+                new ResolutionPorts.CauseLine(CAUSE_OUTIL, absente, "Machines", "Parente absente")));
+        assertThat(orpheline).extracting(ClaimReport.Node::label, ClaimReport.Node::depth)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("Parente absente", 1));
+
+        UUID a = UUID.fromString("00000000-0000-0000-0000-0000000000c1");
+        UUID b = UUID.fromString("00000000-0000-0000-0000-0000000000c2");
+        List<ClaimReport.Node> boucle = ResolutionService.fishboneNodes(List.of(
+                new ResolutionPorts.CauseLine(a, b, "Machines", "A"),
+                new ResolutionPorts.CauseLine(b, a, "Machines", "B")));
+        assertThat(boucle).extracting(ClaimReport.Node::label).containsExactly("A", "B");
     }
 
     /** Sans diagramme lié, le bloc reste, vide : le client doit voir ce qui manque. */
