@@ -75,9 +75,6 @@
         <text class="fishbone__cause"
               [attr.x]="cause.textX" [attr.y]="cause.textY"
               [attr.text-anchor]="cause.anchor">{{ cause.label }}<!--
-            Une cause qui en cache d'autres le dit par un compteur : tracer la
-            hiérarchie sur l'oblique la rendrait illisible dès deux niveaux.
-          --><tspan class="fishbone__sub" *ngIf="cause.descendants > 0"> {{ subCountLabel(cause.descendants) }}</tspan><!--
             Le score de cause racine, quand il est renseigné : c'est ce qui
             distingue une piste pesée d'une hypothèse de passage.
           --><tspan [attr.class]="'fishbone__score fishbone__score--' + cause.scoreTone" *ngIf="cause.score"> {{ cause.score }}</tspan></text>

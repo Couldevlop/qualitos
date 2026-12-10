@@ -62,23 +62,12 @@ TRANSLATIONS = {
     # y renvoyer : elle annonce l'action possible sur une cause, et pointe vers
     # l'équivalent textuel qui les remplace.
     'ishikawa.diagram.desc': (
-        'Arête de poisson : {$branches} familles de causes et {$causes} causes de premier '
-        'niveau convergeant vers le problème. Activez une cause pour lui ajouter un '
-        'sous-pourquoi ; le détail complet, sous-causes comprises, est repris en texte '
-        'sous le diagramme.',
-        'Fishbone: {$branches} cause families and {$causes} first-level causes converging '
-        'on the problem. Activate a cause to add a sub-why to it; the full detail, '
-        'sub-causes included, is written out as text below the diagram.',
-        'Espina de pescado: {$branches} familias de causas y {$causes} causas de primer '
-        'nivel que convergen en el problema. Active una causa para añadirle un subporqué; '
-        'el detalle completo, subcausas incluidas, figura como texto bajo el diagrama.',
-        'مخطط عظم السمكة: {$branches} عائلات أسباب و{$causes} سببًا من المستوى الأول تلتقي '
-        'عند المشكلة. فعِّل سببًا لإضافة سؤال فرعي إليه؛ التفاصيل الكاملة، بما فيها الأسباب '
-        'الفرعية، مكتوبة نصًّا أسفل المخطط.',
-        '特性要因図：{$branches} 系統の要因分類と、第一階層の要因 {$causes} 件が問題へ収束します。'
-        '要因を選ぶと下位の「なぜ」を追加できます。下位要因を含む詳細は図の下にテキストであります。',
-        '鱼骨图：{$branches} 类原因、{$causes} 条一级原因汇聚于该问题。'
-        '激活某条原因即可为其添加子问题；含子原因的完整明细以文字列于图下方。'),
+        'Arête de poisson : {$branches} familles de causes et {$causes} causes, sous-causes comprises, convergeant vers le problème. Activez une cause ou une sous-cause pour lui ajouter un sous-pourquoi ; les sous-causes se lisent en retrait de leur parente.',
+        'Fishbone: {$branches} cause families and {$causes} causes, sub-causes included, converging on the problem. Activate a cause or a sub-cause to add a sub-why to it; sub-causes are drawn indented from their parent.',
+        'Espina de pescado: {$branches} familias de causas y {$causes} causas, subcausas incluidas, que convergen en el problema. Active una causa o una subcausa para añadirle un subporqué; las subcausas se leen con sangría respecto a su madre.',
+        'مخطط عظم السمكة: {$branches} عائلات أسباب و{$causes} سببًا، بما فيها الأسباب الفرعية، تلتقي عند المشكلة. فعِّل سببًا أو سببًا فرعيًا لإضافة سؤال فرعي إليه؛ وتُرسم الأسباب الفرعية بإزاحة عن أصلها.',
+        '特性要因図：{$branches} 系統の要因分類と、下位要因を含む要因 {$causes} 件が問題へ収束します。要因または下位要因を選ぶと下位の「なぜ」を追加できます。下位要因は親より字下げして描かれます。',
+        '鱼骨图：{$branches} 类原因、{$causes} 条原因（含子原因）汇聚于该问题。激活某条原因或子原因即可为其添加子问题；子原因相对其父级缩进显示。'),
 
     # Nom accessible d'une cause SUR le dessin : le libellé y est tronqué à la
     # largeur de sa colonne, or c'est justement sur cette cause qu'on va cliquer.

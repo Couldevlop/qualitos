@@ -20119,8 +20119,8 @@ historique 12 mois</source>
         <target state="translated">鱼骨图</target>
       </trans-unit>
       <trans-unit id="ishikawa.diagram.desc" datatype="html">
-        <source>Arête de poisson : <x id="branches"/> familles de causes et <x id="causes"/> causes de premier niveau convergeant vers le problème. Activez une cause pour lui ajouter un sous-pourquoi ; le détail complet, sous-causes comprises, est repris en texte sous le diagramme.</source>
-        <target state="translated">鱼骨图：<x id="branches"/> 类原因、<x id="causes"/> 条一级原因汇聚于该问题。激活某条原因即可为其添加子问题；含子原因的完整明细以文字列于图下方。</target>
+        <source>Arête de poisson : <x id="branches"/> familles de causes et <x id="causes"/> causes, sous-causes comprises, convergeant vers le problème. Activez une cause ou une sous-cause pour lui ajouter un sous-pourquoi ; les sous-causes se lisent en retrait de leur parente.</source>
+        <target state="translated">鱼骨图：<x id="branches"/> 类原因、<x id="causes"/> 条原因（含子原因）汇聚于该问题。激活某条原因或子原因即可为其添加子问题；子原因相对其父级缩进显示。</target>
       </trans-unit>
       <trans-unit id="ishikawa.diagram.cause-action" datatype="html">
         <source>Ajouter un sous-pourquoi à : <x id="cause"/></source>

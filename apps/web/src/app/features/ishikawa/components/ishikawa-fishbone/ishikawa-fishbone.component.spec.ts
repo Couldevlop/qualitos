@@ -17,11 +17,11 @@ describe('IshikawaFishboneComponent', () => {
   let fixture: ComponentFixture<IshikawaFishboneComponent>;
   let component: IshikawaFishboneComponent;
 
-  const branch = (n: number, causes = 2, descendants = 0): FishboneBranchInput => ({
+  const branch = (n: number, causes = 2, depth = 1): FishboneBranchInput => ({
     key: `b-${n}`,
     label: `Branche ${n}`,
     causes: Array.from({ length: causes }, (_, i) => ({
-      id: `c-${n}-${i}`, label: `Cause ${n}.${i}`, descendants
+      id: `c-${n}-${i}`, label: `Cause ${n}.${i}`, depth
     }))
   });
 
@@ -111,20 +111,25 @@ describe('IshikawaFishboneComponent', () => {
     expect(texte).toContain('Cause 1.0');
   });
 
-  it('signale les sous-causes par un compteur, sans les tracer', () => {
-    render('P', [branch(1, 1, 3)]);
-
-    // Trois niveaux d'obliques deviennent illisibles : la hiérarchie complète
-    // reste dépliée dans les cartes de branche sous le diagramme.
-    expect(host().querySelectorAll('.fishbone__sub').length).toBe(1);
-    expect(host().querySelector('.fishbone__sub')!.textContent).toContain('+3');
-    expect(host().querySelectorAll('.fishbone__tick').length).toBe(1);
-  });
-
-  it('n\'ajoute pas de compteur à une cause feuille', () => {
-    render('P', [branch(1, 2, 0)]);
+  /**
+   * PLUS DE COMPTEUR « +3 » : les sous-causes sont dessinees.
+   *
+   * <p>Le compteur annoncait une profondeur qu'aucun geste ne pouvait
+   * atteindre. Le laisser en place le rendrait FAUX, puisque ce qu'il comptait
+   * est desormais a l'ecran, cause par cause (ADR 0157).
+   */
+  it('ne compte plus les sous-causes : il les trace', () => {
+    render('P', [{
+      key: 'b-1', label: 'Machines',
+      causes: [
+        { id: 'r', label: 'Outil usé', depth: 1 },
+        { id: 's', label: 'Affûtage sauté', depth: 2 }
+      ]
+    }]);
 
     expect(host().querySelectorAll('.fishbone__sub').length).toBe(0);
+    // Un trait d'attache par cause, sous-cause comprise.
+    expect(host().querySelectorAll('.fishbone__tick').length).toBe(2);
   });
 
   it('marque une branche encore vide au lieu de la masquer', () => {
@@ -188,7 +193,7 @@ describe('IshikawaFishboneComponent', () => {
     render('P', [{
       key: 'b-1', label: 'Méthodes',
       causes: [{
-        id: 'c-1', descendants: 0,
+        id: 'c-1', depth: 1,
         label: 'Gamme de fabrication obsolète depuis la révision de mars'
       }]
     }]);
@@ -223,9 +228,9 @@ describe('IshikawaFishboneComponent', () => {
     render('P', [{
       key: 'b-1', label: 'Méthodes',
       causes: [
-        { id: 'c-1', label: 'Forte', descendants: 0, score: 0.8 },
-        { id: 'c-2', label: 'Moyenne', descendants: 0, score: 0.5 },
-        { id: 'c-3', label: 'Faible', descendants: 0, score: 0.1 }
+        { id: 'c-1', label: 'Forte', depth: 1, score: 0.8 },
+        { id: 'c-2', label: 'Moyenne', depth: 1, score: 0.5 },
+        { id: 'c-3', label: 'Faible', depth: 1, score: 0.1 }
       ]
     }]);
 
@@ -281,7 +286,42 @@ describe('IshikawaFishboneComponent', () => {
 
   it('suit branches et causes par leur clé', () => {
     expect(component.trackByKey(0, { key: 'METHODS' })).toBe('METHODS');
-    expect(component.subCountLabel(4)).toBe('+4');
     expect(component.diagramTitle.length).toBeGreaterThan(0);
+  });
+
+  /**
+   * UNE SOUS-CAUSE EST ACTIVABLE COMME SA PARENTE.
+   *
+   * <p>C'est la plainte d'origine : le 5 Pourquoi se rattachait toujours a la
+   * cause de premier niveau. Le dessin ne portait que ce niveau, donc rien
+   * d'autre n'etait cliquable — le compteur « +3 » annoncait des sous-causes
+   * qu'aucun geste ne pouvait atteindre, l'equivalent textuel qui les porte
+   * etant `visually-hidden` et sans element focusable (ADR 0157).
+   */
+  it('rend une sous-cause focalisable et émet son propre identifiant', () => {
+    render('P', [{
+      key: 'b-1', label: 'Machines',
+      causes: [
+        { id: 'racine', label: 'Outil usé', depth: 1 },
+        { id: 'sous', label: 'Affûtage sauté', depth: 2 }
+      ]
+    }]);
+
+    const groupes = Array.from(host().querySelectorAll('.fishbone__cause-group'));
+    expect(groupes.length).withContext('la sous-cause est dessinée').toBe(2);
+
+    // Elle est focalisable et nommee comme sa parente : meme role, meme tabindex.
+    for (const g of groupes) {
+      expect(g.getAttribute('role')).toBe('button');
+      expect(g.getAttribute('tabindex')).toBe('0');
+      expect(g.getAttribute('aria-label') ?? '').not.toBe('');
+    }
+
+    const emis: string[] = [];
+    component.causeActivate.subscribe(id => emis.push(id));
+    (groupes[1] as HTMLElement).dispatchEvent(new Event('click'));
+
+    expect(emis).withContext('la sous-cause émet SON identifiant, pas celui de sa parente')
+      .toEqual(['sous']);
   });
 });

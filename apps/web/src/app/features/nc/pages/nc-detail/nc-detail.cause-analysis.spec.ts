@@ -230,13 +230,20 @@ describe('NcDetailComponent — analyse de cause sur la fiche', () => {
     expect(figures().fishboneBranches(d)).toBe(figures().fishboneBranches(d));
   });
 
-  it('compte les sous-causes que le dessin masque', () => {
+  /**
+   * La fiche NC dessine la hierarchie entiere, comme la page diagramme.
+   *
+   * <p>Elle ne la modifie pas pour autant : activer une cause y ouvre le
+   * diagramme, ou qu'on ait clique. Le banc verifie donc la PRESENCE des
+   * sous-causes et leur rang, pas une commande.
+   */
+  it('dessine les sous-causes en les rangeant sous leur parente', () => {
     const d = diagramme([cause('c1', 'Joint usé'), cause('c2', 'Au-delà de 2000 h', 'c1')]);
     ishikawa.listForNc.and.returnValue(of([d]));
     setup();
     const machines = figures().fishboneBranches(d).find(b => b.key === 'MACHINES')!;
-    expect(machines.causes.length).toBe(1);
-    expect(machines.causes[0].descendants).toBe(1);
+    expect(machines.causes.map(c => [c.label, c.depth]))
+      .toEqual([['Joint usé', 1], ['Au-delà de 2000 h', 2]]);
   });
 
   it('dit qu’aucune cause n’a été posée sur un diagramme vide', () => {

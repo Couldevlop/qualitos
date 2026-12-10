@@ -14,20 +14,28 @@ import { truncateSvgText, wrapSvgText } from '../../../../shared/diagram/svg-tex
  * hauteur totale se déduisent du nombre réel de branches et du nombre de
  * causes portées par chacune.
  *
- * <p>Sous-causes : elles ne sont PAS tracées. Une hiérarchie à trois niveaux
- * sur une oblique produit un buisson illisible dès la deuxième cause — les
- * traits se croisent, les libellés se recouvrent, et le diagramme perd le seul
- * avantage qu'il avait sur la liste. Le dessin porte donc le premier niveau,
- * et signale par un compteur (« +3 ») qu'une cause en cache d'autres ; la
- * hiérarchie complète, elle, reste dépliée dans les cartes de branche sous le
- * diagramme, où l'indentation la rend lisible et où elle est manipulable.
+ * <p>Sous-causes : elles sont tracées, EN RETRAIT de leur parente, sur la même
+ * oblique (ADR 0157). Elles ne forment pas de sous-oblique : une hiérarchie en
+ * arborescence sur une oblique croise ses propres traits dès le deuxième
+ * niveau. Un simple décalage du libellé, lui, n'ajoute aucun trait — le rang
+ * se lit au retrait, comme dans une liste.
+ *
+ * <p>Le retrait est compté EN CARACTERES et retiré du budget de troncature :
+ * c'est la seule façon qu'une cause profonde ne déborde pas de sa colonne.
+ * Il est plafonné, car une chaîne de 5 Pourquoi atteint six niveaux et un
+ * retrait proportionnel ne laisserait plus rien à lire.
+ *
+ * <p>Auparavant le dessin ne portait que le premier niveau et affichait un
+ * compteur (« +3 »). Les cartes de branche vers lesquelles ce choix renvoyait
+ * ont été supprimées : le compteur annonçait donc des sous-causes qu'aucun
+ * geste ne pouvait atteindre.
  */
 
 export interface FishboneCauseInput {
   id: string;
   label: string;
-  /** Nombre de sous-causes, tous niveaux confondus. */
-  descendants: number;
+  /** Rang dans l'arête : 1 pour une cause de premier niveau, 2 pour sa fille… */
+  depth: number;
   /**
    * Score de cause racine, entre 0 et 1, quand il a été renseigné.
    *
@@ -57,8 +65,8 @@ export interface FishboneTextLine {
 export interface FishboneCauseVm {
   key: string;
   label: string;
-  /** 0 = cause feuille ; sinon, nombre de sous-causes masquées par le dessin. */
-  descendants: number;
+  /** Rang dans l'arête, tel que le retrait le traduit : 1 = premier niveau. */
+  depth: number;
   /** Score de cause racine déjà mis en forme (« 80 % »), ou null s'il manque. */
   score: string | null;
   /**
@@ -157,12 +165,30 @@ const CAUSE_MAX_CHARS = 22;
 const BRANCH_MAX_CHARS = 17;
 
 /**
- * Largeur réservée au compteur de sous-causes, en caractères : une espace, un
- * `+`, puis les chiffres. Le compteur est rendu dans un `tspan` accolé au
- * libellé ; ne pas le décompter ferait déborder la cause de sa colonne.
+ * Retrait par niveau, EN CARACTERES, et son plafond.
+ *
+ * <p>En caractères et non en pixels : la troncature des libellés est budgétée
+ * en caractères (`CAUSE_MAX_CHARS`), et deux unités différentes dériveraient
+ * l'une de l'autre à la première retouche. Le plafond vient du 5 Pourquoi, qui
+ * descend à six niveaux : sans lui, la dernière cause n'aurait plus de place
+ * pour un mot.
  */
-function countedWidth(descendants: number): number {
-  return 2 + String(descendants).length;
+const INDENT_CHARS = 2;
+const INDENT_CHARS_MAX = 6;
+
+/**
+ * Largeur d'un caractère, pour traduire le retrait en abscisse.
+ *
+ * <p>Les libellés de cause s'écrivent en `--qos-fs-sm` (13 px) ; une police
+ * proportionnelle y donne environ 7 px par caractère. La valeur n'a pas à être
+ * exacte : elle décale un libellé, elle ne décide d'aucun débordement — c'est
+ * le budget en caractères qui s'en charge.
+ */
+const CHAR_W = 7;
+
+/** Retrait d'une cause selon son rang : nul au premier niveau, plafonné ensuite. */
+function indentChars(depth: number): number {
+  return Math.min(Math.max(0, depth - 1) * INDENT_CHARS, INDENT_CHARS_MAX);
 }
 
 /**
@@ -295,23 +321,22 @@ export function buildFishboneLayout(
       // Le libellé s'écrit du côté de la tête, dans l'espace laissé libre entre
       // cette oblique et la suivante : l'écrire de l'autre côté le ferait sortir
       // du dessin sur la première colonne.
-      const tickEnd = px + TICK_LEN;
+      const retrait = indentChars(cause.depth);
+      // Le trait d'attache MENE au libellé : allongé du retrait, il relie la
+      // cause à son texte décalé au lieu de l'en détacher. Aucun trait neuf.
+      const tickEnd = px + TICK_LEN + retrait * CHAR_W;
       const score = formatScore(cause.score);
       return {
         key: cause.id,
-        // Le compteur « +12 » et le score « 80 % » s'écrivent APRÈS le libellé,
-        // dans le même espace : ils doivent donc être réservés dans le budget,
-        // sinon une cause à sous-causes déborde de la largeur exactement de ce
-        // qu'ils occupent — et la dernière colonne passe sous l'encart de tête.
-        label: truncateSvgText(
-            cause.label,
-            CAUSE_MAX_CHARS
-                - (cause.descendants > 0 ? countedWidth(cause.descendants) : 0)
-                - scoreWidth(score)),
+        // Le retrait et le score « 80 % » prennent sur la MEME largeur que le
+        // libellé : ils doivent donc être réservés dans le budget, sinon une
+        // cause profonde déborde de sa colonne d'exactement ce qu'ils occupent
+        // — et la dernière colonne passe sous l'encart de tête.
+        label: truncateSvgText(cause.label, CAUSE_MAX_CHARS - retrait - scoreWidth(score)),
         fullLabel: cause.label,
         score,
         scoreTone: scoreTone(cause.score),
-        descendants: cause.descendants,
+        depth: cause.depth,
         tickX1: mirrorX(px),
         tickX2: mirrorX(tickEnd),
         tickY: py,
