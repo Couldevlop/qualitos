@@ -20926,6 +20926,30 @@ declared income
         <source>Note</source>
         <target state="translated">Note</target>
       </trans-unit>
+      <trans-unit id="dmaic.detail.pokayoke-title" datatype="html">
+        <source>Détrompeurs (Poka-Yoke)</source>
+        <target state="translated">Mistake-proofing devices (Poka-Yoke)</target>
+      </trans-unit>
+      <trans-unit id="dmaic.detail.assign-proposed" datatype="html">
+        <source>Proposé</source>
+        <target state="translated">Proposed</target>
+      </trans-unit>
+      <trans-unit id="dmaic.detail.assign-in-design" datatype="html">
+        <source>En conception</source>
+        <target state="translated">In design</target>
+      </trans-unit>
+      <trans-unit id="dmaic.detail.assign-implemented" datatype="html">
+        <source>Implémenté</source>
+        <target state="translated">Implemented</target>
+      </trans-unit>
+      <trans-unit id="dmaic.detail.assign-verified" datatype="html">
+        <source>Vérifié</source>
+        <target state="translated">Verified</target>
+      </trans-unit>
+      <trans-unit id="dmaic.detail.assign-abandoned" datatype="html">
+        <source>Abandonné</source>
+        <target state="translated">Abandoned</target>
+      </trans-unit>
       <trans-unit id="dmaic.detail.pokayoke-empty" datatype="html">
         <source>Aucun Poka-Yoke assigné.</source>
         <target state="translated">No Poka-Yoke assigned.</target>

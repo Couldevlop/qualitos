@@ -20926,6 +20926,30 @@ historique 12 mois</source>
         <source>Note</source>
         <target state="translated">备注</target>
       </trans-unit>
+      <trans-unit id="dmaic.detail.pokayoke-title" datatype="html">
+        <source>Détrompeurs (Poka-Yoke)</source>
+        <target state="translated">防错装置</target>
+      </trans-unit>
+      <trans-unit id="dmaic.detail.assign-proposed" datatype="html">
+        <source>Proposé</source>
+        <target state="translated">已提议</target>
+      </trans-unit>
+      <trans-unit id="dmaic.detail.assign-in-design" datatype="html">
+        <source>En conception</source>
+        <target state="translated">设计中</target>
+      </trans-unit>
+      <trans-unit id="dmaic.detail.assign-implemented" datatype="html">
+        <source>Implémenté</source>
+        <target state="translated">已实施</target>
+      </trans-unit>
+      <trans-unit id="dmaic.detail.assign-verified" datatype="html">
+        <source>Vérifié</source>
+        <target state="translated">已验证</target>
+      </trans-unit>
+      <trans-unit id="dmaic.detail.assign-abandoned" datatype="html">
+        <source>Abandonné</source>
+        <target state="translated">已放弃</target>
+      </trans-unit>
       <trans-unit id="dmaic.detail.pokayoke-empty" datatype="html">
         <source>Aucun Poka-Yoke assigné.</source>
         <target state="translated">未分配防错装置。</target>

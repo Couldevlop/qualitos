@@ -472,6 +472,14 @@
             <div class="avancement" aria-hidden="true"><span [style.width.%]="a.percent"></span></div>
           </li>
         </ol>
+
+        <!-- LA PRISE DES DETROMPEURS DU PROJET, dans la phase a laquelle ils
+             appartiennent. Elle manquait, et c'est elle qui rendait la
+             bibliotheque injoignable : la page projet posait bien sa carte,
+             mais sans `ng-content` correspondant Angular la jetait SANS RIEN
+             DIRE. Le bouton ci-dessus annoncait donc un detrompeur « deploye
+             sur ce projet » que l'ecran ne montrait nulle part. -->
+        <ng-content select="[qosPokaYoke]"></ng-content>
       </section>
     <!-- ===== Photos ===== -->
     <section class="bloc" id="res-photos" *ngIf="view === 'DEFINE'" aria-labelledby="res-photos-t">
