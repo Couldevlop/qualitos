@@ -1,0 +1,4 @@
+Contact: mailto:contact@qualitos.fr
+Expires: 2027-12-11T00:00:00Z
+Preferred-Languages: fr, en
+Canonical: https://qualitos.fr/.well-known/security.txt
