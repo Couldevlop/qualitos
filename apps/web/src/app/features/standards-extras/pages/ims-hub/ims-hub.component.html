@@ -64,7 +64,7 @@
         <qos-panel icon="grid_on"
                    title="Matrice de co-couverture"
                    i18n-title="@@standards-extras.coverage.matrix-title"
-                   subtitle="Une ligne par clause source, une colonne par norme. Une cellule remplie signifie qu'une preuve produite pour la clause vaut aussi pour la norme de la colonne."
+                   subtitle="Une ligne par clause source, une colonne par norme. Une cellule remplie signale une correspondance entre clauses, tirée du catalogue des correspondances — pas une preuve de votre organisme."
                    i18n-subtitle="@@standards-extras.coverage.matrix-subtitle">
 
           <div class="banner banner-error" *ngIf="coverageError$ | async as err" role="alert">

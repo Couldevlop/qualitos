@@ -201,6 +201,13 @@ export class AnomalyDetectComponent implements OnInit {
       this.error = $localize`:@@anomaly.detect.err-subject:Indiquez ce que décrit la matrice pour pouvoir ouvrir une CAPA.`;
       return;
     }
+    if (this.form.value.openCapa === true && threshold == null) {
+      // La CAPA ne s'ouvre que sur les points qui dépassent un seuil choisi :
+      // le quantile de contamination marque toujours une part des points comme
+      // anormaux, même sur des données saines.
+      this.error = $localize`:@@anomaly.detect.err-threshold:Indiquez un seuil explicite pour ouvrir une CAPA : elle ne s'ouvre que sur les points qui l'atteignent.`;
+      return;
+    }
 
     this.matrix = matrix;
     this.loading = true;

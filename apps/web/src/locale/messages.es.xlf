@@ -4914,6 +4914,14 @@ Portal de clientes</target>
         <source>Une CAPA corrective a été ouverte sur ce constat.</source>
         <target state="translated">Se abrió una CAPA correctiva sobre esta constatación.</target>
       </trans-unit>
+      <trans-unit id="anomaly.detect.err-threshold" datatype="html">
+        <source>Indiquez un seuil explicite pour ouvrir une CAPA : elle ne s'ouvre que sur les points qui l'atteignent.</source>
+        <target state="translated">Indique un umbral explícito para abrir una CAPA: solo se abre sobre los puntos que lo alcanzan.</target>
+      </trans-unit>
+      <trans-unit id="anomaly.detect.capa-existing" datatype="html">
+        <source>Une CAPA est déjà ouverte ou en cours sur ce sujet : aucune nouvelle n'a été créée.</source>
+        <target state="translated">Ya hay una CAPA abierta o en curso sobre este asunto: no se ha creado ninguna nueva.</target>
+      </trans-unit>
       <trans-unit id="anomaly.detect.capa-link" datatype="html">
         <source>Voir le dossier</source>
         <target state="translated">Ver el expediente</target>
@@ -34551,8 +34559,8 @@ historial de 12 meses</target>
         <target state="translated">No se ha podido cargar la matriz de cobertura conjunta.</target>
       </trans-unit>
       <trans-unit id="standards-extras.coverage.matrix-subtitle" datatype="html">
-        <source>Une ligne par clause source, une colonne par norme. Une cellule remplie signifie qu'une preuve produite pour la clause vaut aussi pour la norme de la colonne.</source>
-        <target state="translated">Una fila por cláusula de origen, una columna por norma. Una celda rellena significa que una evidencia producida para la cláusula también sirve para la norma de esa columna.</target>
+        <source>Une ligne par clause source, une colonne par norme. Une cellule remplie signale une correspondance entre clauses, tirée du catalogue des correspondances — pas une preuve de votre organisme.</source>
+        <target state="translated">Una fila por cláusula de origen, una columna por norma. Una celda rellena indica una correspondencia entre cláusulas tomada del catálogo de correspondencias, no una evidencia de su organización.</target>
       </trans-unit>
       <trans-unit id="standards-extras.coverage.matrix-title" datatype="html">
         <source>Matrice de co-couverture</source>
@@ -34831,8 +34839,8 @@ historial de 12 meses</target>
         <target state="translated">Tasa de reutilización</target>
       </trans-unit>
       <trans-unit id="standards-extras.tile.reuse-hint" datatype="html">
-        <source>Part des paires (clause × norme) déjà couvertes par une preuve existante.</source>
-        <target state="translated">Proporción de pares (cláusula × norma) ya cubiertos por una evidencia existente.</target>
+        <source>Part des paires (clause × norme) reliées par le catalogue des correspondances entre clauses — pas par vos preuves.</source>
+        <target state="translated">Proporción de pares (cláusula × norma) vinculados por el catálogo de correspondencias entre cláusulas, no por sus propias evidencias.</target>
       </trans-unit>
       <trans-unit id="standards-extras.tile.shared" datatype="html">
         <source>Clauses mutualisables</source>

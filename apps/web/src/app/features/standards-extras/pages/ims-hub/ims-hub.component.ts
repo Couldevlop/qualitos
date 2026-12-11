@@ -473,7 +473,7 @@ export class ImsHubComponent implements OnInit {
       {
         label: $localize`:@@standards-extras.tile.reuse:Taux de mutualisation`,
         value: `${c.matrix.reuseRatioPercent.toFixed(1)} %`,
-        hint: $localize`:@@standards-extras.tile.reuse-hint:Part des paires (clause × norme) déjà couvertes par une preuve existante.`,
+        hint: $localize`:@@standards-extras.tile.reuse-hint:Part des paires (clause × norme) reliées par le catalogue des correspondances entre clauses — pas par vos preuves.`,
         tone: c.matrix.reuseRatioPercent >= 30 ? 'success' : 'warn'
       },
       {

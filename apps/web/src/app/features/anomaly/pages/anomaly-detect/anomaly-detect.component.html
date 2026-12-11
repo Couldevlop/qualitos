@@ -137,6 +137,11 @@
     <span i18n="@@anomaly.detect.capa-opened">Une CAPA corrective a été ouverte sur ce constat.</span>
     <a class="capa-link" [routerLink]="['/capa', capaId]" i18n="@@anomaly.detect.capa-link">Voir le dossier</a>
   </div>
+  <div class="capa-banner" *ngIf="result?.existingCapaId as existingId" data-test="capa-existante">
+    <mat-icon>assignment</mat-icon>
+    <span i18n="@@anomaly.detect.capa-existing">Une CAPA est déjà ouverte ou en cours sur ce sujet : aucune nouvelle n'a été créée.</span>
+    <a class="capa-link" [routerLink]="['/capa', existingId]" i18n="@@anomaly.detect.capa-link">Voir le dossier</a>
+  </div>
 
   <!-- Graphe des scores -->
   <qos-panel i18n-title="@@anomaly.detect.chart-panel" title="Scores d'anomalie" icon="bar_chart" *ngIf="chartOption">
@@ -154,7 +159,7 @@
           <th i18n="@@anomaly.detect.col-sample">Échantillon</th>
           <th i18n="@@anomaly.detect.col-score">Score</th>
           <th i18n="@@anomaly.detect.col-top-feature">Variable dominante</th>
-          <th i18n="@@anomaly.detect.col-explain">Explication</th>
+          <th *ngIf="r.method === 'isolation_forest'" i18n="@@anomaly.detect.col-explain">Explication</th>
         </tr>
       </thead>
       <tbody>
@@ -162,7 +167,7 @@
           <td class="nowrap"><span class="pt-chip">#{{ p.index + 1 }}</span></td>
           <td class="score">{{ p.score | number:'1.0-3' }}</td>
           <td>{{ topFeatureLabel(p) }}</td>
-          <td>
+          <td *ngIf="r.method === 'isolation_forest'">
             <button mat-button color="primary" type="button" (click)="explain(p.index)"
                     [disabled]="explainingIndex === p.index && !explanation">
               <mat-icon>psychology</mat-icon>

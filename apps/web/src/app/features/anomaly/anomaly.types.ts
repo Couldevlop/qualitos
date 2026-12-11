@@ -50,6 +50,8 @@ export interface AnomalyDetectResponse {
    * anomalie, sujet absent, ou dossier déjà ouvert sur le même sujet.
    */
   capaId: string | null;
+  /** Dossier ouvert ou en cours qui couvre déjà le sujet, quand il a empêché d'en ouvrir un second. */
+  existingCapaId?: string | null;
 }
 
 export interface AnomalyExplainRequest {

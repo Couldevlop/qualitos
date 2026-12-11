@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -35,7 +36,7 @@ class AnomalyControllerTest {
                 List.of(
                         new AnomalyDto.Point(0, 0.40, false, null),
                         new AnomalyDto.Point(2, 0.80, true, 1)),
-                null));
+                null, null));
 
         mockMvc.perform(post("/api/v1/ai/anomaly/detect").with(csrf())
                         .contentType("application/json")
@@ -47,6 +48,35 @@ class AnomalyControllerTest {
                 .andExpect(jsonPath("$.method").value("isolation_forest"))
                 .andExpect(jsonPath("$.points[1].isAnomaly").value(true))
                 .andExpect(jsonPath("$.points[1].topFeature").value(1));
+    }
+
+    /** Le serveur ne croit pas l'écran : sans seuil explicite, pas de CAPA. */
+    @Test @WithMockUser
+    void detect_openCapaSansSeuil_returns400() throws Exception {
+        mockMvc.perform(post("/api/v1/ai/anomaly/detect").with(csrf())
+                        .contentType("application/json")
+                        .content(om.writeValueAsString(Map.of(
+                                "samples", List.of(List.of(1.0, 2.0)),
+                                "subject", "presse-2",
+                                "openCapa", true))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.thresholdSetWhenCapaRequested")
+                        .value("An explicit threshold is required to open a CAPA"));
+        verifyNoInteractions(anomalyService);
+    }
+
+    @Test @WithMockUser
+    void detect_openCapaAvecSeuil_estAccepte() throws Exception {
+        when(anomalyService.detect(any())).thenReturn(new AnomalyDto.DetectResponse(
+                1, 2, "isolation_forest", 0.1, 0.62, 0, false, List.of(), null, null));
+        mockMvc.perform(post("/api/v1/ai/anomaly/detect").with(csrf())
+                        .contentType("application/json")
+                        .content(om.writeValueAsString(Map.of(
+                                "samples", List.of(List.of(1.0, 2.0)),
+                                "threshold", 0.62,
+                                "subject", "presse-2",
+                                "openCapa", true))))
+                .andExpect(status().isOk());
     }
 
     @Test @WithMockUser

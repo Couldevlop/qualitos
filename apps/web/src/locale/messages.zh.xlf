@@ -4914,6 +4914,14 @@ Portail clients</source>
         <source>Une CAPA corrective a été ouverte sur ce constat.</source>
         <target state="translated">已就此发现开立纠正性 CAPA。</target>
       </trans-unit>
+      <trans-unit id="anomaly.detect.err-threshold" datatype="html">
+        <source>Indiquez un seuil explicite pour ouvrir une CAPA : elle ne s'ouvre que sur les points qui l'atteignent.</source>
+        <target state="translated">请设定明确的阈值才能开立 CAPA：仅针对达到该阈值的点开立。</target>
+      </trans-unit>
+      <trans-unit id="anomaly.detect.capa-existing" datatype="html">
+        <source>Une CAPA est déjà ouverte ou en cours sur ce sujet : aucune nouvelle n'a été créée.</source>
+        <target state="translated">该对象已有开立或进行中的 CAPA：未新建 CAPA。</target>
+      </trans-unit>
       <trans-unit id="anomaly.detect.capa-link" datatype="html">
         <source>Voir le dossier</source>
         <target state="translated">查看档案</target>
@@ -34551,8 +34559,8 @@ historique 12 mois</source>
         <target state="translated">无法加载共同覆盖矩阵。</target>
       </trans-unit>
       <trans-unit id="standards-extras.coverage.matrix-subtitle" datatype="html">
-        <source>Une ligne par clause source, une colonne par norme. Une cellule remplie signifie qu'une preuve produite pour la clause vaut aussi pour la norme de la colonne.</source>
-        <target state="translated">每行对应一个源条款，每列对应一个标准。单元格有内容表示为该条款准备的证据同样适用于该列的标准。</target>
+        <source>Une ligne par clause source, une colonne par norme. Une cellule remplie signale une correspondance entre clauses, tirée du catalogue des correspondances — pas une preuve de votre organisme.</source>
+        <target state="translated">每行对应一个源条款，每列对应一个标准。单元格有内容表示对应目录中的条款间对应关系，并非贵组织的证据。</target>
       </trans-unit>
       <trans-unit id="standards-extras.coverage.matrix-title" datatype="html">
         <source>Matrice de co-couverture</source>
@@ -34831,8 +34839,8 @@ historique 12 mois</source>
         <target state="translated">共用率</target>
       </trans-unit>
       <trans-unit id="standards-extras.tile.reuse-hint" datatype="html">
-        <source>Part des paires (clause × norme) déjà couvertes par une preuve existante.</source>
-        <target state="translated">已被现有证据覆盖的（条款 × 标准）配对占比。</target>
+        <source>Part des paires (clause × norme) reliées par le catalogue des correspondances entre clauses — pas par vos preuves.</source>
+        <target state="translated">通过条款对应目录关联的（条款 × 标准）组合占比，而非贵组织自身的证据。</target>
       </trans-unit>
       <trans-unit id="standards-extras.tile.shared" datatype="html">
         <source>Clauses mutualisables</source>

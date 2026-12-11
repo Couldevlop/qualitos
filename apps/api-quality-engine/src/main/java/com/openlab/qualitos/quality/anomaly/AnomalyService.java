@@ -1,6 +1,7 @@
 package com.openlab.qualitos.quality.anomaly;
 
 import com.openlab.qualitos.quality.aigateway.AiGatewayClient;
+import com.openlab.qualitos.quality.capa.CapaCase;
 import com.openlab.qualitos.quality.capa.CapaCaseRepository;
 import com.openlab.qualitos.quality.capa.CapaCriticity;
 import com.openlab.qualitos.quality.capa.CapaDto;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -51,10 +53,15 @@ public class AnomalyService {
                 request.samples(), request.method(), request.contamination(), request.threshold());
         AnomalyDto.DetectResponse detection = toResponse(resp);
 
-        UUID capaId = Boolean.TRUE.equals(request.openCapa()) && detection.hasAnomalies()
-                ? openCapa(detection, request.subject())
-                : null;
-        return withCapa(detection, capaId);
+        if (!Boolean.TRUE.equals(request.openCapa()) || request.threshold() == null) {
+            return detection;
+        }
+        double seuil = request.threshold();
+        long auDessus = detection.points().stream().filter(p -> p.score() >= seuil).count();
+        if (auDessus == 0) {
+            return detection;
+        }
+        return openCapa(detection, request.subject(), (int) auDessus, seuil);
     }
 
     /**
@@ -62,38 +69,46 @@ public class AnomalyService {
      * s'arrêtait à l'écran : on savait qu'un point était anormal, et rien ne
      * s'ensuivait.
      *
-     * @return la CAPA ouverte, ou {@code null} si le sujet manque ou si un
-     *         dossier actif couvre déjà ce même sujet.
+     * <p>Seuls comptent les points dont le score atteint le seuil explicite
+     * demandé.
+     *
+     * @return la détection, avec la CAPA ouverte ; ou avec le dossier actif qui
+     *         couvre déjà ce sujet ; ou telle quelle si le sujet manque.
      */
-    private UUID openCapa(AnomalyDto.DetectResponse detection, String rawSubject) {
+    private AnomalyDto.DetectResponse openCapa(AnomalyDto.DetectResponse detection, String rawSubject,
+                                               int auDessus, double seuil) {
         String subject = sanitizeSubject(rawSubject);
         if (subject == null) {
             // Une action corrective qui ne dit pas sur quoi elle porte n'est pas
             // exploitable. On préfère ne rien ouvrir plutôt qu'ouvrir un dossier
             // que personne ne saura rattacher.
-            return null;
+            return detection;
         }
         UUID tenantId = UUID.fromString(TenantContext.getTenantId());
         String sourceRef = "anomaly:" + subject;
-        if (capaCaseRepo.existsByTenantIdAndSourceTypeAndSourceRefAndStatusIn(
-                tenantId, CapaSourceType.ANOMALY, sourceRef, ACTIVE_CAPA_STATUSES)) {
+        Optional<UUID> existant = capaCaseRepo
+                .findFirstByTenantIdAndSourceTypeAndSourceRefAndStatusInOrderByCreatedAtDesc(
+                        tenantId, CapaSourceType.ANOMALY, sourceRef, ACTIVE_CAPA_STATUSES)
+                .map(CapaCase::getId);
+        if (existant.isPresent()) {
             // Un dossier actif couvre déjà ce sujet : en ouvrir un second à
-            // chaque analyse noierait le vrai dans une pile de doublons.
-            return null;
+            // chaque analyse noierait le vrai dans une pile de doublons. On le
+            // dit, pour que l'écran renvoie vers lui au lieu de se taire.
+            return withCapa(detection, null, existant.get());
         }
 
         String title = "Anomalie détectée — " + subject;
         String description = "Détection non supervisée (" + detection.method() + ") : "
-                + detection.anomalyCount() + " point(s) anormal(aux) sur " + detection.n()
-                + " observations, seuil " + detection.threshold() + ". Sujet : " + subject
+                + auDessus + " point(s) au-dessus du seuil " + seuil + " sur " + detection.n()
+                + " observations. Sujet : " + subject
                 + ". Le modèle signale un comportement inhabituel, il ne nomme pas de cause : "
                 + "confirmer le constat, puis remonter à la cause racine (Ishikawa / 5 Pourquoi) "
                 + "avant de décider de l'action.";
 
         CapaDto.CaseResponse capa = capaService.createCase(new CapaDto.CreateCaseRequest(
-                title, description, CapaType.CORRECTIVE, criticity(detection),
+                title, description, CapaType.CORRECTIVE, criticity(auDessus, detection.n()),
                 CapaSourceType.ANOMALY, sourceRef, null, null, null));
-        return capa.id();
+        return withCapa(detection, capa.id(), null);
     }
 
     /**
@@ -102,11 +117,11 @@ public class AnomalyService {
      * score brut ne s'y prêterait pas — il n'a pas la même échelle d'une méthode
      * à l'autre.
      */
-    private CapaCriticity criticity(AnomalyDto.DetectResponse d) {
-        if (d.n() <= 0) {
+    private CapaCriticity criticity(int auDessus, int n) {
+        if (n <= 0) {
             return CapaCriticity.LOW;
         }
-        double ratio = (double) d.anomalyCount() / d.n();
+        double ratio = (double) auDessus / n;
         if (ratio >= HIGH_RATIO) {
             return CapaCriticity.HIGH;
         }
@@ -130,9 +145,10 @@ public class AnomalyService {
         return cleaned.length() > 120 ? cleaned.substring(0, 120) : cleaned;
     }
 
-    private static AnomalyDto.DetectResponse withCapa(AnomalyDto.DetectResponse d, UUID capaId) {
+    private static AnomalyDto.DetectResponse withCapa(AnomalyDto.DetectResponse d, UUID capaId,
+                                                      UUID existingCapaId) {
         return new AnomalyDto.DetectResponse(d.n(), d.nFeatures(), d.method(), d.contamination(),
-                d.threshold(), d.anomalyCount(), d.hasAnomalies(), d.points(), capaId);
+                d.threshold(), d.anomalyCount(), d.hasAnomalies(), d.points(), capaId, existingCapaId);
     }
 
     public AnomalyDto.ExplainResponse explain(AnomalyDto.ExplainRequest request) {
@@ -173,7 +189,7 @@ public class AnomalyService {
                 points(resp.get("points")),
                 // La CAPA est décidée après le mapping : ici on ne fait que
                 // traduire la réponse de la passerelle.
-                null);
+                null, null);
     }
 
     private List<AnomalyDto.Point> points(Object o) {

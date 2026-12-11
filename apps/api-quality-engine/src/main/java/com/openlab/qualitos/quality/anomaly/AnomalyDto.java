@@ -1,5 +1,6 @@
 package com.openlab.qualitos.quality.anomaly;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
@@ -43,7 +44,17 @@ public final class AnomalyDto {
             @Size(max = 120) String subject,
             /** Ouvre une CAPA si des anomalies ressortent (ADR 0022). */
             Boolean openCapa
-    ) {}
+    ) {
+        /**
+         * Une CAPA ne s'ouvre que sur les points qui dépassent un seuil EXPLICITE,
+         * jamais sur le seul quantile de contamination : ce quantile marque
+         * toujours une part des points comme anormaux, même sur des données saines.
+         */
+        @AssertTrue(message = "An explicit threshold is required to open a CAPA")
+        public boolean isThresholdSetWhenCapaRequested() {
+            return !Boolean.TRUE.equals(openCapa) || threshold != null;
+        }
+    }
 
     /** Score d'anomalie d'un échantillon (index 0-based dans la matrice d'entrée). */
     public record Point(
@@ -60,6 +71,9 @@ public final class AnomalyDto {
      * ouverture non demandée, aucune anomalie, sujet absent, ou dossier déjà
      * ouvert sur le même sujet. L'écran peut ainsi renvoyer vers l'action
      * corrective au lieu de laisser le constat sans suite.
+     *
+     * <p>{@code existingCapaId} porte le dossier ouvert ou en cours qui couvre
+     * déjà le même sujet, quand c'est lui qui a empêché d'en ouvrir un second.
      */
     public record DetectResponse(
             int n,
@@ -70,7 +84,8 @@ public final class AnomalyDto {
             int anomalyCount,
             boolean hasAnomalies,
             List<Point> points,
-            java.util.UUID capaId
+            java.util.UUID capaId,
+            java.util.UUID existingCapaId
     ) {}
 
     /**

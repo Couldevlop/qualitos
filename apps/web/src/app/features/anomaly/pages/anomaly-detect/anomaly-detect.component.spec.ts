@@ -1,5 +1,11 @@
-import { FormBuilder } from '@angular/forms';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
+
+import { SharedModule } from '../../../../shared/shared.module';
+import { UiModule } from '../../../../shared/ui/ui.module';
 
 import { KpisService } from '../../../kpis/kpis.service';
 import { KpiResponse, MeasurementResponse } from '../../../kpis/kpis.types';
@@ -49,7 +55,7 @@ describe('AnomalyDetectComponent — ouverture de CAPA', () => {
   });
 
   it('transmet le sujet et la demande quand la case est cochée', () => {
-    component.form.patchValue({ subject: '  presse-2 / ligne 3  ', openCapa: true });
+    component.form.patchValue({ subject: '  presse-2 / ligne 3  ', openCapa: true, threshold: 0.6 });
 
     component.detect();
 
@@ -70,7 +76,7 @@ describe('AnomalyDetectComponent — ouverture de CAPA', () => {
 
   it('expose la CAPA ouverte pour que l\'écran y renvoie', () => {
     anomaly.detect.and.returnValue(of({ ...response, capaId: 'capa-1' }));
-    component.form.patchValue({ subject: 'presse-2', openCapa: true });
+    component.form.patchValue({ subject: 'presse-2', openCapa: true, threshold: 0.6 });
 
     component.detect();
 
@@ -78,12 +84,106 @@ describe('AnomalyDetectComponent — ouverture de CAPA', () => {
   });
 
   it('ne renvoie vers aucun dossier quand le serveur n\'en a pas ouvert', () => {
-    component.form.patchValue({ subject: 'presse-2', openCapa: true });
+    component.form.patchValue({ subject: 'presse-2', openCapa: true, threshold: 0.6 });
 
     component.detect();
 
     // Cas normal : un dossier actif couvre déjà ce sujet.
     expect(component.result?.capaId).toBeNull();
+  });
+
+  /**
+   * La CAPA ne s'ouvre que sur les points qui atteignent un seuil CHOISI : le
+   * quantile de contamination marque toujours une part des points comme
+   * anormaux, même sur des données saines.
+   */
+  it('refuse une demande de CAPA sans seuil explicite', () => {
+    component.form.patchValue({ subject: 'presse-2', openCapa: true, threshold: null });
+
+    component.detect();
+
+    expect(component.error).toBe(
+      'Indiquez un seuil explicite pour ouvrir une CAPA : elle ne s\'ouvre que sur les points qui l\'atteignent.');
+    expect(anomaly.detect).not.toHaveBeenCalled();
+  });
+
+  it('transmet le seuil explicite avec la demande de CAPA', () => {
+    component.form.patchValue({ subject: 'presse-2', openCapa: true, threshold: 0.6 });
+
+    component.detect();
+
+    expect(lastRequest().threshold).toBe(0.6);
+  });
+});
+
+/**
+ * Ce que l'écran MONTRE, lu dans le DOM rendu : le dossier qui couvre déjà le
+ * sujet, et le bouton « Pourquoi ? » seulement là où l'explication SHAP a un
+ * sens.
+ */
+describe('AnomalyDetectComponent — rendu du résultat', () => {
+
+  let fixture: ComponentFixture<AnomalyDetectComponent>;
+  let anomaly: jasmine.SpyObj<AnomalyService>;
+
+  const base: AnomalyDetectResponse = {
+    n: 3, nFeatures: 2, method: 'isolation_forest', contamination: 0.1,
+    threshold: 0.7, anomalyCount: 1, hasAnomalies: true,
+    points: [
+      { index: 0, score: 0.4, isAnomaly: false, topFeature: null },
+      { index: 2, score: 0.9, isAnomaly: true, topFeature: 1 }
+    ],
+    capaId: null
+  };
+
+  beforeEach(async () => {
+    anomaly = jasmine.createSpyObj<AnomalyService>('AnomalyService', ['detect', 'explain']);
+    const kpiService = jasmine.createSpyObj<KpisService>('KpisService', ['list', 'listMeasurements']);
+    kpiService.list.and.returnValue(of({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 0 }) as never);
+    await TestBed.configureTestingModule({
+      declarations: [AnomalyDetectComponent],
+      imports: [SharedModule, UiModule, ReactiveFormsModule, NoopAnimationsModule],
+      providers: [
+        provideRouter([]),
+        { provide: AnomalyService, useValue: anomaly },
+        { provide: KpisService, useValue: kpiService }
+      ]
+    }).compileComponents();
+    fixture = TestBed.createComponent(AnomalyDetectComponent);
+  });
+
+  function afficher(res: AnomalyDetectResponse): HTMLElement {
+    fixture.componentInstance.result = res;
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('renvoie vers la CAPA qui couvre déjà le sujet', () => {
+    const el = afficher({ ...base, existingCapaId: 'capa-9' });
+
+    const bandeau = el.querySelector('[data-test="capa-existante"]') as HTMLElement;
+    expect(bandeau).not.toBeNull();
+    expect(bandeau.textContent).toContain('Une CAPA est déjà ouverte ou en cours sur ce sujet');
+    expect(bandeau.querySelector('a')?.getAttribute('href')).toBe('/capa/capa-9');
+  });
+
+  it('ne montre aucun bandeau de dossier existant sans dossier', () => {
+    const el = afficher(base);
+
+    expect(el.querySelector('[data-test="capa-existante"]')).toBeNull();
+  });
+
+  it('propose « Pourquoi ? » avec l\'Isolation Forest', () => {
+    const el = afficher(base);
+
+    expect(el.textContent).toContain('Pourquoi ?');
+  });
+
+  it('ne propose pas « Pourquoi ? » en reconstruction, où la variable dominante explique déjà', () => {
+    const el = afficher({ ...base, method: 'reconstruction' });
+
+    expect(el.textContent).not.toContain('Pourquoi ?');
+    expect(el.textContent).toContain('Variable dominante');
   });
 });
 
