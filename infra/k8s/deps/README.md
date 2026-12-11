@@ -1,5 +1,10 @@
 # Dépendances d'état de QualitOS (hors chart applicatif)
 
+> **Note (2026-12-11) — il n'existe plus de production.** L'espace `qualitos`
+> (production) a été retiré le 2026-08-15 ; QualitOS ne tourne qu'en
+> préproduction, espace `qualitos-preprod`. L'étape « puis: qualitos » de
+> l'ordre d'application ci-dessous ne s'applique plus.
+
 Le chart `infra/k8s/qualitos` déploie **uniquement les applications** (frontend,
 APIs Spring, passerelle IA). Il attend PostgreSQL, Keycloak, Qdrant et Ollama
 comme services externes, décrits dans `values.yaml` sous `externalServices`.
