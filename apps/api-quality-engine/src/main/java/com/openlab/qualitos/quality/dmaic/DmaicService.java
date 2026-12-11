@@ -216,15 +216,15 @@ public class DmaicService {
 
     @Transactional(readOnly = true)
     public Page<DmaicDto.DeviceSummary> listDevices(PokaYokeType type, PokaYokeMechanism mechanism,
-                                                    Pageable pageable) {
+                                                    String q, Pageable pageable) {
         UUID tenantId = requireTenantId();
+        String pattern = q == null || q.isBlank() ? null : "%" + q.trim().toLowerCase(java.util.Locale.ROOT) + "%";
         Page<PokaYokeDevice> page;
-        if (type != null) {
-            page = deviceRepository.findVisibleByType(tenantId, type, pageable);
-        } else if (mechanism != null) {
-            page = deviceRepository.findVisibleByMechanism(tenantId, mechanism, pageable);
-        } else {
+        if (type == null && mechanism == null && pattern == null) {
             page = deviceRepository.findVisible(tenantId, pageable);
+        } else {
+            // Les filtres se COMBINENT : choisir un type ignorait le mecanisme.
+            page = deviceRepository.searchVisible(tenantId, type, mechanism, pattern, pageable);
         }
         return page.map(d -> new DmaicDto.DeviceSummary(
                 d.getId(), d.getCode(), d.getName(), d.getType(), d.getMechanism(),

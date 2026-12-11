@@ -501,6 +501,16 @@ describe('DmaicService (API réelle)', () => {
     expect(req.request.params.get('size')).toBe('100');
     expect(req.request.params.get('type')).toBe('DETECTION');
     expect(req.request.params.get('mechanism')).toBe('VISION');
+    expect(req.request.params.has('q')).toBeFalse();
+    req.flush({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 100 });
+  });
+
+  it('transmet la recherche texte avec les filtres', () => {
+    service.listDevices(0, 100, 'DETECTION', 'SENSOR', '  verrou ').subscribe();
+    const req = http.expectOne(r => r.url === `${base}/pokayoke`);
+    expect(req.request.params.get('q')).toBe('verrou');
+    expect(req.request.params.get('type')).toBe('DETECTION');
+    expect(req.request.params.get('mechanism')).toBe('SENSOR');
     req.flush({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 100 });
   });
 

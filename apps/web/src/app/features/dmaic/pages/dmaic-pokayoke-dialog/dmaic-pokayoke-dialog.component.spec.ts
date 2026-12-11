@@ -1,6 +1,6 @@
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 
@@ -8,7 +8,7 @@ import { environment } from '../../../../../environments/environment';
 import { SharedModule } from '../../../../shared/shared.module';
 import { UiModule } from '../../../../shared/ui/ui.module';
 import { AssignmentResponse, DeviceSummary } from '../../dmaic.types';
-import { DmaicPokaYokeDialogComponent } from './dmaic-pokayoke-dialog.component';
+import { DEVICE_SEARCH_DEBOUNCE_MS, DmaicPokaYokeDialogComponent } from './dmaic-pokayoke-dialog.component';
 
 /**
  * Le catalogue Poka-Yoke est chargé à l'ouverture et refiltré côté serveur :
@@ -100,6 +100,41 @@ describe('DmaicPokaYokeDialogComponent', () => {
     expect(byBoth.request.params.get('type')).toBe('DETECTION');
     expect(byBoth.request.params.get('mechanism')).toBe('VISION');
     byBoth.flush({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 100 });
+  });
+
+  /** La liste ne montre qu'une page : au-delà, on cherche côté serveur. */
+  it('cherche côté serveur, en gardant le type et le mécanisme', fakeAsync(() => {
+    fixture.detectChanges();
+    flushCatalog();
+    component.typeFilter.setValue('DETECTION');
+    http.expectOne(r => r.url === catalog)
+      .flush({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 100 });
+
+    component.searchFilter.setValue('  verrou ');
+    tick(DEVICE_SEARCH_DEBOUNCE_MS);
+
+    const req = http.expectOne(r => r.url === catalog);
+    expect(req.request.params.get('q')).toBe('verrou');
+    expect(req.request.params.get('type')).toBe('DETECTION');
+    req.flush({ content: [device], totalElements: 1, totalPages: 1, number: 0, size: 100 });
+  }));
+
+  it('dit combien de dispositifs ne tiennent pas dans la liste, au lieu de s\'arrêter en silence', () => {
+    fixture.detectChanges();
+    http.expectOne(r => r.url === catalog)
+      .flush({ content: [device], totalElements: 140, totalPages: 2, number: 0, size: 100 });
+    fixture.detectChanges();
+
+    expect(component.hiddenCount).toBe(139);
+    const hint = (fixture.nativeElement as HTMLElement).querySelector('[data-test="dispositifs-masques"]');
+    expect(hint?.textContent).toContain('139 autres résultats');
+  });
+
+  it('ne montre aucun compte de dispositifs masqués quand tout tient', () => {
+    fixture.detectChanges();
+    flushCatalog();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-test="dispositifs-masques"]')).toBeNull();
   });
 
   it('affiche un message sûr quand le catalogue est indisponible, puis l\'efface au rechargement', () => {
