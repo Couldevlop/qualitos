@@ -1,5 +1,11 @@
 # Runbook — Sauvegarde et restauration des bases
 
+> **Note (2026-12-11) — il n'existe plus de production.** L'espace `qualitos`
+> (production) a été retiré le 2026-08-15 ; QualitOS ne tourne qu'en
+> préproduction. L'espace à utiliser est **`qualitos-preprod`**, pas la valeur
+> `NS=qualitos` donnée par défaut ci-dessous : une restauration jouée au mauvais
+> endroit ne se rattrape pas.
+
 **Portée :** les deux environnements Kubernetes, `qualitos` (production) et
 `qualitos-preprod` (préproduction). Toutes les commandes supposent :
 
