@@ -294,6 +294,76 @@ class DmaicControllerTest {
         verify(service, never()).createDevice(any());
     }
 
+    // ---- modifier ou retirer un detrompeur de la bibliotheque -------------
+
+    private static final String MODIFICATION = "{"
+            + "\"name\":\"Gabarit asymetrique v2\","
+            + "\"type\":\"DETECTION\","
+            + "\"mechanism\":\"SENSOR\"}";
+
+    @Test @WithMockUser(roles = "ADMIN_TENANT")
+    void updateDevice_parLAdministrateur_returns200() throws Exception {
+        when(service.updateDevice(eq(DEVICE), any())).thenReturn(deviceDetail());
+        mockMvc.perform(put("/api/v1/dmaic/pokayoke/{id}", DEVICE).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(MODIFICATION))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(DEVICE.toString()));
+    }
+
+    @Test @WithMockUser(roles = "ADMIN_TENANT")
+    void updateDevice_sansNom_returns400() throws Exception {
+        mockMvc.perform(put("/api/v1/dmaic/pokayoke/{id}", DEVICE).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\" \",\"type\":\"PREVENTION\",\"mechanism\":\"SENSOR\"}"))
+                .andExpect(status().isBadRequest());
+        verify(service, never()).updateDevice(any(), any());
+    }
+
+    @Test @WithMockUser(roles = "USER")
+    void updateDevice_sansLeDroitDePilotage_returns403() throws Exception {
+        mockMvc.perform(put("/api/v1/dmaic/pokayoke/{id}", DEVICE).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(MODIFICATION))
+                .andExpect(status().isForbidden());
+        verify(service, never()).updateDevice(any(), any());
+    }
+
+    @Test @WithMockUser(roles = "ADMIN_TENANT")
+    void updateDevice_catalogueDeLaPlateforme_returns409() throws Exception {
+        when(service.updateDevice(eq(DEVICE), any()))
+                .thenThrow(new DmaicStateException("Platform catalogue device cannot be modified"));
+        mockMvc.perform(put("/api/v1/dmaic/pokayoke/{id}", DEVICE).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(MODIFICATION))
+                .andExpect(status().isConflict());
+    }
+
+    @Test @WithMockUser(roles = "ADMIN_TENANT")
+    void deleteDevice_parLAdministrateur_returns204() throws Exception {
+        mockMvc.perform(delete("/api/v1/dmaic/pokayoke/{id}", DEVICE).with(csrf()))
+                .andExpect(status().isNoContent());
+        verify(service).deleteDevice(DEVICE);
+    }
+
+    @Test @WithMockUser(roles = "USER")
+    void deleteDevice_sansLeDroitDePilotage_returns403() throws Exception {
+        mockMvc.perform(delete("/api/v1/dmaic/pokayoke/{id}", DEVICE).with(csrf()))
+                .andExpect(status().isForbidden());
+        verify(service, never()).deleteDevice(any());
+    }
+
+    @Test @WithMockUser(roles = "ADMIN_TENANT")
+    void deleteDevice_deploye_returns409() throws Exception {
+        doThrow(new DmaicStateException("deployed")).when(service).deleteDevice(DEVICE);
+        mockMvc.perform(delete("/api/v1/dmaic/pokayoke/{id}", DEVICE).with(csrf()))
+                .andExpect(status().isConflict());
+    }
+
+    @Test @WithMockUser(roles = "ADMIN_TENANT")
+    void deleteDevice_introuvable_returns404() throws Exception {
+        doThrow(new PokaYokeDeviceNotFoundException(DEVICE)).when(service).deleteDevice(DEVICE);
+        mockMvc.perform(delete("/api/v1/dmaic/pokayoke/{id}", DEVICE).with(csrf()))
+                .andExpect(status().isNotFound());
+    }
+
     @Test @WithMockUser
     void getDevice_found() throws Exception {
         when(service.getDevice(DEVICE)).thenReturn(deviceDetail());

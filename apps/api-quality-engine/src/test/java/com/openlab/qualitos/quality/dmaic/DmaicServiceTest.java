@@ -769,6 +769,107 @@ class DmaicServiceTest {
         return m;
     }
 
+    // ---- modifier ou retirer un detrompeur de la bibliotheque -------------
+
+    private PokaYokeDevice dispositifDuClient() {
+        PokaYokeDevice d = device("PY-OWN-001", PokaYokeType.PREVENTION);
+        d.setTenantId(TENANT);
+        d.setSourceReference("Projet DMAIC DM-2026-004 - action 2");
+        return d;
+    }
+
+    private DmaicDto.UpdateDeviceRequest modification() {
+        return new DmaicDto.UpdateDeviceRequest(
+                " Gabarit v2 ", "  ", PokaYokeType.DETECTION, PokaYokeMechanism.VISION,
+                " ligne 3 ", "", " medium ");
+    }
+
+    @Test
+    void updateDevice_modifieLeDispositifDuClient_sansToucherCodeNiOrigine() {
+        PokaYokeDevice d = dispositifDuClient();
+        when(deviceRepo.findByIdAndTenantId(d.getId(), TENANT)).thenReturn(Optional.of(d));
+        when(deviceRepo.save(d)).thenReturn(d);
+
+        DmaicDto.DeviceDetail r = service.updateDevice(d.getId(), modification());
+
+        assertThat(r.name()).isEqualTo("Gabarit v2");
+        assertThat(r.type()).isEqualTo(PokaYokeType.DETECTION);
+        assertThat(r.mechanism()).isEqualTo(PokaYokeMechanism.VISION);
+        assertThat(r.description()).isNull();
+        assertThat(r.applicableIndustries()).isEqualTo("ligne 3");
+        assertThat(r.examples()).isNull();
+        assertThat(r.implementationCost()).isEqualTo("medium");
+        assertThat(r.code()).isEqualTo("PY-OWN-001");
+        assertThat(r.sourceReference()).isEqualTo("Projet DMAIC DM-2026-004 - action 2");
+        assertThat(d.getTenantId()).isEqualTo(TENANT);
+    }
+
+    @Test
+    void updateDevice_catalogueDeLaPlateforme_estRefuse() {
+        PokaYokeDevice partage = device("PY-SHARED", PokaYokeType.PREVENTION);
+        when(deviceRepo.findByIdAndTenantId(partage.getId(), TENANT)).thenReturn(Optional.empty());
+        when(deviceRepo.findVisibleById(partage.getId(), TENANT)).thenReturn(Optional.of(partage));
+
+        assertThatThrownBy(() -> service.updateDevice(partage.getId(), modification()))
+                .isInstanceOf(DmaicStateException.class);
+        verify(deviceRepo, never()).save(any());
+    }
+
+    @Test
+    void updateDevice_dUnAutreClient_estIntrouvable() {
+        UUID id = UUID.randomUUID();
+        when(deviceRepo.findByIdAndTenantId(id, TENANT)).thenReturn(Optional.empty());
+        when(deviceRepo.findVisibleById(id, TENANT)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.updateDevice(id, modification()))
+                .isInstanceOf(PokaYokeDeviceNotFoundException.class);
+        verify(deviceRepo, never()).save(any());
+    }
+
+    @Test
+    void deleteDevice_retireLeDispositifNonDeploye() {
+        PokaYokeDevice d = dispositifDuClient();
+        when(deviceRepo.findByIdAndTenantId(d.getId(), TENANT)).thenReturn(Optional.of(d));
+        when(assignmentRepo.existsByDeviceId(d.getId())).thenReturn(false);
+
+        service.deleteDevice(d.getId());
+
+        verify(deviceRepo).delete(d);
+    }
+
+    @Test
+    void deleteDevice_deploye_estRefuse() {
+        PokaYokeDevice d = dispositifDuClient();
+        when(deviceRepo.findByIdAndTenantId(d.getId(), TENANT)).thenReturn(Optional.of(d));
+        when(assignmentRepo.existsByDeviceId(d.getId())).thenReturn(true);
+
+        assertThatThrownBy(() -> service.deleteDevice(d.getId()))
+                .isInstanceOf(DmaicStateException.class);
+        verify(deviceRepo, never()).delete(any());
+    }
+
+    @Test
+    void deleteDevice_catalogueDeLaPlateforme_estRefuse() {
+        PokaYokeDevice partage = device("PY-SHARED", PokaYokeType.PREVENTION);
+        when(deviceRepo.findByIdAndTenantId(partage.getId(), TENANT)).thenReturn(Optional.empty());
+        when(deviceRepo.findVisibleById(partage.getId(), TENANT)).thenReturn(Optional.of(partage));
+
+        assertThatThrownBy(() -> service.deleteDevice(partage.getId()))
+                .isInstanceOf(DmaicStateException.class);
+        verify(deviceRepo, never()).delete(any());
+    }
+
+    @Test
+    void deleteDevice_dUnAutreClient_estIntrouvable() {
+        UUID id = UUID.randomUUID();
+        when(deviceRepo.findByIdAndTenantId(id, TENANT)).thenReturn(Optional.empty());
+        when(deviceRepo.findVisibleById(id, TENANT)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.deleteDevice(id))
+                .isInstanceOf(PokaYokeDeviceNotFoundException.class);
+        verify(deviceRepo, never()).delete(any());
+    }
+
     private PokaYokeDevice device(String code, PokaYokeType type) {
         PokaYokeDevice d = new PokaYokeDevice();
         d.setId(UUID.randomUUID());

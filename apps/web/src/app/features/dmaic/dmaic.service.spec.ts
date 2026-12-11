@@ -517,6 +517,21 @@ describe('DmaicService (API réelle)', () => {
     http.expectOne(`${base}/pokayoke/pk-1`).flush(detail);
   });
 
+  it('modifie un dispositif de la bibliothèque par PUT', () => {
+    service.updateDevice('pk-1', { name: 'Gabarit v2', type: 'DETECTION', mechanism: 'SENSOR' }).subscribe();
+    const req = http.expectOne(`${base}/pokayoke/pk-1`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body.name).toBe('Gabarit v2');
+    req.flush({});
+  });
+
+  it('retire un dispositif de la bibliothèque par DELETE', () => {
+    service.deleteDevice('pk-1').subscribe();
+    const req = http.expectOne(`${base}/pokayoke/pk-1`);
+    expect(req.request.method).toBe('DELETE');
+    req.flush(null);
+  });
+
   it('assigne, met à jour puis détache un Poka-Yoke', (done) => {
     service.assignDevice(PROJECT_ID, { deviceId: 'pk-1', note: 'pilote' }).subscribe(a => {
       service.updateAssignment(PROJECT_ID, a.id, { status: 'IMPLEMENTED' }).subscribe(() => {

@@ -22,6 +22,7 @@ import {
   PokaYokeMechanism,
   PokaYokeType,
   UpdateAssignmentRequest,
+  UpdateDeviceRequest,
   UpdateDmaicProjectRequest
 } from './dmaic.types';
 
@@ -299,6 +300,30 @@ export class DmaicService {
       return of(d).pipe(delay(120));
     }
     return this.http.post<DeviceDetail>(`${this.endpoint}/pokayoke`, input);
+  }
+
+  /** Modifier un détrompeur de la bibliothèque du client. */
+  updateDevice(id: string, input: UpdateDeviceRequest): Observable<DeviceDetail> {
+    if (environment.useMockApi) {
+      const i = this.mockDevices.findIndex(d => d.id === id);
+      const now = new Date().toISOString();
+      const d: DeviceDetail = {
+        ...(this.mockDevices[i] ?? this.mockDevices[0]), ...input, createdAt: now, updatedAt: now
+      };
+      if (i >= 0) this.mockDevices[i] = d;
+      return of(d).pipe(delay(120));
+    }
+    return this.http.put<DeviceDetail>(`${this.endpoint}/pokayoke/${id}`, input);
+  }
+
+  /** Retirer un détrompeur de la bibliothèque du client. */
+  deleteDevice(id: string): Observable<void> {
+    if (environment.useMockApi) {
+      const i = this.mockDevices.findIndex(d => d.id === id);
+      if (i >= 0) this.mockDevices.splice(i, 1);
+      return of(undefined).pipe(delay(120));
+    }
+    return this.http.delete<void>(`${this.endpoint}/pokayoke/${id}`);
   }
 
   // ---------- Assignments ----------

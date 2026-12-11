@@ -15,6 +15,7 @@ import { DmaicMeasureDialogComponent } from './pages/dmaic-measure-dialog/dmaic-
 import { DmaicPokaYokeDialogComponent } from './pages/dmaic-pokayoke-dialog/dmaic-pokayoke-dialog.component';
 import { DmaicResolutionComponent } from './pages/dmaic-resolution/dmaic-resolution.component';
 import { PokaYokeCreateDialogComponent } from './pages/pokayoke-create-dialog/pokayoke-create-dialog.component';
+import { PokaYokeLibraryDialogComponent } from './pages/pokayoke-library-dialog/pokayoke-library-dialog.component';
 
 const routes: Routes = [
   { path: '', component: DmaicListComponent },
@@ -30,7 +31,8 @@ const routes: Routes = [
     DmaicMeasureDialogComponent,
     DmaicPokaYokeDialogComponent,
     DmaicResolutionComponent,
-    PokaYokeCreateDialogComponent
+    PokaYokeCreateDialogComponent,
+    PokaYokeLibraryDialogComponent
   ],
   imports: [CapaCreateDialogModule, PersonNameModule, UserPickerModule, SharedModule, UiModule, FormsModule, RouterModule.forChild(routes)]
 })

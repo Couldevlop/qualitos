@@ -18,6 +18,7 @@ import {
   MeasureResponse
 } from '../../dmaic.types';
 import { DmaicDetailComponent } from './dmaic-detail.component';
+import { PokaYokeLibraryDialogComponent } from '../pokayoke-library-dialog/pokayoke-library-dialog.component';
 import { STUB_PERSON, provideDirectoryStub } from '../../../../core/directory/testing/directory.stub';
 import { PersonNameModule } from '../../../../shared/person-name/person-name.module';
 
@@ -484,6 +485,21 @@ describe('DmaicDetailComponent', () => {
     const dialog = stubDialog(undefined);
     bouton!.click();
     expect(dialog).toHaveBeenCalled();
+  });
+
+  /** La bibliothèque se modifie depuis la carte des détrompeurs. */
+  it('ouvre la bibliothèque de détrompeurs depuis la carte', () => {
+    fixture.detectChanges();
+    flushDetail();
+    fixture.detectChanges();
+
+    const bouton: HTMLButtonElement | null =
+      fixture.nativeElement.querySelector('.pokayoke-card [data-test="bibliotheque"]');
+    expect(bouton).withContext('le bouton de la bibliothèque est rendu').not.toBeNull();
+
+    const dialog = stubDialog(false);
+    bouton!.click();
+    expect(dialog.calls.mostRecent().args[0]).toBe(PokaYokeLibraryDialogComponent);
   });
 
   /** Sans détrompeur, la carte le dit : une carte vide passerait pour un défaut de chargement. */

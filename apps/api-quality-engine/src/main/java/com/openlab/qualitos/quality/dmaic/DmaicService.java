@@ -283,6 +283,49 @@ public class DmaicService {
     }
 
     /**
+     * Modifier un detrompeur de la bibliotheque du client. Le code et l'origine
+     * restent ceux de l'inscription.
+     */
+    public DmaicDto.DeviceDetail updateDevice(UUID id, DmaicDto.UpdateDeviceRequest req) {
+        PokaYokeDevice d = loadOwnDevice(id);
+        d.setName(req.name().trim());
+        d.setDescription(blankToNull(req.description()));
+        d.setType(req.type());
+        d.setMechanism(req.mechanism());
+        d.setApplicableIndustries(blankToNull(req.applicableIndustries()));
+        d.setExamples(blankToNull(req.examples()));
+        d.setImplementationCost(blankToNull(req.implementationCost()));
+        return toDeviceDetail(deviceRepository.save(d));
+    }
+
+    /**
+     * Retirer un detrompeur de la bibliotheque du client. Refuse tant qu'il est
+     * deploye sur un projet : le detacher d'abord.
+     */
+    public void deleteDevice(UUID id) {
+        PokaYokeDevice d = loadOwnDevice(id);
+        if (assignmentRepository.existsByDeviceId(d.getId())) {
+            throw new DmaicStateException("Poka-Yoke device is deployed on a project: " + d.getCode());
+        }
+        deviceRepository.delete(d);
+    }
+
+    /**
+     * Un dispositif de la bibliotheque du client. Le catalogue partage se lit
+     * mais ne se modifie pas : il est refuse ; un dispositif d'un autre client
+     * reste introuvable.
+     */
+    private PokaYokeDevice loadOwnDevice(UUID id) {
+        UUID tenantId = requireTenantId();
+        return deviceRepository.findByIdAndTenantId(id, tenantId).orElseThrow(() -> {
+            if (deviceRepository.findVisibleById(id, tenantId).isPresent()) {
+                return new DmaicStateException("Platform catalogue device cannot be modified: " + id);
+            }
+            return new PokaYokeDeviceNotFoundException(id);
+        });
+    }
+
+    /**
      * Le prochain code libre de la bibliotheque du client.
      *
      * <p>Le compteur donne le numero attendu ; la boucle le passe tant qu'il est

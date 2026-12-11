@@ -12744,6 +12744,66 @@ Coordonnées professionnelles</source>
         <source>Personne inconnue</source>
         <target state="translated">شخص غير معروف</target>
       </trans-unit>
+      <trans-unit id="dmaic.detail.pokayoke-library" datatype="html">
+        <source>Bibliothèque</source>
+        <target state="translated">المكتبة</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.title" datatype="html">
+        <source>Bibliothèque de détrompeurs</source>
+        <target state="translated">مكتبة أجهزة منع الأخطاء</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.subtitle" datatype="html">
+        <source>Le catalogue de la plateforme se lit ; les dispositifs de votre bibliothèque se modifient ou se retirent.</source>
+        <target state="translated">كتالوج المنصة للقراءة فقط؛ أما أجهزة مكتبتكم فيمكن تعديلها أو سحبها.</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.own" datatype="html">
+        <source>Votre bibliothèque</source>
+        <target state="translated">مكتبتكم</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.shared" datatype="html">
+        <source>Catalogue</source>
+        <target state="translated">الكتالوج</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.empty" datatype="html">
+        <source>Aucun dispositif dans la bibliothèque.</source>
+        <target state="translated">لا يوجد أي جهاز في المكتبة.</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.updated" datatype="html">
+        <source>Détrompeur modifié.</source>
+        <target state="translated">تم تعديل جهاز منع الخطأ.</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.error-update" datatype="html">
+        <source>Le détrompeur n'a pas pu être modifié.</source>
+        <target state="translated">تعذّر تعديل الجهاز.</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.delete-title" datatype="html">
+        <source>Retirer ce détrompeur de la bibliothèque ?</source>
+        <target state="translated">هل تريد سحب هذا الجهاز من المكتبة؟</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.delete-message" datatype="html">
+        <source>Il ne pourra plus être assigné à un projet.</source>
+        <target state="translated">لن يعود بالإمكان إسناده إلى أي مشروع.</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.deleted" datatype="html">
+        <source>Détrompeur retiré de la bibliothèque.</source>
+        <target state="translated">تم سحب الجهاز من المكتبة.</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.error-deployed" datatype="html">
+        <source>Ce détrompeur est déployé sur un projet : détachez-le d'abord.</source>
+        <target state="translated">هذا الجهاز منشور على مشروع: افصله أولاً.</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.error-delete" datatype="html">
+        <source>Le détrompeur n'a pas pu être retiré.</source>
+        <target state="translated">تعذّر سحب الجهاز.</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.edit.title" datatype="html">
+        <source>Modifier le détrompeur</source>
+        <target state="translated">تعديل جهاز منع الخطأ</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.edit.subtitle" datatype="html">
+        <source>Le code et l'origine restent ceux de l'inscription.</source>
+        <target state="translated">يبقى الرمز والمصدر كما سُجّلا عند الإدراج.</target>
+      </trans-unit>
       <trans-unit id="nav.admin-dmaic" datatype="html">
         <source>Paramètres DMAIC</source>
         <target state="translated">إعدادات DMAIC</target>

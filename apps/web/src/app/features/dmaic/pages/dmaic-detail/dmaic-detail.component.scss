@@ -236,6 +236,12 @@
   gap: var(--qos-space-2);
 }
 
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--qos-space-2);
+}
+
 .measures-card mat-card-content,
 .pokayoke-card mat-card-content {
   overflow-x: auto;

@@ -12744,6 +12744,66 @@ Business contact details</target>
         <source>Personne inconnue</source>
         <target state="translated">Unknown person</target>
       </trans-unit>
+      <trans-unit id="dmaic.detail.pokayoke-library" datatype="html">
+        <source>Bibliothèque</source>
+        <target state="translated">Library</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.title" datatype="html">
+        <source>Bibliothèque de détrompeurs</source>
+        <target state="translated">Mistake-proofing library</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.subtitle" datatype="html">
+        <source>Le catalogue de la plateforme se lit ; les dispositifs de votre bibliothèque se modifient ou se retirent.</source>
+        <target state="translated">The platform catalogue is read-only; devices in your library can be edited or removed.</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.own" datatype="html">
+        <source>Votre bibliothèque</source>
+        <target state="translated">Your library</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.shared" datatype="html">
+        <source>Catalogue</source>
+        <target state="translated">Catalogue</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.empty" datatype="html">
+        <source>Aucun dispositif dans la bibliothèque.</source>
+        <target state="translated">No device in the library.</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.updated" datatype="html">
+        <source>Détrompeur modifié.</source>
+        <target state="translated">Mistake-proofing device updated.</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.error-update" datatype="html">
+        <source>Le détrompeur n'a pas pu être modifié.</source>
+        <target state="translated">The device could not be updated.</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.delete-title" datatype="html">
+        <source>Retirer ce détrompeur de la bibliothèque ?</source>
+        <target state="translated">Remove this device from the library?</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.delete-message" datatype="html">
+        <source>Il ne pourra plus être assigné à un projet.</source>
+        <target state="translated">It can no longer be assigned to a project.</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.deleted" datatype="html">
+        <source>Détrompeur retiré de la bibliothèque.</source>
+        <target state="translated">Device removed from the library.</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.error-deployed" datatype="html">
+        <source>Ce détrompeur est déployé sur un projet : détachez-le d'abord.</source>
+        <target state="translated">This device is deployed on a project: detach it first.</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.error-delete" datatype="html">
+        <source>Le détrompeur n'a pas pu être retiré.</source>
+        <target state="translated">The device could not be removed.</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.edit.title" datatype="html">
+        <source>Modifier le détrompeur</source>
+        <target state="translated">Edit the mistake-proofing device</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.edit.subtitle" datatype="html">
+        <source>Le code et l'origine restent ceux de l'inscription.</source>
+        <target state="translated">The code and origin stay those recorded at registration.</target>
+      </trans-unit>
       <trans-unit id="nav.admin-dmaic" datatype="html">
         <source>Paramètres DMAIC</source>
         <target state="translated">DMAIC settings</target>
