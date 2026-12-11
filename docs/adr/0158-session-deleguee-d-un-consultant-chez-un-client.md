@@ -232,6 +232,14 @@ cabinet `PUBLISHER`.
 - **Notification du client** à l'ouverture et à la fin d'une session (E6), et
   **séparation des tâches** entre rédaction et validation par un même délégué
   (E7) : non traitées.
+- **Écrans** : le bandeau « vous agissez chez … », l'ouverture d'une session
+  depuis le portefeuille du consultant et la liste des sessions avec la reprise
+  dans l'écran des accès du client ne sont pas livrés avec cette décision. Les
+  routes existent ; les écrans restent à faire.
+- **Envoi d'une dérogation au client** depuis une session déléguée : le moteur
+  propage le jeton de délégation vers `api-core`, mais `api-core` n'ouvre en
+  session déléguée que la lecture de l'annuaire. L'envoi (`POST /api/v1/mail`)
+  y est refusé.
 - **Second facteur** imposé aux consultants et palier renforcé pour une session
   en écriture (E4) : objet d'un ADR distinct.
 
@@ -258,10 +266,12 @@ cabinet `PUBLISHER`.
   chacune des conditions, et accord ré-accordé qui ne ressuscite pas une session.
 - `HmacDelegationTokenAdapterTest` : signature, falsification, échéance, absence
   de clé.
-- `DelegationControllersTest` (`@WebMvcTest`) et
-  `DelegatedRequestFilterTest` côté `api-core` ; `DelegatedSessionFilterTest`
-  côté moteur : lecture seule, surfaces fermées, audit écrit après la requête, y
-  compris en cas d'échec.
+- `DelegationWebTest` (`@WebMvcTest`) et `DelegatedRequestFilterTest` côté
+  `api-core` ; `DelegationDomainTest`, `DelegatedRequestServiceTest`,
+  `DelegationInfrastructureTest` et `DelegatedSessionFilterWebTest` côté moteur :
+  lecture seule, surfaces fermées, jamais de rôle d'administration, échec fermé
+  si `api-core` ne répond pas, audit écrit après la requête, y compris en cas
+  d'échec.
 - `DelegatedSessionConstraintsOnPostgresTest` (`@Tag("migration")`) : la base
   refuse une fin sans motif, une échéance antérieure à l'ouverture et deux
   cabinets `PUBLISHER`.
