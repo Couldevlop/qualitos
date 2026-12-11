@@ -247,42 +247,23 @@
             <p class="heros__chapo">
               NC, audits, SMI, SPC, APQP, risques, fournisseurs : une qualité
               enfin connectée, où l'IA voit la dérive avant vous et montre ce
-              qui l'a produite. Pilotez la qualité de bout en bout, sans
-              quitter QualitOS.
+              qui l'a produite. Pilotez la qualité de bout en bout, sans quitter
+              QualitOS.
             </p>
           </div>
 
-          <!-- LA CHAINE, et non plus une carte de controle.
-         Le titre dit « QualitOS le relie » : la figure doit montrer LE LIEN.
-         La carte disait « derive detectee » -- vrai, mais c'est une
-         statistique parmi d'autres, elle demande de savoir lire une carte,
-         et l'anneau du referentiel, plus bas, dit deja le modele. Celle-ci
-         dit le PARCOURS : ce que le client signale a un bout, ce que
-         l'auditeur reclame a l'autre, et tout ce qui tient entre les deux.
-
-         EN HTML ET NON EN SVG : un viewBox ne se replie pas. Six libelles
-         dans une boite de 1200 unites tombent a quatre pixels de haut sur un
-         telephone, illisibles, et aucune media query ne rattrape cela --
-         viewBox ne s'ecrit pas en CSS. Une liste, elle, passe a deux
-         colonnes toute seule, se lit au lecteur d'ecran, et se copie.
-
-         ET CE SONT DES LIENS. Six boites arrondies, bordees, dont la premiere
-         porte l'orange exact du bouton de demonstration : c'est la forme d'un
-         bouton. Inertes, elles promettaient un clic qu'elles ne tenaient pas.
-         Chacune mene donc a la section qui l'explique -- la chaine devient le
-         sommaire de la page au lieu d'en etre le trompe-l'oeil. -->
-          <ol class="chaine">
-            <li class="chaine__maillon chaine__maillon--depart"><a href="#modules">Réclamation client</a></li>
-            <li class="chaine__maillon"><a href="#modules">Non-conformité</a></li>
-            <li class="chaine__maillon"><a href="#referentiel">Cause racine</a></li>
-            <li class="chaine__maillon"><a href="#modules">Action corrective</a></li>
-            <li class="chaine__maillon"><a href="#securite">Preuve signée</a></li>
-            <li class="chaine__maillon chaine__maillon--fin"><a href="#normes">ISO 9001 § 10.2</a></li>
-          </ol>
-          <p class="chaine__bouts">
-            <span>ce que le client signale</span>
-            <span>ce que l'auditeur réclame</span>
-          </p>
+          <figure class="ecran ecran--clair">
+            <img
+              src="assets/ecran-tableau-de-bord.jpg"
+              width="1512"
+              height="640"
+              fetchpriority="high"
+              decoding="async"
+              alt="Tableau de bord QualitOS : tendance de la qualité globale
+                   sur douze mois face à sa cible de 90 %, et Pareto des
+                   défauts par catégorie."
+            />
+          </figure>
 
           <!-- Ce pied de héros disait les cinq méthodes, et le titre avec lui. Il dit
          désormais la couverture entière, sinon l'accroche promet tout le
@@ -319,7 +300,9 @@
            et ne figurer nulle part la rendait optionnelle a la lecture. -->
             <div>
               <dt>Intelligence</dt>
-              <dd>Dérive détectée, causes suggérées, prévision — et ses sources.</dd>
+              <dd>
+                Dérive détectée, causes suggérées, prévision — et ses sources.
+              </dd>
             </div>
           </dl>
         </div>
@@ -634,9 +617,7 @@
         <div class="enveloppe">
           <div class="titre-section">
             <h2>Voilà à quoi ça ressemble</h2>
-            <p>
-              Trois écrans, tels qu'ils sortent de l'application.
-            </p>
+            <p>Trois écrans, tels qu'ils sortent de l'application.</p>
           </div>
 
           <div class="galerie">
@@ -652,8 +633,9 @@
                      l'énoncé du problème."
               />
               <figcaption>
-                <b>Six familles de causes, une arête chacune.</b> Le problème est
-                posé à droite, et chaque cause s'écrit là où elle appartient.
+                <b>Six familles de causes, une arête chacune.</b> Le problème
+                est posé à droite, et chaque cause s'écrit là où elle
+                appartient.
               </figcaption>
             </figure>
 
@@ -835,8 +817,8 @@
                 <h4>Objectifs qualité</h4>
                 <p>
                   Une cible et des seuils posés sur un indicateur, par période
-                  et par processus. Hors cible, une CAPA est proposée au
-                  pilote, qui l'accepte ou la refuse en justifiant.
+                  et par processus. Hors cible, une CAPA est proposée au pilote,
+                  qui l'accepte ou la refuse en justifiant.
                 </p>
                 <span class="module__clause num">ISO 9001 §6.2</span>
               </article>
@@ -860,7 +842,9 @@
                   attend ses livrables — prouvés, en cours, ou bloqués par un
                   tiers. Le dossier PPAP se constitue au fil du projet.
                 </p>
-                <span class="module__clause module__clause--mot">AIAG APQP · PPAP</span>
+                <span class="module__clause module__clause--mot"
+                  >AIAG APQP · PPAP</span
+                >
               </article>
               <article class="module">
                 <h4>Coûts de non-qualité</h4>
@@ -869,7 +853,9 @@
                   pièce et son lot. Les quatre familles du modèle PAF se
                   totalisent seules, dans la devise de votre organisation.
                 </p>
-                <span class="module__clause module__clause--mot">Modèle PAF</span>
+                <span class="module__clause module__clause--mot"
+                  >Modèle PAF</span
+                >
               </article>
             </div>
           </section>
@@ -886,8 +872,8 @@
                 <h4>Maîtrise statistique des procédés</h4>
                 <p>
                   Cartes de contrôle et huit règles de Nelson, capabilité
-                  Cp/Cpk, études de répétabilité et reproductibilité : la
-                  dérive se voit sur la carte avant de se voir sur la pièce.
+                  Cp/Cpk, études de répétabilité et reproductibilité : la dérive
+                  se voit sur la carte avant de se voir sur la pièce.
                 </p>
                 <span class="module__clause num">ISO 7870 · ISO 22514</span>
               </article>
@@ -902,7 +888,9 @@
                   dysfonctionnements, de mettre en œuvre des actions
                   d'amélioration et d'en mesurer durablement l'efficacité.
                 </p>
-                <span class="module__clause module__clause--mot">Démarche Six Sigma</span>
+                <span class="module__clause module__clause--mot"
+                  >Démarche Six Sigma</span
+                >
               </article>
             </div>
           </section>
@@ -912,19 +900,19 @@
               <article class="module">
                 <h4>Non-conformités</h4>
                 <p>
-                Saisie au poste avec photos et localisation, catégories et
-                natures propres à votre métier.
+                  Saisie au poste avec photos et localisation, catégories et
+                  natures propres à votre métier.
                 </p>
                 <span class="module__clause num">ISO 9001 §8.7</span>
-                </article>
+              </article>
               <article class="module">
                 <h4>CAPA</h4>
                 <p>
-                Actions correctives et préventives, escalade automatique,
-                efficacité mesurée après coup.
+                  Actions correctives et préventives, escalade automatique,
+                  efficacité mesurée après coup.
                 </p>
                 <span class="module__clause num">ISO 9001 §10.2</span>
-                </article>
+              </article>
               <article class="module">
                 <h4>Dérogations client</h4>
                 <p>
@@ -937,11 +925,11 @@
               <article class="module">
                 <h4>Réclamations clients</h4>
                 <p>
-                Réception multi-canal, classement et tonalité analysés, lien
-                direct vers la CAPA ouverte.
+                  Réception multi-canal, classement et tonalité analysés, lien
+                  direct vers la CAPA ouverte.
                 </p>
                 <span class="module__clause num">ISO 10002</span>
-                </article>
+              </article>
             </div>
           </section>
           <section class="modules-famille">
@@ -950,19 +938,19 @@
               <article class="module">
                 <h4>Maîtrise documentaire</h4>
                 <p>
-                Versions, circuit d'approbation, lecture obligatoire avec
-                preuve, signature électronique.
+                  Versions, circuit d'approbation, lecture obligatoire avec
+                  preuve, signature électronique.
                 </p>
                 <span class="module__clause num">ISO 9001 §7.5</span>
-                </article>
+              </article>
               <article class="module">
                 <h4>Audits</h4>
                 <p>
-                Programme annuel, listes de contrôle, exécution hors ligne,
-                rapport rédigé à partir des constats.
+                  Programme annuel, listes de contrôle, exécution hors ligne,
+                  rapport rédigé à partir des constats.
                 </p>
                 <span class="module__clause num">ISO 19011</span>
-                </article>
+              </article>
             </div>
           </section>
           <section class="modules-famille">
@@ -971,27 +959,27 @@
               <article class="module">
                 <h4>Risques et AMDEC</h4>
                 <p>
-                Cotation, criticité, nœud papillon pour les risques majeurs,
-                réévaluation à chaque donnée nouvelle.
+                  Cotation, criticité, nœud papillon pour les risques majeurs,
+                  réévaluation à chaque donnée nouvelle.
                 </p>
                 <span class="module__clause num">ISO 31000</span>
-                </article>
+              </article>
               <article class="module">
                 <h4>Qualité fournisseurs</h4>
                 <p>
-                Fiches de score, audits, certificats matière, écarts suivis
-                jusqu'à la réponse 8D.
+                  Fiches de score, audits, certificats matière, écarts suivis
+                  jusqu'à la réponse 8D.
                 </p>
                 <span class="module__clause num">ISO 9001 §8.4</span>
-                </article>
+              </article>
               <article class="module">
                 <h4>Parties prenantes</h4>
                 <p>
-                Registre, matrice d'évaluation, exigences rattachées aux
-                risques, écarts, audits et documents.
+                  Registre, matrice d'évaluation, exigences rattachées aux
+                  risques, écarts, audits et documents.
                 </p>
                 <span class="module__clause num">ISO 9001 §4.2</span>
-                </article>
+              </article>
             </div>
           </section>
           <section class="modules-famille">
@@ -1000,34 +988,34 @@
               <article class="module">
                 <h4>Compétences et formation</h4>
                 <p>
-                Matrices par poste, habilitations, rappels d'échéance,
-                attestations vérifiables.
+                  Matrices par poste, habilitations, rappels d'échéance,
+                  attestations vérifiables.
                 </p>
                 <span class="module__clause num">ISO 9001 §7.2</span>
-                </article>
+              </article>
               <article class="module">
                 <h4>Métrologie</h4>
                 <p>
-                Plans d'étalonnage, échéances, études R&amp;R de répétabilité et
-                reproductibilité.
+                  Plans d'étalonnage, échéances, études R&amp;R de répétabilité
+                  et reproductibilité.
                 </p>
                 <span class="module__clause num">ISO 9001 §7.1.5</span>
-                </article>
+              </article>
               <article class="module">
                 <h4>Gestion des changements</h4>
                 <p>
-                Demande, analyse d'impact, validation à plusieurs niveaux,
-                documents et formations à reprendre.
+                  Demande, analyse d'impact, validation à plusieurs niveaux,
+                  documents et formations à reprendre.
                 </p>
                 <span class="module__clause num">ISO 9001 §6.3</span>
-                </article>
+              </article>
               <article class="module">
                 <h4>Santé, sécurité, environnement</h4>
                 <p>
-                Les mêmes audits, écarts et actions, appliqués aux sujets SSE.
+                  Les mêmes audits, écarts et actions, appliqués aux sujets SSE.
                 </p>
                 <span class="module__clause num">ISO 14001 · 45001</span>
-                </article>
+              </article>
             </div>
           </section>
         </div>
@@ -1171,7 +1159,6 @@
         </div>
       </section>
 
-
       <!-- ======================================================================
      PAR MÉTIER
      ====================================================================== -->
@@ -1266,7 +1253,6 @@
               </ul>
             </article>
           </div>
-
         </div>
       </section>
 
@@ -1301,9 +1287,7 @@
             </article>
             <article class="deploiement">
               <h3>Hybride</h3>
-              <p>
-                Le socle hébergé, les traitements sensibles chez vous.
-              </p>
+              <p>Le socle hébergé, les traitements sensibles chez vous.</p>
             </article>
           </div>
 
@@ -1361,7 +1345,7 @@
                 <li>
                   <span
                     >Spécialiste assurance qualité. Black Belt Lean
-                    Six&nbsp;Sigma et auditeur IRCA ISO&nbsp;9001</span
+                    Six&nbsp;Sigma et auditeur ISO&nbsp;9001</span
                   >
                 </li>
                 <li>
@@ -1384,13 +1368,13 @@
                     organisations</span
                   >
                 </li>
-                <li>
+                <!-- <li>
                   <span
                     >Convaincu que la technologie et l'innovation constituent
                     des leviers essentiels pour simplifier et améliorer le
                     management de la qualité</span
                   >
-                </li>
+                </li> -->
               </ul>
               <p class="profil__titres">
                 Doctorat en physique. Master en administration des entreprises
@@ -1547,13 +1531,11 @@
         <div class="enveloppe">
           <div class="contact">
             <div>
-              <h2>
-                Voyons-le sur vos propres cas
-              </h2>
+              <h2>Voyons-le sur vos propres cas</h2>
               <p style="color: #a9bcd8">
-                Venez avec une non-conformité réelle, un tableau d'Ishikawa que vous n'avez
-                jamais su exploiter, ou la norme que vous visez. Nous la
-                déroulons dans le produit, en direct.
+                Venez avec une non-conformité réelle, un tableau d'Ishikawa que
+                vous n'avez jamais su exploiter, ou la norme que vous visez.
+                Nous la déroulons dans le produit, en direct.
               </p>
               <p style="color: #a9bcd8">
                 Si ce que vous voyez vous intéresse, nous parlons ensuite des

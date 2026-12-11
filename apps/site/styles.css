@@ -343,7 +343,6 @@ a[href^='tel:'] {
   margin-bottom: 1.5rem;
 }
 
-/* La chaîne : construite une fois, c'est le seul mouvement de la page. */
 .chaine {
   display: flex;
   flex-wrap: wrap;
@@ -352,93 +351,6 @@ a[href^='tel:'] {
   list-style: none;
   margin: 1.4rem 0 0;
   padding: 0;
-}
-
-/* Un maillon : la boite et son mot. Les deux extremites sont teintees -- le
-   depart en signal, l'arrivee en bleu de norme -- et le ventre de la chaine
-   reste neutre. Teinter les six donnerait un arc-en-ciel ou rien ne ressort ;
-   n'en teinter aucun ne dirait pas que la chaine va de quelque part vers
-   quelque part. */
-.chaine__maillon {
-  position: relative;
-  flex: 1 1 8.5rem;
-  background: var(--papier);
-  border: 1.5px solid var(--filet-fort);
-  border-radius: 10px;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-/* Le remplissage est porte par le LIEN, pas par le maillon : sinon seul le
-   mot serait cliquable et le reste de la boite, qui a pourtant l'air d'un
-   bouton, resterait mort sous le curseur. */
-.chaine__maillon a {
-  display: block;
-  padding: 0.65rem 0.5rem;
-  text-align: center;
-  font-size: var(--t-s);
-  font-weight: 600;
-  color: var(--encre);
-  text-decoration: none;
-}
-.chaine__maillon:hover { border-color: var(--bleu); background: var(--bleu-clair); }
-.chaine__maillon--depart:hover { border-color: var(--signal-sombre); background: #fce4c4; }
-.chaine__maillon--depart {
-  background: #fdf0de;
-  border-color: var(--signal);
-}
-.chaine__maillon--depart a { color: var(--signal-sombre); }
-.chaine__maillon--fin {
-  background: var(--bleu-clair);
-  border-color: var(--bleu);
-}
-.chaine__maillon--fin a { color: var(--marine); }
-
-/* Le trait court DANS la gouttiere, pas dans la boite : pose en absolu sur la
-   largeur du gap, il relie sans rien pousser. */
-.chaine__maillon + .chaine__maillon::before {
-  content: '';
-  position: absolute;
-  left: -1.15rem;
-  width: 1.15rem;
-  top: 50%;
-  border-top: 1.5px dotted var(--filet-fort);
-}
-
-.chaine__bouts {
-  display: flex;
-  justify-content: space-between;
-  /* Le heros borne ses paragraphes a 52 ch pour la mesure de lecture. Ces
-     deux mentions ne sont pas un paragraphe : elles reperent les DEUX BOUTS
-     de la chaine, et doivent donc tomber sous le premier et sous le dernier
-     maillon, pas se serrer dans la moitie gauche. */
-  max-width: none;
-  gap: 1rem;
-  margin: 0.55rem 0 0;
-  /* LE MONO EST RESERVE AUX NOMBRES ET AUX REFERENCES DE CLAUSE. Ces deux
-     mentions ne sont ni l'un ni l'autre : elles portent l'idee la plus forte
-     de la figure -- a quoi la chaine repond aux deux bouts -- et etaient le
-     plus petit texte de la page. */
-  font-size: var(--t-s);
-  color: var(--encre-douce);
-}
-
-/* UN SEUL MOUVEMENT, et il raconte quelque chose : la chaine se construit de
-   gauche a droite, maillon apres maillon, dans l'ordre meme ou un ecart la
-   parcourt. Pas un effet par section -- celui-ci, une fois, a l'arrivee. */
-.chaine__maillon { opacity: 0; animation: paraitre 0.45s ease forwards; }
-.chaine__maillon:nth-child(1) { animation-delay: 0.25s; }
-.chaine__maillon:nth-child(2) { animation-delay: 0.38s; }
-.chaine__maillon:nth-child(3) { animation-delay: 0.51s; }
-.chaine__maillon:nth-child(4) { animation-delay: 0.64s; }
-.chaine__maillon:nth-child(5) { animation-delay: 0.77s; }
-.chaine__maillon:nth-child(6) { animation-delay: 0.9s; }
-.chaine__bouts { opacity: 0; animation: paraitre 0.45s ease 1.05s forwards; }
-
-
-@keyframes paraitre { to { opacity: 1; } }
-
-@media (prefers-reduced-motion: reduce) {
-  .chaine__maillon,
-  .chaine__bouts { opacity: 1; animation: none; }
 }
 
 /* La couverture, en pied de héros : des colonnes séparées par des filets,
@@ -930,13 +842,6 @@ a[href^='tel:'] {
   .galerie { grid-template-columns: minmax(0, 1fr); }
 }
 
-@media (max-width: 760px) {
-  /* Repliee, la chaine n'a plus de gouttiere horizontale a traverser : un
-     trait pendrait en debut de rangee, reliant deux maillons qui ne se
-     suivent pas. L'ordre de lecture suffit. */
-  .chaine__maillon + .chaine__maillon::before { display: none; }
-  .chaine__bouts { flex-direction: column; gap: 0.2rem; }
-}
 
 @media (max-width: 560px) {
   /* Sans bordure laterale, le retrait interieur n'aligne plus rien : il
