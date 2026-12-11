@@ -15,4 +15,8 @@ public interface PartnerFirmRepository extends JpaRepository<PartnerFirm, UUID> 
     boolean existsBySlug(String slug);
 
     Page<PartnerFirm> findAllByOrderByNameAsc(Pageable pageable);
+
+    boolean existsByKind(FirmKind kind);
+
+    boolean existsByKindAndIdNot(FirmKind kind, UUID id);
 }
