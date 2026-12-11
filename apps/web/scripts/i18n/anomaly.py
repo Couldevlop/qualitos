@@ -84,6 +84,20 @@ TRANSLATIONS = {
         'تم فتح إجراء تصحيحي بناءً على هذه الملاحظة.',
         'この所見に対して是正 CAPA を起票しました。',
         '已就此发现开立纠正性 CAPA。'),
+    'anomaly.detect.err-threshold': (
+        "Indiquez un seuil explicite pour ouvrir une CAPA : elle ne s'ouvre que sur les points qui l'atteignent.",
+        'Set an explicit threshold to open a CAPA: it only opens on the points that reach it.',
+        'Indique un umbral explícito para abrir una CAPA: solo se abre sobre los puntos que lo alcanzan.',
+        'حدّد عتبة صريحة لفتح إجراء تصحيحي: لا يُفتح إلا على النقاط التي تبلغها.',
+        'CAPA を起票するには明示的なしきい値を入力してください。しきい値に達した点にのみ起票します。',
+        '请设定明确的阈值才能开立 CAPA：仅针对达到该阈值的点开立。'),
+    'anomaly.detect.capa-existing': (
+        "Une CAPA est déjà ouverte ou en cours sur ce sujet : aucune nouvelle n'a été créée.",
+        'A CAPA is already open or in progress on this subject: no new one was created.',
+        'Ya hay una CAPA abierta o en curso sobre este asunto: no se ha creado ninguna nueva.',
+        'يوجد إجراء تصحيحي مفتوح أو قيد التنفيذ بشأن هذا الموضوع: لم يُنشأ إجراء جديد.',
+        'この対象には起票済みまたは対応中の CAPA があるため、新たな起票は行っていません。',
+        '该对象已有开立或进行中的 CAPA：未新建 CAPA。'),
     'anomaly.detect.capa-link': (
         'Voir le dossier', 'View the case', 'Ver el expediente',
         'عرض الملف', 'ケースを開く', '查看档案'),

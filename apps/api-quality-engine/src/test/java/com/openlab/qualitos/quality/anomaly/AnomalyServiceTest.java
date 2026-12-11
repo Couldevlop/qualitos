@@ -1,6 +1,7 @@
 package com.openlab.qualitos.quality.anomaly;
 
 import com.openlab.qualitos.quality.aigateway.AiGatewayClient;
+import com.openlab.qualitos.quality.capa.CapaCase;
 import com.openlab.qualitos.quality.capa.CapaCriticity;
 import com.openlab.qualitos.quality.capa.CapaDto;
 import com.openlab.qualitos.quality.capa.CapaSourceType;
@@ -17,6 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -132,17 +134,24 @@ class AnomalyServiceTest {
     // La boucle détection → action corrective s'arrêtait à l'écran : on savait
     // qu'un point était anormal, et rien ne s'ensuivait.
 
+    /** {@code anomalies} points notés 0,9, les autres 0,1 : le seuil 0,62 les sépare. */
     private void gatewayReturns(int n, int anomalies) {
+        List<Map<String, Object>> points = new java.util.ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            boolean anormal = i < anomalies;
+            points.add(Map.of("index", i, "score", anormal ? 0.9 : 0.1, "is_anomaly", anormal));
+        }
         when(ai.detectAnomaly(any(), any(), any(), any())).thenReturn(Map.of(
                 "n", n, "n_features", 2, "method", "isolation_forest",
                 "contamination", 0.1, "threshold", 0.62,
                 "anomaly_count", anomalies, "has_anomalies", anomalies > 0,
-                "points", List.of()));
+                "points", points));
     }
 
     private AnomalyDto.DetectRequest detectRequest(String subject, Boolean openCapa) {
         return new AnomalyDto.DetectRequest(
-                List.of(List.of(1.0, 2.0)), "isolation_forest", 0.1, null, subject, openCapa);
+                List.of(List.of(1.0, 2.0)), "isolation_forest", 0.1,
+                Boolean.TRUE.equals(openCapa) ? 0.62 : null, subject, openCapa);
     }
 
     private void tenantInContext() {
@@ -161,8 +170,9 @@ class AnomalyServiceTest {
         tenantInContext();
         gatewayReturns(50, 1);
         UUID capaId = UUID.randomUUID();
-        when(capaCaseRepo.existsByTenantIdAndSourceTypeAndSourceRefAndStatusIn(any(), any(), any(), any()))
-                .thenReturn(false);
+        when(capaCaseRepo.findFirstByTenantIdAndSourceTypeAndSourceRefAndStatusInOrderByCreatedAtDesc(
+                any(), any(), any(), any()))
+                .thenReturn(Optional.empty());
         when(capaService.createCase(any())).thenReturn(caseResponse(capaId));
 
         AnomalyDto.DetectResponse r = service.detect(detectRequest("presse-2 / ligne 3", true));
@@ -213,21 +223,73 @@ class AnomalyServiceTest {
     void nOuvrePasUnSecondDossierSurLeMemeSujet() {
         tenantInContext();
         gatewayReturns(50, 5);
-        when(capaCaseRepo.existsByTenantIdAndSourceTypeAndSourceRefAndStatusIn(
+        UUID existant = UUID.randomUUID();
+        CapaCase dossier = new CapaCase();
+        dossier.setId(existant);
+        when(capaCaseRepo.findFirstByTenantIdAndSourceTypeAndSourceRefAndStatusInOrderByCreatedAtDesc(
                 eq(TENANT), eq(CapaSourceType.ANOMALY), eq("anomaly:presse-2"), any()))
-                .thenReturn(true);
+                .thenReturn(Optional.of(dossier));
 
-        assertThat(service.detect(detectRequest("presse-2", true)).capaId()).isNull();
+        AnomalyDto.DetectResponse r = service.detect(detectRequest("presse-2", true));
 
+        assertThat(r.capaId()).isNull();
+        // L'écran doit pouvoir renvoyer vers le dossier qui couvre déjà le sujet.
+        assertThat(r.existingCapaId()).isEqualTo(existant);
         // Un dossier par analyse noierait le vrai dans une pile de doublons.
         verifyNoInteractions(capaService);
+    }
+
+    /**
+     * La CAPA ne s'ouvre que sur les points qui atteignent le seuil EXPLICITE :
+     * le quantile de contamination marque toujours une part des points comme
+     * anormaux, même quand aucun ne dépasse le seuil choisi.
+     */
+    @Test
+    void nOuvreRienQuandAucunPointNAtteintLeSeuilExplicite() {
+        gatewayReturns(50, 5);
+
+        AnomalyDto.DetectResponse r = service.detect(new AnomalyDto.DetectRequest(
+                List.of(List.of(1.0, 2.0)), "isolation_forest", 0.1, 0.95, "presse-2", true));
+
+        assertThat(r.capaId()).isNull();
+        assertThat(r.existingCapaId()).isNull();
+        verifyNoInteractions(capaService);
+    }
+
+    @Test
+    void nOuvreRienSansSeuilExplicite() {
+        gatewayReturns(50, 5);
+
+        AnomalyDto.DetectResponse r = service.detect(new AnomalyDto.DetectRequest(
+                List.of(List.of(1.0, 2.0)), "isolation_forest", 0.1, null, "presse-2", true));
+
+        assertThat(r.capaId()).isNull();
+        verifyNoInteractions(capaService);
+    }
+
+    @Test
+    void laDescriptionCiteLesPointsAuDessusDuSeuil() {
+        tenantInContext();
+        gatewayReturns(50, 3);
+        when(capaCaseRepo.findFirstByTenantIdAndSourceTypeAndSourceRefAndStatusInOrderByCreatedAtDesc(
+                any(), any(), any(), any()))
+                .thenReturn(Optional.empty());
+        when(capaService.createCase(any())).thenReturn(caseResponse(UUID.randomUUID()));
+
+        service.detect(detectRequest("presse-2", true));
+
+        ArgumentCaptor<CapaDto.CreateCaseRequest> req =
+                ArgumentCaptor.forClass(CapaDto.CreateCaseRequest.class);
+        verify(capaService).createCase(req.capture());
+        assertThat(req.getValue().description()).contains("3 point(s) au-dessus du seuil 0.62");
     }
 
     @Test
     void graduelLaCriticiteSelonLaPartDObservationsAnormales() {
         tenantInContext();
-        when(capaCaseRepo.existsByTenantIdAndSourceTypeAndSourceRefAndStatusIn(any(), any(), any(), any()))
-                .thenReturn(false);
+        when(capaCaseRepo.findFirstByTenantIdAndSourceTypeAndSourceRefAndStatusInOrderByCreatedAtDesc(
+                any(), any(), any(), any()))
+                .thenReturn(Optional.empty());
         when(capaService.createCase(any())).thenReturn(caseResponse(UUID.randomUUID()));
         ArgumentCaptor<CapaDto.CreateCaseRequest> req =
                 ArgumentCaptor.forClass(CapaDto.CreateCaseRequest.class);
@@ -249,8 +311,9 @@ class AnomalyServiceTest {
     void assainitLeSujetAvantDenFaireUnTitreEtUneReference() {
         tenantInContext();
         gatewayReturns(50, 5);
-        when(capaCaseRepo.existsByTenantIdAndSourceTypeAndSourceRefAndStatusIn(any(), any(), any(), any()))
-                .thenReturn(false);
+        when(capaCaseRepo.findFirstByTenantIdAndSourceTypeAndSourceRefAndStatusInOrderByCreatedAtDesc(
+                any(), any(), any(), any()))
+                .thenReturn(Optional.empty());
         when(capaService.createCase(any())).thenReturn(caseResponse(UUID.randomUUID()));
 
         service.detect(detectRequest("  presse\n2   \t ligne\r3  ", true));

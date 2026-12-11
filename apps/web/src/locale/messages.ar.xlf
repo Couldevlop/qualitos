@@ -4914,6 +4914,14 @@ Portail clients</source>
         <source>Une CAPA corrective a été ouverte sur ce constat.</source>
         <target state="translated">تم فتح إجراء تصحيحي بناءً على هذه الملاحظة.</target>
       </trans-unit>
+      <trans-unit id="anomaly.detect.err-threshold" datatype="html">
+        <source>Indiquez un seuil explicite pour ouvrir une CAPA : elle ne s'ouvre que sur les points qui l'atteignent.</source>
+        <target state="translated">حدّد عتبة صريحة لفتح إجراء تصحيحي: لا يُفتح إلا على النقاط التي تبلغها.</target>
+      </trans-unit>
+      <trans-unit id="anomaly.detect.capa-existing" datatype="html">
+        <source>Une CAPA est déjà ouverte ou en cours sur ce sujet : aucune nouvelle n'a été créée.</source>
+        <target state="translated">يوجد إجراء تصحيحي مفتوح أو قيد التنفيذ بشأن هذا الموضوع: لم يُنشأ إجراء جديد.</target>
+      </trans-unit>
       <trans-unit id="anomaly.detect.capa-link" datatype="html">
         <source>Voir le dossier</source>
         <target state="translated">عرض الملف</target>
@@ -34615,8 +34623,8 @@ historique 12 mois</source>
         <target state="translated">تعذّر تحميل مصفوفة التغطية المشتركة.</target>
       </trans-unit>
       <trans-unit id="standards-extras.coverage.matrix-subtitle" datatype="html">
-        <source>Une ligne par clause source, une colonne par norme. Une cellule remplie signifie qu'une preuve produite pour la clause vaut aussi pour la norme de la colonne.</source>
-        <target state="translated">صفّ لكل بند مصدر، وعمود لكل معيار. الخلية الممتلئة تعني أن الدليل المُنتج للبند صالح أيضًا لمعيار ذلك العمود.</target>
+        <source>Une ligne par clause source, une colonne par norme. Une cellule remplie signale une correspondance entre clauses, tirée du catalogue des correspondances — pas une preuve de votre organisme.</source>
+        <target state="translated">صفّ لكل بند مصدر، وعمود لكل معيار. تشير الخلية الممتلئة إلى تطابق بين البنود مأخوذ من كتالوج التطابقات، وليس إلى دليل لدى مؤسستكم.</target>
       </trans-unit>
       <trans-unit id="standards-extras.coverage.matrix-title" datatype="html">
         <source>Matrice de co-couverture</source>
@@ -34895,8 +34903,8 @@ historique 12 mois</source>
         <target state="translated">معدّل المشاركة</target>
       </trans-unit>
       <trans-unit id="standards-extras.tile.reuse-hint" datatype="html">
-        <source>Part des paires (clause × norme) déjà couvertes par une preuve existante.</source>
-        <target state="translated">نسبة الأزواج (بند × معيار) المغطّاة فعلًا بدليل قائم.</target>
+        <source>Part des paires (clause × norme) reliées par le catalogue des correspondances entre clauses — pas par vos preuves.</source>
+        <target state="translated">نسبة الأزواج (بند × معيار) المرتبطة عبر كتالوج التطابق بين البنود، وليس عبر أدلتكم.</target>
       </trans-unit>
       <trans-unit id="standards-extras.tile.shared" datatype="html">
         <source>Clauses mutualisables</source>

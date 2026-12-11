@@ -4914,6 +4914,14 @@ Customer portal</target>
         <source>Une CAPA corrective a été ouverte sur ce constat.</source>
         <target state="translated">A corrective CAPA was opened on this finding.</target>
       </trans-unit>
+      <trans-unit id="anomaly.detect.err-threshold" datatype="html">
+        <source>Indiquez un seuil explicite pour ouvrir une CAPA : elle ne s'ouvre que sur les points qui l'atteignent.</source>
+        <target state="translated">Set an explicit threshold to open a CAPA: it only opens on the points that reach it.</target>
+      </trans-unit>
+      <trans-unit id="anomaly.detect.capa-existing" datatype="html">
+        <source>Une CAPA est déjà ouverte ou en cours sur ce sujet : aucune nouvelle n'a été créée.</source>
+        <target state="translated">A CAPA is already open or in progress on this subject: no new one was created.</target>
+      </trans-unit>
       <trans-unit id="anomaly.detect.capa-link" datatype="html">
         <source>Voir le dossier</source>
         <target state="translated">View the case</target>
@@ -34615,8 +34623,8 @@ declared income
         <target state="translated">The co-coverage matrix could not be loaded.</target>
       </trans-unit>
       <trans-unit id="standards-extras.coverage.matrix-subtitle" datatype="html">
-        <source>Une ligne par clause source, une colonne par norme. Une cellule remplie signifie qu'une preuve produite pour la clause vaut aussi pour la norme de la colonne.</source>
-        <target state="translated">One row per source clause, one column per standard. A filled cell means that evidence produced for the clause also counts for the standard in that column.</target>
+        <source>Une ligne par clause source, une colonne par norme. Une cellule remplie signale une correspondance entre clauses, tirée du catalogue des correspondances — pas une preuve de votre organisme.</source>
+        <target state="translated">One row per source clause, one column per standard. A filled cell marks a clause-to-clause correspondence from the mapping catalogue — not evidence held by your organisation.</target>
       </trans-unit>
       <trans-unit id="standards-extras.coverage.matrix-title" datatype="html">
         <source>Matrice de co-couverture</source>
@@ -34895,8 +34903,8 @@ declared income
         <target state="translated">Shared coverage rate</target>
       </trans-unit>
       <trans-unit id="standards-extras.tile.reuse-hint" datatype="html">
-        <source>Part des paires (clause × norme) déjà couvertes par une preuve existante.</source>
-        <target state="translated">Share of (clause × standard) pairs already covered by existing evidence.</target>
+        <source>Part des paires (clause × norme) reliées par le catalogue des correspondances entre clauses — pas par vos preuves.</source>
+        <target state="translated">Share of (clause × standard) pairs linked by the clause-correspondence catalogue — not by your own evidence.</target>
       </trans-unit>
       <trans-unit id="standards-extras.tile.shared" datatype="html">
         <source>Clauses mutualisables</source>

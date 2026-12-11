@@ -260,6 +260,10 @@ public interface CapaCaseRepository extends JpaRepository<CapaCase, UUID> {
     boolean existsByTenantIdAndSourceTypeAndSourceRefAndStatusIn(
             UUID tenantId, CapaSourceType sourceType, String sourceRef, Collection<CapaStatus> statuses);
 
+    /** Le dossier actif le plus récent ouvert depuis une même origine, s'il y en a un. */
+    Optional<CapaCase> findFirstByTenantIdAndSourceTypeAndSourceRefAndStatusInOrderByCreatedAtDesc(
+            UUID tenantId, CapaSourceType sourceType, String sourceRef, Collection<CapaStatus> statuses);
+
     /**
      * CAPA encore ouvertes dont l'échéance est dépassée — alimente les « risques majeurs »
      * du dashboard exécutif (§7.1). Triées par échéance croissante : le plus en retard

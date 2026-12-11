@@ -4914,6 +4914,14 @@ Portail clients</source>
         <source>Une CAPA corrective a été ouverte sur ce constat.</source>
         <target state="translated">この所見に対して是正 CAPA を起票しました。</target>
       </trans-unit>
+      <trans-unit id="anomaly.detect.err-threshold" datatype="html">
+        <source>Indiquez un seuil explicite pour ouvrir une CAPA : elle ne s'ouvre que sur les points qui l'atteignent.</source>
+        <target state="translated">CAPA を起票するには明示的なしきい値を入力してください。しきい値に達した点にのみ起票します。</target>
+      </trans-unit>
+      <trans-unit id="anomaly.detect.capa-existing" datatype="html">
+        <source>Une CAPA est déjà ouverte ou en cours sur ce sujet : aucune nouvelle n'a été créée.</source>
+        <target state="translated">この対象には起票済みまたは対応中の CAPA があるため、新たな起票は行っていません。</target>
+      </trans-unit>
       <trans-unit id="anomaly.detect.capa-link" datatype="html">
         <source>Voir le dossier</source>
         <target state="translated">ケースを開く</target>
@@ -34614,8 +34622,8 @@ historique 12 mois</source>
         <target state="translated">共通カバレッジ・マトリクスを読み込めませんでした。</target>
       </trans-unit>
       <trans-unit id="standards-extras.coverage.matrix-subtitle" datatype="html">
-        <source>Une ligne par clause source, une colonne par norme. Une cellule remplie signifie qu'une preuve produite pour la clause vaut aussi pour la norme de la colonne.</source>
-        <target state="translated">行は元の箇条、列は規格を表します。セルが埋まっていれば、その箇条のために作成した証拠が列の規格にも通用します。</target>
+        <source>Une ligne par clause source, une colonne par norme. Une cellule remplie signale une correspondance entre clauses, tirée du catalogue des correspondances — pas une preuve de votre organisme.</source>
+        <target state="translated">行は元の箇条、列は規格を表します。セルが埋まっていれば、対応表カタログ上の箇条間の対応を示します。自組織の証拠を示すものではありません。</target>
       </trans-unit>
       <trans-unit id="standards-extras.coverage.matrix-title" datatype="html">
         <source>Matrice de co-couverture</source>
@@ -34894,8 +34902,8 @@ historique 12 mois</source>
         <target state="translated">共通化率</target>
       </trans-unit>
       <trans-unit id="standards-extras.tile.reuse-hint" datatype="html">
-        <source>Part des paires (clause × norme) déjà couvertes par une preuve existante.</source>
-        <target state="translated">既存の証拠でカバー済みの（箇条 × 規格）ペアの割合。</target>
+        <source>Part des paires (clause × norme) reliées par le catalogue des correspondances entre clauses — pas par vos preuves.</source>
+        <target state="translated">箇条間対応カタログで結ばれた（箇条 × 規格）の組の割合。自組織の証拠によるものではありません。</target>
       </trans-unit>
       <trans-unit id="standards-extras.tile.shared" datatype="html">
         <source>Clauses mutualisables</source>
