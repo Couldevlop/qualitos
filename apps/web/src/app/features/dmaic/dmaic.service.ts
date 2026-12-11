@@ -239,12 +239,15 @@ export class DmaicService {
     page = 0,
     size = 50,
     type?: PokaYokeType,
-    mechanism?: PokaYokeMechanism
+    mechanism?: PokaYokeMechanism,
+    q?: string
   ): Observable<DeviceSummaryPage> {
     if (environment.useMockApi) {
+      const terme = (q ?? '').trim().toLowerCase();
       const filtered = this.mockDevices
         .filter(d => !type      || d.type      === type)
-        .filter(d => !mechanism || d.mechanism === mechanism);
+        .filter(d => !mechanism || d.mechanism === mechanism)
+        .filter(d => !terme || d.code.toLowerCase().includes(terme) || d.name.toLowerCase().includes(terme));
       return of({
         content: filtered, totalElements: filtered.length,
         totalPages: 1, number: 0, size: filtered.length
@@ -253,6 +256,7 @@ export class DmaicService {
     let params = new HttpParams().set('page', page).set('size', size);
     if (type)      params = params.set('type', type);
     if (mechanism) params = params.set('mechanism', mechanism);
+    if (q && q.trim()) params = params.set('q', q.trim());
     return this.http.get<DeviceSummaryPage>(`${this.endpoint}/pokayoke`, { params });
   }
 

@@ -23,16 +23,20 @@ public interface PokaYokeDeviceRepository extends JpaRepository<PokaYokeDevice, 
     @Query("SELECT d FROM PokaYokeDevice d WHERE d.tenantId IS NULL OR d.tenantId = :tenantId")
     Page<PokaYokeDevice> findVisible(@Param("tenantId") UUID tenantId, Pageable pageable);
 
+    /**
+     * Les dispositifs visibles, filtres par type, mecanisme et texte, TOUS
+     * combines ; un filtre nul ne filtre pas. {@code pattern} est le motif
+     * LIKE deja mis en minuscules (code ou nom), ou nul.
+     */
     @Query("SELECT d FROM PokaYokeDevice d WHERE (d.tenantId IS NULL OR d.tenantId = :tenantId) "
-            + "AND d.type = :type")
-    Page<PokaYokeDevice> findVisibleByType(@Param("tenantId") UUID tenantId,
-                                           @Param("type") PokaYokeType type, Pageable pageable);
-
-    @Query("SELECT d FROM PokaYokeDevice d WHERE (d.tenantId IS NULL OR d.tenantId = :tenantId) "
-            + "AND d.mechanism = :mechanism")
-    Page<PokaYokeDevice> findVisibleByMechanism(@Param("tenantId") UUID tenantId,
-                                                @Param("mechanism") PokaYokeMechanism mechanism,
-                                                Pageable pageable);
+            + "AND (:type IS NULL OR d.type = :type) "
+            + "AND (:mechanism IS NULL OR d.mechanism = :mechanism) "
+            + "AND (:pattern IS NULL OR lower(d.code) LIKE :pattern OR lower(d.name) LIKE :pattern)")
+    Page<PokaYokeDevice> searchVisible(@Param("tenantId") UUID tenantId,
+                                       @Param("type") PokaYokeType type,
+                                       @Param("mechanism") PokaYokeMechanism mechanism,
+                                       @Param("pattern") String pattern,
+                                       Pageable pageable);
 
     @Query("SELECT d FROM PokaYokeDevice d WHERE d.id = :id "
             + "AND (d.tenantId IS NULL OR d.tenantId = :tenantId)")

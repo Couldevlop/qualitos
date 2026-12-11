@@ -399,26 +399,46 @@ class DmaicServiceTest {
     void listDevices_noFilter() {
         Pageable p = PageRequest.of(0, 10);
         when(deviceRepo.findVisible(TENANT, p)).thenReturn(new PageImpl<>(List.of(device("DEV-1", PokaYokeType.PREVENTION))));
-        Page<DmaicDto.DeviceSummary> r = service.listDevices(null, null, p);
+        Page<DmaicDto.DeviceSummary> r = service.listDevices(null, null, "  ", p);
         assertThat(r.getContent()).hasSize(1);
+        verify(deviceRepo, never()).searchVisible(any(), any(), any(), any(), any());
     }
 
     @Test
     void listDevices_byType() {
         Pageable p = PageRequest.of(0, 10);
-        when(deviceRepo.findVisibleByType(TENANT, PokaYokeType.DETECTION, p))
+        when(deviceRepo.searchVisible(TENANT, PokaYokeType.DETECTION, null, null, p))
                 .thenReturn(new PageImpl<>(List.of(device("DEV-DET", PokaYokeType.DETECTION))));
-        service.listDevices(PokaYokeType.DETECTION, null, p);
-        verify(deviceRepo).findVisibleByType(TENANT, PokaYokeType.DETECTION, p);
+        service.listDevices(PokaYokeType.DETECTION, null, null, p);
+        verify(deviceRepo).searchVisible(TENANT, PokaYokeType.DETECTION, null, null, p);
     }
 
     @Test
     void listDevices_byMechanism() {
         Pageable p = PageRequest.of(0, 10);
-        when(deviceRepo.findVisibleByMechanism(TENANT, PokaYokeMechanism.SENSOR, p))
+        when(deviceRepo.searchVisible(TENANT, null, PokaYokeMechanism.SENSOR, null, p))
                 .thenReturn(new PageImpl<>(List.of(device("DEV-SENSOR", PokaYokeType.DETECTION))));
-        service.listDevices(null, PokaYokeMechanism.SENSOR, p);
-        verify(deviceRepo).findVisibleByMechanism(TENANT, PokaYokeMechanism.SENSOR, p);
+        service.listDevices(null, PokaYokeMechanism.SENSOR, null, p);
+        verify(deviceRepo).searchVisible(TENANT, null, PokaYokeMechanism.SENSOR, null, p);
+    }
+
+    /** Choisir un type ignorait le mecanisme : les deux filtres se combinent. */
+    @Test
+    void listDevices_typeEtMecanismeSeCombinent() {
+        Pageable p = PageRequest.of(0, 10);
+        when(deviceRepo.searchVisible(TENANT, PokaYokeType.DETECTION, PokaYokeMechanism.SENSOR, null, p))
+                .thenReturn(new PageImpl<>(List.of(device("DEV-SENSOR", PokaYokeType.DETECTION))));
+        service.listDevices(PokaYokeType.DETECTION, PokaYokeMechanism.SENSOR, null, p);
+        verify(deviceRepo).searchVisible(TENANT, PokaYokeType.DETECTION, PokaYokeMechanism.SENSOR, null, p);
+    }
+
+    @Test
+    void listDevices_rechercheTexteEnMinusculesSurCodeEtNom() {
+        Pageable p = PageRequest.of(0, 10);
+        when(deviceRepo.searchVisible(TENANT, null, null, "%gabarit%", p))
+                .thenReturn(new PageImpl<>(List.of()));
+        service.listDevices(null, null, "  Gabarit ", p);
+        verify(deviceRepo).searchVisible(TENANT, null, null, "%gabarit%", p);
     }
 
     @Test

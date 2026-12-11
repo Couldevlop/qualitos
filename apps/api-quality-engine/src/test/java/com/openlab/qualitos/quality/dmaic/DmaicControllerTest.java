@@ -250,9 +250,20 @@ class DmaicControllerTest {
 
     @Test @WithMockUser
     void listDevices_returns200() throws Exception {
-        when(service.listDevices(any(), any(), any(Pageable.class)))
+        when(service.listDevices(any(), any(), any(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(deviceSummary())));
         mockMvc.perform(get("/api/v1/dmaic/pokayoke"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].code").value("PY-X"));
+    }
+
+    @Test @WithMockUser
+    void listDevices_transmetLesFiltresCombines() throws Exception {
+        when(service.listDevices(eq(PokaYokeType.DETECTION), eq(PokaYokeMechanism.SENSOR), eq("gabarit"),
+                any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(deviceSummary())));
+        mockMvc.perform(get("/api/v1/dmaic/pokayoke")
+                        .param("type", "DETECTION").param("mechanism", "SENSOR").param("q", "gabarit"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].code").value("PY-X"));
     }
