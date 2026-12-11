@@ -3,7 +3,9 @@ import { catalogCodes } from '../../../../core/catalogs/catalog-overrides';
 import { FormBuilder, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 
-import { CreateDeviceRequest, PokaYokeMechanism, PokaYokeType } from '../../dmaic.types';
+import {
+  CreateDeviceRequest, DeviceDetail, PokaYokeMechanism, PokaYokeType, UpdateDeviceRequest
+} from '../../dmaic.types';
 import {
   POKAYOKE_MECHANISMS, POKAYOKE_TYPES, pokaYokeMechanismLabel, pokaYokeTypeLabel
 } from '../../pokayoke.labels';
@@ -17,6 +19,11 @@ export interface PokaYokeCreateDialogData {
   action: string;
   /** Le rang de l'action dans le plan, cité dans l'origine. */
   position: number;
+}
+
+/** Modifier un dispositif de la bibliothèque du client. */
+export interface PokaYokeEditDialogData {
+  device: DeviceDetail;
 }
 
 /** Ce que l'écran a retenu, tel que le serveur l'attend. */
@@ -57,28 +64,55 @@ export class PokaYokeCreateDialogComponent {
   readonly mechanismLabel = pokaYokeMechanismLabel;
   readonly nameMax = NOM_MAX;
 
+  /** Le dispositif modifié, ou rien quand on inscrit une action. */
+  readonly device: DeviceDetail | undefined =
+    'device' in this.data ? this.data.device : undefined;
+  readonly editing = !!this.device;
+
+  readonly title = this.editing
+    ? $localize`:@@pokayoke.edit.title:Modifier le détrompeur`
+    : $localize`:@@pokayoke.create.title:Inscrire un détrompeur`;
+  readonly subtitle = this.editing
+    ? $localize`:@@pokayoke.edit.subtitle:Le code et l'origine restent ceux de l'inscription.`
+    : $localize`:@@pokayoke.create.subtitle:Une action qui empêche l'erreur de se produire devient un dispositif de votre bibliothèque, réutilisable sur un autre projet.`;
+  readonly submitLabel = this.editing
+    ? $localize`:@@common.save:Enregistrer`
+    : $localize`:@@pokayoke.create.submit:Inscrire et déployer`;
+
   /**
    * L'origine du dispositif, telle qu'elle sera citée. Construite, non saisie,
    * et montrée en lecture : la personne doit voir ce que la bibliothèque
    * retiendra.
    */
-  readonly origin: string = PokaYokeCreateDialogComponent.originFor(
-    this.data.projectTitle, this.data.position);
+  readonly origin: string = 'device' in this.data
+    ? this.data.device.sourceReference ?? ''
+    : PokaYokeCreateDialogComponent.originFor(this.data.projectTitle, this.data.position);
 
-  readonly form = this.fb.nonNullable.group({
-    name: [PokaYokeCreateDialogComponent.nameFrom(this.data.action),
-           [Validators.required, Validators.maxLength(NOM_MAX)]],
-    description: [this.data.action?.trim() ?? ''],
-    type: ['PREVENTION' as PokaYokeType, [Validators.required]],
-    mechanism: ['PHYSICAL_SHAPE' as PokaYokeMechanism, [Validators.required]],
-    applicableIndustries: [''],
-    examples: ['']
-  });
+  readonly form = 'device' in this.data
+    ? this.fb.nonNullable.group({
+        name: [this.data.device.name, [Validators.required, Validators.maxLength(NOM_MAX)]],
+        description: [this.data.device.description ?? ''],
+        type: [this.data.device.type, [Validators.required]],
+        mechanism: [this.data.device.mechanism, [Validators.required]],
+        applicableIndustries: [this.data.device.applicableIndustries ?? ''],
+        examples: [this.data.device.examples ?? '']
+      })
+    : this.fb.nonNullable.group({
+        name: [PokaYokeCreateDialogComponent.nameFrom(this.data.action),
+               [Validators.required, Validators.maxLength(NOM_MAX)]],
+        description: [this.data.action?.trim() ?? ''],
+        type: ['PREVENTION' as PokaYokeType, [Validators.required]],
+        mechanism: ['PHYSICAL_SHAPE' as PokaYokeMechanism, [Validators.required]],
+        applicableIndustries: [''],
+        examples: ['']
+      });
 
   constructor(
     private readonly fb: FormBuilder,
-    private readonly dialogRef: MatDialogRef<PokaYokeCreateDialogComponent, PokaYokeCreated>,
-    @Inject(MAT_DIALOG_DATA) public readonly data: PokaYokeCreateDialogData
+    private readonly dialogRef: MatDialogRef<PokaYokeCreateDialogComponent,
+      PokaYokeCreated | UpdateDeviceRequest>,
+    @Inject(MAT_DIALOG_DATA)
+    public readonly data: PokaYokeCreateDialogData | PokaYokeEditDialogData
   ) {}
 
   /**
@@ -108,6 +142,18 @@ export class PokaYokeCreateDialogComponent {
       return;
     }
     const v = this.form.getRawValue();
+    if ('device' in this.data) {
+      this.dialogRef.close({
+        name: v.name.trim(),
+        description: v.description.trim() || undefined,
+        type: v.type,
+        mechanism: v.mechanism,
+        applicableIndustries: v.applicableIndustries.trim() || undefined,
+        examples: v.examples.trim() || undefined,
+        implementationCost: this.data.device.implementationCost
+      });
+      return;
+    }
     this.dialogRef.close({
       name: v.name.trim(),
       description: v.description.trim() || undefined,

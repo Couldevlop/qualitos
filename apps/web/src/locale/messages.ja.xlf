@@ -12748,6 +12748,66 @@ Coordonnées professionnelles</source>
         <source>Personne inconnue</source>
         <target state="translated">不明な担当者</target>
       </trans-unit>
+      <trans-unit id="dmaic.detail.pokayoke-library" datatype="html">
+        <source>Bibliothèque</source>
+        <target state="translated">ライブラリ</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.title" datatype="html">
+        <source>Bibliothèque de détrompeurs</source>
+        <target state="translated">ポカヨケ・ライブラリ</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.subtitle" datatype="html">
+        <source>Le catalogue de la plateforme se lit ; les dispositifs de votre bibliothèque se modifient ou se retirent.</source>
+        <target state="translated">プラットフォームのカタログは閲覧のみです。自社ライブラリの装置は編集・削除できます。</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.own" datatype="html">
+        <source>Votre bibliothèque</source>
+        <target state="translated">自社ライブラリ</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.shared" datatype="html">
+        <source>Catalogue</source>
+        <target state="translated">カタログ</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.empty" datatype="html">
+        <source>Aucun dispositif dans la bibliothèque.</source>
+        <target state="translated">ライブラリに装置はありません。</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.updated" datatype="html">
+        <source>Détrompeur modifié.</source>
+        <target state="translated">ポカヨケを更新しました。</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.error-update" datatype="html">
+        <source>Le détrompeur n'a pas pu être modifié.</source>
+        <target state="translated">装置を更新できませんでした。</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.delete-title" datatype="html">
+        <source>Retirer ce détrompeur de la bibliothèque ?</source>
+        <target state="translated">この装置をライブラリから削除しますか？</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.delete-message" datatype="html">
+        <source>Il ne pourra plus être assigné à un projet.</source>
+        <target state="translated">今後プロジェクトに割り当てることはできなくなります。</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.deleted" datatype="html">
+        <source>Détrompeur retiré de la bibliothèque.</source>
+        <target state="translated">装置をライブラリから削除しました。</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.error-deployed" datatype="html">
+        <source>Ce détrompeur est déployé sur un projet : détachez-le d'abord.</source>
+        <target state="translated">この装置はプロジェクトに配備されています。先に取り外してください。</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.library.error-delete" datatype="html">
+        <source>Le détrompeur n'a pas pu être retiré.</source>
+        <target state="translated">装置を削除できませんでした。</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.edit.title" datatype="html">
+        <source>Modifier le détrompeur</source>
+        <target state="translated">ポカヨケを編集</target>
+      </trans-unit>
+      <trans-unit id="pokayoke.edit.subtitle" datatype="html">
+        <source>Le code et l'origine restent ceux de l'inscription.</source>
+        <target state="translated">コードと出所は登録時のままです。</target>
+      </trans-unit>
       <trans-unit id="nav.admin-dmaic" datatype="html">
         <source>Paramètres DMAIC</source>
         <target state="translated">DMAIC 設定</target>

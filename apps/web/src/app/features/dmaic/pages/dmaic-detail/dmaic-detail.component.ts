@@ -22,6 +22,7 @@ import { DmaicResolutionComponent } from '../dmaic-resolution/dmaic-resolution.c
 import { DmaicEditDialogComponent } from '../dmaic-edit-dialog/dmaic-edit-dialog.component';
 import { DmaicMeasureDialogComponent } from '../dmaic-measure-dialog/dmaic-measure-dialog.component';
 import { DmaicPokaYokeDialogComponent } from '../dmaic-pokayoke-dialog/dmaic-pokayoke-dialog.component';
+import { PokaYokeLibraryDialogComponent } from '../pokayoke-library-dialog/pokayoke-library-dialog.component';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -284,6 +285,16 @@ export class DmaicDetailComponent implements OnInit {
       panelClass: 'qos-dialog-panel'
     });
     ref.afterClosed().subscribe(a => { if (a) this.refresh$.next(); });
+  }
+
+  /** La bibliothèque : un nom modifié se relit dans les affectations du projet. */
+  openPokaYokeLibrary(): void {
+    const ref = this.dialog.open<PokaYokeLibraryDialogComponent, void, boolean>(
+      PokaYokeLibraryDialogComponent, {
+        autoFocus: 'first-tabbable', restoreFocus: true,
+        panelClass: 'qos-dialog-panel'
+      });
+    ref.afterClosed().subscribe(changed => { if (changed) this.refresh$.next(); });
   }
 
   removeMeasure(m: MeasureResponse): void {

@@ -117,6 +117,22 @@ public class DmaicController {
         return service.getDevice(id);
     }
 
+    /** Modifier un detrompeur de la bibliotheque du client. */
+    @PutMapping("/pokayoke/{id}")
+    @RequiresPermission(Permission.DMAIC_MANAGE)
+    public DmaicDto.DeviceDetail updateDevice(@PathVariable UUID id,
+                                              @Valid @RequestBody DmaicDto.UpdateDeviceRequest req) {
+        return service.updateDevice(id, req);
+    }
+
+    /** Retirer un detrompeur de la bibliotheque du client. */
+    @DeleteMapping("/pokayoke/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @RequiresPermission(Permission.DMAIC_MANAGE)
+    public void deleteDevice(@PathVariable UUID id) {
+        service.deleteDevice(id);
+    }
+
     @GetMapping("/pokayoke/by-code/{code}")
     public DmaicDto.DeviceDetail getDeviceByCode(@PathVariable String code) {
         return service.getDeviceByCode(code);

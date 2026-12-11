@@ -1,12 +1,9 @@
 <qos-form-dialog
-  i18n-title="@@pokayoke.create.title"
-  title="Inscrire un détrompeur"
-  i18n-subtitle="@@pokayoke.create.subtitle"
-  subtitle="Une action qui empêche l'erreur de se produire devient un dispositif de votre bibliothèque, réutilisable sur un autre projet."
+  [title]="title"
+  [subtitle]="subtitle"
   [formGroup]="form"
   [submitDisabled]="form.invalid"
-  i18n-submitLabel="@@pokayoke.create.submit"
-  submitLabel="Inscrire et déployer"
+  [submitLabel]="submitLabel"
   (submitted)="submit()"
   (cancelled)="cancel()">
 
@@ -22,7 +19,7 @@
   <mat-form-field appearance="outline" class="full">
     <mat-label i18n="@@pokayoke.create.name">Nom du dispositif</mat-label>
     <input matInput formControlName="name" required [maxlength]="nameMax" data-test="nom">
-    <mat-hint i18n="@@pokayoke.create.name-hint">Repris de l'action, corrigez-le : il se lira seul dans la bibliothèque.</mat-hint>
+    <mat-hint *ngIf="!editing" i18n="@@pokayoke.create.name-hint">Repris de l'action, corrigez-le : il se lira seul dans la bibliothèque.</mat-hint>
   </mat-form-field>
 
   <div class="paire">
@@ -46,7 +43,7 @@
   <mat-form-field appearance="outline" class="full">
     <mat-label i18n="@@pokayoke.create.description">Comment il fonctionne</mat-label>
     <textarea matInput formControlName="description" rows="3" data-test="description"></textarea>
-    <mat-hint i18n="@@pokayoke.create.description-hint">Repris du texte de l'action. Celui qui le réutilisera n'aura pas votre contexte.</mat-hint>
+    <mat-hint *ngIf="!editing" i18n="@@pokayoke.create.description-hint">Repris du texte de l'action. Celui qui le réutilisera n'aura pas votre contexte.</mat-hint>
   </mat-form-field>
 
   <mat-form-field appearance="outline" class="full">

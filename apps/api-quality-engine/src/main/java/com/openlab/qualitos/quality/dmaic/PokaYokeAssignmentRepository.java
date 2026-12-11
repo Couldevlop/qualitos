@@ -11,4 +11,6 @@ public interface PokaYokeAssignmentRepository extends JpaRepository<PokaYokeAssi
     Optional<PokaYokeAssignment> findByIdAndProjectId(UUID id, UUID projectId);
 
     List<PokaYokeAssignment> findByProjectId(UUID projectId);
+
+    boolean existsByDeviceId(UUID deviceId);
 }

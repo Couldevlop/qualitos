@@ -1,0 +1,41 @@
+<h2 mat-dialog-title i18n="@@pokayoke.library.title">Bibliothèque de détrompeurs</h2>
+
+<mat-dialog-content class="library">
+  <p class="dim" i18n="@@pokayoke.library.subtitle">Le catalogue de la plateforme se lit ; les dispositifs de votre bibliothèque se modifient ou se retirent.</p>
+
+  <div *ngIf="loadError" class="banner banner-error" role="alert">{{ loadError }}</div>
+  <div *ngIf="loading" class="banner banner-info" i18n="@@dmaic.pokayoke.loading-catalog">Chargement du catalogue…</div>
+
+  <ul class="device-list" *ngIf="devices.length; else vide">
+    <li *ngFor="let d of devices" class="device-row" data-test="dispositif">
+      <code class="device-code">{{ d.code }}</code>
+      <div class="device-main">
+        <span class="device-name">{{ d.name }}</span>
+        <span class="dim device-meta">{{ typeLabel(d.type) }} / {{ mechanismLabel(d.mechanism) }}</span>
+      </div>
+      <span class="device-origin" *ngIf="d.own; else partage" i18n="@@pokayoke.library.own">Votre bibliothèque</span>
+      <ng-template #partage>
+        <span class="device-origin shared" i18n="@@pokayoke.library.shared">Catalogue</span>
+      </ng-template>
+      <ng-container *ngIf="editable(d)">
+        <button mat-icon-button (click)="edit(d)" data-test="modifier"
+                i18n-matTooltip="@@common.edit" matTooltip="Modifier"
+                i18n-aria-label="@@common.edit" aria-label="Modifier">
+          <mat-icon>edit</mat-icon>
+        </button>
+        <button mat-icon-button (click)="remove(d)" data-test="retirer"
+                i18n-matTooltip="@@common.delete" matTooltip="Supprimer"
+                i18n-aria-label="@@common.delete" aria-label="Supprimer">
+          <mat-icon>delete</mat-icon>
+        </button>
+      </ng-container>
+    </li>
+  </ul>
+  <ng-template #vide>
+    <p *ngIf="!loading && !loadError" class="dim" i18n="@@pokayoke.library.empty">Aucun dispositif dans la bibliothèque.</p>
+  </ng-template>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" (click)="close()" i18n="@@common.close">Fermer</button>
+</mat-dialog-actions>

@@ -4,8 +4,9 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 
 import { SharedModule } from '../../../../shared/shared.module';
 import { UiModule } from '../../../../shared/ui/ui.module';
+import { DeviceDetail } from '../../dmaic.types';
 import {
-  PokaYokeCreateDialogComponent, PokaYokeCreateDialogData
+  PokaYokeCreateDialogComponent, PokaYokeCreateDialogData, PokaYokeEditDialogData
 } from './pokayoke-create-dialog.component';
 
 /**
@@ -134,5 +135,65 @@ describe('PokaYokeCreateDialogComponent', () => {
     component.cancel();
 
     expect(dialogRef.close).toHaveBeenCalledWith();
+  });
+});
+
+/**
+ * La même fenêtre modifie un dispositif de la bibliothèque : le code et
+ * l'origine restent ceux de l'inscription, et la demande ne porte aucun projet.
+ */
+describe('PokaYokeCreateDialogComponent (modification)', () => {
+
+  let fixture: ComponentFixture<PokaYokeCreateDialogComponent>;
+  let component: PokaYokeCreateDialogComponent;
+  let dialogRef: jasmine.SpyObj<MatDialogRef<PokaYokeCreateDialogComponent>>;
+
+  const device: DeviceDetail = {
+    id: 'pk-1', code: 'PY-ABC-001', name: 'Gabarit asymétrique', type: 'PREVENTION',
+    mechanism: 'PHYSICAL_SHAPE', description: 'Le capot ne rentre que dans le bon sens.',
+    applicableIndustries: 'Ligne 2', examples: 'Capot moteur', implementationCost: 'low',
+    own: true, sourceReference: 'Projet DMAIC « Soudure » — action n° 2 du plan d\'actions',
+    createdAt: '2026-11-01T08:00:00Z', updatedAt: '2026-11-01T08:00:00Z'
+  };
+
+  beforeEach(async () => {
+    dialogRef = jasmine.createSpyObj<MatDialogRef<PokaYokeCreateDialogComponent>>('MatDialogRef', ['close']);
+    await TestBed.resetTestingModule().configureTestingModule({
+      declarations: [PokaYokeCreateDialogComponent],
+      imports: [SharedModule, UiModule, NoopAnimationsModule],
+      providers: [
+        { provide: MatDialogRef, useValue: dialogRef },
+        { provide: MAT_DIALOG_DATA, useValue: { device } as PokaYokeEditDialogData }
+      ]
+    }).compileComponents();
+    fixture = TestBed.createComponent(PokaYokeCreateDialogComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('reprend le dispositif et montre son origine en lecture', () => {
+    expect(component.editing).toBeTrue();
+    expect(component.form.getRawValue().name).toBe('Gabarit asymétrique');
+    expect(component.form.getRawValue().examples).toBe('Capot moteur');
+    const origine = fixture.nativeElement.querySelector('[data-test="origine"]') as HTMLElement;
+    expect(origine.textContent).toContain('action n° 2');
+    expect(fixture.nativeElement.textContent).toContain('Modifier le détrompeur');
+  });
+
+  it('rend la modification, sans projet ni origine, et garde le coût', () => {
+    component.form.controls.name.setValue('  Gabarit v2 ');
+    component.form.controls.examples.setValue('  ');
+
+    component.submit();
+
+    expect(dialogRef.close).toHaveBeenCalledWith({
+      name: 'Gabarit v2',
+      description: 'Le capot ne rentre que dans le bon sens.',
+      type: 'PREVENTION',
+      mechanism: 'PHYSICAL_SHAPE',
+      applicableIndustries: 'Ligne 2',
+      examples: undefined,
+      implementationCost: 'low'
+    });
   });
 });

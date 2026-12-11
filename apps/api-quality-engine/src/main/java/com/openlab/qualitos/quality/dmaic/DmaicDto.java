@@ -141,6 +141,21 @@ public final class DmaicDto {
             UUID projectId
     ) {}
 
+    /**
+     * Modifier un detrompeur de la bibliotheque du client. Le code et l'origine
+     * ne se modifient pas : le premier identifie le dispositif, la seconde dit
+     * d'ou il vient.
+     */
+    public record UpdateDeviceRequest(
+            @NotBlank @Size(max = 255) String name,
+            @Size(max = 4000) String description,
+            @NotNull PokaYokeType type,
+            @NotNull PokaYokeMechanism mechanism,
+            @Size(max = 500) String applicableIndustries,
+            @Size(max = 4000) String examples,
+            @Size(max = 20) String implementationCost
+    ) {}
+
     public record DeviceDetail(
             UUID id,
             String code,

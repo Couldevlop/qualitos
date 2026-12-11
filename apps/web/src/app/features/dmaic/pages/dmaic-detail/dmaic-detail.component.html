@@ -158,10 +158,16 @@
               <span i18n="@@dmaic.detail.pokayoke-title">Détrompeurs (Poka-Yoke)</span>
               ({{ assignments.length }})
             </mat-card-title>
-            <button mat-stroked-button color="primary" (click)="openAddPokaYoke()">
-              <mat-icon>add</mat-icon>
-              <span i18n="@@dmaic.detail.assign-pokayoke">Assigner un Poka-Yoke</span>
-            </button>
+            <div class="card-actions">
+              <button mat-stroked-button (click)="openPokaYokeLibrary()" data-test="bibliotheque">
+                <mat-icon>library_books</mat-icon>
+                <span i18n="@@dmaic.detail.pokayoke-library">Bibliothèque</span>
+              </button>
+              <button mat-stroked-button color="primary" (click)="openAddPokaYoke()">
+                <mat-icon>add</mat-icon>
+                <span i18n="@@dmaic.detail.assign-pokayoke">Assigner un Poka-Yoke</span>
+              </button>
+            </div>
           </mat-card-header>
           <mat-card-content>
             <ul class="assign-list" *ngIf="assignments.length; else emptyPy">

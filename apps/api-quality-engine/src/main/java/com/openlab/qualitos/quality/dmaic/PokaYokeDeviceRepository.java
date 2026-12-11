@@ -43,6 +43,12 @@ public interface PokaYokeDeviceRepository extends JpaRepository<PokaYokeDevice, 
     Optional<PokaYokeDevice> findVisibleByCode(@Param("code") String code,
                                                @Param("tenantId") UUID tenantId);
 
+    /**
+     * Un dispositif de la bibliotheque DU CLIENT, pour le modifier ou le
+     * supprimer : le catalogue partage ne se modifie pas depuis un client.
+     */
+    Optional<PokaYokeDevice> findByIdAndTenantId(UUID id, UUID tenantId);
+
     /** Pour numeroter le prochain dispositif du client. */
     long countByTenantId(UUID tenantId);
 

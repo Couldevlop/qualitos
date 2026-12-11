@@ -153,6 +153,20 @@ export interface CreateDeviceRequest {
   projectId?: string;
 }
 
+/**
+ * Modifier un détrompeur de la bibliothèque du client. Le code et l'origine ne
+ * se modifient pas.
+ */
+export interface UpdateDeviceRequest {
+  name: string;
+  description?: string;
+  type: PokaYokeType;
+  mechanism: PokaYokeMechanism;
+  applicableIndustries?: string;
+  examples?: string;
+  implementationCost?: string;
+}
+
 export type DeviceSummaryPage = SpringPage<DeviceSummary>;
 
 export interface DeviceDetail extends DeviceSummary {
