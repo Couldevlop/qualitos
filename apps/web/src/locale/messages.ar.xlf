@@ -25825,16 +25825,16 @@ historique 12 mois</source>
        مدعوم بالذكاء الاصطناعي وموثَّق عبر البلوك تشين.</target>
       </trans-unit>
       <trans-unit id="home.welcome.title" datatype="html">
-        <source>Cinq méthodes. Un seul référentiel.</source>
-        <target state="translated">خمس منهجيات. مرجع واحد.</target>
+        <source>De nombreuses méthodes. Un seul référentiel.</source>
+        <target state="translated">منهجيات عديدة. مرجع واحد.</target>
       </trans-unit>
       <trans-unit id="home.hero.slogan" datatype="html">
-        <source>Une plateforme. Cinq méthodes. Tous les secteurs.</source>
-        <target state="translated">منصة واحدة. خمس طرق. كل القطاعات.</target>
+        <source>Une plateforme. De nombreuses méthodes. Tous les secteurs.</source>
+        <target state="translated">منصة واحدة. طرق عديدة. كل القطاعات.</target>
       </trans-unit>
       <trans-unit id="home.hero.proof-methods" datatype="html">
-        <source>5 méthodes fondamentales</source>
-        <target state="translated">5 منهجيات أساسية</target>
+        <source>De nombreuses méthodes</source>
+        <target state="translated">منهجيات عديدة</target>
       </trans-unit>
       <trans-unit id="home.hero.proof-standards" datatype="html">
         <source>60+ normes outillées</source>
@@ -25861,12 +25861,12 @@ historique 12 mois</source>
         <target state="translated">مركز المعايير</target>
       </trans-unit>
       <trans-unit id="home.methods.title" datatype="html">
-        <source>Les 5 méthodes</source>
-        <target state="translated">الأساليب الخمسة</target>
+        <source>De nombreuses méthodes</source>
+        <target state="translated">منهجيات عديدة</target>
       </trans-unit>
       <trans-unit id="home.methods.subtitle" datatype="html">
-        <source>Un référentiel commun, cinq portes d’entrée.</source>
-        <target state="translated">مرجع موحَّد، خمس نقاط دخول.</target>
+        <source>Un référentiel commun, plusieurs portes d’entrée.</source>
+        <target state="translated">مرجع موحَّد، نقاط دخول متعددة.</target>
       </trans-unit>
       <trans-unit id="home.kpis.title" datatype="html">
         <source>Indicateurs clés</source>

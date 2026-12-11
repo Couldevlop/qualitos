@@ -59,17 +59,17 @@ interface QuickAction {
 export class HomeComponent implements OnInit {
 
   readonly heroEyebrow = $localize`:@@home.hero.eyebrow:Plateforme qualité totale`;
-  readonly heroTitle = $localize`:@@home.welcome.title:Cinq méthodes. Un seul référentiel.`;
+  readonly heroTitle = $localize`:@@home.welcome.title:De nombreuses méthodes. Un seul référentiel.`;
 
   /** Slogan de marque, dans la langue du lecteur. */
-  readonly heroSlogan = $localize`:@@home.hero.slogan:Une plateforme. Cinq méthodes. Tous les secteurs.`;
+  readonly heroSlogan = $localize`:@@home.hero.slogan:Une plateforme. De nombreuses méthodes. Tous les secteurs.`;
 
   /**
    * Quatre preuves courtes plutôt qu'un paragraphe : ce que la plateforme tient,
    * lisible d'un coup d'œil, sans promesse invérifiable.
    */
   readonly heroProofs = [
-    { icon: 'hub', label: $localize`:@@home.hero.proof-methods:5 méthodes fondamentales` },
+    { icon: 'hub', label: $localize`:@@home.hero.proof-methods:De nombreuses méthodes` },
     { icon: 'verified', label: $localize`:@@home.hero.proof-standards:60+ normes outillées` },
     { icon: 'psychology', label: $localize`:@@home.hero.proof-ai:IA explicable` },
     { icon: 'lock_clock', label: $localize`:@@home.hero.proof-proof:Preuves horodatées` }
