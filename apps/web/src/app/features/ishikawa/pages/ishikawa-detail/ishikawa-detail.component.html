@@ -135,10 +135,11 @@
 
       <!-- Équivalent textuel du dessin (WCAG 2.2 AA, §15.1). Masqué à l'œil,
            lu par les technologies d'assistance : une arête parcourue trait par
-           trait n'a aucun sens, et le SVG n'expose que les causes de premier
-           niveau. Ce bloc porte la hiérarchie entière, descriptions et scores
-           compris. Aucun élément focusable ici — un bouton invisible qui reçoit
-           le focus est un piège ; les commandes sont sur la figure. -->
+           trait n'a aucun sens. Depuis l'ADR 0157 le SVG porte TOUTE la
+           hiérarchie, sous-causes comprises, et chacune y est activable ; ce
+           bloc reste l'équivalent linéaire, et lui seul porte les descriptions.
+           Aucun élément focusable ici — un bouton invisible qui reçoit le focus
+           est un piège ; les commandes sont sur la figure. -->
       <div class="visually-hidden">
         <h2 i18n="@@ishikawa.detail.text-alternative">Causes du diagramme, en texte</h2>
         <ng-container *ngFor="let b of branches(d)">

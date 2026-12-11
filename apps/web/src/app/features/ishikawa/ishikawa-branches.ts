@@ -1,5 +1,6 @@
 import {
-  FishboneBranchInput
+  FishboneBranchInput,
+  FishboneCauseInput
 } from './components/ishikawa-fishbone/ishikawa-fishbone.layout';
 import { CauseCategory, IshikawaCauseResponse, IshikawaDiagramResponse } from './ishikawa.types';
 
@@ -74,25 +75,44 @@ export function buildBranchViews(diagram: IshikawaDiagramResponse): BranchView[]
 }
 
 /**
- * Réduit l'arbre de causes à ce que le dessin sait représenter : le premier
- * niveau, et le nombre de sous-causes qu'il masque.
+ * Aplatit l'arbre de causes en PARCOURS PREFIXE, chaque cause portant son rang.
+ *
+ * <p>Avant, cette fonction ne rendait que le premier niveau et, pour le reste,
+ * un simple compte : le dessin affichait « +3 » sans que rien ne permette
+ * d'ouvrir ces trois sous-causes. Elles n'étaient atteignables ni à la souris,
+ * ni au clavier, ni au lecteur d'écran — l'équivalent textuel qui porte la
+ * hiérarchie est `visually-hidden` et ne contient volontairement aucun élément
+ * focusable. Le compteur annonçait donc une profondeur inaccessible, et le
+ * 5 Pourquoi s'arrêtait au premier niveau (ADR 0157).
+ *
+ * <p>L'ordre est celui de la lecture : une parente, puis sa descendance, puis
+ * la parente suivante. C'est lui qui place une sous-cause SOUS la sienne sur
+ * l'oblique, et non en bas de la branche.
  */
 export function toFishboneBranches(view: readonly BranchView[]): FishboneBranchInput[] {
   return view.map(branche => ({
     key: branche.category,
     label: branche.label,
-    causes: branche.roots.map(n => ({
-      id: n.cause.id,
-      label: n.cause.label,
-      // Le score suit la cause jusqu'au dessin : depuis le retrait des cartes de
-      // branche, l'arête est le seul endroit où on le lit.
-      score: n.cause.rootCauseScore,
-      descendants: countDescendants(n)
-    }))
+    causes: branche.roots.flatMap(n => aplatir(n, 1))
   }));
 }
 
-/** Nombre de sous-causes, tous niveaux confondus — le dessin n'en montre que le compte. */
+/** Une cause et sa descendance, en profondeur d'abord, chacune avec son rang. */
+function aplatir(node: CauseNode, depth: number): FishboneCauseInput[] {
+  return [
+    {
+      id: node.cause.id,
+      label: node.cause.label,
+      depth,
+      // Le score suit la cause jusqu'au dessin : depuis le retrait des cartes de
+      // branche, l'arête est le seul endroit où on le lit.
+      score: node.cause.rootCauseScore
+    },
+    ...node.children.flatMap(enfant => aplatir(enfant, depth + 1))
+  ];
+}
+
+/** Nombre de sous-causes, tous niveaux confondus. */
 export function countDescendants(node: CauseNode): number {
   return node.children.reduce((somme, enfant) => somme + 1 + countDescendants(enfant), 0);
 }

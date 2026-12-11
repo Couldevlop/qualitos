@@ -86,12 +86,7 @@ export class IshikawaFishboneComponent implements OnChanges {
     const branchCount = this.branches?.length ?? 0;
     const causeCount = (this.branches ?? [])
       .reduce((sum, b) => sum + b.causes.length, 0);
-    return $localize`:@@ishikawa.diagram.desc:Arête de poisson : ${branchCount}:branches: familles de causes et ${causeCount}:causes: causes de premier niveau convergeant vers le problème. Activez une cause pour lui ajouter un sous-pourquoi ; le détail complet, sous-causes comprises, est repris en texte sous le diagramme.`;
-  }
-
-  /** Marque une cause qui en cache d'autres — la hiérarchie est dans la liste. */
-  subCountLabel(descendants: number): string {
-    return `+${descendants}`;
+    return $localize`:@@ishikawa.diagram.desc:Arête de poisson : ${branchCount}:branches: familles de causes et ${causeCount}:causes: causes, sous-causes comprises, convergeant vers le problème. Activez une cause ou une sous-cause pour lui ajouter un sous-pourquoi ; les sous-causes se lisent en retrait de leur parente.`;
   }
 
   /**

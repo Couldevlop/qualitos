@@ -384,9 +384,9 @@ export class IshikawaDetailComponent implements OnInit {
   }
 
   /**
-   * Les mêmes branches, réduites à ce que le dessin consomme : premier niveau
-   * de causes + nombre de descendants. Le tracé n'a pas besoin de l'arbre
-   * complet — il ne le représente pas (cf. arbitrage dans la couche géométrie).
+   * Les mêmes branches, aplaties à ce que le dessin consomme : les causes en
+   * parcours préfixe, chacune portant son rang. Le tracé n'a pas besoin de
+   * l'arbre lui-même — il en rend la hiérarchie par un retrait (ADR 0157).
    */
   fishboneBranches(d: IshikawaDiagramResponse): FishboneBranchInput[] {
     this.branches(d);

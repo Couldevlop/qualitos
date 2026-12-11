@@ -174,17 +174,42 @@ describe('IshikawaDetailComponent (arête de poisson)', () => {
     expect(host().textContent).toContain('Gamme obsolète');
   });
 
-  it('compte les sous-causes au lieu de les tracer', () => {
+  /**
+   * LA CHAINE DE 5 POURQUOI EST ATTEIGNABLE JUSQU'AU BOUT.
+   *
+   * <p>C'est la plainte de recette : le dialogue de sous-cause se rattachait
+   * toujours a la cause de premier niveau. La cause n'etait pas dans le
+   * dialogue — `onCauseActivate` resout n'importe quel rang — mais dans le
+   * DESSIN, qui ne portait que le premier niveau. Rien d'autre n'etait donc
+   * cliquable, et le compteur « +2 » annoncait deux niveaux qu'aucun geste ne
+   * pouvait ouvrir : l'equivalent textuel qui les porte est `visually-hidden`
+   * et sans element focusable (ADR 0157).
+   *
+   * <p>Ce banc monte la VRAIE arete, pas une doublure.
+   */
+  it('trace la chaîne entière et rattache le dialogue à la sous-cause activée', () => {
     setup(diagram('SIX_M', [
       cause({ id: 'c-1', category: 'METHODS', label: 'Gamme obsolète' }),
       cause({ id: 'c-2', category: 'METHODS', label: 'Non relue', parentId: 'c-1' }),
       cause({ id: 'c-3', category: 'METHODS', label: 'Pas de revue', parentId: 'c-2' })
     ]));
 
-    // Un seul trait — la cause racine de la branche — et le compteur dit que
-    // deux niveaux sont dépliés plus bas, dans la carte de branche.
-    expect(host().querySelectorAll('.fishbone__tick').length).toBe(1);
-    expect(host().querySelector('.fishbone__sub')!.textContent).toContain('+2');
+    // Trois traits : les trois niveaux sont dessines, et plus de compteur.
+    expect(host().querySelectorAll('.fishbone__tick').length).toBe(3);
+    expect(host().querySelectorAll('.fishbone__sub').length).toBe(0);
+
+    const groupes = host().querySelectorAll('.fishbone__cause-group');
+    expect(groupes.length).toBe(3);
+
+    const ouvrir = spyOn(component, 'openAddSubCause');
+    // Le TROISIEME groupe, soit le plus profond : l'ordre du dessin est celui
+    // de la lecture, une parente puis sa descendance.
+    (groupes[2] as HTMLElement).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+    expect(ouvrir).toHaveBeenCalled();
+    expect(ouvrir.calls.mostRecent().args[1].id)
+      .withContext('le dialogue se rattache à la sous-cause activée, pas à sa racine')
+      .toBe('c-3');
   });
 
   it('a retiré les cartes de branche au profit du dessin', () => {
