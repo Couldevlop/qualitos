@@ -112,7 +112,7 @@ significatif ou changement d'hébergement.
 | Vidage quotidien des bases (`pg_dump -Fc`) à 02h00 UTC, plus les rôles globaux | En place | `infra/k8s/deps/60-backup.yaml` |
 | Rétention de 14 jours | En place | `infra/k8s/deps/60-backup.yaml` |
 | Vidage de sûreté avant chaque mise à jour | En place | `docs/adr/0058-exploitation-de-la-production.md`, `docs/runbooks/sauvegarde-et-restauration.md` |
-| **Tests de restauration périodiques**, au moins un par trimestre, sur une base jetable ; chaque test donne un compte rendu dans `docs/smsi/preuves/` | Règle adoptée ; dernier test antérieur documenté : 2026-08-15 (`docs/adr/0058-exploitation-de-la-production.md`) | `preuves/README.md` |
+| **Tests de restauration périodiques**, au moins un par trimestre, sur une base jetable ; chaque test donne un compte rendu dans `docs/smsi/preuves/` | Règle adoptée ; dernier test : 2026-12-11, conforme (`preuves/2026-12-11-test-restauration.md`) | `preuves/README.md` |
 | **Copie hors serveur** des vidages et des pièces jointes | **À décider** : la direction a écarté S3 et reporté le choix d'un autre moyen (« plus tard »). Risque accepté temporairement (R-01) | Outillage existant : `infra/k8s/deps/61-backup-offsite.yaml`, `docs/adr/0085-un-paquet-hors-ligne-signe-et-une-copie-hors-serveur.md` |
 | Sauvegarde des pièces jointes (MinIO) | **À produire** | Absentes des vidages (`docs/runbooks/sauvegarde-et-restauration.md`) |
 | Base vectorielle (Qdrant) | Non sauvegardée : se reconstruit par réindexation | `docs/runbooks/sauvegarde-et-restauration.md` |
