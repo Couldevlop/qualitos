@@ -157,17 +157,29 @@ public class CapaService implements OpenNonConformityPort {
     public Page<CapaDto.CaseResponse> findAll(CapaStatus status, CapaCriticity criticity,
                                               UUID ownerId, LocalDate dueBefore,
                                               Pageable pageable) {
+        return findAll(status, criticity, ownerId, dueBefore, null, pageable);
+    }
+
+    /**
+     * Le registre filtré par statut, criticité, pilote, échéance limite et
+     * origine du dossier, en base : la pagination reste juste.
+     */
+    @Transactional(readOnly = true)
+    public Page<CapaDto.CaseResponse> findAll(CapaStatus status, CapaCriticity criticity,
+                                              UUID ownerId, LocalDate dueBefore,
+                                              CapaSourceType sourceType, Pageable pageable) {
         UUID tenantId = requireTenantId();
         Optional<UUID> seulement = CapaScope.restriction(scope);
         if (seulement.isPresent()) {
             return caseRepository
                     .findConcerning(tenantId, status, criticity, ownerId, dueBefore,
-                            seulement.get(), pageable)
+                            sourceType, seulement.get(), pageable)
                     .map(c -> toResponse(c, false));
         }
         Page<CapaCase> page;
-        if (criticity != null || ownerId != null || dueBefore != null) {
-            page = caseRepository.search(tenantId, status, criticity, ownerId, dueBefore, pageable);
+        if (criticity != null || ownerId != null || dueBefore != null || sourceType != null) {
+            page = caseRepository.search(tenantId, status, criticity, ownerId, dueBefore,
+                    sourceType, pageable);
         } else {
             page = status != null
                     ? caseRepository.findByTenantIdAndStatus(tenantId, status, pageable)

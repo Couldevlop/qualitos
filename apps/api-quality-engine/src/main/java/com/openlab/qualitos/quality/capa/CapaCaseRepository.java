@@ -33,6 +33,7 @@ public interface CapaCaseRepository extends JpaRepository<CapaCase, UUID> {
               and (:criticity is null or c.criticity = :criticity)
               and (:ownerId is null or c.ownerId = :ownerId)
               and (cast(:dueBefore as date) is null or (c.dueDate is not null and c.dueDate <= :dueBefore))
+              and (:sourceType is null or c.sourceType = :sourceType)
               and (c.ownerId = :user
                    or c.verificationAssigneeId = :user
                    or exists (select a.id from CapaAction a
@@ -43,6 +44,7 @@ public interface CapaCaseRepository extends JpaRepository<CapaCase, UUID> {
                                   @Param("criticity") CapaCriticity criticity,
                                   @Param("ownerId") UUID ownerId,
                                   @Param("dueBefore") LocalDate dueBefore,
+                                  @Param("sourceType") CapaSourceType sourceType,
                                   @Param("user") UUID user, Pageable pageable);
 
     /**
@@ -57,6 +59,8 @@ public interface CapaCaseRepository extends JpaRepository<CapaCase, UUID> {
      * UN DOSSIER SANS ÉCHÉANCE EST ÉCARTÉ : on demande « ce qui tombe avant le
      * 15 », et un dossier qui ne tombe jamais n'est pas une réponse à cette
      * question.
+     *
+     * <p>{@code sourceType} retient les dossiers nés d'une origine donnée.
      */
     @Query("""
             select c from CapaCase c
@@ -65,11 +69,13 @@ public interface CapaCaseRepository extends JpaRepository<CapaCase, UUID> {
               and (:criticity is null or c.criticity = :criticity)
               and (:ownerId is null or c.ownerId = :ownerId)
               and (cast(:dueBefore as date) is null or (c.dueDate is not null and c.dueDate <= :dueBefore))
+              and (:sourceType is null or c.sourceType = :sourceType)
             """)
     Page<CapaCase> search(@Param("tenantId") UUID tenantId, @Param("status") CapaStatus status,
                           @Param("criticity") CapaCriticity criticity,
                           @Param("ownerId") UUID ownerId,
-                          @Param("dueBefore") LocalDate dueBefore, Pageable pageable);
+                          @Param("dueBefore") LocalDate dueBefore,
+                          @Param("sourceType") CapaSourceType sourceType, Pageable pageable);
 
     /**
      * Les dossiers clos d'un tenant, du plus récent au plus ancien.

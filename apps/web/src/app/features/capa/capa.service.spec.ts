@@ -322,6 +322,20 @@ describe('CapaService (API réelle)', () => {
     req.flush({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 50 });
   });
 
+  it('transmet le filtre de source au serveur, et rien sans filtre', () => {
+    service.listCases(0, 50, undefined, undefined, undefined, undefined, 'RISK').subscribe();
+    const req = http.expectOne(r => r.url === base);
+    expect(req.request.params.get('sourceType')).toBe('RISK');
+    expect(req.request.params.has('status')).toBeFalse();
+    expect(req.request.params.has('dueBefore')).toBeFalse();
+    req.flush({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 50 });
+
+    service.listCases(0, 50).subscribe();
+    const sans = http.expectOne(r => r.url === base);
+    expect(sans.request.params.has('sourceType')).toBeFalse();
+    sans.flush({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 50 });
+  });
+
   it('lit un cas par son identifiant', (done) => {
     service.getCase('c1').subscribe(c => {
       expect(c.id).toBe('c1');

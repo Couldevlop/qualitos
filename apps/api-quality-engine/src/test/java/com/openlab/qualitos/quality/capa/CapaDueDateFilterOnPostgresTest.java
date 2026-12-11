@@ -103,11 +103,11 @@ class CapaDueDateFilterOnPostgresTest {
     @Test
     void leFiltreRetientLeJourChoisiEtCeQuiPrecede() {
         Page<CapaCase> page = cases.search(tenant, null, null, null,
-                LocalDate.of(2026, 11, 20), PageRequest.of(0, 2));
+                LocalDate.of(2026, 11, 20), null, PageRequest.of(0, 2));
 
         assertThat(page.getTotalElements()).isEqualTo(3);
         assertThat(cases.search(tenant, null, null, null,
-                        LocalDate.of(2026, 11, 20), PageRequest.of(0, 20))
+                        LocalDate.of(2026, 11, 20), null, PageRequest.of(0, 20))
                 .getContent())
                 .extracting(CapaCase::getTitle)
                 .containsExactlyInAnyOrder("échoit l'avant-veille", "échoit la veille",
@@ -116,7 +116,7 @@ class CapaDueDateFilterOnPostgresTest {
 
     @Test
     void sansFiltreLeRegistreRendTout() {
-        assertThat(cases.search(tenant, null, null, null, null, PageRequest.of(0, 20))
+        assertThat(cases.search(tenant, null, null, null, null, null, PageRequest.of(0, 20))
                 .getTotalElements())
                 .isEqualTo(5);
     }
@@ -124,7 +124,7 @@ class CapaDueDateFilterOnPostgresTest {
     @Test
     void laListeDeCeuxQuiMeConcernentFiltreDeLaMemeFacon() {
         Page<CapaCase> page = cases.findConcerning(tenant, null, null, null,
-                LocalDate.of(2026, 11, 20), pilote, PageRequest.of(0, 2));
+                LocalDate.of(2026, 11, 20), null, pilote, PageRequest.of(0, 2));
 
         assertThat(page.getTotalElements()).isEqualTo(3);
     }
@@ -132,9 +132,25 @@ class CapaDueDateFilterOnPostgresTest {
     @Test
     void unAutreClientNeVoitRien() {
         assertThat(cases.search(UUID.randomUUID(), null, null, null,
-                        LocalDate.of(2026, 11, 20), PageRequest.of(0, 20))
+                        LocalDate.of(2026, 11, 20), null, PageRequest.of(0, 20))
                 .getTotalElements())
                 .isZero();
+    }
+
+    @Test
+    void leFiltreParOrigineTientSurLeVraiServeur() {
+        assertThat(cases.search(tenant, null, null, null, null, CapaSourceType.OTHER,
+                        PageRequest.of(0, 2))
+                .getTotalElements())
+                .isEqualTo(5);
+        assertThat(cases.search(tenant, null, null, null, null, CapaSourceType.RISK,
+                        PageRequest.of(0, 20))
+                .getTotalElements())
+                .isZero();
+        assertThat(cases.findConcerning(tenant, null, null, null, null, CapaSourceType.OTHER,
+                        pilote, PageRequest.of(0, 2))
+                .getTotalElements())
+                .isEqualTo(5);
     }
 
     private void dossier(String titre, LocalDate echeance) {

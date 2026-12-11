@@ -54,7 +54,7 @@ class CapaControllerTest {
 
     @Test @WithMockUser(roles = "QUALITY_MANAGER")
     void list_returns200() throws Exception {
-        when(service.findAll(any(), any(), any(), any(), any(Pageable.class)))
+        when(service.findAll(any(), any(), any(), any(), any(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(caseResp(CapaStatus.OPEN))));
         mockMvc.perform(get("/api/v1/capa/cases"))
                 .andExpect(status().isOk())
@@ -132,7 +132,7 @@ class CapaControllerTest {
 
     @Test @WithMockUser(roles = "QUALITY_MANAGER")
     void list_withFilter() throws Exception {
-        when(service.findAll(eq(CapaStatus.CLOSED), isNull(), isNull(), isNull(),
+        when(service.findAll(eq(CapaStatus.CLOSED), isNull(), isNull(), isNull(), isNull(),
                              any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(caseResp(CapaStatus.CLOSED))));
         mockMvc.perform(get("/api/v1/capa/cases").param("status", "CLOSED"))
@@ -143,7 +143,7 @@ class CapaControllerTest {
     @Test @WithMockUser(roles = "QUALITY_MANAGER")
     void list_withCriticityFilter() throws Exception {
         when(service.findAll(eq(CapaStatus.CLOSED), eq(CapaCriticity.HIGH), isNull(), isNull(),
-                             any(Pageable.class)))
+                             isNull(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(caseResp(CapaStatus.CLOSED))));
         mockMvc.perform(get("/api/v1/capa/cases").param("status", "CLOSED").param("criticity", "HIGH"))
                 .andExpect(status().isOk())
@@ -155,7 +155,7 @@ class CapaControllerTest {
     @Test @WithMockUser(roles = "QUALITY_MANAGER")
     void list_filtreParPilote_passeLeCompteAuService() throws Exception {
         UUID pilote = UUID.randomUUID();
-        when(service.findAll(isNull(), isNull(), eq(pilote), isNull(), any(Pageable.class)))
+        when(service.findAll(isNull(), isNull(), eq(pilote), isNull(), isNull(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(caseResp(CapaStatus.OPEN))));
         mockMvc.perform(get("/api/v1/capa/cases").param("ownerId", pilote.toString()))
                 .andExpect(status().isOk())
@@ -170,12 +170,29 @@ class CapaControllerTest {
     @Test @WithMockUser(roles = "QUALITY_MANAGER")
     void list_filtreParEcheanceLimite_passeLaDateAuService() throws Exception {
         when(service.findAll(isNull(), isNull(), isNull(),
-                             eq(LocalDate.parse("2026-12-15")), any(Pageable.class)))
+                             eq(LocalDate.parse("2026-12-15")), isNull(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(caseResp(CapaStatus.OPEN))));
 
         mockMvc.perform(get("/api/v1/capa/cases").param("dueBefore", "2026-12-15"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].id").value(CAPA.toString()));
+    }
+
+    @Test @WithMockUser(roles = "QUALITY_MANAGER")
+    void list_filtreParOrigine_passeLaSourceAuService() throws Exception {
+        when(service.findAll(isNull(), isNull(), isNull(), isNull(),
+                             eq(CapaSourceType.DMAIC_PROJECT), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(caseResp(CapaStatus.OPEN))));
+
+        mockMvc.perform(get("/api/v1/capa/cases").param("sourceType", "DMAIC_PROJECT"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(CAPA.toString()));
+    }
+
+    @Test @WithMockUser(roles = "QUALITY_MANAGER")
+    void list_origineInconnue_est_refusee() throws Exception {
+        mockMvc.perform(get("/api/v1/capa/cases").param("sourceType", "INCONNUE"))
+                .andExpect(status().isBadRequest());
     }
 
     /** Une date illisible se refuse : un filtre silencieusement ignore mentirait. */

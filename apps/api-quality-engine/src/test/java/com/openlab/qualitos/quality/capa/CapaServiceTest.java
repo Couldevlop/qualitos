@@ -107,7 +107,7 @@ class CapaServiceTest {
     @Test
     void findAll_byCriticity_filtersInTheDatabase() {
         Pageable p = PageRequest.of(0, 10);
-        when(caseRepo.search(TENANT, CapaStatus.OPEN, CapaCriticity.CRITICAL, null, null, p))
+        when(caseRepo.search(TENANT, CapaStatus.OPEN, CapaCriticity.CRITICAL, null, null, null, p))
                 .thenReturn(new PageImpl<>(List.of(capa(TENANT, CapaStatus.OPEN))));
         assertThat(service.findAll(CapaStatus.OPEN, CapaCriticity.CRITICAL, p).getContent()).hasSize(1);
         verify(caseRepo, never()).findByTenantIdAndStatus(any(), any(), any());
@@ -124,10 +124,23 @@ class CapaServiceTest {
     void findAll_byDueBefore_filtersInTheDatabase() {
         Pageable p = PageRequest.of(0, 10);
         LocalDate limite = LocalDate.parse("2026-12-15");
-        when(caseRepo.search(TENANT, null, null, null, limite, p))
+        when(caseRepo.search(TENANT, null, null, null, limite, null, p))
                 .thenReturn(new PageImpl<>(List.of(capa(TENANT, CapaStatus.OPEN))));
 
         assertThat(service.findAll(null, null, null, limite, p).getContent()).hasSize(1);
+
+        verify(caseRepo, never()).findByTenantId(any(), any());
+        verify(caseRepo, never()).findByTenantIdAndStatus(any(), any(), any());
+    }
+
+    @Test
+    void findAll_bySourceType_filtersInTheDatabase() {
+        Pageable p = PageRequest.of(0, 10);
+        when(caseRepo.search(TENANT, null, null, null, null, CapaSourceType.RISK, p))
+                .thenReturn(new PageImpl<>(List.of(capa(TENANT, CapaStatus.OPEN))));
+
+        assertThat(service.findAll(null, null, null, null, CapaSourceType.RISK, p).getContent())
+                .hasSize(1);
 
         verify(caseRepo, never()).findByTenantId(any(), any());
         verify(caseRepo, never()).findByTenantIdAndStatus(any(), any(), any());

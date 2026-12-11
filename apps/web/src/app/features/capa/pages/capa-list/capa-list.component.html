@@ -29,6 +29,13 @@
         <mat-option *ngFor="let c of criticities" [value]="c">{{ criticityLabel(c) }}</mat-option>
       </mat-select>
     </mat-form-field>
+    <mat-form-field appearance="outline" class="status-filter">
+      <mat-label i18n="@@capa.list.filter-source">Filtrer par source</mat-label>
+      <mat-select [formControl]="sourceFilter" data-test="filtre-source">
+        <mat-option [value]="''" i18n="@@common.all">Toutes</mat-option>
+        <mat-option *ngFor="let s of sources" [value]="s">{{ sourceLabel(s) }}</mat-option>
+      </mat-select>
+    </mat-form-field>
     <!-- CE QUI TOMBE AVANT UNE DATE. Le filtre part au serveur, qui pagine :
          trier la colonne Échéance ne répondait que pour la page affichée. -->
     <mat-form-field appearance="outline" class="status-filter">
