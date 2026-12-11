@@ -48,8 +48,8 @@ ce que les clients demandent, et c'est ce qui doit être traité avant.
   d'un autre moyen de copie hors serveur reporté (« plus tard »).
 - **Acceptation temporaire** : justifiée tant que la préproduction ne contient
   que des jeux de recette. Gravité 4 : la méthode exige une mesure
-  compensatoire ; celle retenue est que **ce risque devient bloquant pour
-  l'entrée de la première donnée réelle de client**.
+  compensatoire ; celle **proposée (à valider)** est que ce risque devienne
+  bloquant pour l'entrée de la première donnée réelle de client.
 - **Date de revue** : 2027-03-11, ou avant toute donnée réelle (**à valider**).
 - **Mesures possibles (à décider)** : montage distant via `QOS_BACKUP_DIR`, copie
   chiffrée vers un second serveur ou un autre fournisseur ; l'outillage
@@ -86,9 +86,10 @@ ce que les clients demandent, et c'est ce qui doit être traité avant.
 ### R-05 — Pièces jointes et index vectoriel non sauvegardés
 
 - **Constat** : MinIO et Qdrant ne sont pas dans les vidages
-  (`infra/k8s/deps/61-backup-offsite.yaml`, en-tête).
-- **Traitement** : inclure MinIO dans la sauvegarde ; documenter que Qdrant se
-  reconstruit à partir des sources (**à vérifier**). **Annexe A** : 8.13.
+  (`docs/runbooks/sauvegarde-et-restauration.md`) ; ce runbook indique que
+  Qdrant se reconstruit par réindexation.
+- **Traitement** : inclure MinIO dans la sauvegarde ; éprouver une
+  réindexation de Qdrant. **Annexe A** : 8.13.
 - **Propriétaire** : responsable technique.
 
 ### R-06 — Accès privilégiés non tracés

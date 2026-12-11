@@ -114,7 +114,8 @@ significatif ou changement d'hébergement.
 | Vidage de sûreté avant chaque mise à jour | En place | `docs/adr/0058-exploitation-de-la-production.md`, `docs/runbooks/sauvegarde-et-restauration.md` |
 | **Tests de restauration périodiques**, au moins un par trimestre, sur une base jetable ; chaque test donne un compte rendu dans `docs/smsi/preuves/` | Règle adoptée ; dernier test antérieur documenté : 2026-08-15 (`docs/adr/0058-exploitation-de-la-production.md`) | `preuves/README.md` |
 | **Copie hors serveur** des vidages et des pièces jointes | **À décider** : la direction a écarté S3 et reporté le choix d'un autre moyen (« plus tard »). Risque accepté temporairement (R-01) | Outillage existant : `infra/k8s/deps/61-backup-offsite.yaml`, `docs/adr/0085-un-paquet-hors-ligne-signe-et-une-copie-hors-serveur.md` |
-| Sauvegarde des pièces jointes (MinIO) et de la base vectorielle (Qdrant) | **À produire** | Absentes des vidages (`infra/k8s/deps/61-backup-offsite.yaml`, en-tête) |
+| Sauvegarde des pièces jointes (MinIO) | **À produire** | Absentes des vidages (`docs/runbooks/sauvegarde-et-restauration.md`) |
+| Base vectorielle (Qdrant) | Non sauvegardée : se reconstruit par réindexation | `docs/runbooks/sauvegarde-et-restauration.md` |
 | Chiffrement des vidages | **À produire** | — |
 | Alerte en cas d'échec d'une sauvegarde | **À produire** | — |
 
@@ -132,7 +133,7 @@ couvrent une erreur logique, pas la perte du nœud ni un rançongiciel
 | Toute exception est motivée, datée et revue à échéance ; une exception échue est soit levée, soit reconduite par écrit | Partiel : exceptions motivées, mais l'entrée `CVE-2026-111943` a dépassé sa date de revue du 2026-11-21 sans revue écrite | `.trivyignore` |
 | Délais de correction : Critique 7 jours, Haute 30 jours, Moyenne 90 jours | **À décider** (valeurs proposées) | — |
 | Test d'intrusion externe annuel (web, API, isolation entre clients, Keycloak) | **À produire** | `docs/ROADMAP-vers-100.md` |
-| Point de contact pour la divulgation : `security.txt` | En place à la publication du site | `apps/site/.well-known/security.txt` |
+| Point de contact pour la divulgation : `security.txt` (`contact@qualitos.fr`) | Versionné ; en ligne après fusion et déploiement du site | `apps/site/.well-known/security.txt` |
 | Veille (avis CERT-FR, éditeurs des composants) | **À produire** | — |
 
 ## 6. Politique de développement sécurisé (mesures 8.25 à 8.29, 8.32)
@@ -161,7 +162,6 @@ couvrent une erreur logique, pas la perte du nœud ni un rançongiciel
 | Débit, quota et taille des requêtes bornés par client | En place | `docs/adr/0017-ai-guardrails-llm-dos.md` |
 | Les données des clients ne servent pas à entraîner des modèles ; engagement contractuel | **À produire** : clause du DPA en cours de rédaction (docs/contrats/) ; vérifier les conditions de chaque fournisseur | — |
 | Durée de conservation des journaux de requêtes (redactées) | **À décider** | `apps/ai-service/infrastructure/persistence/json_prompt_audit_logger.py` |
-| Usage d'assistants d'IA par l'équipe de développement : pas de données de clients ni de secrets dans les requêtes | **À décider** | — |
 
 ## 8. Politique fournisseurs (mesures 5.19 à 5.23)
 

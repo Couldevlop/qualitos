@@ -24,7 +24,8 @@ clients est en cours de rédaction (docs/contrats/).
 | --- | --- | --- | --- | --- | --- | --- |
 | **GitHub** (Microsoft) | Code source, CI (GitHub Actions), registre d'images `ghcr.io` | Code, images, journaux de CI ; aucune donnée de client (jeux de recette seulement) | États-Unis (**à confirmer**) | Transfert hors UE à encadrer (CCT / cadre UE-États-Unis) | `.github/workflows/cd-preprod.yml`, `infra/k8s/qualitos/values.yaml` | MFA de tous les comptes ; décision sur le dépôt public (R-04) |
 | **OVH** | DNS du domaine `qualitos.fr` ; boîte `contact@qualitos.fr` ; relais SMTP du formulaire de contact du site | Messages des prospects et des correspondants (nom, adresse, contenu) | France (**à confirmer** pour l'offre courriel) | UE ; DPA OVH à archiver | `docs/runbooks/site-qualitos-fr.md`, `infra/k8s/site/deploy.sh` | Également canal de signalement de sécurité (`contact@qualitos.fr`) |
-| **Let's Encrypt** (ISRG) | Certificats TLS | Noms de domaine | États-Unis | Aucune donnée personnelle | `infra/k8s/qualitos/values-preprod.yaml` (`letsencrypt-prod`) | — |
+| **Let's Encrypt** (ISRG) | Certificats TLS | Noms de domaine | États-Unis (**à confirmer**) | Aucune donnée personnelle |
+| **Google Fonts** | Polices du site de présentation, chargées par le navigateur du visiteur | Adresse IP et en-têtes du navigateur des visiteurs du site | **À confirmer** (transfert hors UE possible) | Base juridique à confirmer ; alternative : héberger les polices sur le site | `apps/site/nginx.conf` (CSP : `fonts.googleapis.com`, `fonts.gstatic.com`) | **À décider** | `infra/k8s/qualitos/values-preprod.yaml` (`letsencrypt-prod`) | — |
 | **Chainguard**, registres d'images publics | Images de base | Aucune | — | Aucune donnée | Dockerfiles, `docs/adr/0047-base-python-chainguard.md` | Suivi chaîne d'approvisionnement (5.21) |
 
 ## 3. Composants sans sous-traitant
