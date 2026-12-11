@@ -252,49 +252,18 @@
             </p>
           </div>
 
-          <!-- LA CHAINE, et non plus une carte de controle.
-         Le titre dit « QualitOS le relie » : la figure doit montrer LE LIEN.
-         La carte disait « derive detectee » -- vrai, mais c'est une
-         statistique parmi d'autres, elle demande de savoir lire une carte,
-         et l'anneau du referentiel, plus bas, dit deja le modele. Celle-ci
-         dit le PARCOURS : ce que le client signale a un bout, ce que
-         l'auditeur reclame a l'autre, et tout ce qui tient entre les deux.
-
-         EN HTML ET NON EN SVG : un viewBox ne se replie pas. Six libelles
-         dans une boite de 1200 unites tombent a quatre pixels de haut sur un
-         telephone, illisibles, et aucune media query ne rattrape cela --
-         viewBox ne s'ecrit pas en CSS. Une liste, elle, passe a deux
-         colonnes toute seule, se lit au lecteur d'ecran, et se copie.
-
-         ET CE SONT DES LIENS. Six boites arrondies, bordees, dont la premiere
-         porte l'orange exact du bouton de demonstration : c'est la forme d'un
-         bouton. Inertes, elles promettaient un clic qu'elles ne tenaient pas.
-         Chacune mene donc a la section qui l'explique -- la chaine devient le
-         sommaire de la page au lieu d'en etre le trompe-l'oeil. -->
-          <ol class="chaine">
-            <li class="chaine__maillon chaine__maillon--depart">
-              <a href="#modules">Réclamation client</a>
-            </li>
-            <li class="chaine__maillon">
-              <a href="#modules">Non-conformité</a>
-            </li>
-            <li class="chaine__maillon">
-              <a href="#referentiel">Cause racine</a>
-            </li>
-            <li class="chaine__maillon">
-              <a href="#modules">Action corrective</a>
-            </li>
-            <li class="chaine__maillon">
-              <a href="#securite">Preuve signée</a>
-            </li>
-            <li class="chaine__maillon chaine__maillon--fin">
-              <a href="#normes">ISO 9001 § 10.2</a>
-            </li>
-          </ol>
-          <p class="chaine__bouts">
-            <span>ce que le client signale</span>
-            <span>ce que l'auditeur réclame</span>
-          </p>
+          <figure class="ecran ecran--clair">
+            <img
+              src="assets/ecran-tableau-de-bord.jpg"
+              width="1512"
+              height="640"
+              fetchpriority="high"
+              decoding="async"
+              alt="Tableau de bord QualitOS : tendance de la qualité globale
+                   sur douze mois face à sa cible de 90 %, et Pareto des
+                   défauts par catégorie."
+            />
+          </figure>
 
           <!-- Ce pied de héros disait les cinq méthodes, et le titre avec lui. Il dit
          désormais la couverture entière, sinon l'accroche promet tout le
