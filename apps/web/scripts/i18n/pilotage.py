@@ -49,9 +49,9 @@ TRANSLATIONS = {
     # accroche au-dessus du titre. Le titre lui-meme s'adresse au lecteur dans SA
     # langue — un utilisateur francais lisait jusqu'ici une phrase anglaise en
     # capitales sur toute la largeur de son ecran d'accueil.
-    'home.welcome.title': ('Cinq méthodes. Un seul référentiel.', 'Five methods. One single repository.', 'Cinco métodos. Un único repositorio.', 'خمس منهجيات. مرجع واحد.', '5つの手法。ひとつの基準。', '五种方法。一个共同基准。'),
-    'home.hero.slogan': ('Une plateforme. Cinq méthodes. Tous les secteurs.', 'One platform. Five methods. Every industry.', 'Una plataforma. Cinco métodos. Todos los sectores.', 'منصة واحدة. خمس طرق. كل القطاعات.', 'ひとつのプラットフォーム。5つの手法。あらゆる業界へ。', '一个平台。五种方法。覆盖所有行业。'),
-    'home.hero.proof-methods': ('5 méthodes fondamentales', '5 fundamental methods', '5 métodos fundamentales', '5 منهجيات أساسية', '5つの基本手法', '5 种基础方法'),
+    'home.welcome.title': ('De nombreuses méthodes. Un seul référentiel.', 'Many methods. One single repository.', 'Muchos métodos. Un único repositorio.', 'منهجيات عديدة. مرجع واحد.', '多彩な手法。ひとつの基準。', '多种方法。一个共同基准。'),
+    'home.hero.slogan': ('Une plateforme. De nombreuses méthodes. Tous les secteurs.', 'One platform. Many methods. Every industry.', 'Una plataforma. Muchos métodos. Todos los sectores.', 'منصة واحدة. طرق عديدة. كل القطاعات.', 'ひとつのプラットフォーム。多彩な手法。あらゆる業界へ。', '一个平台。多种方法。覆盖所有行业。'),
+    'home.hero.proof-methods': ('De nombreuses méthodes', 'Many methods', 'Muchos métodos', 'منهجيات عديدة', '多彩な手法', '多种方法'),
     'home.hero.proof-standards': ('60+ normes outillées', '60+ standards covered', '60+ normas cubiertas', 'أكثر من 60 معياراً', '60以上の規格に対応', '覆盖 60+ 标准'),
     'home.hero.proof-ai': ('IA explicable', 'Explainable AI', 'IA explicable', 'ذكاء اصطناعي قابل للتفسير', '説明可能なAI', '可解释的人工智能'),
     'home.hero.proof-proof': ('Preuves horodatées', 'Time-stamped evidence', 'Pruebas con sello de tiempo', 'أدلة موقّتة', 'タイムスタンプ付きの証跡', '带时间戳的证据'),
@@ -59,8 +59,8 @@ TRANSLATIONS = {
     'home.hero.eyebrow': ('Plateforme qualité totale', 'Total quality platform', 'Plataforma de calidad total', 'منصة الجودة الشاملة', 'トータルクオリティ・プラットフォーム', '全面质量平台'),
     'home.hero.cta-dashboard': ('Ouvrir le tableau de bord', 'Open dashboard', 'Abrir el panel', 'فتح لوحة المعلومات', 'ダッシュボードを開く', '打开仪表盘'),
     'home.hero.cta-standards': ('Standards Hub', 'Standards Hub', 'Standards Hub', 'مركز المعايير', '規格ハブ', '标准中心'),
-    'home.methods.title': ('Les 5 méthodes', 'The 5 methods', 'Los 5 métodos', 'الأساليب الخمسة', '5つの手法', '五大方法'),
-    'home.methods.subtitle': ('Un référentiel commun, cinq portes d’entrée.', 'One shared repository, five entry points.', 'Un repositorio común, cinco puntos de entrada.', 'مرجع موحَّد، خمس نقاط دخول.', '共通リポジトリ、5つの入口。', '统一的库，五个入口。'),
+    'home.methods.title': ('De nombreuses méthodes', 'Many methods', 'Muchos métodos', 'منهجيات عديدة', '多彩な手法', '多种方法'),
+    'home.methods.subtitle': ('Un référentiel commun, plusieurs portes d’entrée.', 'One shared repository, many entry points.', 'Un repositorio común, muchos puntos de entrada.', 'مرجع موحَّد، نقاط دخول متعددة.', '共通リポジトリ、多くの入口。', '统一的库，多个入口。'),
     'home.kpis.title': ('Indicateurs clés', 'Key indicators', 'Indicadores clave', 'المؤشرات الرئيسية', '主要指標', '关键指标'),
     'home.kpis.subtitle': ('Vue d’ensemble — détail dans le tableau de bord.', 'Overview — details in the dashboard.', 'Resumen — detalles en el panel.', 'نظرة عامة — التفاصيل في لوحة المعلومات.', '概要 — 詳細はダッシュボードへ。', '概览 — 详情见仪表盘。'),
     'home.kpi.open-pdca': ('Cycles PDCA en cours', 'PDCA cycles in progress', 'Ciclos PDCA en curso', 'دورات PDCA الجارية', '進行中のPDCAサイクル', '进行中的 PDCA 循环'),

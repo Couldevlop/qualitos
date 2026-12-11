@@ -25829,16 +25829,16 @@ historique 12 mois</source>
        由 AI 增强并通过区块链认证。</target>
       </trans-unit>
       <trans-unit id="home.welcome.title" datatype="html">
-        <source>Cinq méthodes. Un seul référentiel.</source>
-        <target state="translated">五种方法。一个共同基准。</target>
+        <source>De nombreuses méthodes. Un seul référentiel.</source>
+        <target state="translated">多种方法。一个共同基准。</target>
       </trans-unit>
       <trans-unit id="home.hero.slogan" datatype="html">
-        <source>Une plateforme. Cinq méthodes. Tous les secteurs.</source>
-        <target state="translated">一个平台。五种方法。覆盖所有行业。</target>
+        <source>Une plateforme. De nombreuses méthodes. Tous les secteurs.</source>
+        <target state="translated">一个平台。多种方法。覆盖所有行业。</target>
       </trans-unit>
       <trans-unit id="home.hero.proof-methods" datatype="html">
-        <source>5 méthodes fondamentales</source>
-        <target state="translated">5 种基础方法</target>
+        <source>De nombreuses méthodes</source>
+        <target state="translated">多种方法</target>
       </trans-unit>
       <trans-unit id="home.hero.proof-standards" datatype="html">
         <source>60+ normes outillées</source>
@@ -25865,12 +25865,12 @@ historique 12 mois</source>
         <target state="translated">标准中心</target>
       </trans-unit>
       <trans-unit id="home.methods.title" datatype="html">
-        <source>Les 5 méthodes</source>
-        <target state="translated">五大方法</target>
+        <source>De nombreuses méthodes</source>
+        <target state="translated">多种方法</target>
       </trans-unit>
       <trans-unit id="home.methods.subtitle" datatype="html">
-        <source>Un référentiel commun, cinq portes d’entrée.</source>
-        <target state="translated">统一的库，五个入口。</target>
+        <source>Un référentiel commun, plusieurs portes d’entrée.</source>
+        <target state="translated">统一的库，多个入口。</target>
       </trans-unit>
       <trans-unit id="home.kpis.title" datatype="html">
         <source>Indicateurs clés</source>

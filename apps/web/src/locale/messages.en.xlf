@@ -25829,16 +25829,16 @@ declared income
        augmented by AI and certified by blockchain.</target>
       </trans-unit>
       <trans-unit id="home.welcome.title" datatype="html">
-        <source>Cinq méthodes. Un seul référentiel.</source>
-        <target state="translated">Five methods. One single repository.</target>
+        <source>De nombreuses méthodes. Un seul référentiel.</source>
+        <target state="translated">Many methods. One single repository.</target>
       </trans-unit>
       <trans-unit id="home.hero.slogan" datatype="html">
-        <source>Une plateforme. Cinq méthodes. Tous les secteurs.</source>
-        <target state="translated">One platform. Five methods. Every industry.</target>
+        <source>Une plateforme. De nombreuses méthodes. Tous les secteurs.</source>
+        <target state="translated">One platform. Many methods. Every industry.</target>
       </trans-unit>
       <trans-unit id="home.hero.proof-methods" datatype="html">
-        <source>5 méthodes fondamentales</source>
-        <target state="translated">5 fundamental methods</target>
+        <source>De nombreuses méthodes</source>
+        <target state="translated">Many methods</target>
       </trans-unit>
       <trans-unit id="home.hero.proof-standards" datatype="html">
         <source>60+ normes outillées</source>
@@ -25865,12 +25865,12 @@ declared income
         <target state="translated">Standards Hub</target>
       </trans-unit>
       <trans-unit id="home.methods.title" datatype="html">
-        <source>Les 5 méthodes</source>
-        <target state="translated">The 5 methods</target>
+        <source>De nombreuses méthodes</source>
+        <target state="translated">Many methods</target>
       </trans-unit>
       <trans-unit id="home.methods.subtitle" datatype="html">
-        <source>Un référentiel commun, cinq portes d’entrée.</source>
-        <target state="translated">One shared repository, five entry points.</target>
+        <source>Un référentiel commun, plusieurs portes d’entrée.</source>
+        <target state="translated">One shared repository, many entry points.</target>
       </trans-unit>
       <trans-unit id="home.kpis.title" datatype="html">
         <source>Indicateurs clés</source>
