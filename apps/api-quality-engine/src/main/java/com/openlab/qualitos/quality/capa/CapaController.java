@@ -24,7 +24,8 @@ public class CapaController {
     }
 
     /**
-     * Le registre, filtré par statut, criticité, pilote et échéance limite.
+     * Le registre, filtré par statut, criticité, pilote, échéance limite et
+     * origine du dossier.
      *
      * <p>Le pilote arrive par son compte ({@code sub}), jamais par son nom : deux
      * personnes peuvent porter le même, et un nom se réécrit.
@@ -41,8 +42,9 @@ public class CapaController {
             @RequestParam(required = false) UUID ownerId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate dueBefore,
+            @RequestParam(required = false) CapaSourceType sourceType,
             @PageableDefault(size = 20) Pageable pageable) {
-        return service.findAll(status, criticity, ownerId, dueBefore, pageable);
+        return service.findAll(status, criticity, ownerId, dueBefore, sourceType, pageable);
     }
 
     @PostMapping("/cases")

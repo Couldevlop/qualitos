@@ -7674,6 +7674,10 @@ Portail clients</source>
         <source>Le stockage des pièces jointes est désactivé sur cet environnement : aucune preuve ne peut y être déposée ni relue.</source>
         <target state="translated">この環境では添付ファイルの保管が無効です。証拠の追加も閲覧もできません。</target>
       </trans-unit>
+      <trans-unit id="capa.list.filter-source" datatype="html">
+        <source>Filtrer par source</source>
+        <target state="translated">発生源で絞り込み</target>
+      </trans-unit>
       <trans-unit id="capa.actions.add" datatype="html">
         <source>Ajouter une action</source>
         <target state="translated">対策を追加</target>

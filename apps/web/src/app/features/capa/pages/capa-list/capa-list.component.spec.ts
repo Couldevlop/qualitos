@@ -139,10 +139,10 @@ describe('CapaListComponent', () => {
     component.statusFilter.setValue('OPEN');
     component.criticityFilter.setValue('HIGH');
     expect(list.calls.mostRecent().args.slice(2))
-      .toEqual(['OPEN', 'HIGH', undefined, undefined]);
+      .toEqual(['OPEN', 'HIGH', undefined, undefined, undefined]);
     component.criticityFilter.setValue('');
     expect(list.calls.mostRecent().args.slice(2))
-      .toEqual(['OPEN', undefined, undefined, undefined]);
+      .toEqual(['OPEN', undefined, undefined, undefined, undefined]);
     sub.unsubscribe();
   });
 
@@ -159,10 +159,10 @@ describe('CapaListComponent', () => {
     const sub = component.cases$.subscribe();
     component.ownerFilter.setValue('kc-1');
     expect(list.calls.mostRecent().args.slice(2))
-      .toEqual([undefined, undefined, 'kc-1', undefined]);
+      .toEqual([undefined, undefined, 'kc-1', undefined, undefined]);
     component.ownerFilter.setValue(null);
     expect(list.calls.mostRecent().args.slice(2))
-      .toEqual([undefined, undefined, undefined, undefined]);
+      .toEqual([undefined, undefined, undefined, undefined, undefined]);
     sub.unsubscribe();
   });
 
@@ -180,12 +180,34 @@ describe('CapaListComponent', () => {
 
     component.dueBeforeFilter.setValue(new Date(2026, 11, 15));
     expect(list.calls.mostRecent().args.slice(2))
-      .toEqual([undefined, undefined, undefined, '2026-12-15']);
+      .toEqual([undefined, undefined, undefined, '2026-12-15', undefined]);
 
     component.effacerEcheance();
     expect(list.calls.mostRecent().args.slice(2))
-      .toEqual([undefined, undefined, undefined, undefined]);
+      .toEqual([undefined, undefined, undefined, undefined, undefined]);
     sub.unsubscribe();
+  });
+
+  it('filtre la liste par source, côté serveur', async () => {
+    const list = spyOn(TestBed.inject(CapaService), 'listCases').and.returnValue(of({
+      content: [], totalElements: 0, totalPages: 0, number: 0, size: 20
+    }));
+    fixture.detectChanges();
+    const sub = component.cases$.subscribe();
+
+    component.sourceFilter.setValue('DMAIC_PROJECT');
+    expect(list.calls.mostRecent().args.slice(2))
+      .toEqual([undefined, undefined, undefined, undefined, 'DMAIC_PROJECT']);
+
+    component.sourceFilter.setValue('');
+    expect(list.calls.mostRecent().args.slice(2))
+      .toEqual([undefined, undefined, undefined, undefined, undefined]);
+    sub.unsubscribe();
+  });
+
+  it('propose exactement cinq sources au filtre', () => {
+    expect(component.sources)
+      .toEqual(['NON_CONFORMITY', 'EXTERNAL_NON_CONFORMITY', 'DMAIC_PROJECT', 'RISK', 'AUDIT']);
   });
 
   /**

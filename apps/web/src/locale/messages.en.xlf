@@ -7674,6 +7674,10 @@ Customer portal</target>
         <source>Le stockage des pièces jointes est désactivé sur cet environnement : aucune preuve ne peut y être déposée ni relue.</source>
         <target state="translated">Attachment storage is disabled on this environment: no evidence can be added or read here.</target>
       </trans-unit>
+      <trans-unit id="capa.list.filter-source" datatype="html">
+        <source>Filtrer par source</source>
+        <target state="translated">Filter by source</target>
+      </trans-unit>
       <trans-unit id="capa.actions.add" datatype="html">
         <source>Ajouter une action</source>
         <target state="translated">Add action</target>

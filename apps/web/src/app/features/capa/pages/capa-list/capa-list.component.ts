@@ -12,7 +12,7 @@ import { AccountNames } from '../../../../core/directory/directory-names';
 import { DirectoryService } from '../../../../core/directory/directory.service';
 import { actionTypeLabel, capaCriticityLabel, capaOwnerLabel, capaSourceLabel, capaSourceRefLabel, capaTypeLabel, unnamedOwners } from '../../capa.labels';
 import { CapaService } from '../../capa.service';
-import { CapaActionType, CapaCaseResponse, CapaCriticity, CapaPage, CapaStatus } from '../../capa.types';
+import { CapaActionType, CapaCaseResponse, CapaCriticity, CapaPage, CapaSourceType, CapaStatus } from '../../capa.types';
 import {
   CapaCreateDialogComponent, CapaCreateDialogData, CapaCreatePrefill, CapaOpened
 } from '../capa-create-dialog/capa-create-dialog.component';
@@ -70,6 +70,14 @@ export class CapaListComponent implements OnInit {
   readonly criticities: CapaCriticity[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
 
   /**
+   * L'origine du dossier. Cinq sources au choix : NC interne, NC externe,
+   * projet DMAIC, risque, audit. Le filtre part au serveur, qui pagine.
+   */
+  readonly sourceFilter = new FormControl<CapaSourceType | ''>('');
+  readonly sources: CapaSourceType[] =
+    ['NON_CONFORMITY', 'EXTERNAL_NON_CONFORMITY', 'DMAIC_PROJECT', 'RISK', 'AUDIT'];
+
+  /**
    * Le pilote dont on veut les dossiers, par son COMPTE — jamais par son nom
    * (ADR 0088) : deux personnes peuvent porter le même, et un nom se réécrit.
    * Le filtre part au serveur, qui pagine : filtrer la page rendue n'aurait
@@ -107,14 +115,16 @@ export class CapaListComponent implements OnInit {
       this.criticityFilter.valueChanges.pipe(startWith(this.criticityFilter.value)),
       this.ownerFilter.valueChanges.pipe(startWith(this.ownerFilter.value)),
       this.dueBeforeFilter.valueChanges.pipe(startWith(this.dueBeforeFilter.value)),
+      this.sourceFilter.valueChanges.pipe(startWith(this.sourceFilter.value)),
       this.page$,
       this.refresh$
     ]).pipe(
       tap(() => { this.errorState$.next(null); this.loadingState$.next(true); }),
-      switchMap(([status, criticity, owner, echeance, p]) =>
+      switchMap(([status, criticity, owner, echeance, source, p]) =>
         this.svc.listCases(p.index, p.size, status || undefined, criticity || undefined,
                            owner || undefined,
-                           CapaListComponent.enDateIso(echeance) ?? undefined).pipe(
+                           CapaListComponent.enDateIso(echeance) ?? undefined,
+                           source || undefined).pipe(
           catchError(err => {
             // eslint-disable-next-line no-console
             console.warn('[capa-list] listCases failed', err?.status, err?.error?.title);

@@ -11,6 +11,7 @@ import {
   CapaEvidence,
   CapaPage,
   CapaCriticity,
+  CapaSourceType,
   CapaStatus,
   CreateCapaActionRequest,
   OpenCapaRequest,
@@ -55,15 +56,17 @@ export class CapaService {
    * avant le 15 », et un dossier qui ne tombe jamais n'y répond pas.
    */
   listCases(page = 0, size = 50, status?: CapaStatus, criticity?: CapaCriticity,
-            ownerId?: string, dueBefore?: string): Observable<CapaPage> {
+            ownerId?: string, dueBefore?: string,
+            sourceType?: CapaSourceType): Observable<CapaPage> {
     if (environment.useMockApi) {
-      return of(this.mockPage(status, criticity, ownerId, dueBefore)).pipe(delay(150));
+      return of(this.mockPage(status, criticity, ownerId, dueBefore, sourceType)).pipe(delay(150));
     }
     let params = new HttpParams().set('page', page).set('size', size);
     if (status) params = params.set('status', status);
     if (criticity) params = params.set('criticity', criticity);
     if (ownerId) params = params.set('ownerId', ownerId);
     if (dueBefore) params = params.set('dueBefore', dueBefore);
+    if (sourceType) params = params.set('sourceType', sourceType);
     return this.http.get<CapaPage>(this.endpoint, { params });
   }
 
@@ -486,14 +489,15 @@ export class CapaService {
   }
 
   private mockPage(status?: CapaStatus, criticity?: CapaCriticity, ownerId?: string,
-                   dueBefore?: string): CapaPage {
+                   dueBefore?: string, sourceType?: CapaSourceType): CapaPage {
     const filtered = this.mockStore.filter(c =>
       (!status || c.status === status)
       && (!criticity || c.criticity === criticity)
       && (!ownerId || c.ownerId === ownerId)
       // Un dossier SANS échéance est écarté, comme en base : on demande ce qui
       // tombe avant une date, et un dossier qui ne tombe jamais n'y répond pas.
-      && (!dueBefore || (!!c.dueDate && c.dueDate <= dueBefore)));
+      && (!dueBefore || (!!c.dueDate && c.dueDate <= dueBefore))
+      && (!sourceType || c.sourceType === sourceType));
     return {
       content: filtered, totalElements: filtered.length, totalPages: 1,
       number: 0, size: filtered.length
