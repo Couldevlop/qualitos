@@ -91,6 +91,20 @@ class PdfBoxClaimReportRendererTest {
         assertThat(t).contains("Études rattachées", "- Gage R&R");
     }
 
+    /** Une étape dont toutes les questions ont été écartées s'écrit sans bloc, et sans « Non renseigné ». */
+    @Test
+    void uneEtapeSansBlocSEcritSansMentionDAbsence() throws IOException {
+        ClaimReport r = new ClaimReport("Acme", "CL-1", "Carter", "Alice", null, null, null, null,
+                List.of(new ClaimReport.Step("D : Définir — étape 1", List.of()),
+                        new ClaimReport.Step("M : Mesurer — étape 2", List.of(
+                                new ClaimReport.Prose("Synthèse des mesures", "Tri")))));
+
+        String t = texte(renderer.render(r));
+
+        assertThat(t).contains("étape 1", "étape 2", "Tri");
+        assertThat(t).doesNotContain("Quel est");
+    }
+
     /** Le titre est celui que le client nomme, et c'est aussi celui du document. */
     @Test
     void leTitreEstCeluiDuClient() throws IOException {

@@ -12816,6 +12816,18 @@ Business contact details</target>
         <source>Le code et l'origine restent ceux de l'inscription.</source>
         <target state="translated">The code and origin stay those recorded at registration.</target>
       </trans-unit>
+      <trans-unit id="dmaic.res.report-pick.title" datatype="html">
+        <source>Rapport client : questions à extraire</source>
+        <target state="translated">Customer report: questions to export</target>
+      </trans-unit>
+      <trans-unit id="dmaic.res.report-pick.intro" datatype="html">
+        <source>Pour chaque phase, extrayez tout, ou décochez les questions à laisser hors du rapport.</source>
+        <target state="translated">For each phase, export everything, or untick the questions to leave out of the report.</target>
+      </trans-unit>
+      <trans-unit id="dmaic.res.report-pick.ask" datatype="html">
+        <source>Voulez-vous tout extraire ?</source>
+        <target state="translated">Do you want to export everything?</target>
+      </trans-unit>
       <trans-unit id="nav.admin-dmaic" datatype="html">
         <source>Paramètres DMAIC</source>
         <target state="translated">DMAIC settings</target>

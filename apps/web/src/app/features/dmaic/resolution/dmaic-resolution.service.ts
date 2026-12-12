@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders, HttpResponse } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
 import { delay } from 'rxjs/operators';
@@ -88,7 +88,7 @@ export class DmaicResolutionService {
    * Le rapport d'action corrective client, en PDF. `observe: 'response'` pour
    * lire `Content-Disposition` : c'est le serveur qui nomme le fichier.
    */
-  claimReport(projectId: string): Observable<HttpResponse<Blob>> {
+  claimReport(projectId: string, excludedQuestions: readonly string[] = []): Observable<HttpResponse<Blob>> {
     if (environment.useMockApi) {
       const pdf = new Blob(['%PDF-1.4\n%demo\n'], { type: 'application/pdf' });
       return of(new HttpResponse({
@@ -96,7 +96,10 @@ export class DmaicResolutionService {
         headers: new HttpHeaders({ 'Content-Disposition': 'attachment; filename="rapport-client-dmaic.pdf"' })
       })).pipe(delay(150));
     }
-    return this.http.get(`${this.sheetUrl(projectId)}/claim-report`, { responseType: 'blob', observe: 'response' });
+    // Les questions écartées ne font que se TAIRE dans le rapport : le serveur
+    // ne les traite pas comme un droit. Sans choix, l'URL reste celle d'avant.
+    const params = excludedQuestions.length ? new HttpParams({ fromObject: { exclude: [...excludedQuestions] } }) : undefined;
+    return this.http.get(`${this.sheetUrl(projectId)}/claim-report`, { responseType: 'blob', observe: 'response', params });
   }
 
   settings(): Observable<ResolutionSettings> {

@@ -34,6 +34,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -341,8 +342,7 @@ class ResolutionServiceTest {
         assertThat(r.ownerName()).isEqualTo("Alice");
         assertThat(r.severity()).isEqualTo("1 - Sévère");
         assertThat(r.failureType()).startsWith("V10 - Defect - Linear");
-        // TOUTES les questions du catalogue paraissent, étape par étape : elles
-        // sont toutes exigées pour clore la fiche, donc aucune ne se taît.
+        // Sans choix, TOUTES les questions du catalogue paraissent, étape par étape.
         assertThat(r.steps()).extracting(ClaimReport.Step::title)
                 .containsExactly("D : Définir — étape 1", "M : Mesurer — étape 2",
                         "A : Analyser — étape 3", "I : Améliorer — étape 4",
@@ -371,6 +371,87 @@ class ResolutionServiceTest {
         assertThat(reponses(rendu[0], "D : Définir — étape 1"))
                 .extracting(ClaimReport.Answer::question)
                 .contains("Quel est le produit concerné (n° de pièce, de lot, etc.) ?");
+    }
+
+    // ---------- rapport client : les questions écartées ----------
+
+    @Test
+    void uneQuestionEcarteeNeParaitPasEtLesAutresGardentLeurOrdre() {
+        service.claimReport(PROJET, Set.of("DEF-02", "CTL-05"));
+
+        ClaimReport r = rendu[0];
+        assertThat(reponses(r, "D : Définir — étape 1")).hasSize(13)
+                .extracting(ClaimReport.Answer::question)
+                .doesNotContain("Quel est l'impact du problème ?")
+                .startsWith("Quel est le problème et comment a-t-il été identifié ?");
+        assertThat(reponses(r, "C : Contrôler — étape 5")).hasSize(11);
+        assertThat(reponses(r, "M : Mesurer — étape 2")).hasSize(3);
+    }
+
+    @Test
+    void unCodeInconnuEstIgnore() {
+        service.claimReport(PROJET, Set.of("XYZ-99"));
+
+        assertThat(reponses(rendu[0], "D : Définir — étape 1")).hasSize(14);
+    }
+
+    @Test
+    void sansChoixLeRapportEstCeluiDAvant() {
+        service.claimReport(PROJET);
+        List<ClaimReport.Step> avant = rendu[0].steps();
+
+        service.claimReport(PROJET, Set.of());
+
+        assertThat(rendu[0].steps()).isEqualTo(avant);
+    }
+
+    /**
+     * Une étape dont on écarte toutes les questions n'en garde PAS le bloc :
+     * vide, il s'imprimerait « Non renseigné », ce qui n'est pas ce que
+     * l'utilisateur a voulu dire.
+     */
+    @Test
+    void uneEtapeVideeDeSesQuestionsPerdLeBlocMaisGardeLeReste() {
+        service.save(PROJET, contenu(new HashMap<>()));
+        Set<String> mesures = Set.of("MES-01", "MES-02", "MES-03");
+
+        service.claimReport(PROJET, mesures);
+
+        ClaimReport.Step mesurer = rendu[0].steps().get(1);
+        assertThat(mesurer.title()).isEqualTo("M : Mesurer — étape 2");
+        assertThat(mesurer.blocks()).noneMatch(ClaimReport.Questions.class::isInstance);
+        assertThat(prose(rendu[0], "Synthèse des mesures")).isEqualTo("Mesures");
+
+        List<String> definir = service.settings().questions().stream()
+                .filter(q -> q.section() == SheetSection.DEFINE).map(SheetQuestion::code).toList();
+        service.claimReport(PROJET, new java.util.HashSet<>(definir));
+        assertThat(rendu[0].steps().get(0).blocks()).isEmpty();
+    }
+
+    /** Une étape que le CATALOGUE laisse sans question garde son bloc, comme avant. */
+    @Test
+    void uneEtapeSansQuestionAuCatalogueGardeSonBloc() {
+        service.replaceSettings(
+                List.of(new SheetQuestion("q1", SheetSection.MEASURE, null, "Mesuré ?", AnswerType.YES_NO)),
+                List.of(new FailureType("X1", "Rayure")), List.of(new SeverityLevel(1, "Haute")));
+
+        service.claimReport(PROJET, Set.of("Q1"));
+
+        assertThat(rendu[0].steps().get(0).blocks()).singleElement()
+                .isInstanceOfSatisfying(ClaimReport.Questions.class, q -> assertThat(q.answers()).isEmpty());
+        assertThat(rendu[0].steps().get(1).blocks()).noneMatch(ClaimReport.Questions.class::isInstance);
+    }
+
+    @Test
+    void uneListeDExclusionPlusLongueQueLeCatalogueEstRefusee() {
+        Set<String> trop = new java.util.HashSet<>();
+        for (int i = 0; i <= ResolutionSettings.MAX_QUESTIONS; i++) {
+            trop.add("Q" + i);
+        }
+
+        assertThatThrownBy(() -> service.claimReport(PROJET, trop))
+                .isInstanceOf(ResolutionValidationException.class);
+        assertThat(rendu[0]).isNull();
     }
 
     /**

@@ -32,6 +32,10 @@ import {
   emptyContent
 } from '../../resolution/dmaic-resolution.types';
 import { DmaicResolutionComponent, clean, missingOf } from './dmaic-resolution.component';
+import {
+  DmaicReportQuestionsDialogComponent,
+  ReportQuestionsDialogData
+} from '../dmaic-report-questions-dialog/dmaic-report-questions-dialog.component';
 
 const PROJET = '11111111-1111-4111-8111-111111111111';
 
@@ -631,6 +635,7 @@ describe('DmaicResolutionComponent', () => {
 
   it('télécharge le rapport client sous le nom donné par le serveur', async () => {
     await setup(fiche({ saved: true }));
+    spyOn(TestBed.inject(MatDialog), 'open').and.returnValue({ afterClosed: () => of([]) } as MatDialogRef<unknown>);
     const clic = spyOn(HTMLAnchorElement.prototype, 'click');
     spyOn(URL, 'createObjectURL').and.returnValue('blob:rapport');
     spyOn(URL, 'revokeObjectURL');
@@ -639,7 +644,7 @@ describe('DmaicResolutionComponent', () => {
       headers: new HttpHeaders({ 'Content-Disposition': 'attachment; filename="rapport-client-dmaic.pdf"' })
     })));
     un('rapport')!.click();
-    expect(svc.claimReport).toHaveBeenCalledWith(PROJET);
+    expect(svc.claimReport).toHaveBeenCalledWith(PROJET, []);
     expect(clic).toHaveBeenCalled();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:rapport');
     expect(component.downloading).toBeFalse();
@@ -658,6 +663,37 @@ describe('DmaicResolutionComponent', () => {
     expect(un('rapport-aide')).not.toBeNull();
     component.downloadReport();
     expect(svc.claimReport).not.toHaveBeenCalled();
+  });
+
+  it('demande les questions du rapport par phase, et n\'extrait rien si l\'on renonce', async () => {
+    await setup(fiche({ saved: true }));
+    const open = spyOn(TestBed.inject(MatDialog), 'open').and.returnValue(
+      { afterClosed: () => of(undefined) } as MatDialogRef<unknown>);
+
+    component.downloadReport();
+
+    const [type, config] = open.calls.mostRecent().args;
+    expect(type).toBe(DmaicReportQuestionsDialogComponent);
+    expect(config?.panelClass).toBe('qos-dialog-panel');
+    const phases = (config?.data as ReportQuestionsDialogData).phases;
+    expect(phases.map(p => p.letter)).toEqual(['D', 'M', 'A', 'I', 'C']);
+    expect(phases[0].questions.map(q => q.code)).toEqual(['DEF-01', 'DEF-05', 'DEF-X']);
+    // Le confinement est du « A » : ses questions s'y retrouvent, comme dans le rapport.
+    expect(phases[2].questions.map(q => q.code)).toEqual(['CON-01']);
+    expect(phases[3].questions).toEqual([]);
+    expect(svc.claimReport).not.toHaveBeenCalled();
+    expect(component.downloading).toBeFalse();
+  });
+
+  it('extrait le rapport sans les questions décochées', async () => {
+    await setup(fiche({ saved: true }));
+    spyOn(TestBed.inject(MatDialog), 'open').and.returnValue(
+      { afterClosed: () => of(['DEF-05', 'CTL-04']) } as MatDialogRef<unknown>);
+    svc.claimReport.and.returnValue(of(new HttpResponse<Blob>({ body: null, status: 200 })));
+
+    component.downloadReport();
+
+    expect(svc.claimReport).toHaveBeenCalledWith(PROJET, ['DEF-05', 'CTL-04']);
   });
 
   it('dit l\'échec de la lecture et réessaie', async () => {

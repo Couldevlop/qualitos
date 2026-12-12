@@ -67,6 +67,13 @@ describe('DmaicResolutionService', () => {
       service.claimReport(PROJET).subscribe();
       const req = http.expectOne(`${base}/projects/${PROJET}/resolution/claim-report`);
       expect(req.request.responseType).toBe('blob');
+      expect(req.request.params.has('exclude')).toBeFalse();
+    });
+
+    it('passe les questions écartées du rapport en paramètre répété', () => {
+      service.claimReport(PROJET, ['DEF-02', 'CTL-05']).subscribe();
+      const req = http.expectOne(r => r.url === `${base}/projects/${PROJET}/resolution/claim-report`);
+      expect(req.request.params.getAll('exclude')).toEqual(['DEF-02', 'CTL-05']);
     });
 
     it('lit, remplace et rétablit le paramétrage', () => {

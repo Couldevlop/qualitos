@@ -29,6 +29,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -101,12 +104,16 @@ public class ResolutionController {
 
     @GetMapping(value = "/claim-report", produces = MediaType.APPLICATION_PDF_VALUE)
     @Transactional(readOnly = true)
-    @Operation(summary = "The customer corrective action report (steps D, M, A, I, C) as PDF")
-    public ResponseEntity<byte[]> claimReport(@PathVariable UUID projectId) {
+    @Operation(summary = "The customer corrective action report (steps D, M, A, I, C) as PDF, "
+            + "optionally without the questions listed in `exclude`")
+    public ResponseEntity<byte[]> claimReport(@PathVariable UUID projectId,
+                                              @RequestParam(name = "exclude", required = false)
+                                              List<String> exclude) {
+        Set<String> exclues = exclude == null ? Set.of() : new LinkedHashSet<>(exclude);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment().filename("rapport-client-dmaic.pdf").build().toString())
                 .contentType(MediaType.APPLICATION_PDF)
-                .body(service.claimReport(projectId));
+                .body(service.claimReport(projectId, exclues));
     }
 }

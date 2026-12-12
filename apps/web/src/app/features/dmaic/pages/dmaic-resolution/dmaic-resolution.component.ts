@@ -27,6 +27,11 @@ import {
   PokaYokeCreated
 } from '../pokayoke-create-dialog/pokayoke-create-dialog.component';
 import {
+  DmaicReportQuestionsDialogComponent,
+  ReportPhase,
+  ReportQuestionsDialogData
+} from '../dmaic-report-questions-dialog/dmaic-report-questions-dialog.component';
+import {
   ANSWER_TYPE_LABEL,
   BRANCH_TEXT,
   PHASE_TEXT,
@@ -986,10 +991,33 @@ export class DmaicResolutionComponent implements OnInit, OnDestroy {
 
   // ---------- Rapport client ----------
 
+  /**
+   * Avant d'extraire, on choisit les questions du rapport, phase par phase.
+   * Renoncer n'extrait rien ; « Oui » partout donne le rapport complet.
+   */
   downloadReport(): void {
-    if (this.downloading || this.dirty) return;
+    if (this.downloading || this.dirty || !this.sheet) return;
+    const questions = this.sheet.settings.questions;
+    const phases: ReportPhase[] = (Object.keys(PHASE_SECTIONS) as DmaicPhase[]).map(phase => ({
+      key: phase,
+      letter: PHASE_TEXT[phase].letter,
+      title: PHASE_TEXT[phase].label,
+      questions: PHASE_SECTIONS[phase]
+        .flatMap(s => questions.filter(q => q.section === s))
+        .map(q => ({ code: q.code, label: q.label }))
+    }));
+    this.dialog.open<DmaicReportQuestionsDialogComponent, ReportQuestionsDialogData, string[]>(
+      DmaicReportQuestionsDialogComponent,
+      { data: { phases }, autoFocus: 'first-tabbable', restoreFocus: true, panelClass: 'qos-dialog-panel' }
+    ).afterClosed().subscribe(excluded => {
+      if (excluded) this.fetchReport(excluded);
+    });
+  }
+
+  private fetchReport(excluded: string[]): void {
+    if (this.downloading) return;
     this.downloading = true;
-    this.svc.claimReport(this.projectId).subscribe({
+    this.svc.claimReport(this.projectId, excluded).subscribe({
       next: response => {
         this.downloading = false;
         if (!response.body) {
