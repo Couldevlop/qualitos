@@ -102,6 +102,35 @@ class PokaYokeDeviceSearchOnPostgresTest {
                 .doesNotContain("Verrou capot");
     }
 
+    /**
+     * {@code %}, {@code _} et {@code \} tapes se cherchent a la lettre : le
+     * motif du service les echappe, la clause ESCAPE de la requete les lit.
+     */
+    @Test
+    void lesJokersTapesSeCherchentALaLettre() {
+        dispositif("Taux 100% conforme", PokaYokeType.DETECTION, PokaYokeMechanism.SENSOR);
+        dispositif("Taux 1000 conforme", PokaYokeType.DETECTION, PokaYokeMechanism.SENSOR);
+        dispositif("Butee_a gauche", PokaYokeType.PREVENTION, PokaYokeMechanism.PHYSICAL_SHAPE);
+        dispositif("Buteeka gauche", PokaYokeType.PREVENTION, PokaYokeMechanism.PHYSICAL_SHAPE);
+        dispositif("Repere a\\b", PokaYokeType.DETECTION, PokaYokeMechanism.INTERLOCK);
+        dispositif("Repere ab", PokaYokeType.DETECTION, PokaYokeMechanism.INTERLOCK);
+
+        assertThat(chercher("100%"))
+                .contains("Taux 100% conforme")
+                .doesNotContain("Taux 1000 conforme");
+        assertThat(chercher("butee_a"))
+                .contains("Butee_a gauche")
+                .doesNotContain("Buteeka gauche");
+        assertThat(chercher("a\\b"))
+                .contains("Repere a\\b")
+                .doesNotContain("Repere ab");
+    }
+
+    private java.util.List<String> chercher(String q) {
+        return devices.searchVisible(client, null, null, DmaicService.likePattern(q), PageRequest.of(0, 20))
+                .getContent().stream().map(PokaYokeDevice::getName).toList();
+    }
+
     private void dispositif(String nom, PokaYokeType type, PokaYokeMechanism mecanisme) {
         PokaYokeDevice d = new PokaYokeDevice();
         d.setTenantId(client);

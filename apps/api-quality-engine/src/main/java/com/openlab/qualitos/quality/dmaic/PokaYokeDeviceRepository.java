@@ -26,12 +26,14 @@ public interface PokaYokeDeviceRepository extends JpaRepository<PokaYokeDevice, 
     /**
      * Les dispositifs visibles, filtres par type, mecanisme et texte, TOUS
      * combines ; un filtre nul ne filtre pas. {@code pattern} est le motif
-     * LIKE deja mis en minuscules (code ou nom), ou nul.
+     * LIKE deja mis en minuscules (code ou nom), ou nul ; {@code %}, {@code _}
+     * et {@code \} y sont echappes par {@code \}.
      */
     @Query("SELECT d FROM PokaYokeDevice d WHERE (d.tenantId IS NULL OR d.tenantId = :tenantId) "
             + "AND (:type IS NULL OR d.type = :type) "
             + "AND (:mechanism IS NULL OR d.mechanism = :mechanism) "
-            + "AND (:pattern IS NULL OR lower(d.code) LIKE :pattern OR lower(d.name) LIKE :pattern)")
+            + "AND (:pattern IS NULL OR lower(d.code) LIKE :pattern ESCAPE '\\' "
+            + "OR lower(d.name) LIKE :pattern ESCAPE '\\')")
     Page<PokaYokeDevice> searchVisible(@Param("tenantId") UUID tenantId,
                                        @Param("type") PokaYokeType type,
                                        @Param("mechanism") PokaYokeMechanism mechanism,
