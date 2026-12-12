@@ -18938,6 +18938,14 @@ historique 12 mois</source>
         <source>Équipement supprimé.</source>
         <target state="translated">تم حذف الجهاز.</target>
       </trans-unit>
+      <trans-unit id="iot.detail.capa-existing" datatype="html">
+        <source>Ce dépassement est déjà couvert par une CAPA ouverte ou en cours : aucune nouvelle n'a été créée.</source>
+        <target state="translated">هذا التجاوز مشمول بالفعل بإجراء تصحيحي مفتوح أو قيد التنفيذ: لم يُنشأ إجراء جديد.</target>
+      </trans-unit>
+      <trans-unit id="iot.detail.capa-existing-link" datatype="html">
+        <source>Voir le dossier</source>
+        <target state="translated">عرض الملف</target>
+      </trans-unit>
       <trans-unit id="iot.detail.last-signal" datatype="html">
         <source>Dernier signal</source>
         <target state="translated">آخر إشارة</target>
@@ -21305,6 +21313,14 @@ historique 12 mois</source>
       <trans-unit id="spc.analyze.capa-open-link" datatype="html">
         <source>CAPA ouverte — voir le dossier</source>
         <target state="translated">تم فتح CAPA — عرض الملف</target>
+      </trans-unit>
+      <trans-unit id="spc.analyze.capa-existing" datatype="html">
+        <source>Une CAPA est déjà ouverte ou en cours sur ce KPI : aucune nouvelle n'a été créée.</source>
+        <target state="translated">يوجد إجراء تصحيحي مفتوح أو قيد التنفيذ بشأن مؤشر الأداء هذا: لم يُنشأ إجراء جديد.</target>
+      </trans-unit>
+      <trans-unit id="spc.analyze.capa-existing-link" datatype="html">
+        <source>Voir le dossier</source>
+        <target state="translated">عرض الملف</target>
       </trans-unit>
       <trans-unit id="spc.analyze.process-state" datatype="html">
         <source>État du procédé</source>
@@ -33345,6 +33361,10 @@ historique 12 mois</source>
       <trans-unit id="spc.forecast.capa-link" datatype="html">
         <source>CAPA préventive ouverte — voir le dossier</source>
         <target state="translated">تم فتح CAPA وقائي — عرض الملف</target>
+      </trans-unit>
+      <trans-unit id="spc.forecast.capa-existing" datatype="html">
+        <source>Une CAPA est déjà ouverte ou en cours sur cette annonce : aucune nouvelle n'a été créée.</source>
+        <target state="translated">يوجد إجراء تصحيحي مفتوح أو قيد التنفيذ بشأن هذا التوقّع: لم يُنشأ إجراء جديد.</target>
       </trans-unit>
       <trans-unit id="spc.forecast.col-step" datatype="html">
         <source>Période</source>

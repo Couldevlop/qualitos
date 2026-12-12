@@ -88,6 +88,11 @@
       <mat-icon>assignment_late</mat-icon> <span i18n="@@spc.analyze.capa-open-link">CAPA ouverte — voir le dossier</span>
     </a>
   </div>
+  <div class="kpi-banner" *ngIf="kpiContext?.existingCapaId as existingId" data-test="capa-existante">
+    <mat-icon>assignment</mat-icon>
+    <span i18n="@@spc.analyze.capa-existing">Une CAPA est déjà ouverte ou en cours sur ce KPI : aucune nouvelle n'a été créée.</span>
+    <a class="capa-link" [routerLink]="['/capa', existingId]" i18n="@@spc.analyze.capa-existing-link">Voir le dossier</a>
+  </div>
 
   <!-- Verdict (cartes) -->
   <div class="kpi-col" *ngIf="result as r">
@@ -176,6 +181,11 @@
         <mat-icon>assignment_late</mat-icon>
         <span i18n="@@spc.forecast.capa-link">CAPA préventive ouverte — voir le dossier</span>
       </a>
+      <p *ngIf="forecastExistingCapaId as existingId" class="capa-existing" data-test="forecast-capa-existante">
+        <mat-icon>assignment</mat-icon>
+        <span i18n="@@spc.forecast.capa-existing">Une CAPA est déjà ouverte ou en cours sur cette annonce : aucune nouvelle n'a été créée.</span>
+        <a class="capa-link" [routerLink]="['/capa', existingId]" i18n="@@spc.analyze.capa-existing-link">Voir le dossier</a>
+      </p>
 
       <div class="table-scroll">
         <table class="violations-table">

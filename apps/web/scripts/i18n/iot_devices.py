@@ -36,6 +36,16 @@ TRANSLATIONS = {
     'iot.detail.delete-message': ("Suppression définitive de l'équipement du registre. Les mesures déjà ingérées ne sont plus rattachées à aucun capteur.", 'Permanent removal of the device from the registry. Measurements already ingested are no longer attached to any sensor.', 'Eliminación definitiva del equipo del registro. Las mediciones ya ingeridas dejan de estar asociadas a ningún sensor.', 'حذف نهائي للجهاز من السجل. لن تبقى القياسات المستلمة مرتبطة بأي مستشعر.', '登録簿から機器を完全に削除します。取り込み済みの測定値はどのセンサーにも紐づかなくなります。', '将设备从注册表中永久删除。已接入的测量数据将不再关联任何传感器。'),
     'iot.detail.delete-title': ("Supprimer l'équipement ?", 'Delete the device?', '¿Eliminar el equipo?', 'هل تريد حذف الجهاز؟', '機器を削除しますか？', '要删除该设备吗？'),
     'iot.detail.deleted': ('Équipement supprimé.', 'Device deleted.', 'Equipo eliminado.', 'تم حذف الجهاز.', '機器を削除しました。', '设备已删除。'),
+    'iot.detail.capa-existing': (
+        "Ce dépassement est déjà couvert par une CAPA ouverte ou en cours : aucune nouvelle n'a été créée.",
+        'This breach is already covered by an open or in-progress CAPA: no new one was created.',
+        'Esta superación ya está cubierta por una CAPA abierta o en curso: no se ha creado ninguna nueva.',
+        'هذا التجاوز مشمول بالفعل بإجراء تصحيحي مفتوح أو قيد التنفيذ: لم يُنشأ إجراء جديد.',
+        'この逸脱は起票済みまたは対応中の CAPA で対応済みのため、新たな起票は行っていません。',
+        '该越限已有开立或进行中的 CAPA 覆盖：未新建 CAPA。'),
+    'iot.detail.capa-existing-link': (
+        'Voir le dossier', 'View the case', 'Ver el expediente',
+        'عرض الملف', 'ケースを開く', '查看档案'),
     'iot.detail.last-signal': ('Dernier signal', 'Last signal', 'Última señal', 'آخر إشارة', '最終信号', '最后信号'),
     'iot.detail.load-error': ('Équipement introuvable.', 'Device not found.', 'Equipo no encontrado.', 'الجهاز غير موجود.', '機器が見つかりません。', '未找到该设备。'),
     'iot.detail.metrics-count': ('Métriques suivies', 'Tracked metrics', 'Métricas seguidas', 'المقاييس المتابَعة', '追跡中のメトリック', '跟踪的指标'),

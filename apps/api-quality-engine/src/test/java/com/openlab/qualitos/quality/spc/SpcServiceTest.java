@@ -1,6 +1,7 @@
 package com.openlab.qualitos.quality.spc;
 
 import com.openlab.qualitos.quality.aigateway.AiGatewayClient;
+import com.openlab.qualitos.quality.capa.CapaCase;
 import com.openlab.qualitos.quality.capa.CapaCaseRepository;
 import com.openlab.qualitos.quality.capa.CapaCriticity;
 import com.openlab.qualitos.quality.capa.CapaDto;
@@ -23,6 +24,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -134,14 +136,15 @@ class SpcServiceTest {
         when(ai.detectSpc(any(), isNull(), isNull())).thenReturn(okMap(true,
                 List.of(Map.of("rule", "NELSON_1", "title", "Hors 3σ", "description", "…",
                         "point_indices", List.of(3), "severity", "high"))));
-        when(capaCaseRepo.existsByTenantIdAndSourceTypeAndSourceRefAndStatusIn(
-                eq(TENANT), eq(CapaSourceType.SPC_ALERT), anyString(), any())).thenReturn(false);
+        when(capaCaseRepo.findFirstByTenantIdAndSourceTypeAndSourceRefAndStatusInOrderByCreatedAtDesc(
+                eq(TENANT), eq(CapaSourceType.SPC_ALERT), anyString(), any())).thenReturn(Optional.empty());
         UUID capaId = UUID.randomUUID();
         when(capaService.createCase(any())).thenReturn(caseResponse(capaId));
 
         SpcDto.KpiSpcResponse r = service.analyzeKpi(KPI, 30, true);
 
         assertThat(r.capaId()).isEqualTo(capaId);
+        assertThat(r.existingCapaId()).isNull();
         ArgumentCaptor<CapaDto.CreateCaseRequest> req = ArgumentCaptor.forClass(CapaDto.CreateCaseRequest.class);
         verify(capaService).createCase(req.capture());
         assertThat(req.getValue().sourceType()).isEqualTo(CapaSourceType.SPC_ALERT);
@@ -157,12 +160,16 @@ class SpcServiceTest {
         when(ai.detectSpc(any(), isNull(), isNull())).thenReturn(okMap(true,
                 List.of(Map.of("rule", "NELSON_1", "title", "x", "description", "y",
                         "point_indices", List.of(3), "severity", "high"))));
-        when(capaCaseRepo.existsByTenantIdAndSourceTypeAndSourceRefAndStatusIn(
-                eq(TENANT), eq(CapaSourceType.SPC_ALERT), anyString(), any())).thenReturn(true);
+        UUID existant = UUID.randomUUID();
+        when(capaCaseRepo.findFirstByTenantIdAndSourceTypeAndSourceRefAndStatusInOrderByCreatedAtDesc(
+                eq(TENANT), eq(CapaSourceType.SPC_ALERT), eq("kpi:" + KPI), any()))
+                .thenReturn(Optional.of(dossier(existant)));
 
         SpcDto.KpiSpcResponse r = service.analyzeKpi(KPI, 30, true);
 
         assertThat(r.capaId()).isNull();
+        // Le doublon évité n'est plus tu : la réponse désigne le dossier actif.
+        assertThat(r.existingCapaId()).isEqualTo(existant);
         verify(capaService, never()).createCase(any());
     }
 
@@ -255,14 +262,15 @@ class SpcServiceTest {
         stubSeries(SERIE);
         when(ai.forecastSpc(any(), any(), isNull(), isNull(), isNull()))
                 .thenReturn(previsionMap(true, 2, "lower", "high"));
-        when(capaCaseRepo.existsByTenantIdAndSourceTypeAndSourceRefAndStatusIn(
-                eq(TENANT), eq(CapaSourceType.SPC_ALERT), anyString(), any())).thenReturn(false);
+        when(capaCaseRepo.findFirstByTenantIdAndSourceTypeAndSourceRefAndStatusInOrderByCreatedAtDesc(
+                eq(TENANT), eq(CapaSourceType.SPC_ALERT), anyString(), any())).thenReturn(Optional.empty());
         UUID capaId = UUID.randomUUID();
         when(capaService.createCase(any())).thenReturn(caseResponse(capaId));
 
         SpcDto.KpiForecastResponse r = service.forecastKpi(KPI, 30, 6, true);
 
         assertThat(r.capaId()).isEqualTo(capaId);
+        assertThat(r.existingCapaId()).isNull();
         ArgumentCaptor<CapaDto.CreateCaseRequest> captor =
                 ArgumentCaptor.forClass(CapaDto.CreateCaseRequest.class);
         verify(capaService).createCase(captor.capture());
@@ -289,8 +297,8 @@ class SpcServiceTest {
         stubSeries(SERIE);
         when(ai.forecastSpc(any(), any(), isNull(), isNull(), isNull()))
                 .thenReturn(previsionMap(true, 1, "upper", "low"));
-        when(capaCaseRepo.existsByTenantIdAndSourceTypeAndSourceRefAndStatusIn(
-                eq(TENANT), eq(CapaSourceType.SPC_ALERT), anyString(), any())).thenReturn(false);
+        when(capaCaseRepo.findFirstByTenantIdAndSourceTypeAndSourceRefAndStatusInOrderByCreatedAtDesc(
+                eq(TENANT), eq(CapaSourceType.SPC_ALERT), anyString(), any())).thenReturn(Optional.empty());
         when(capaService.createCase(any())).thenReturn(caseResponse(UUID.randomUUID()));
 
         service.forecastKpi(KPI, 30, null, true);
@@ -307,12 +315,15 @@ class SpcServiceTest {
         stubSeries(SERIE);
         when(ai.forecastSpc(any(), any(), isNull(), isNull(), isNull()))
                 .thenReturn(previsionMap(true, 2, "upper", "high"));
-        when(capaCaseRepo.existsByTenantIdAndSourceTypeAndSourceRefAndStatusIn(
-                eq(TENANT), eq(CapaSourceType.SPC_ALERT), anyString(), any())).thenReturn(true);
+        UUID existant = UUID.randomUUID();
+        when(capaCaseRepo.findFirstByTenantIdAndSourceTypeAndSourceRefAndStatusInOrderByCreatedAtDesc(
+                eq(TENANT), eq(CapaSourceType.SPC_ALERT), eq("kpi:" + KPI + ":forecast"), any()))
+                .thenReturn(Optional.of(dossier(existant)));
 
         SpcDto.KpiForecastResponse r = service.forecastKpi(KPI, 30, null, true);
 
         assertThat(r.capaId()).isNull();
+        assertThat(r.existingCapaId()).isEqualTo(existant);
         verify(capaService, never()).createCase(any());
     }
 
@@ -396,5 +407,11 @@ class SpcServiceTest {
                 Map.of("step", 2, "value", 13.5, "low", 11.0, "high", 16.0,
                         "p_above_ucl", 0.8, "p_below_lcl", 0.0, "p_breach", 0.8)));
         return m;
+    }
+
+    private static CapaCase dossier(UUID id) {
+        CapaCase c = new CapaCase();
+        c.setId(id);
+        return c;
     }
 }

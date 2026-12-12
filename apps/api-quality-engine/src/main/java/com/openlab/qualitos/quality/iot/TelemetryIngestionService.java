@@ -1,5 +1,6 @@
 package com.openlab.qualitos.quality.iot;
 
+import com.openlab.qualitos.quality.capa.CapaCase;
 import com.openlab.qualitos.quality.capa.CapaCaseRepository;
 import com.openlab.qualitos.quality.capa.CapaDto;
 import com.openlab.qualitos.quality.capa.CapaService;
@@ -10,6 +11,8 @@ import com.openlab.qualitos.quality.pdca.PdcaDto;
 import com.openlab.qualitos.quality.pdca.PdcaService;
 import com.openlab.qualitos.quality.common.MissingTenantContextException;
 import com.openlab.qualitos.quality.common.TenantContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -32,6 +35,8 @@ import java.util.UUID;
  */
 @Service
 public class TelemetryIngestionService {
+
+    private static final Logger log = LoggerFactory.getLogger(TelemetryIngestionService.class);
 
     /** Statuts d'une CAPA encore « active » (anti-spam des CAPA auto-générées). */
     private static final List<CapaStatus> ACTIVE_CAPA_STATUSES =
@@ -87,11 +92,11 @@ public class TelemetryIngestionService {
         d.setLastSeenAt(saved.getIngestedAt());
         deviceRepo.save(d);
 
-        if (saved.getValueNumeric() != null) {
-            evaluateThresholds(tenantId, saved);
-        }
+        UUID existingCapaId = saved.getValueNumeric() != null
+                ? evaluateThresholds(tenantId, saved)
+                : null;
 
-        return toResponse(saved);
+        return toResponse(saved, existingCapaId);
     }
 
     /**
@@ -99,17 +104,29 @@ public class TelemetryIngestionService {
      * automatiquement une CAPA ({@code sourceType=IOT_ALERT}) dans la même transaction.
      * Anti-spam : une seule CAPA active par (device, métrique) — la {@code sourceRef}
      * est stable, le verrou est l'existence d'une CAPA non clôturée.
+     *
+     * @return le dossier actif qui couvrait déjà ce dépassement, quand c'est lui
+     *         qui a empêché d'en ouvrir un second ; {@code null} sinon.
      */
-    private void evaluateThresholds(UUID tenantId, IotTelemetryEvent ev) {
+    private UUID evaluateThresholds(UUID tenantId, IotTelemetryEvent ev) {
         double value = ev.getValueNumeric().doubleValue();
         List<IotThreshold> applicable = thresholdRepo.findApplicable(tenantId, ev.getDeviceId(), ev.getMetric());
         for (IotThreshold t : applicable) {
             if (!t.isBreached(value)) continue;
 
             String sourceRef = "iot:device:" + ev.getDeviceId() + ":metric:" + ev.getMetric();
-            if (capaCaseRepo.existsByTenantIdAndSourceTypeAndSourceRefAndStatusIn(
-                    tenantId, CapaSourceType.IOT_ALERT, sourceRef, ACTIVE_CAPA_STATUSES)) {
-                return; // une CAPA active couvre déjà cette origine
+            UUID existant = capaCaseRepo
+                    .findFirstByTenantIdAndSourceTypeAndSourceRefAndStatusInOrderByCreatedAtDesc(
+                            tenantId, CapaSourceType.IOT_ALERT, sourceRef, ACTIVE_CAPA_STATUSES)
+                    .map(CapaCase::getId)
+                    .orElse(null);
+            if (existant != null) {
+                // Une CAPA active couvre déjà cette origine : on n'en ouvre pas de
+                // seconde, mais on le dit — dans la réponse et dans le journal —
+                // au lieu de se taire. Identifiants seuls, jamais la mesure.
+                log.info("iot.capa.duplicate-skipped tenant={} device={} event={} existing_capa={}",
+                        tenantId, ev.getDeviceId(), ev.getId(), existant);
+                return existant;
             }
 
             String unit = ev.getUnit() != null ? ev.getUnit() : "";
@@ -143,8 +160,9 @@ public class TelemetryIngestionService {
                     t.getCapaOwnerId(),
                     null,
                     null));
-            return; // une seule CAPA par mesure même si plusieurs seuils matchent
+            return null; // une seule CAPA par mesure même si plusieurs seuils matchent
         }
+        return null;
     }
 
     private static String describeBounds(IotThreshold t) {
@@ -164,7 +182,7 @@ public class TelemetryIngestionService {
         UUID tenantId = requireTenantId();
         ensureSameTenant(deviceId, tenantId);
         return eventRepo.findByTenantIdAndDeviceIdOrderByRecordedAtDesc(tenantId, deviceId, pageable)
-                .map(this::toResponse);
+                .map(e -> toResponse(e, null));
     }
 
     @Transactional(readOnly = true)
@@ -173,7 +191,7 @@ public class TelemetryIngestionService {
         UUID tenantId = requireTenantId();
         ensureSameTenant(deviceId, tenantId);
         return eventRepo.findByTenantIdAndDeviceIdAndMetricAndRecordedAtBetweenOrderByRecordedAtAsc(
-                tenantId, deviceId, metric, from, to, pageable).map(this::toResponse);
+                tenantId, deviceId, metric, from, to, pageable).map(e -> toResponse(e, null));
     }
 
     @Transactional
@@ -188,11 +206,11 @@ public class TelemetryIngestionService {
         if (!d.getTenantId().equals(tenantId)) throw new IotDeviceNotFoundException(deviceId);
     }
 
-    private IotDto.TelemetryResponse toResponse(IotTelemetryEvent e) {
+    private IotDto.TelemetryResponse toResponse(IotTelemetryEvent e, UUID existingCapaId) {
         return new IotDto.TelemetryResponse(
                 e.getId(), e.getTenantId(), e.getDeviceId(), e.getMetric(),
                 e.getValueNumeric(), e.getValueText(), e.getUnit(), e.getSource(),
-                e.getRecordedAt(), e.getIngestedAt());
+                e.getRecordedAt(), e.getIngestedAt(), existingCapaId);
     }
 
     private UUID requireTenantId() {

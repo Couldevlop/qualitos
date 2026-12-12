@@ -278,6 +278,16 @@ TRANSLATIONS = {
     'spc.analyze.open-capa': ('Ouvrir une CAPA si le procédé est hors-contrôle', 'Open a CAPA if the process is out of control', 'Abrir una CAPA si el proceso está fuera de control', 'فتح إجراء CAPA إذا كانت العملية خارج السيطرة', '工程が管理外の場合はCAPAを起票する', '若过程失控则创建CAPA'),
     'spc.analyze.analyze-kpi': ('Analyser le KPI', 'Analyze KPI', 'Analizar el KPI', 'تحليل مؤشر الأداء', 'KPIを分析', '分析KPI'),
     'spc.analyze.capa-open-link': ('CAPA ouverte — voir le dossier', 'CAPA opened — view record', 'CAPA abierta — ver expediente', 'تم فتح CAPA — عرض الملف', 'CAPA起票済み — 記録を表示', '已创建CAPA — 查看档案'),
+    'spc.analyze.capa-existing': (
+        "Une CAPA est déjà ouverte ou en cours sur ce KPI : aucune nouvelle n'a été créée.",
+        'A CAPA is already open or in progress on this KPI: no new one was created.',
+        'Ya hay una CAPA abierta o en curso sobre este KPI: no se ha creado ninguna nueva.',
+        'يوجد إجراء تصحيحي مفتوح أو قيد التنفيذ بشأن مؤشر الأداء هذا: لم يُنشأ إجراء جديد.',
+        'この KPI には起票済みまたは対応中の CAPA があるため、新たな起票は行っていません。',
+        '该 KPI 已有开立或进行中的 CAPA：未新建 CAPA。'),
+    'spc.analyze.capa-existing-link': (
+        'Voir le dossier', 'View the case', 'Ver el expediente',
+        'عرض الملف', 'ケースを開く', '查看档案'),
     'spc.analyze.process-state': ('État du procédé', 'Process state', 'Estado del proceso', 'حالة العملية', '工程の状態', '过程状态'),
     'spc.analyze.state-out': ('Hors contrôle', 'Out of control', 'Fuera de control', 'خارج السيطرة', '管理外', '失控'),
     'spc.analyze.state-in': ('Sous contrôle', 'In control', 'Bajo control', 'تحت السيطرة', '管理状態', '受控'),

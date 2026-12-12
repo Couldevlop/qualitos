@@ -162,7 +162,9 @@ describe('SpcAnalyzeComponent', () => {
     fixture.detectChanges();
 
     expect(spc.analyzeKpi).toHaveBeenCalledWith('k1', 20, true);
-    expect(component.kpiContext).toEqual({ code: 'K1', name: 'Taux de rebut', capaId: 'capa-7' });
+    expect(component.kpiContext).toEqual(
+      { code: 'K1', name: 'Taux de rebut', capaId: 'capa-7', existingCapaId: null });
+    expect(hote().querySelector('[data-test="capa-existante"]')).toBeNull();
     expect(hote().querySelector('.kpi-banner .capa-link')).not.toBeNull();
     const axe = (component.chartOption as { xAxis: { data: string[] } }).xAxis.data;
     expect(axe[1]).toBe('pas une date');
@@ -339,6 +341,60 @@ describe('SpcAnalyzeComponent', () => {
     const lien = hote().querySelector('[data-test="forecast-capa"]');
     expect(lien).not.toBeNull();
     expect(lien!.textContent).toContain('CAPA préventive ouverte');
+  });
+
+  it('un KPI déjà couvert par une CAPA active le dit et renvoie vers le dossier', async () => {
+    await setup([{ id: 'k1', code: 'K1', name: 'Taux de rebut' }]);
+    spc.analyzeKpi.and.returnValue(of({
+      kpiId: 'k1', kpiCode: 'K1', kpiName: 'Taux de rebut',
+      periods: ['a', 'b'], values: [1, 2],
+      analysis: RESULTAT({ n: 2 }), capaId: null, existingCapaId: 'capa-9'
+    } as KpiSpcResponse));
+    component.kpiForm.patchValue({ kpiId: 'k1', openCapa: true });
+
+    component.analyzeKpi();
+    fixture.detectChanges();
+
+    const bandeau = hote().querySelector('[data-test="capa-existante"]') as HTMLElement;
+    expect(bandeau).not.toBeNull();
+    expect(bandeau.textContent).toContain('Une CAPA est déjà ouverte ou en cours sur ce KPI');
+    expect(bandeau.querySelector('a')?.getAttribute('href')).toBe('/capa/capa-9');
+  });
+
+  it('une annonce déjà couverte par une CAPA active le dit, et l’efface à la prévision suivante', async () => {
+    await setup([{ id: 'k1', code: 'K1', name: 'Taux de rebut' }]);
+    spc.analyzeKpi.and.returnValue(of({
+      kpiId: 'k1', kpiCode: 'K1', kpiName: 'Taux de rebut',
+      periods: ['a', 'b', 'c', 'd'], values: [1, 2, 3, 4],
+      analysis: RESULTAT({ n: 4 }), capaId: null
+    } as KpiSpcResponse));
+    component.kpiForm.patchValue({ kpiId: 'k1' });
+    component.analyzeKpi();
+    spc.forecastKpi.and.returnValue(of({
+      kpiId: 'k1', kpiCode: 'K1', kpiName: 'Taux de rebut',
+      periods: [], values: [], forecast: PREVISION(), capaId: null, existingCapaId: 'capa-prev-9'
+    } as KpiSpcForecastResponse));
+    component.forecastForm.patchValue({ openCapa: true });
+
+    component.runForecast();
+    fixture.detectChanges();
+
+    expect(component.forecastExistingCapaId).toBe('capa-prev-9');
+    const avis = hote().querySelector('[data-test="forecast-capa-existante"]') as HTMLElement;
+    expect(avis).not.toBeNull();
+    expect(avis.textContent).toContain('Une CAPA est déjà ouverte ou en cours sur cette annonce');
+    expect(avis.querySelector('a')?.getAttribute('href')).toBe('/capa/capa-prev-9');
+    expect(hote().querySelector('[data-test="forecast-capa"]')).toBeNull();
+
+    spc.forecastKpi.and.returnValue(of({
+      kpiId: 'k1', kpiCode: 'K1', kpiName: 'Taux de rebut',
+      periods: [], values: [], forecast: PREVISION(), capaId: null
+    } as KpiSpcForecastResponse));
+    component.runForecast();
+    fixture.detectChanges();
+
+    expect(component.forecastExistingCapaId).toBeNull();
+    expect(hote().querySelector('[data-test="forecast-capa-existante"]')).toBeNull();
   });
 
   it('une prévision KPI sans CAPA n’affiche aucun lien de dossier', async () => {

@@ -247,3 +247,18 @@
 .row-breach {
   background: var(--qos-danger-bg-soft);
 }
+
+// Une CAPA active couvrait déjà l'annonce : le dire, et y renvoyer.
+.capa-existing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--qos-space-2);
+  margin: var(--qos-space-2) 0;
+  font-size: var(--qos-fs-sm);
+  color: var(--qos-fg-secondary);
+
+  mat-icon { font-size: 18px; height: 18px; width: 18px; }
+
+  .capa-link { font-weight: var(--qos-fw-semibold); }
+}
