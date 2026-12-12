@@ -58,6 +58,9 @@ export const LIBELLES_DES_ACTES: Readonly<Record<PlatformAuditAction, string>> =
   PARTNER_ENGAGEMENT_GRANTED: $localize`:@@platform.audit.act.engagement-granted:Accès accordé à un cabinet`,
   PARTNER_ENGAGEMENT_DECLINED: $localize`:@@platform.audit.act.engagement-declined:Mission refusée`,
   PARTNER_ENGAGEMENT_REVOKED: $localize`:@@platform.audit.act.engagement-revoked:Accès retiré à un cabinet`,
+  PARTNER_SESSION_OPENED: $localize`:@@platform.audit.act.session-opened:Session déléguée ouverte`,
+  PARTNER_SESSION_CLOSED: $localize`:@@platform.audit.act.session-closed:Session déléguée quittée`,
+  PARTNER_SESSION_REVOKED: $localize`:@@platform.audit.act.session-revoked:Session déléguée reprise par le client`,
   AUDIT_EXPORTED: $localize`:@@platform.audit.act.exported:Dossier d'audit exporté`
 };
 
@@ -69,6 +72,7 @@ export const ACTES_PROPOSES: readonly PlatformAuditAction[] = [
   'PARTNER_CONSULTANT_ADDED', 'PARTNER_CONSULTANT_ACTIVE_CHANGED',
   'PARTNER_ENGAGEMENT_PROPOSED', 'PARTNER_ENGAGEMENT_GRANTED',
   'PARTNER_ENGAGEMENT_DECLINED', 'PARTNER_ENGAGEMENT_REVOKED',
+  'PARTNER_SESSION_OPENED', 'PARTNER_SESSION_CLOSED', 'PARTNER_SESSION_REVOKED',
   'AUDIT_EXPORTED'
 ];
 

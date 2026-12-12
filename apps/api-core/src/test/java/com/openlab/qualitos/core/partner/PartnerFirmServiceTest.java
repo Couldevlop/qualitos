@@ -78,7 +78,7 @@ class PartnerFirmServiceTest {
         return new PartnerDto.FirmRequest(slug, "QualiConseil",
                 "QualiConseil & Associes SARL", "SARL", "812 345 678", "FR32812345678",
                 "12 rue de la Qualite", null, "75011", "Paris", "FR",
-                "contact@qualiconseil.fr", "+33 1 23 45 67 89");
+                "contact@qualiconseil.fr", "+33 1 23 45 67 89", null);
     }
 
     // ================= les cabinets =================
@@ -90,6 +90,51 @@ class PartnerFirmServiceTest {
         assertThat(rendu.active()).isTrue();
         assertThat(rendu.consultantCount()).isZero();
         assertThat(rendu.grantedCount()).isZero();
+    }
+
+    @Test
+    void un_cabinet_cree_sans_genre_est_un_cabinet_partenaire() {
+        assertThat(service.create(demande("qualiconseil")).kind()).isEqualTo(FirmKind.PARTNER);
+    }
+
+    // ---------- l'équipe de l'éditeur (ADR 0158 §7) ----------
+
+    private static PartnerDto.FirmRequest demandeEditeur(String slug, FirmKind kind) {
+        return new PartnerDto.FirmRequest(slug, "Support QualitOS", null, null, null, null,
+                null, null, null, null, null, null, null, kind);
+    }
+
+    @Test
+    void l_equipe_de_l_editeur_se_declare_comme_un_cabinet() {
+        assertThat(service.create(demandeEditeur("support", FirmKind.PUBLISHER)).kind())
+                .isEqualTo(FirmKind.PUBLISHER);
+    }
+
+    @Test
+    void une_seconde_equipe_de_l_editeur_est_refusee() {
+        when(firms.existsByKind(FirmKind.PUBLISHER)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.create(demandeEditeur("support-2", FirmKind.PUBLISHER)))
+                .isInstanceOf(PartnerExceptions.PublisherFirmAlreadyExists.class);
+        verify(firms, never()).save(any());
+    }
+
+    @Test
+    void modifier_sans_genre_garde_celui_du_cabinet() {
+        PartnerFirm editeur = cabinet();
+        editeur.setKind(FirmKind.PUBLISHER);
+        when(firms.findById(CABINET)).thenReturn(Optional.of(editeur));
+
+        assertThat(service.update(CABINET, demandeEditeur("qualiconseil", null)).kind())
+                .isEqualTo(FirmKind.PUBLISHER);
+    }
+
+    @Test
+    void passer_un_cabinet_en_equipe_de_l_editeur_est_refuse_s_il_y_en_a_deja_une() {
+        when(firms.existsByKindAndIdNot(FirmKind.PUBLISHER, CABINET)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.update(CABINET, demandeEditeur("qualiconseil", FirmKind.PUBLISHER)))
+                .isInstanceOf(PartnerExceptions.PublisherFirmAlreadyExists.class);
     }
 
     @Test
@@ -107,7 +152,7 @@ class PartnerFirmServiceTest {
         // la même chose que « pas renseigné » sur une mention légale.
         PartnerDto.FirmResponse rendu = service.create(
                 new PartnerDto.FirmRequest("cab", "Cabinet", "  ", "  ", "  ", "  ",
-                        "  ", "  ", "  ", "  ", "", "", null));
+                        "  ", "  ", "  ", "  ", "", "", null, null));
 
         assertThat(rendu.registrationNumber()).isNull();
         assertThat(rendu.contactEmail()).isNull();
@@ -140,7 +185,7 @@ class PartnerFirmServiceTest {
     void le_code_pays_est_mis_en_majuscules_avant_d_etre_enregistre() {
         PartnerDto.FirmResponse rendu = service.create(
                 new PartnerDto.FirmRequest("cab", "Cabinet", null, null, null, null,
-                        null, null, null, null, "fr", null, null));
+                        null, null, null, null, "fr", null, null, null));
 
         assertThat(rendu.countryCode()).isEqualTo("FR");
     }

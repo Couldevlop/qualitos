@@ -272,7 +272,7 @@ class PlatformAuditWiringTest {
 
             cote_editeur.create(new PartnerDto.FirmRequest("cabinet-qualite",
                     "Cabinet Qualite", null, null, null, null, null, null, null, null,
-                    null, null, null));
+                    null, null, null, null));
 
             verify(auditTrail).record(eq(PlatformAuditAction.PARTNER_FIRM_CREATED),
                     eq("partner_firm"), eq(CABINET), eq(null),

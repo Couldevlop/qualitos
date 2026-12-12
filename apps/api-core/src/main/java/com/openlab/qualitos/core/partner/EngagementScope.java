@@ -5,9 +5,11 @@ package com.openlab.qualitos.core.partner;
  *
  * <p>Deux valeurs, pas davantage. Un catalogue de droits fins serait un second
  * systeme d'habilitations a cote de celui du client (§16), avec ses propres
- * trous : le consultant qui intervient reste un utilisateur ordinaire du
- * client, borne par les memes roles et les memes droits metier. L'accord dit
- * seulement s'il peut ecrire, ou seulement regarder.
+ * trous. Le consultant n'est pas un membre du client (ADR 0106 §7) : en
+ * session deleguee, chaque portee lui donne un role metier fixe du client
+ * ({@code auditor} pour READ, {@code quality_manager} pour INTERVENE), borne par
+ * la matrice des droits de ce client (ADR 0158 §5). L'accord dit seulement s'il
+ * peut ecrire, ou seulement regarder.
  */
 public enum EngagementScope {
 

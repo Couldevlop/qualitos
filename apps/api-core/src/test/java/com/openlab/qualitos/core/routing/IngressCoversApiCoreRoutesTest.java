@@ -56,7 +56,11 @@ class IngressCoversApiCoreRoutesTest {
      * <p>Y inscrire un chemin est un ACTE DÉLIBÉRÉ : la liste est courte, elle
      * se relit, et le banc vérifie les deux sens.
      */
-    private static final List<String> SURFACES_INTERNES = List.of("/api/v1/mail");
+    private static final List<String> SURFACES_INTERNES = List.of(
+            "/api/v1/mail",
+            // L'introspection d'une requête déléguée (ADR 0158 §4) : seul le
+            // moteur l'appelle, avec les jetons de la requête qu'il sert.
+            "/api/v1/delegation");
 
     @Test
     @DisplayName("chaque @RequestMapping d'api-core est couvert par une règle d'ingress vers api-core")

@@ -37,6 +37,9 @@ export type PlatformAuditAction =
   | 'PARTNER_ENGAGEMENT_GRANTED'
   | 'PARTNER_ENGAGEMENT_DECLINED'
   | 'PARTNER_ENGAGEMENT_REVOKED'
+  | 'PARTNER_SESSION_OPENED'
+  | 'PARTNER_SESSION_CLOSED'
+  | 'PARTNER_SESSION_REVOKED'
   | 'AUDIT_EXPORTED';
 
 /** Un acte consigné, tel que `PlatformAuditDto.Event` le rend. */

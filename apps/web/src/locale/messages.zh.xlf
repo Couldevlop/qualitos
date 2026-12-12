@@ -27254,6 +27254,18 @@ historique 12 mois</source>
         <source>Accès retiré à un cabinet</source>
         <target state="translated">已撤销事务所的访问权限</target>
       </trans-unit>
+      <trans-unit id="platform.audit.act.session-opened" datatype="html">
+        <source>Session déléguée ouverte</source>
+        <target state="translated">已开启委托会话</target>
+      </trans-unit>
+      <trans-unit id="platform.audit.act.session-closed" datatype="html">
+        <source>Session déléguée quittée</source>
+        <target state="translated">已结束委托会话</target>
+      </trans-unit>
+      <trans-unit id="platform.audit.act.session-revoked" datatype="html">
+        <source>Session déléguée reprise par le client</source>
+        <target state="translated">客户已收回委托会话</target>
+      </trans-unit>
       <trans-unit id="platform.audit.act.exported" datatype="html">
         <source>Dossier d'audit exporté</source>
         <target state="translated">已导出审计档案</target>

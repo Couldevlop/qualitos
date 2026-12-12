@@ -105,4 +105,32 @@ class CoreGatewayTest {
         assertThat(g.base()).isEqualTo("http://api-core:8080");
         assertThat(g.estConfigure()).isTrue();
     }
+
+    /** En session déléguée (ADR 0158), api-core doit voir le même client que le moteur. */
+    @Test
+    void enSessionDelegueeLeJetonDeDelegationAccompagneLeJetonKeycloak() {
+        CoreGateway g = new CoreGateway("http://api-core:8080", 500, 600, 60_000, RestClient.builder());
+        org.springframework.mock.web.MockHttpServletRequest requete = new org.springframework.mock.web.MockHttpServletRequest();
+        requete.addHeader("X-Qualitos-Delegation", " d.e.f ");
+        org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(
+                new org.springframework.web.context.request.ServletRequestAttributes(requete));
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken(
+                        org.springframework.security.oauth2.jwt.Jwt.withTokenValue("kc").header("alg", "RS256")
+                                .subject("s").build()));
+        try {
+            org.springframework.http.HttpHeaders entetes = new org.springframework.http.HttpHeaders();
+            g.autoriser(entetes);
+            assertThat(entetes.getFirst("Authorization")).isEqualTo("Bearer kc");
+            assertThat(entetes.getFirst("X-Qualitos-Delegation")).isEqualTo("d.e.f");
+
+            requete.removeHeader("X-Qualitos-Delegation");
+            org.springframework.http.HttpHeaders sans = new org.springframework.http.HttpHeaders();
+            g.autoriser(sans);
+            assertThat(sans.containsHeader("X-Qualitos-Delegation")).isFalse();
+        } finally {
+            org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();
+            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        }
+    }
 }

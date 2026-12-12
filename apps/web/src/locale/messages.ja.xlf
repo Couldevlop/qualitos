@@ -27253,6 +27253,18 @@ historique 12 mois</source>
         <source>Accès retiré à un cabinet</source>
         <target state="translated">事務所のアクセスを取消</target>
       </trans-unit>
+      <trans-unit id="platform.audit.act.session-opened" datatype="html">
+        <source>Session déléguée ouverte</source>
+        <target state="translated">委任セッションを開始</target>
+      </trans-unit>
+      <trans-unit id="platform.audit.act.session-closed" datatype="html">
+        <source>Session déléguée quittée</source>
+        <target state="translated">委任セッションを終了</target>
+      </trans-unit>
+      <trans-unit id="platform.audit.act.session-revoked" datatype="html">
+        <source>Session déléguée reprise par le client</source>
+        <target state="translated">顧客が委任セッションを取り消し</target>
+      </trans-unit>
       <trans-unit id="platform.audit.act.exported" datatype="html">
         <source>Dossier d'audit exporté</source>
         <target state="translated">監査ファイルをエクスポート</target>
