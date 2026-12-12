@@ -218,7 +218,7 @@ public class DmaicService {
     public Page<DmaicDto.DeviceSummary> listDevices(PokaYokeType type, PokaYokeMechanism mechanism,
                                                     String q, Pageable pageable) {
         UUID tenantId = requireTenantId();
-        String pattern = q == null || q.isBlank() ? null : "%" + q.trim().toLowerCase(java.util.Locale.ROOT) + "%";
+        String pattern = likePattern(q);
         Page<PokaYokeDevice> page;
         if (type == null && mechanism == null && pattern == null) {
             page = deviceRepository.findVisible(tenantId, pageable);
@@ -230,6 +230,23 @@ public class DmaicService {
                 d.getId(), d.getCode(), d.getName(), d.getType(), d.getMechanism(),
                 d.getApplicableIndustries(), d.getImplementationCost(),
                 d.getTenantId() != null, d.getSourceReference()));
+    }
+
+    /**
+     * Motif LIKE de la recherche texte, en minuscules, ou {@code null} si rien
+     * n'est cherche. {@code %} et {@code _} tapes par l'utilisateur sont pris a
+     * la lettre : echappes par {@code \} (lui-meme echappe), le caractere que
+     * declare la clause ESCAPE de {@link PokaYokeDeviceRepository#searchVisible}.
+     */
+    static String likePattern(String q) {
+        if (q == null || q.isBlank()) {
+            return null;
+        }
+        String echappe = q.trim().toLowerCase(java.util.Locale.ROOT)
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+        return "%" + echappe + "%";
     }
 
     @Transactional(readOnly = true)
