@@ -25610,6 +25610,62 @@ declared income
         <source>Rien de renseigné. Un accord d’engagement désignerait ce cabinet par son seul nom d’usage — complétez la fiche pour qu’il nomme quelqu’un de vérifiable.</source>
         <target state="translated">Nothing filled in. An engagement agreement would name this firm by its trading name alone -- complete the record so it names someone verifiable.</target>
       </trans-unit>
+      <trans-unit id="platform.firms.block-brand" datatype="html">
+        <source>Marque sur les rapports</source>
+        <target state="translated">Branding on reports</target>
+      </trans-unit>
+      <trans-unit id="platform.firms.brand-hint" datatype="html">
+        <source>Le logo et la couleur ne s’impriment que sur les rapports établis en session chez un client qui l’a accepté, à côté de l’identité de ce client — jamais à sa place.</source>
+        <target state="translated">The logo and colour are printed only on reports produced in a session at a client who has agreed to it, next to that client’s identity — never instead of it.</target>
+      </trans-unit>
+      <trans-unit id="platform.firms.brand-color" datatype="html">
+        <source>Couleur du cabinet</source>
+        <target state="translated">Firm colour</target>
+      </trans-unit>
+      <trans-unit id="platform.firms.brand-color-none" datatype="html">
+        <source>Aucune</source>
+        <target state="translated">None</target>
+      </trans-unit>
+      <trans-unit id="platform.firms.brand-color-drop" datatype="html">
+        <source>Retirer la couleur</source>
+        <target state="translated">Remove the colour</target>
+      </trans-unit>
+      <trans-unit id="platform.firms.brand-color-note" datatype="html">
+        <source>Une couleur illisible sur le blanc d’un rapport est refusée par le serveur.</source>
+        <target state="translated">A colour that is unreadable on the white of a report is rejected by the server.</target>
+      </trans-unit>
+      <trans-unit id="platform.firms.logo-type" datatype="html">
+        <source>Formats acceptés : PNG ou JPEG — le logo s’imprime dans des rapports PDF.</source>
+        <target state="translated">Accepted formats: PNG or JPEG — the logo is printed in PDF reports.</target>
+      </trans-unit>
+      <trans-unit id="platform.firms.logo-hint" datatype="html">
+        <source>PNG ou JPEG, 512 Ko au plus.</source>
+        <target state="translated">PNG or JPEG, 512 KB at most.</target>
+      </trans-unit>
+      <trans-unit id="platform.firms.brand-failed" datatype="html">
+        <source>La fiche est enregistrée, mais pas la marque du cabinet.</source>
+        <target state="translated">The record is saved, but not the firm’s branding.</target>
+      </trans-unit>
+      <trans-unit id="partner.access.cobranding-label" datatype="html">
+        <source>Rapports aux couleurs du cabinet</source>
+        <target state="translated">Reports in the firm’s colours</target>
+      </trans-unit>
+      <trans-unit id="partner.access.cobranding-help" datatype="html">
+        <source>Les rapports signés qu’un consultant de ce cabinet établit chez vous porteront son logo et sa couleur, à côté de votre identité — jamais à sa place.</source>
+        <target state="translated">Signed reports that a consultant from this firm produces in your organisation will carry its logo and colour, next to your identity — never instead of it.</target>
+      </trans-unit>
+      <trans-unit id="partner.access.cobranding-on" datatype="html">
+        <source>Les rapports établis par ce cabinet chez vous porteront sa marque, à côté de la vôtre.</source>
+        <target state="translated">Reports produced by this firm in your organisation will carry its branding, next to yours.</target>
+      </trans-unit>
+      <trans-unit id="partner.access.cobranding-off" datatype="html">
+        <source>Les rapports établis par ce cabinet ne porteront plus sa marque.</source>
+        <target state="translated">Reports produced by this firm will no longer carry its branding.</target>
+      </trans-unit>
+      <trans-unit id="partner.access.cobranding-failed" datatype="html">
+        <source>Le choix n’a pas pu être enregistré.</source>
+        <target state="translated">The choice could not be saved.</target>
+      </trans-unit>
       <trans-unit id="pdca.detail.col-evidence" datatype="html">
         <source>Preuve</source>
         <target state="translated">Evidence</target>
