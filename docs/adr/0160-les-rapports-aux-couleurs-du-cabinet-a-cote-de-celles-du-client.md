@@ -138,7 +138,8 @@ illisible est sauté, le reste du rapport est produit.
 - ⚠ La migration est `V17`, après la `V16` de la branche du second facteur des
   consultants et auditeurs externes. Fusionnée avant elle, Flyway refuserait
   d'appliquer ensuite une `V16` plus ancienne que la version installée
-  (`outOfOrder` est désactivé) : l'ordre de fusion compte.
+  (comportement par défaut de Flyway, qu'`api-core` ne modifie pas) : l'ordre
+  de fusion compte.
 
 ## Tests d'invariant
 
