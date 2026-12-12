@@ -27,4 +27,12 @@ public record AnchorVerificationResult(Status status, String detail, String txRe
         return new AnchorVerificationResult(Status.VERIFIED,
                 "Intégrité confirmée : racine Merkle et signature hybride valides.", txRef, merkleRoot);
     }
+
+    /** Reçu antérieur à l'ADR 0161 : la signature ne couvre que la racine, pas le chaînage. */
+    public static AnchorVerificationResult verifiedLegacy(String txRef, String merkleRoot) {
+        return new AnchorVerificationResult(Status.VERIFIED,
+                "Intégrité confirmée : racine Merkle et signature hybride valides "
+                        + "(reçu antérieur à l'ADR 0161 : la signature ne couvre que la racine).",
+                txRef, merkleRoot);
+    }
 }

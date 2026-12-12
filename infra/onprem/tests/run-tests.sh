@@ -255,6 +255,8 @@ check "valeurs du site transmises"         contains "$HELM_VALUES" 'imageRegistr
 check "édition on-premise"                 contains "$HELM_VALUES" "QUALITOS_EDITION: onprem"
 check "message final : où se connecter"    contains "$DEPLOY_OUT" "https://q.acme.local"
 check "pas de promotion en production"     lacks "$DEPLOY_OUT" "Promotion en production"
+check "volume des clés d'ancrage"          contains "$APPLIED" "name: qualitos-cles-ancrage"
+check "clé de chiffrement des clés d'ancrage" contains "$DEPLOY_OUT" "qualitos-api-quality-engine-crypto"
 
 # ---------------------------------------------------------------------------
 echo "préproduction SaaS : rien ne change"
@@ -269,6 +271,8 @@ check "Ollama de l'hôte"                   contains "$APPLIED" "10.42.0.1"
 check "pas d'Ollama dans le cluster"       lacks "$APPLIED" "name: ollama-models"
 check "pas de copie hors serveur sans destination" lacks "$APPLIED" "name: backup-offsite"
 check "pas de licence"                     lacks "$(cat "$WORK/actions.txt" 2>/dev/null)" "license-secret"
+check "pas de volume de clés d'ancrage"    lacks "$APPLIED" "qualitos-cles-ancrage"
+check "pas de clé de chiffrement d'ancrage" lacks "$SAAS_OUT" "qualitos-api-quality-engine-crypto"
 HELM_ARGS="$(cat "$WORK/helm-args.txt" 2>/dev/null)"
 check "release qualitos-preprod"           contains "$HELM_ARGS" "upgrade --install qualitos-preprod "
 check "valeurs de préproduction seules"    contains "$HELM_ARGS" "values-preprod.yaml"
@@ -383,6 +387,12 @@ check "proxy à l'hôte du site"             contains "$(cat "$WORK/opt/proxy.co
 check "plus de marqueur dans le proxy"     lacks "$(cat "$WORK/opt/proxy.conf" 2>/dev/null)" "__QOS_HOST__"
 check "script de vidage : syntaxe"         sh -n "$WORK/opt/backup.sh"
 check "vidage : même script que le CronJob" contains "$(cat "$WORK/opt/backup.sh" 2>/dev/null)" "sauvegarde vide pour"
+check "vidage : clés d'ancrage emportées"  contains "$(cat "$WORK/opt/backup.sh" 2>/dev/null)" 'tar -C /cles -cf "$DEST/cles-ancrage.tar"'
+AES1="$(grep '^QUALITOS_CRYPTO_AES_KEY_BASE64=' "$WORK/opt/.env" | cut -d= -f2-)"
+check "clé AES des clés d'ancrage : 32 octets" eq "$(printf '%s' "$AES1" | base64 -d 2>/dev/null | wc -c | tr -d ' ')" 32
+COMPOSE_POSE="$(cat "$WORK/opt/docker-compose.yml" 2>/dev/null)"
+check "moteur : dossier des clés persistant" contains "$COMPOSE_POSE" "cles-ancrage:/var/lib/qualitos/cles"
+check "moteur : clés chiffrées par la clé AES" contains "$COMPOSE_POSE" 'QUALITOS_CRYPTO_AES_KEY_BASE64: ${QUALITOS_CRYPTO_AES_KEY_BASE64}'
 check "licence posée"                      cmp -s "$WORK/licence.lic" "$WORK/opt/license/license.lic"
 REALM="$(cat "$WORK/opt/realm/qualitos-realm.json" 2>/dev/null)"
 check "realm : client de la licence"       contains "$REALM" "$TENANT"
@@ -402,6 +412,7 @@ check "mise à jour : secrets inchangés"    eq "$(grep '^POSTGRES_PASSWORD=' "$
 check "mise à jour : nouvelle version"     contains "$(cat "$WORK/opt/.env")" "QOS_VERSION=1.2.4"
 check "mise à jour : une seule version"    eq "$(grep -c '^QOS_VERSION=' "$WORK/opt/.env")" 1
 check "mise à jour : vidage de sûreté"     contains "$(cat "$WORK/docker.log")" "backup.sh une-fois"
+check "mise à jour : clé AES d'ancrage inchangée" eq "$(grep '^QUALITOS_CRYPTO_AES_KEY_BASE64=' "$WORK/opt/.env" | cut -d= -f2-)" "$AES1"
 
 printf 'QOS_OLLAMA_URL=http://ia.acme.local:11434\n' >> "$WORK/leger.conf"
 OUT="$(leger installer "$WORK/leger.conf" v1.2.4)"
@@ -483,6 +494,223 @@ OUT="$(leger installer "$WORK/leger-s3.conf" v1.2.4)"; RC=$?
 check "avec destination : va au bout"        eq "$RC" 0
 check "profils IA et hors-site"              contains "$(cat "$WORK/opt/.env")" "COMPOSE_PROFILES=ollama,hors-site"
 check "script de copie posé"                 sh -n "$WORK/opt/backup-offsite.sh"
+
+# ---------------------------------------------------------------------------
+echo "relevé d'ancrage (ADR 0161)"
+# Le jeu de reçus du banc a été SIGNÉ PAR LE MOTEUR LUI-MÊME : HybridSignatureService
+# et BouncyCastle, trois lots (3, 1, 4 événements) puis deux événements en
+# attente. Le vérifier ici, c'est prouver qu'un OpenSSL tiers lit les signatures
+# du moteur — pas seulement que l'outil se relit lui-même.
+FIX="$HERE/fixtures/ancrage"
+RELEVE="$ONPREM/ancrage/releve.py"
+A="$WORK/ancrage"; mkdir -p "$A"
+OUT="$("$PY" "$RELEVE" construire --client "$TENANT" --recus "$FIX/recus.tsv" --evenements "$FIX/evenements.tsv" \
+  --sortie "$A/releve.json" 2>&1)"; RC=$?
+check "relevé construit"                     eq "$RC" 0
+check "trois reçus signés"                   contains "$OUT" "reçus signés           3"
+check "deux événements en attente du lot"    contains "$OUT" "en attente du lot      2"
+check "client invalide refusé"               bash -c "! '$PY' '$RELEVE' construire --client 'x; drop' --recus '$FIX/recus.tsv' --evenements '$FIX/evenements.tsv' --sortie '$A/x.json' 2>/dev/null"
+EMPREINTE="$("$PY" -c "import json,sys; print(json.load(open(sys.argv[1]))['empreintes_cles'][0])" "$A/releve.json")"
+check "aucune donnée d'audit dans le relevé" "$PY" - "$A/releve.json" <<'PYCHK'
+import json, sys
+r = json.load(open(sys.argv[1], encoding="utf-8"))
+assert set(r) == {"format", "client", "etabli_le", "empreintes_cles", "sceau", "recus", "evenements"}, set(r)
+assert all(set(e) == {"seq", "empreinte", "precedente", "recu"} for e in r["evenements"])
+PYCHK
+
+# Altère le relevé : <expression python appliquée à r> → fichier <nom>.
+alterer() {
+  "$PY" - "$A/releve.json" "$A/$1.json" "$2" <<'PYALT'
+import json, sys
+r = json.load(open(sys.argv[1], encoding="utf-8"))
+exec(sys.argv[3])
+json.dump(r, open(sys.argv[2], "w", encoding="utf-8"))
+PYALT
+}
+# Le client et l'empreinte de clé viennent de l'auditeur, jamais du relevé.
+verifier_releve() { "$PY" "$RELEVE" verifier "$1" --client "$TENANT" "${@:2}" 2>&1; }
+AUTRE_CLIENT=11111111-2222-3333-4444-555555555555
+ZERO="$(printf '0%.0s' $(seq 64))"
+
+OSSL="${QOS_OPENSSL:-$(command -v openssl)}"
+if [ -n "$OSSL" ] && "$OSSL" list -signature-algorithms 2>/dev/null | grep -qi ed25519; then
+  export QOS_OPENSSL="$OSSL"
+  OUT="$(verifier_releve "$A/releve.json" --empreinte "$EMPREINTE")"; RC=$?
+  check "relevé intègre : vérifié"             eq "$RC" 0
+  [ "$RC" = 0 ] || printf '%s\n' "$OUT" | tail -8 >&2
+  check "verdict annoncé"                      contains "$OUT" "VÉRIFIÉ."
+  check "registre non interrogé : dit, jamais affirmé" contains "$OUT" "registre non interrogé"
+  if "$OSSL" list -signature-algorithms 2>/dev/null | grep -qi 'ML-DSA-65'; then
+    check "Ed25519 et ML-DSA-65 vérifiées (6 signatures)" contains "$OUT" "6 signature(s) vérifiée(s)"
+  else
+    check "ML-DSA-65 non vérifiable : dit, pas tu" contains "$OUT" "ML-DSA-65 NON vérifiée"
+    echo "  (ML-DSA-65 : OpenSSL 3.5 absent de ce poste, seule Ed25519 est vérifiée)"
+  fi
+  OUT="$(verifier_releve "$A/releve.json" --empreinte "$ZERO")"; RC=$?
+  check "clé non épinglée : refus"             eq "$RC" 1
+  check "dit que la clé n'est pas épinglée"    contains "$OUT" "n'épingle pas"
+  OUT="$(verifier_releve "$A/releve.json" --empreinte "$EMPREINTE" --empreinte "$ZERO")"; RC=$?
+  check "empreinte remise sans reçu signé : refus" eq "$RC" 1
+  check "dit quelle empreinte n'a rien signé"  contains "$OUT" "$ZERO n'a signé aucun reçu"
+
+  # Client : celui de la licence, lié par la signature.
+  OUT="$(verifier_releve "$A/releve.json" --empreinte "$EMPREINTE" --client "$AUTRE_CLIENT")"; RC=$?
+  check "relevé d'un autre client : refus"     eq "$RC" 1
+  check "dit le client attendu"                contains "$OUT" "pas sur $AUTRE_CLIENT"
+  alterer client "r['client'] = '$AUTRE_CLIENT'"
+  OUT="$(verifier_releve "$A/client.json" --empreinte "$EMPREINTE" --client "$AUTRE_CLIENT")"; RC=$?
+  check "client réécrit dans le relevé : refus" eq "$RC" 1
+  check "la signature lie le client"           contains "$OUT" "reçu 1 : signature ED25519 INVALIDE"
+
+  alterer ev "r['evenements'][1]['empreinte'] = 'a' * 64"
+  OUT="$(verifier_releve "$A/ev.json" --empreinte "$EMPREINTE")"; RC=$?
+  check "événement modifié : refus"            eq "$RC" 1
+  check "la racine du lot ne se recalcule pas" contains "$OUT" "reçu 1 : la racine de Merkle"
+  alterer suppr "del r['evenements'][4]"
+  OUT="$(verifier_releve "$A/suppr.json" --empreinte "$EMPREINTE")"
+  check "événement retiré : séquence rompue"   contains "$OUT" "séquence 6 au lieu de 5"
+  alterer racine "r['recus'][1]['racine'] = 'b' * 64"
+  OUT="$(verifier_releve "$A/racine.json" --empreinte "$EMPREINTE")"
+  check "racine de reçu modifiée : chaînage"   contains "$OUT" "reçu 2 : son empreinte ne se recalcule pas"
+  alterer recu "del r['recus'][1]"
+  OUT="$(verifier_releve "$A/recu.json" --empreinte "$EMPREINTE")"
+  check "reçu retiré : chaîne des reçus rompue" contains "$OUT" "ne reprend pas l'empreinte du reçu précédent"
+  # Le chaînage réécrit ET l'empreinte recalculée en conséquence : seule la
+  # signature, qui couvre l'empreinte, peut le voir.
+  alterer chaine "import hashlib; x = r['recus'][2]; x['signe_le_ms'] += 1000; x['empreinte'] = hashlib.sha256(('%s|%s|%d|%d' % (x['racine'], x['precedent'], x['signe_le_ms'], x['seq'])).encode()).hexdigest()"
+  OUT="$(verifier_releve "$A/chaine.json" --empreinte "$EMPREINTE")"; RC=$?
+  check "date réécrite, empreinte recalculée : refus" eq "$RC" 1
+  check "l'empreinte se recalcule, la signature non" lacks "$OUT" "reçu 3 : son empreinte ne se recalcule pas"
+  check "la signature couvre le chaînage"      contains "$OUT" "reçu 3 : signature ED25519 INVALIDE"
+  alterer sig "r['recus'][0]['signature'], r['recus'][2]['signature'] = r['recus'][2]['signature'], r['recus'][0]['signature']"
+  OUT="$(verifier_releve "$A/sig.json" --empreinte "$EMPREINTE")"
+  check "signatures permutées : refus"         contains "$OUT" "reçu 1 : signature ED25519 INVALIDE"
+  alterer sceau "r['sceau'] = 'c' * 64"
+  OUT="$(verifier_releve "$A/sceau.json" --empreinte "$EMPREINTE")"
+  check "sceau annoncé faux : refus"           contains "$OUT" "le sceau annoncé ne se recalcule pas"
+  alterer vide "r['recus'] = []; r['sceau'] = None; r['empreintes_cles'] = []; [e.update(recu='') for e in r['evenements']]"
+  OUT="$(verifier_releve "$A/vide.json" --empreinte "$EMPREINTE")"; RC=$?
+  check "aucun reçu : jamais VÉRIFIÉ"          eq "$RC" 1
+  check "dit qu'il n'y a rien d'ancré"         contains "$OUT" "aucun reçu"
+  OUT="$(verifier_releve "$A/releve.json" --empreinte "$EMPREINTE" --rang-minimal 4)"; RC=$?
+  check "relevé plus court qu'un relevé connu : refus" eq "$RC" 1
+  check "dit le rang déjà connu"               contains "$OUT" "en deçà du rang 4"
+  verifier_releve "$A/releve.json" --empreinte "$EMPREINTE" --rang-minimal 3 >/dev/null; RC=$?
+  check "rang déjà connu atteint : accepté"    eq "$RC" 0
+  # Reçus signés selon l'ancien format (racine seule), mêmes clés, même chaîne.
+  "$PY" "$RELEVE" construire --client "$TENANT" --recus "$FIX/recus-ancien-format.tsv" --evenements "$FIX/evenements.tsv" \
+    --sortie "$A/ancien.json" >/dev/null 2>&1
+  OUT="$(verifier_releve "$A/ancien.json" --empreinte "$EMPREINTE")"; RC=$?
+  check "ancien format (racine seule) : refusé" eq "$RC" 1
+  check "dit que le chaînage n'est pas signé"  contains "$OUT" "signé selon l'ancien format"
+  printf '{"format":"autre"}' > "$A/autre.json"
+  verifier_releve "$A/autre.json" --empreinte "$EMPREINTE" >/dev/null; RC=$?
+  check "fichier qui n'est pas un relevé : code 2" eq "$RC" 2
+
+  # La passerelle d'ancrage de l'éditeur, simulée avec le contrat de
+  # blockchain-service : POST /internal/v1/anchor (inscrire), GET
+  # /internal/v1/verify (VerifyEvidence, lire le registre). Une requête par vie.
+  cat > "$WORK/passerelle.py" <<'PYGW'
+import json, sys
+from urllib.parse import urlparse, parse_qs
+from http.server import BaseHTTPRequestHandler, HTTPServer
+mode, port_file = sys.argv[1], sys.argv[2]
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def repondre(self, code, obj):
+        body = json.dumps(obj).encode()
+        self.send_response(code); self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+    def do_POST(self):
+        req = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        racine = req["merkleRoot"] if mode == "fidele" else "d" * 64
+        rec = {"merkleRoot": racine, "tenantId": req["tenantId"], "anchoredAt": req["timestamp"],
+               "eventCount": req["eventCount"], "txId": "tx-0001"}
+        self.repondre(200, {"txId": "tx-0001", "record": json.dumps(rec)})
+    def do_GET(self):
+        q = parse_qs(urlparse(self.path).query)
+        if mode == "absent":
+            return self.repondre(404, {"error": "not anchored"})
+        racine = q["root"][0] if mode == "fidele" else "d" * 64
+        rec = {"merkleRoot": racine, "tenantId": q["tenantId"][0], "anchoredAt": "2026-12-12T10:00:00Z",
+               "eventCount": 8, "txId": "tx-0001"}
+        self.repondre(200, {"record": json.dumps(rec)})
+s = HTTPServer(("127.0.0.1", 0), H)
+open(port_file, "w").write(str(s.server_port))
+s.handle_request()
+PYGW
+  # Lancée hors de toute substitution $(…), sorties fermées : sinon la
+  # substitution attendrait la fin du serveur, qui attend sa requête.
+  passerelle() {  # <mode> → PORT, GW_PID
+    rm -f "$WORK/port"; "$PY" "$WORK/passerelle.py" "$1" "$WORK/port" >/dev/null 2>&1 &
+    GW_PID=$!
+    for _ in $(seq 100); do [ -s "$WORK/port" ] && break; sleep 0.1; done
+    PORT="$(cat "$WORK/port")"
+  }
+  passerelle fidele
+  OUT="$("$PY" "$RELEVE" sceller "$A/releve.json" --client "$TENANT" --empreinte "$EMPREINTE" \
+    --passerelle "http://127.0.0.1:$PORT" --sortie "$A/temoin.json" 2>&1)"; RC=$?; wait "$GW_PID" 2>/dev/null
+  check "sceau inscrit par la passerelle"      eq "$RC" 0
+  check "transaction annoncée"                 contains "$OUT" "transaction tx-0001"
+  passerelle fidele
+  OUT="$(verifier_releve "$A/releve.json" --empreinte "$EMPREINTE" --passerelle "http://127.0.0.1:$PORT")"; RC=$?
+  wait "$GW_PID" 2>/dev/null
+  check "registre interrogé : sceau inscrit"   eq "$RC" 0
+  check "dit ce que le registre répond"        contains "$OUT" "registre interrogé : sceau inscrit, transaction tx-0001"
+  passerelle absent
+  OUT="$(verifier_releve "$A/releve.json" --empreinte "$EMPREINTE" --passerelle "http://127.0.0.1:$PORT")"; RC=$?
+  wait "$GW_PID" 2>/dev/null
+  check "sceau absent du registre : refus"     eq "$RC" 1
+  check "dit que le registre ne le connaît pas" contains "$OUT" "le registre ne connaît pas ce sceau"
+  passerelle autre
+  OUT="$(verifier_releve "$A/releve.json" --empreinte "$EMPREINTE" --passerelle "http://127.0.0.1:$PORT")"; RC=$?
+  wait "$GW_PID" 2>/dev/null
+  check "registre qui répond un autre sceau : refus" eq "$RC" 1
+  check "dit que ce n'est pas ce sceau"        contains "$OUT" "n'est pas ce sceau pour ce client"
+  passerelle autre
+  "$PY" "$RELEVE" sceller "$A/releve.json" --client "$TENANT" --empreinte "$EMPREINTE" \
+    --passerelle "http://127.0.0.1:$PORT" --sortie "$A/temoin2.json" >/dev/null 2>&1; RC=$?; wait "$GW_PID" 2>/dev/null
+  check "enregistrement d'un autre sceau : refus" eq "$RC" 1
+  check "aucune trace écrite"                  test ! -e "$A/temoin2.json"
+  OUT="$("$PY" "$RELEVE" sceller "$A/ev.json" --client "$TENANT" --empreinte "$EMPREINTE" \
+    --passerelle "http://127.0.0.1:9" --sortie "$A/temoin3.json" 2>&1)"; RC=$?
+  check "relevé altéré : jamais scellé"         eq "$RC" 1
+  check "dit que rien n'est inscrit"           contains "$OUT" "rien n'est inscrit au consortium"
+  check "adresse de passerelle non http refusée" bash -c "! '$PY' '$RELEVE' sceller '$A/releve.json' --client '$TENANT' --empreinte '$EMPREINTE' --passerelle 'file:///etc/passwd' --sortie '$A/t4.json' >/dev/null 2>&1"
+else
+  [ -z "${CI:-}" ] || { FAIL=$((FAIL + 1)); echo "  ÉCHEC OpenSSL 3 requis en CI pour le relevé d'ancrage" >&2; }
+  echo "  (relevé d'ancrage : OpenSSL 3 absent de ce poste — QOS_OPENSSL —, vérifications sautées)"
+fi
+OUT="$(QOS_OPENSSL="$WORK/absent" verifier_releve "$A/releve.json" --empreinte "$EMPREINTE")"; RC=$?
+check "sans OpenSSL : rien n'est conclu (code 2)" eq "$RC" 2
+
+# L'extraction : la commande qui joint la base est remplacée par une fausse
+# base qui répond le jeu du banc, et note ce qu'on lui demande.
+cat > "$WORK/fausse-base" <<FAUSSE
+#!/usr/bin/env bash
+printf '%s\n' "\$*" >> "$WORK/base-args.txt"
+requete="\$(cat)"; printf '%s\n' "\$requete" >> "$WORK/base-requetes.txt"
+case "\$requete" in *anchor_receipts*) cat "$FIX/recus.tsv" ;; *) cat "$FIX/evenements.tsv" ;; esac
+FAUSSE
+chmod +x "$WORK/fausse-base"
+OUT="$(qos_ancrage_exporter "$TENANT" "$WORK/export" "$WORK/fausse-base" 2>&1)"; RC=$?
+check "extraction : relevé écrit"            eq "$RC" 0
+check "extraction : un seul fichier, daté"   eq "$(find "$WORK/export" -name 'releve-ancrage-*.json' | wc -l | tr -d ' ')" 1
+check "extraction : pas de reste"            eq "$(find "$WORK/export" -name '.*.tsv' | wc -l | tr -d ' ')" 0
+check "client passé en variable à psql"      contains "$(cat "$WORK/base-args.txt")" "client=$TENANT"
+check "client jamais collé dans la requête"  lacks "$(cat "$WORK/base-requetes.txt")" "$TENANT"
+check "aucune colonne d'audit lue"           lacks "$(cat "$WORK/base-requetes.txt")" "payload_json"
+check "client invalide : rien n'est lu"      bash -c ". '$ONPREM/lib.sh'; ! qos_ancrage_exporter \"x' or 1=1\" '$WORK/export2' true 2>/dev/null"
+
+: > "$WORK/docker.log"
+OUT="$(leger ancrage "$WORK/leger.conf")"; RC=$?
+check "mode léger : commande ancrage"        eq "$RC" 0
+check "mode léger : psql dans le conteneur"  contains "$(cat "$WORK/docker.log")" "exec -T postgres psql -U qualitos -d qualitos_quality"
+check "mode léger : relevé dans l'installation" eq "$(find "$WORK/opt/ancrage" -name 'releve-ancrage-*.json' | wc -l | tr -d ' ')" 1
+OUT="$(QOS_ANCRAGE_DIR="$WORK/k8s-ancrage" PATH="$WORK/bin:$PATH" bash "$ONPREM/install.sh" ancrage "$WORK/deploy.conf" 2>&1)"; RC=$?
+check "Kubernetes : commande ancrage"        eq "$RC" 0
+[ "$RC" = 0 ] || printf '%s\n' "$OUT" | tail -5 >&2
+check "Kubernetes : relevé écrit"            eq "$(find "$WORK/k8s-ancrage" -name 'releve-ancrage-*.json' | wc -l | tr -d ' ')" 1
 
 # ---------------------------------------------------------------------------
 echo "restauration d'un vidage (mode léger)"

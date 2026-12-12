@@ -1,0 +1,24 @@
+# Clés de signature des reçus d'ancrage — installations on-premise (ADR 0161).
+#
+# Le moteur y écrit, chiffrées par la clé du secret
+# qualitos-api-quality-engine-crypto, les clés Ed25519 et ML-DSA-65 qui signent
+# ses reçus d'ancrage. Un volume, et non un répertoire du conteneur : sans lui,
+# chaque redémarrage tirerait des clés neuves, et plus aucun reçu antérieur ne
+# se vérifierait sur le serveur.
+#
+# Quelques kilo-octets. À inclure dans la sauvegarde des volumes du site, avec
+# le secret qui les chiffre : l'un sans l'autre ne sert à rien.
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: qualitos-cles-ancrage
+  labels:
+    app.kubernetes.io/name: api-quality-engine
+    app.kubernetes.io/part-of: qualitos
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 64Mi

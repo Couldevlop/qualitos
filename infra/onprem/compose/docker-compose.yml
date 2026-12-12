@@ -118,6 +118,21 @@ services:
       - ./minio-init.sh:/minio-init.sh:ro
     entrypoint: ["/bin/sh", "/minio-init.sh"]
 
+  # Le dossier des clés de signature des reçus d'ancrage (ADR 0161) : un volume
+  # neuf appartient à root, et le moteur tourne en 65532. On le lui donne, en
+  # laissant le groupe root le lire pour que la sauvegarde l'emporte. S'exécute
+  # puis s'arrête.
+  cles-init:
+    image: ${QOS_IMG_POSTGRES}
+    restart: "no"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    cap_add: ["CHOWN", "FOWNER"]
+    user: "0:0"
+    volumes:
+      - cles-ancrage:/cles
+    entrypoint: ["/bin/sh", "-c", "chown 65532:0 /cles && chmod 0750 /cles"]
+
   qdrant:
     <<: *durci
     image: ${QOS_IMG_QDRANT}
@@ -202,14 +217,21 @@ services:
       STORAGE_S3_PUBLIC_ENDPOINT: https://${QOS_HOST}
       STORAGE_S3_ACCESS_KEY: qualitos-engine
       STORAGE_S3_SECRET_KEY: ${STORAGE_S3_SECRET_KEY}
+      # Les clés qui signent les reçus d'ancrage (ADR 0161), chiffrées sur un
+      # volume qui survit aux redémarrages : sans lui, chaque démarrage tirerait
+      # des clés neuves et plus aucun reçu antérieur ne se vérifierait.
+      QUALITOS_CRYPTO_KEY_DIR: /var/lib/qualitos/cles
+      QUALITOS_CRYPTO_AES_KEY_BASE64: ${QUALITOS_CRYPTO_AES_KEY_BASE64}
     volumes:
       - ./license:/etc/qualitos/license:ro
+      - cles-ancrage:/var/lib/qualitos/cles
     extra_hosts:
       - "${QOS_HOST}:host-gateway"
     depends_on:
       postgres: { condition: service_healthy }
       keycloak: { condition: service_healthy }
       minio-init: { condition: service_completed_successfully }
+      cles-init: { condition: service_completed_successfully }
 
   api-iot-hub:
     <<: *spring
@@ -293,6 +315,8 @@ services:
     volumes:
       - ${QOS_BACKUP_DIR:-./sauvegardes}:/backups
       - ./backup.sh:/backup.sh:ro
+      # Les clés d'ancrage, chiffrées, rejoignent chaque vidage (ADR 0161).
+      - cles-ancrage:/cles:ro
     entrypoint: ["/bin/sh", "/backup.sh"]
     depends_on:
       postgres: { condition: service_healthy }
@@ -325,3 +349,4 @@ volumes:
   minio-data:
   qdrant-data:
   ollama-models:
+  cles-ancrage:

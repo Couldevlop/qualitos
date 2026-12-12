@@ -149,7 +149,8 @@ spec:
             {{- toYaml ($svc.resources | default dict) | nindent 12 }}
           {{- $writable := $svc.writableDirs | default (ternary (list "/tmp") (list) ($svc.isSpringBoot | default false)) }}
           {{- $secretMounts := $svc.extraSecretMounts | default (list) }}
-          {{- if or $writable $secretMounts }}
+          {{- $claimMounts := $svc.claimMounts | default (list) }}
+          {{- if or $writable $secretMounts $claimMounts }}
           volumeMounts:
             {{- range $i, $dir := $writable }}
             - name: writable-{{ $i }}
@@ -164,8 +165,14 @@ spec:
               mountPath: {{ $m.mountPath }}
               readOnly: true
             {{- end }}
+            {{- /* Volumes persistants, créés hors du chart : les clés de
+                 signature des reçus d'ancrage on-premise (ADR 0161). */}}
+            {{- range $i, $m := $claimMounts }}
+            - name: claim-{{ $i }}
+              mountPath: {{ $m.mountPath }}
+            {{- end }}
           {{- end }}
-      {{- if or $writable $secretMounts }}
+      {{- if or $writable $secretMounts $claimMounts }}
       volumes:
         {{/* Le rootfs est monté en lecture seule (durcissement OWASP A05). Les
              quelques répertoires que le conteneur DOIT pouvoir écrire sont
@@ -186,6 +193,11 @@ spec:
                  lecture seule et dit pourquoi, plutôt que de rester en attente. */}}
             optional: true
             defaultMode: 0440
+        {{- end }}
+        {{- range $i, $m := $claimMounts }}
+        - name: claim-{{ $i }}
+          persistentVolumeClaim:
+            claimName: {{ $m.claim }}
         {{- end }}
       {{- end }}
 {{- end }}

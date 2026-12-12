@@ -234,7 +234,7 @@ jobs:
           for v in POSTGRES_PASSWORD NLQ_RO_PASSWORD KEYCLOAK_ADMIN_PASSWORD MINIO_ROOT_PASSWORD \
                    STORAGE_S3_SECRET_KEY AI_CLIENT_SECRET KEYCLOAK_PROVISIONER_SECRET QOS_OLLAMA_BASE_URL \
                    QOS_OLLAMA_MODEL QOS_OLLAMA_HOSTNAME QOS_IMG_POSTGRES QOS_IMG_KEYCLOAK QOS_IMG_QDRANT \
-                   QOS_IMG_OLLAMA QOS_IMG_MINIO QOS_IMG_MC QOS_IMG_NGINX; do echo "$v=x"; done > ci.env
+                   QOS_IMG_OLLAMA QOS_IMG_MINIO QOS_IMG_MC QOS_IMG_NGINX QUALITOS_CRYPTO_AES_KEY_BASE64; do echo "$v=x"; done > ci.env
           printf 'QOS_HOST=q.example.local\nQOS_REGISTRY=r.example.local\nQOS_VERSION=0\n' >> ci.env
           docker compose --env-file ci.env --profile ollama --profile hors-site config --quiet
 
