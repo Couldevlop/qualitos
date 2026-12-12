@@ -87,7 +87,7 @@ class ResolutionControllerTest {
     @WithMockUser(roles = "USER")
     void toutAuthentifieLitLaFicheEtLeRapport() throws Exception {
         when(service.sheet(PROJET)).thenReturn(vue());
-        when(service.claimReport(PROJET)).thenReturn(new byte[]{'%', 'P', 'D', 'F'});
+        when(service.claimReport(PROJET, java.util.Set.of())).thenReturn(new byte[]{'%', 'P', 'D', 'F'});
 
         mockMvc.perform(get(BASE))
                 .andExpect(status().isOk())
@@ -101,6 +101,18 @@ class ResolutionControllerTest {
                 .andExpect(header().string("Content-Type", "application/pdf"))
                 .andExpect(header().string("Content-Disposition",
                         org.hamcrest.Matchers.containsString("rapport-client-dmaic.pdf")));
+    }
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void lesQuestionsEcarteesPassentAuService() throws Exception {
+        when(service.claimReport(PROJET, java.util.Set.of("DEF-02", "CTL-05")))
+                .thenReturn(new byte[]{'%', 'P', 'D', 'F'});
+
+        mockMvc.perform(get(BASE + "/claim-report").param("exclude", "DEF-02", "CTL-05"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "application/pdf"));
+        verify(service).claimReport(PROJET, java.util.Set.of("DEF-02", "CTL-05"));
     }
 
     @Test

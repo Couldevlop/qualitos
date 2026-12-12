@@ -1,0 +1,40 @@
+<h2 mat-dialog-title i18n="@@dmaic.res.report-pick.title">Rapport client : questions à extraire</h2>
+
+<mat-dialog-content>
+  <p class="intro" i18n="@@dmaic.res.report-pick.intro">Pour chaque phase, extrayez tout, ou décochez les questions à laisser hors du rapport.</p>
+
+  <fieldset class="phase" *ngFor="let c of choices; let i = index" [attr.data-test]="'phase-' + c.phase.key">
+    <legend class="phase__titre" [id]="'rq-phase-' + i">
+      <span class="phase__lettre" aria-hidden="true">{{ c.phase.letter }}</span>
+      {{ c.phase.title }}
+    </legend>
+
+    <div class="phase__demande">
+      <span class="phase__question" [id]="'rq-ask-' + i"
+            i18n="@@dmaic.res.report-pick.ask">Voulez-vous tout extraire ?</span>
+      <div class="choix" role="radiogroup" [attr.aria-labelledby]="'rq-phase-' + i + ' rq-ask-' + i">
+        <button type="button" class="choix__btn" role="radio" [attr.aria-checked]="c.all"
+                [class.choix__btn--on]="c.all" (click)="setAll(c, true)"
+                [attr.data-test]="'tout-' + c.phase.key + '-oui'" i18n="@@common.yes">Oui</button>
+        <button type="button" class="choix__btn" role="radio" [attr.aria-checked]="!c.all"
+                [class.choix__btn--on]="!c.all" (click)="setAll(c, false)"
+                [attr.data-test]="'tout-' + c.phase.key + '-non'" i18n="@@common.no">Non</button>
+      </div>
+    </div>
+
+    <ul class="questions" *ngIf="!c.all" [attr.aria-labelledby]="'rq-phase-' + i"
+        [attr.data-test]="'questions-' + c.phase.key">
+      <li *ngFor="let q of c.phase.questions">
+        <mat-checkbox [checked]="c.kept.has(q.code)" (change)="toggle(c, q.code)"
+                      [attr.data-test]="'question-' + q.code">{{ q.label }}</mat-checkbox>
+      </li>
+    </ul>
+  </fieldset>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" (click)="cancel()" data-test="questions-annuler"
+          i18n="@@common.cancel">Annuler</button>
+  <button mat-flat-button color="primary" type="button" (click)="extract()" data-test="questions-extraire"
+          i18n="@@nc.export.submit">Extraire</button>
+</mat-dialog-actions>

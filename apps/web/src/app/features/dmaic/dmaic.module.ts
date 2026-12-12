@@ -13,6 +13,7 @@ import { DmaicEditDialogComponent } from './pages/dmaic-edit-dialog/dmaic-edit-d
 import { DmaicListComponent } from './pages/dmaic-list/dmaic-list.component';
 import { DmaicMeasureDialogComponent } from './pages/dmaic-measure-dialog/dmaic-measure-dialog.component';
 import { DmaicPokaYokeDialogComponent } from './pages/dmaic-pokayoke-dialog/dmaic-pokayoke-dialog.component';
+import { DmaicReportQuestionsDialogComponent } from './pages/dmaic-report-questions-dialog/dmaic-report-questions-dialog.component';
 import { DmaicResolutionComponent } from './pages/dmaic-resolution/dmaic-resolution.component';
 import { PokaYokeCreateDialogComponent } from './pages/pokayoke-create-dialog/pokayoke-create-dialog.component';
 import { PokaYokeLibraryDialogComponent } from './pages/pokayoke-library-dialog/pokayoke-library-dialog.component';
@@ -30,6 +31,7 @@ const routes: Routes = [
     DmaicEditDialogComponent,
     DmaicMeasureDialogComponent,
     DmaicPokaYokeDialogComponent,
+    DmaicReportQuestionsDialogComponent,
     DmaicResolutionComponent,
     PokaYokeCreateDialogComponent,
     PokaYokeLibraryDialogComponent

@@ -12816,6 +12816,18 @@ Datos de contacto profesionales</target>
         <source>Le code et l'origine restent ceux de l'inscription.</source>
         <target state="translated">El código y el origen siguen siendo los del registro.</target>
       </trans-unit>
+      <trans-unit id="dmaic.res.report-pick.title" datatype="html">
+        <source>Rapport client : questions à extraire</source>
+        <target state="translated">Informe al cliente: preguntas a exportar</target>
+      </trans-unit>
+      <trans-unit id="dmaic.res.report-pick.intro" datatype="html">
+        <source>Pour chaque phase, extrayez tout, ou décochez les questions à laisser hors du rapport.</source>
+        <target state="translated">Para cada fase, exporte todo o desmarque las preguntas que quiera dejar fuera del informe.</target>
+      </trans-unit>
+      <trans-unit id="dmaic.res.report-pick.ask" datatype="html">
+        <source>Voulez-vous tout extraire ?</source>
+        <target state="translated">¿Desea exportarlo todo?</target>
+      </trans-unit>
       <trans-unit id="nav.admin-dmaic" datatype="html">
         <source>Paramètres DMAIC</source>
         <target state="translated">Parámetros DMAIC</target>

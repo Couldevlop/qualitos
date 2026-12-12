@@ -12816,6 +12816,18 @@ Coordonnées professionnelles</source>
         <source>Le code et l'origine restent ceux de l'inscription.</source>
         <target state="translated">编号和来源保持登记时的内容。</target>
       </trans-unit>
+      <trans-unit id="dmaic.res.report-pick.title" datatype="html">
+        <source>Rapport client : questions à extraire</source>
+        <target state="translated">客户报告：要导出的问题</target>
+      </trans-unit>
+      <trans-unit id="dmaic.res.report-pick.intro" datatype="html">
+        <source>Pour chaque phase, extrayez tout, ou décochez les questions à laisser hors du rapport.</source>
+        <target state="translated">对每个阶段，可全部导出，或取消勾选不想写入报告的问题。</target>
+      </trans-unit>
+      <trans-unit id="dmaic.res.report-pick.ask" datatype="html">
+        <source>Voulez-vous tout extraire ?</source>
+        <target state="translated">是否全部导出？</target>
+      </trans-unit>
       <trans-unit id="nav.admin-dmaic" datatype="html">
         <source>Paramètres DMAIC</source>
         <target state="translated">DMAIC 设置</target>

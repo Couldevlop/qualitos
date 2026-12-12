@@ -1,0 +1,88 @@
+/* Le choix des questions du rapport client. Les tokens du design system,
+   jamais de couleur en dur : le mode sombre et la densité se règlent ailleurs. */
+.intro {
+  margin: 0 0 var(--qos-space-4);
+  color: var(--qos-fg-secondary);
+  font-size: var(--qos-fs-sm);
+  line-height: 1.5;
+}
+
+.phase {
+  margin: 0 0 var(--qos-space-3);
+  padding: var(--qos-space-3) var(--qos-space-4);
+  border: 1px solid var(--qos-border);
+  border-radius: var(--qos-radius-sm);
+  min-width: 0;
+
+  &__titre {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--qos-space-2);
+    padding: 0 var(--qos-space-1);
+    font-weight: var(--qos-fw-semibold);
+  }
+
+  &__lettre {
+    display: inline-grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: var(--qos-radius-pill);
+    background: var(--qos-border-strong);
+    font-size: var(--qos-fs-sm);
+  }
+
+  &__demande {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--qos-space-2);
+  }
+
+  &__question {
+    font-size: var(--qos-fs-sm);
+  }
+}
+
+/* Même geste que les réponses fermées de la fiche : des pastilles Oui / Non. */
+.choix {
+  display: inline-flex;
+  gap: var(--qos-space-2);
+
+  &__btn {
+    min-width: 4.5rem;
+    min-height: 2rem;
+    padding: 0 var(--qos-space-3);
+    border: 1px solid var(--qos-border-strong);
+    border-radius: var(--qos-radius-pill);
+    background: var(--qos-bg-elevated);
+    color: var(--qos-fg-primary);
+    font: inherit;
+    font-size: var(--qos-fs-sm);
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--qos-accent-bg);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--qos-accent-bg);
+      outline-offset: 2px;
+    }
+
+    &--on {
+      border-color: var(--qos-fg-secondary);
+      background: var(--qos-border-strong);
+      font-weight: var(--qos-fw-semibold);
+    }
+  }
+}
+
+.questions {
+  list-style: none;
+  margin: var(--qos-space-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--qos-space-1);
+}

@@ -317,13 +317,29 @@ public class ResolutionService {
     /**
      * Le rapport d'action corrective client.
      *
-     * <p>Il reprend TOUTES les questions du catalogue, étape par étape, dans
-     * l'ordre du catalogue : elles sont toutes exigées pour clore la fiche
-     * ({@link #missing}), et un rapport client qui en tairait une le laisserait
-     * conclure sur un dossier qu'il n'a pas vu en entier. Ce qui est facultatif
-     * — les synthèses, les études — ne paraît que renseigné.
+     * <p>Il reprend toutes les questions du catalogue, étape par étape, dans
+     * l'ordre du catalogue. Ce qui est facultatif — les synthèses, les études
+     * — ne paraît que renseigné.
      */
     public byte[] claimReport(UUID projectId) {
+        return claimReport(projectId, Set.of());
+    }
+
+    /**
+     * Le rapport d'action corrective client, sans les questions que l'on a
+     * choisi d'en écarter.
+     *
+     * <p>Le choix ne fait que TAIRE ce que le lecteur de la fiche lit déjà : il
+     * n'ouvre aucun accès. Un code inconnu du catalogue est ignoré ; une liste
+     * plus longue que le catalogue ne peut pas en venir, elle est refusée.
+     *
+     * @param excludedQuestions les codes des questions à laisser hors du rapport
+     */
+    public byte[] claimReport(UUID projectId, Set<String> excludedQuestions) {
+        if (excludedQuestions.size() > ResolutionSettings.MAX_QUESTIONS) {
+            throw new ResolutionValidationException("exclude",
+                    "At most " + ResolutionSettings.MAX_QUESTIONS + " excluded questions");
+        }
         UUID tenant = context.requireTenantId();
         ResolutionPorts.ProjectHeader project = project(tenant, projectId);
         ResolutionSettings settings = settingsOf(tenant);
@@ -333,7 +349,7 @@ public class ResolutionService {
         return renderer.render(new ClaimReport(c.clientName(), c.claimNumber(), project.title(),
                 c.problemOwner() == null ? null : c.problemOwner().name(), c.openedOn(), c.closedOn(),
                 severityLabel(settings, c.severity()), failureTypeLabel(settings, c.failureTypeCode()),
-                steps(tenant, settings, c)));
+                steps(tenant, settings, c, excludedQuestions)));
     }
 
     /**
@@ -343,21 +359,23 @@ public class ResolutionService {
      * fiche retrouve le rapport dans la même suite, sans avoir à chercher où sa
      * réponse est passée.
      */
-    private List<ClaimReport.Step> steps(UUID tenant, ResolutionSettings settings, ResolutionContent c) {
+    private List<ClaimReport.Step> steps(UUID tenant, ResolutionSettings settings, ResolutionContent c,
+                                         Set<String> exclues) {
         List<ClaimReport.Step> etapes = new ArrayList<>();
-        etapes.add(new ClaimReport.Step("D : Définir — étape 1",
-                List.of(questions(settings, c, SheetSection.DEFINE))));
+        List<ClaimReport.Block> definir = new ArrayList<>();
+        addQuestions(definir, settings, c, SheetSection.DEFINE, exclues);
+        etapes.add(new ClaimReport.Step("D : Définir — étape 1", definir));
 
         List<ClaimReport.Block> mesurer = new ArrayList<>();
-        mesurer.add(questions(settings, c, SheetSection.MEASURE));
+        addQuestions(mesurer, settings, c, SheetSection.MEASURE, exclues);
         addProse(mesurer, "Synthèse des mesures", c.measureSummary());
         etapes.add(new ClaimReport.Step("M : Mesurer — étape 2", mesurer));
 
         List<ClaimReport.Block> analyser = new ArrayList<>();
-        analyser.add(questions(settings, c, SheetSection.CONTAIN));
+        addQuestions(analyser, settings, c, SheetSection.CONTAIN, exclues);
         addProse(analyser, "Mesures conservatoires", c.containmentMeasures());
         analyser.add(new ClaimReport.Actions("Actions de confinement", containmentActions(c)));
-        analyser.add(questions(settings, c, SheetSection.ANALYZE));
+        addQuestions(analyser, settings, c, SheetSection.ANALYZE, exclues);
         analyser.add(new ClaimReport.Figures("Diagramme d'Ishikawa", ishikawaFigures(tenant, c)));
         analyser.add(new ClaimReport.Figures("5 pourquoi", whyFigures(c)));
         addChecks(analyser, c);
@@ -365,13 +383,13 @@ public class ResolutionService {
         etapes.add(new ClaimReport.Step("A : Analyser — étape 3", analyser));
 
         List<ClaimReport.Block> ameliorer = new ArrayList<>();
-        ameliorer.add(questions(settings, c, SheetSection.IMPROVE));
+        addQuestions(ameliorer, settings, c, SheetSection.IMPROVE, exclues);
         addProse(ameliorer, "Solutions retenues", c.retainedSolutions());
         ameliorer.add(new ClaimReport.Actions("Plan d'actions (dossiers CAPA)", actions(c)));
         etapes.add(new ClaimReport.Step("I : Améliorer — étape 4", ameliorer));
 
         List<ClaimReport.Block> controler = new ArrayList<>();
-        controler.add(questions(settings, c, SheetSection.CONTROL));
+        addQuestions(controler, settings, c, SheetSection.CONTROL, exclues);
         addProse(controler, "Plan de surveillance", c.surveillancePlan());
         etapes.add(new ClaimReport.Step("C : Contrôler — étape 5", controler));
         return etapes;
@@ -398,12 +416,30 @@ public class ResolutionService {
         }
     }
 
-    /** Toutes les questions d'une étape, dans l'ordre du catalogue, avec leur réponse en clair. */
+    /**
+     * Les questions d'une étape, moins celles écartées.
+     *
+     * <p>Une étape dont on a écarté TOUTES les questions n'en porte plus le
+     * bloc : vide, il s'imprimerait « Non renseigné », et affirmerait au client
+     * une absence de réponse là où l'on a seulement choisi de ne pas la montrer.
+     * Une étape que le catalogue laisse sans question garde, elle, son bloc.
+     */
+    private static void addQuestions(List<ClaimReport.Block> blocs, ResolutionSettings settings,
+                                     ResolutionContent c, SheetSection section, Set<String> exclues) {
+        ClaimReport.Questions retenues = questions(settings, c, section, exclues);
+        boolean toutesEcartees = retenues.answers().isEmpty()
+                && settings.questions().stream().anyMatch(q -> q.section() == section);
+        if (!toutesEcartees) {
+            blocs.add(retenues);
+        }
+    }
+
+    /** Les questions d'une étape hors celles écartées, dans l'ordre du catalogue, avec leur réponse en clair. */
     static ClaimReport.Questions questions(ResolutionSettings settings, ResolutionContent c,
-                                           SheetSection section) {
+                                           SheetSection section, Set<String> exclues) {
         List<ClaimReport.Answer> out = new ArrayList<>();
         for (SheetQuestion q : settings.questions()) {
-            if (q.section() == section) {
+            if (q.section() == section && !exclues.contains(q.code())) {
                 out.add(new ClaimReport.Answer(q.label(),
                         readableOrNull(q.answerType(), c.answers().get(q.code()))));
             }

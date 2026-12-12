@@ -12816,6 +12816,18 @@ Coordonnées professionnelles</source>
         <source>Le code et l'origine restent ceux de l'inscription.</source>
         <target state="translated">コードと出所は登録時のままです。</target>
       </trans-unit>
+      <trans-unit id="dmaic.res.report-pick.title" datatype="html">
+        <source>Rapport client : questions à extraire</source>
+        <target state="translated">顧客報告書：出力する質問</target>
+      </trans-unit>
+      <trans-unit id="dmaic.res.report-pick.intro" datatype="html">
+        <source>Pour chaque phase, extrayez tout, ou décochez les questions à laisser hors du rapport.</source>
+        <target state="translated">フェーズごとに、すべて出力するか、報告書から外す質問のチェックを外してください。</target>
+      </trans-unit>
+      <trans-unit id="dmaic.res.report-pick.ask" datatype="html">
+        <source>Voulez-vous tout extraire ?</source>
+        <target state="translated">すべて出力しますか？</target>
+      </trans-unit>
       <trans-unit id="nav.admin-dmaic" datatype="html">
         <source>Paramètres DMAIC</source>
         <target state="translated">DMAIC 設定</target>
