@@ -140,7 +140,7 @@ class SpcControllerTest {
                 .thenReturn(new SpcDto.KpiForecastResponse(
                         kpi, "OEE", "Rendement", "%",
                         List.of("2026-11-01T00:00:00Z"), List.of(10.0),
-                        prevision(true, 2, "lower"), null));
+                        prevision(true, 2, "lower"), null, null));
 
         mockMvc.perform(post("/api/v1/ai/spc/kpi/" + kpi + "/forecast").with(csrf()))
                 .andExpect(status().isOk())
@@ -160,12 +160,52 @@ class SpcControllerTest {
         when(spcService.forecastKpi(eq(kpi), eq(10), eq(8), eq(true)))
                 .thenReturn(new SpcDto.KpiForecastResponse(
                         kpi, "OEE", "Rendement", "%", List.of(), List.of(),
-                        prevision(true, 2, "upper"), capa));
+                        prevision(true, 2, "upper"), capa, null));
 
         mockMvc.perform(post("/api/v1/ai/spc/kpi/" + kpi + "/forecast").with(csrf())
                         .param("limit", "10").param("horizon", "8").param("openCapa", "true"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.capaId").value(capa.toString()));
+    }
+
+    /** Un dossier actif couvrait deja l'annonce : la reponse le designe. */
+    @Test @WithMockUser
+    void forecastKpi_dossierActifDejaOuvert_estDesigne() throws Exception {
+        UUID kpi = UUID.randomUUID();
+        UUID existant = UUID.randomUUID();
+        when(droits.has(Permission.CAPA_CREATE)).thenReturn(true);
+        when(modules.enabledModuleCodes()).thenReturn(List.of("dmaic"));
+        when(spcService.forecastKpi(eq(kpi), eq(30), isNull(), eq(true)))
+                .thenReturn(new SpcDto.KpiForecastResponse(
+                        kpi, "OEE", "Rendement", "%", List.of(), List.of(),
+                        prevision(true, 2, "upper"), null, existant));
+
+        mockMvc.perform(post("/api/v1/ai/spc/kpi/" + kpi + "/forecast").with(csrf())
+                        .param("openCapa", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.capaId").doesNotExist())
+                .andExpect(jsonPath("$.existingCapaId").value(existant.toString()));
+    }
+
+    /** Un dossier actif couvrait deja le KPI hors controle : la reponse le designe. */
+    @Test @WithMockUser
+    void analyzeKpi_dossierActifDejaOuvert_estDesigne() throws Exception {
+        UUID kpi = UUID.randomUUID();
+        UUID existant = UUID.randomUUID();
+        when(droits.has(Permission.CAPA_CREATE)).thenReturn(true);
+        when(modules.enabledModuleCodes()).thenReturn(List.of("dmaic"));
+        when(spcService.analyzeKpi(kpi, 30, true))
+                .thenReturn(new SpcDto.KpiSpcResponse(
+                        kpi, "OEE", "Rendement", "%", List.of(), List.of(),
+                        new SpcDto.AnalyzeResponse(4, true,
+                                new SpcDto.Limits(10.0, 1.0, 13.0, 7.0, true), List.of()),
+                        null, existant));
+
+        mockMvc.perform(post("/api/v1/ai/spc/kpi/" + kpi + "/analyze").with(csrf())
+                        .param("openCapa", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.capaId").doesNotExist())
+                .andExpect(jsonPath("$.existingCapaId").value(existant.toString()));
     }
 
     // ---- la porte de service par laquelle on ouvrait une CAPA sans y avoir droit ----

@@ -15,6 +15,7 @@ import java.util.Objects;
  * @param generatedAt    generation timestamp
  * @param widgets        one row per widget (title, type, snapshot value lines)
  * @param verificationCode  short code embedded in the QR + footer
+ * @param coBranding     the partner firm's brand to add, or {@code null} (ADR 0160)
  *
  * <p>The model deliberately does NOT carry the SHA-256: a document cannot embed
  * the fingerprint of its own final bytes. The fingerprint is computed over the
@@ -27,13 +28,20 @@ public record DashboardExportModel(
         String dashboardId,
         Instant generatedAt,
         List<Widget> widgets,
-        String verificationCode) {
+        String verificationCode,
+        PartnerCoBranding coBranding) {
 
     public DashboardExportModel {
         Objects.requireNonNull(dashboardName, "dashboardName");
         Objects.requireNonNull(generatedAt, "generatedAt");
         Objects.requireNonNull(verificationCode, "verificationCode");
         widgets = widgets == null ? List.of() : List.copyOf(widgets);
+    }
+
+    /** A report without a partner firm's brand: the report as it always was. */
+    public DashboardExportModel(String dashboardName, String tenantId, String dashboardId,
+                                Instant generatedAt, List<Widget> widgets, String verificationCode) {
+        this(dashboardName, tenantId, dashboardId, generatedAt, widgets, verificationCode, null);
     }
 
     /**

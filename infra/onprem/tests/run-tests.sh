@@ -7,7 +7,7 @@
 # Couvre : lecture de qualitos.conf (sans exécution de ce qu'il contient),
 # images vers un registre miroir, lecture de la licence, valeurs du site,
 # composants d'annuaire, rendu du realm on-premise, vérification des prérequis,
-# mode léger docker-compose (faux `docker`).
+# mode léger docker-compose (faux `docker`), restauration d'un vidage.
 
 set -uo pipefail
 
@@ -315,6 +315,8 @@ case "$args" in
   *" get clients "*"clientId=qualitos-provisioner "*)
     [ -f "$DOCKER_LOG.prov" ] && echo id-prov; exit 0 ;;
   *" create clients "*"clientId=qualitos-provisioner "*) touch "$DOCKER_LOG.prov"; exit 0 ;;
+  *" config --services "*) printf 'postgres\nkeycloak\napi-core\nweb\nbackup\nbackup-offsite\n'; exit 0 ;;
+  *" exec -T backup sh /backup.sh une-fois "*) [ -z "${FAKE_BACKUP_FAIL:-}" ]; exit $? ;;
 esac
 exit 0
 DOCKER
@@ -709,6 +711,60 @@ OUT="$(QOS_ANCRAGE_DIR="$WORK/k8s-ancrage" PATH="$WORK/bin:$PATH" bash "$ONPREM/
 check "Kubernetes : commande ancrage"        eq "$RC" 0
 [ "$RC" = 0 ] || printf '%s\n' "$OUT" | tail -5 >&2
 check "Kubernetes : relevé écrit"            eq "$(find "$WORK/k8s-ancrage" -name 'releve-ancrage-*.json' | wc -l | tr -d ' ')" 1
+
+# ---------------------------------------------------------------------------
+echo "restauration d'un vidage (mode léger)"
+BK="$WORK/opt/sauvegardes"
+vidage() {  # vidage <jour> <taille de keycloak.dump>
+  mkdir -p "$BK/$1"
+  printf 'CREATE ROLE qualitos;\n' > "$BK/$1/globals.sql"
+  for db in qualitos_core qualitos_quality qualitos_iot; do head -c 2048 /dev/zero > "$BK/$1/$db.dump"; done
+  head -c "$2" /dev/zero > "$BK/$1/keycloak.dump"
+}
+vidage 2026-12-10 2048
+vidage 2026-12-11 10
+restaurer() { : > "$WORK/docker.log"; leger restaurer "$WORK/leger.conf" "$@" < /dev/null; }
+
+OUT="$(restaurer)"; RC=$?
+check "sans date : usage"                    eq "$RC" 2
+OUT="$(restaurer 10/12/2026)"; RC=$?
+check "date mal formée : refus"              eq "$RC" 2
+check "date mal formée : dit le format"      contains "$OUT" "AAAA-MM-JJ"
+OUT="$(restaurer 2026-12-09)"; RC=$?
+check "jour sans vidage : refus"             eq "$RC" 1
+check "jour sans vidage : le dit"            contains "$OUT" "aucun vidage du 2026-12-09"
+OUT="$(QOS_CONFIRMER=oui restaurer 2026-12-11)"; RC=$?
+check "vidage vide : refus"                  eq "$RC" 1
+check "vidage vide : nomme la base"          contains "$OUT" "vidage vide pour keycloak"
+check "vidage vide : rien n'est touché"      lacks "$(cat "$WORK/docker.log")" "dropdb"
+OUT="$(restaurer 2026-12-10)"; RC=$?
+check "sans confirmation : refus"            eq "$RC" 1
+check "sans confirmation : rien n'est touché" eq "$(cat "$WORK/docker.log")" ""
+OUT="$(QOS_CONFIRMER=oui FAKE_BACKUP_FAIL=1 restaurer 2026-12-10)"; RC=$?
+check "vidage de sûreté en échec : arrêt"    eq "$RC" 1
+check "vidage de sûreté en échec : bases intactes" lacks "$(cat "$WORK/docker.log")" "dropdb"
+check "vidage de sûreté en échec : application non arrêtée" lacks "$(cat "$WORK/docker.log")" " stop "
+
+OUT="$(QOS_CONFIRMER=oui restaurer 2026-12-10)"; RC=$?
+check "restauration : va au bout"            eq "$RC" 0
+[ "$RC" = 0 ] || printf '%s\n' "$OUT" | tail -15 >&2
+LOG="$(cat "$WORK/docker.log")"
+ligne() { grep -n -m1 -- "$1" "$WORK/docker.log" | cut -d: -f1; }
+avant() { [ -n "$(ligne "$1")" ] && [ -n "$(ligne "$2")" ] && [ "$(ligne "$1")" -lt "$(ligne "$2")" ]; }
+check "vidage de sûreté avant l'arrêt"       avant "backup.sh une-fois" " stop "
+check "arrêt avant la restauration"          avant " stop " "pg_restore"
+check "restauration avant le redémarrage"    avant "pg_restore" " up -d"
+check "l'application est arrêtée"            contains "$(grep ' stop ' "$WORK/docker.log")" "keycloak api-core web"
+check "la base et les sauvegardes restent"   lacks "$(grep ' stop ' "$WORK/docker.log")" "postgres"
+check "les rôles avant les bases"            avant "globals.sql" "dropdb"
+# La plus récente : un essai arrêté plus haut a pu laisser la sienne.
+STAGE="$(find "$BK" -maxdepth 1 -type d -name 'restauration-*' | sort | tail -1)"
+for db in qualitos_core qualitos_quality qualitos_iot keycloak; do
+  check "$db recréée depuis le vidage mis à part" contains "$(grep pg_restore "$WORK/docker.log")" "/backups/$(basename "$STAGE")/$db.dump"
+  check "$db effacée avant"                  contains "$LOG" "dropdb -h postgres -U qualitos --if-exists --force $db"
+done
+check "vidage restauré mis à part"           test -s "$STAGE/keycloak.dump"
+check "pièces jointes annoncées non restaurées" contains "$OUT" "NON restaurées"
 
 echo
 echo "$PASS réussi(s), $FAIL échec(s)"

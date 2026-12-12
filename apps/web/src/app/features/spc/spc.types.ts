@@ -55,6 +55,8 @@ export interface KpiSpcResponse {
   values: number[];
   analysis: SpcAnalyzeResponse;
   capaId?: string | null;
+  /** Dossier ouvert ou en cours qui couvre déjà le KPI, quand il a empêché d'en ouvrir un second. */
+  existingCapaId?: string | null;
 }
 
 // --- prévision de sortie des limites (§6.5) ----------------------------------
@@ -109,4 +111,6 @@ export interface KpiSpcForecastResponse {
   values: number[];
   forecast: SpcForecastResponse;
   capaId?: string | null;
+  /** Dossier ouvert ou en cours qui couvre déjà l'annonce, quand il a empêché d'en ouvrir un second. */
+  existingCapaId?: string | null;
 }

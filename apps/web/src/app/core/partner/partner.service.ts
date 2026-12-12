@@ -5,7 +5,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   GrantRequest, PartnerConsultant, PartnerConsultantRequest, PartnerEngagement, PartnerFirm,
-  PartnerFirmRequest, ProposeRequest
+  PartnerFirmBranding, PartnerFirmRequest, ProposeRequest, ReportBrandingConsent
 } from './partner.types';
 
 /** Une page de cabinets, telle que le serveur la rend. */
@@ -80,6 +80,27 @@ export class PartnerService {
     return this.http.post<PartnerEngagement>(`${this.firmsUrl}/${firmId}/portfolio`, input);
   }
 
+  /** La marque du cabinet sur les rapports : couleur et présence d'un logo (ADR 0160). */
+  firmBranding(firmId: string): Observable<PartnerFirmBranding> {
+    return this.http.get<PartnerFirmBranding>(`${this.firmsUrl}/${firmId}/branding`);
+  }
+
+  /** Pose la couleur du cabinet ; `null` la retire. */
+  setFirmBrandColor(firmId: string, brandColor: string | null): Observable<PartnerFirmBranding> {
+    return this.http.put<PartnerFirmBranding>(`${this.firmsUrl}/${firmId}/branding`, { brandColor });
+  }
+
+  /** Le logo, en multipart. Le serveur vérifie le type par ses octets, pas par son nom. */
+  saveFirmLogo(firmId: string, file: File): Observable<PartnerFirmBranding> {
+    const corps = new FormData();
+    corps.append('file', file, file.name);
+    return this.http.post<PartnerFirmBranding>(`${this.firmsUrl}/${firmId}/branding/logo`, corps);
+  }
+
+  deleteFirmLogo(firmId: string): Observable<PartnerFirmBranding> {
+    return this.http.delete<PartnerFirmBranding>(`${this.firmsUrl}/${firmId}/branding/logo`);
+  }
+
   // ---------- côté client ----------
 
   /** Les accords qui concernent le client du jeton. */
@@ -97,6 +118,15 @@ export class PartnerService {
 
   revoke(engagementId: string): Observable<PartnerEngagement> {
     return this.http.post<PartnerEngagement>(`${this.accessUrl}/${engagementId}/revoke`, {});
+  }
+
+  /** Ce que le client a décidé, accord par accord, de la marque des cabinets sur ses rapports. */
+  reportBrandingConsents(): Observable<ReportBrandingConsent[]> {
+    return this.http.get<ReportBrandingConsent[]>(`${this.accessUrl}/report-branding`);
+  }
+
+  setReportBranding(engagementId: string, allowed: boolean): Observable<ReportBrandingConsent> {
+    return this.http.put<ReportBrandingConsent>(`${this.accessUrl}/${engagementId}/report-branding`, { allowed });
   }
 
   // ---------- côté consultant ----------

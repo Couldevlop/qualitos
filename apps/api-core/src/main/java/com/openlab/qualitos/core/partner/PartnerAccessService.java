@@ -76,7 +76,7 @@ public class PartnerAccessService {
     public List<PartnerDto.EngagementResponse> listForTenant(UUID tenantId) {
         List<PartnerEngagement> lignes = engagements.findByTenantIdOrderByProposedAtDesc(tenantId);
         String nomClient = tenants.findById(tenantId).map(Tenant::getName).orElse(null);
-        Map<UUID, String> cabinets = firmNames(lignes);
+        Map<UUID, PartnerFirm> cabinets = firmsOf(lignes);
         LocalDate today = today();
         return lignes.stream()
                 .map(e -> PartnerDto.EngagementResponse.from(
@@ -198,7 +198,7 @@ public class PartnerAccessService {
         Map<UUID, String> noms = tenantNames(accords);
         return accords.stream()
                 .map(e -> PartnerDto.EngagementResponse.from(
-                        e, noms.get(e.getTenantId()), cabinet.getName(), today))
+                        e, noms.get(e.getTenantId()), cabinet, today))
                 .toList();
     }
 
@@ -292,15 +292,15 @@ public class PartnerAccessService {
 
     private PartnerDto.EngagementResponse describe(PartnerEngagement accord) {
         String client = tenants.findById(accord.getTenantId()).map(Tenant::getName).orElse(null);
-        String cabinet = firms.findById(accord.getFirmId()).map(PartnerFirm::getName).orElse(null);
+        PartnerFirm cabinet = firms.findById(accord.getFirmId()).orElse(null);
         return PartnerDto.EngagementResponse.from(accord, client, cabinet, today());
     }
 
-    private Map<UUID, String> firmNames(List<PartnerEngagement> lignes) {
+    private Map<UUID, PartnerFirm> firmsOf(List<PartnerEngagement> lignes) {
         List<UUID> ids = lignes.stream().map(PartnerEngagement::getFirmId).distinct().toList();
-        Map<UUID, String> noms = new HashMap<>();
-        firms.findAllById(ids).forEach(f -> noms.put(f.getId(), f.getName()));
-        return noms;
+        Map<UUID, PartnerFirm> cabinets = new HashMap<>();
+        firms.findAllById(ids).forEach(f -> cabinets.put(f.getId(), f));
+        return cabinets;
     }
 
     private Map<UUID, String> tenantNames(List<PartnerEngagement> lignes) {

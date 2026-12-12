@@ -871,7 +871,15 @@ jobs:
           # celui-ci n'ait eu le temps d'ecrire son rapport, et on retrouve
           # l'echec qu'on voulait eviter. Le portail ci-dessous evalue
           # normalement : une alerte HIGH bloque toujours. Revue : 2027-05-05.
-          cmd_options: '-z "-Xmx5g" -T 30'
+          #
+          # insights.exitAuto=false : l'add-on insights ARRETE ZAP des que le tas
+          # depasse 98 %, meme quand un ramasse-miettes l'aurait libere. Les runs
+          # 48919098701 et 48954382958 sont morts ainsi en plein scan
+          # actif (« Shutting down ZAP due to High Level Insight : insight.memory.usage
+          # : 98 »), sans rapport, sur des arbres verts a la relance. Sans cet
+          # arret, un tas reellement epuise finit en OutOfMemoryError : le job
+          # echoue de la meme facon, mais seulement quand la memoire manque.
+          cmd_options: '-z "-Xmx5g -config insights.exitAuto=false" -T 30'
           artifact_name: zap-api-scan-report
 
       # --- Gate : échec UNIQUEMENT sur alerte de risque HIGH (riskcode=3) ------

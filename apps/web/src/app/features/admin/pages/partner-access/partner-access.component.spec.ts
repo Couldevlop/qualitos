@@ -41,7 +41,7 @@ describe('PartnerAccessComponent', () => {
   });
 
   const partner = jasmine.createSpyObj<PartnerService>('PartnerService',
-    ['myEngagements', 'grant', 'decline', 'revoke']);
+    ['myEngagements', 'grant', 'decline', 'revoke', 'reportBrandingConsents', 'setReportBranding']);
   const dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
   const snack = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
 
@@ -60,7 +60,12 @@ describe('PartnerAccessComponent', () => {
     partner.grant.and.returnValue(of(accord({ status: 'GRANTED', openToday: true })));
     partner.decline.and.returnValue(of(accord({ status: 'DECLINED' })));
     partner.revoke.and.returnValue(of(accord({ status: 'REVOKED' })));
-    [partner.myEngagements, partner.grant, partner.decline, partner.revoke, dialog.open, snack.open]
+    partner.reportBrandingConsents.and.returnValue(of([]));
+    partner.setReportBranding.and.returnValue(of({
+      engagementId: 'e-1', firmId: 'f-1', allowed: true, decidedBy: 'u-1', decidedAt: '2026-12-12T08:00:00Z'
+    }));
+    [partner.myEngagements, partner.grant, partner.decline, partner.revoke, partner.reportBrandingConsents,
+      partner.setReportBranding, dialog.open, snack.open]
       .forEach(spy => spy.calls.reset());
     confirmeAvec(true);
 
@@ -262,5 +267,69 @@ describe('PartnerAccessComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent as string).toContain('f-1');
+  });
+
+  // ---------- marque du cabinet sur les rapports (ADR 0160) ----------
+
+  const accorde = (): PartnerEngagement => accord({
+    status: 'GRANTED', openToday: true, startsOn: '2026-12-01', endsOn: '2027-03-01'
+  });
+
+  it('n’imprime rien aux couleurs du cabinet tant que le client ne l’a pas coché', () => {
+    partner.myEngagements.and.returnValue(of([accorde()]));
+    component.charger();
+    fixture.detectChanges();
+
+    expect(partner.reportBrandingConsents).toHaveBeenCalled();
+    expect(component.coBrandingLoaded).toBeTrue();
+    expect(component.coBranding['e-1']).toBeFalsy();
+    const caseACocher = noeud('marque-e-1')!.querySelector('input') as HTMLInputElement;
+    expect(caseACocher.checked).toBeFalse();
+    expect(caseACocher.disabled).toBeFalse();
+  });
+
+  it('reprend la décision déjà prise', () => {
+    partner.myEngagements.and.returnValue(of([accorde()]));
+    partner.reportBrandingConsents.and.returnValue(of([
+      { engagementId: 'e-1', firmId: 'f-1', allowed: true, decidedBy: 'u-1', decidedAt: '2026-12-10T08:00:00Z' }
+    ]));
+    component.charger();
+    fixture.detectChanges();
+
+    expect((noeud('marque-e-1')!.querySelector('input') as HTMLInputElement).checked).toBeTrue();
+  });
+
+  it('ne propose pas la case tant que la décision n’a pas pu être lue', () => {
+    partner.myEngagements.and.returnValue(of([accorde()]));
+    partner.reportBrandingConsents.and.returnValue(throwError(() => new Error('coupure')));
+    component.charger();
+    fixture.detectChanges();
+
+    expect(component.coBrandingLoaded).toBeFalse();
+    expect((noeud('marque-e-1')!.querySelector('input') as HTMLInputElement).disabled).toBeTrue();
+  });
+
+  it('accepte puis retire la marque du cabinet, accord par accord', () => {
+    component.basculerMarque(accorde(), true);
+    expect(partner.setReportBranding).toHaveBeenCalledWith('e-1', true);
+    expect(component.coBranding['e-1']).toBeTrue();
+    expect(component.busyId).toBeNull();
+    expect(snack.open.calls.mostRecent().args[0]).toContain('porteront sa marque');
+
+    partner.setReportBranding.and.returnValue(of({
+      engagementId: 'e-1', firmId: 'f-1', allowed: false, decidedBy: 'u-1', decidedAt: '2026-12-12T09:00:00Z'
+    }));
+    component.basculerMarque(accorde(), false);
+    expect(component.coBranding['e-1']).toBeFalse();
+    expect(snack.open.calls.mostRecent().args[0]).toContain('ne porteront plus');
+  });
+
+  it('libère la case quand le choix échoue', () => {
+    partner.setReportBranding.and.returnValue(throwError(() => new Error('conflit')));
+    component.basculerMarque(accorde(), true);
+
+    expect(component.busyId).toBeNull();
+    expect(component.coBranding['e-1']).toBeUndefined();
+    expect(snack.open).toHaveBeenCalled();
   });
 });

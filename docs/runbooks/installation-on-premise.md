@@ -133,6 +133,7 @@ changent jamais ; ne pas les modifier à la main.
 | --- | --- |
 | Renouveler la licence | `qualitos-compose.sh licence qualitos.conf` (prise en compte en moins d'une minute) |
 | Vidage immédiat | `qualitos-compose.sh sauvegarder qualitos.conf` |
+| Restaurer le vidage d'un jour | `qualitos-compose.sh restaurer qualitos.conf AAAA-MM-JJ` — voir `restauration-sur-site.md` |
 | État des services | `qualitos-compose.sh etat qualitos.conf` |
 | Journaux d'un service | `cd /opt/qualitos && docker compose logs -f api-quality-engine` |
 

@@ -193,3 +193,16 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* La marque du cabinet sur les rapports : un choix de l'accord, sous ses dates. */
+.accord__marque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qos-space-1);
+}
+
+.accord__marque-aide {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--qos-fg-tertiary);
+}

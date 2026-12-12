@@ -60,6 +60,10 @@ public class PartnerFirmService {
         if (firms.existsBySlug(request.slug())) {
             throw new PartnerExceptions.FirmAlreadyExists(request.slug());
         }
+        FirmKind genre = request.kind() == null ? FirmKind.PARTNER : request.kind();
+        if (genre == FirmKind.PUBLISHER && firms.existsByKind(FirmKind.PUBLISHER)) {
+            throw new PartnerExceptions.PublisherFirmAlreadyExists();
+        }
         PartnerFirm firm = firms.save(PartnerFirm.builder()
                 .slug(request.slug())
                 .name(request.name())
@@ -74,6 +78,7 @@ public class PartnerFirmService {
                 .countryCode(paysOuNull(request.countryCode()))
                 .contactEmail(blankToNull(request.contactEmail()))
                 .contactPhone(blankToNull(request.contactPhone()))
+                .kind(genre)
                 .active(true)
                 .build());
         log.info("partner.firm.created firm_id={} slug={}", firm.getId(), firm.getSlug());
@@ -100,6 +105,12 @@ public class PartnerFirmService {
         if (!firm.getSlug().equals(request.slug()) && firms.existsBySlug(request.slug())) {
             throw new PartnerExceptions.FirmAlreadyExists(request.slug());
         }
+        // Sans genre dans la requete, on garde celui du cabinet : un ecran qui
+        // ne connait pas ce champ ne doit pas retirer l'equipe de l'editeur.
+        FirmKind genre = request.kind() == null ? firm.getKind() : request.kind();
+        if (genre == FirmKind.PUBLISHER && firms.existsByKindAndIdNot(FirmKind.PUBLISHER, firmId)) {
+            throw new PartnerExceptions.PublisherFirmAlreadyExists();
+        }
         String avant = firm.getName() + " (" + firm.getSlug() + ")";
         firm.setSlug(request.slug());
         firm.setName(request.name());
@@ -114,6 +125,7 @@ public class PartnerFirmService {
         firm.setCountryCode(paysOuNull(request.countryCode()));
         firm.setContactEmail(blankToNull(request.contactEmail()));
         firm.setContactPhone(blankToNull(request.contactPhone()));
+        firm.setKind(genre);
         log.info("partner.firm.updated firm_id={}", firmId);
         PartnerFirm enregistre = firms.save(firm);
         auditTrail.record(PlatformAuditAction.PARTNER_FIRM_UPDATED, "partner_firm",
@@ -234,7 +246,7 @@ public class PartnerFirmService {
                 "Mission proposee : cabinet " + firm.getName() + " chez " + tenant.getName()
                         + " (portee " + saved.getScope() + ")",
                 "{\"firmId\":\"" + firmId + "\",\"scope\":\"" + saved.getScope() + "\"}");
-        return PartnerDto.EngagementResponse.from(saved, tenant.getName(), firm.getName(), today());
+        return PartnerDto.EngagementResponse.from(saved, tenant.getName(), firm, today());
     }
 
     @Transactional(readOnly = true)
@@ -245,7 +257,7 @@ public class PartnerFirmService {
         LocalDate today = today();
         return lignes.stream()
                 .map(e -> PartnerDto.EngagementResponse.from(
-                        e, noms.get(e.getTenantId()), firm.getName(), today))
+                        e, noms.get(e.getTenantId()), firm, today))
                 .toList();
     }
 

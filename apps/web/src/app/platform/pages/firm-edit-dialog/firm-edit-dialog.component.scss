@@ -43,3 +43,84 @@
   color: var(--qos-fg-secondary);
   font-size: 0.8125rem;
 }
+
+/* La marque sur les rapports : mêmes formes que la marque d'un client, pour
+   qu'un même geste se reconnaisse d'une fiche à l'autre. */
+.couleurs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--qos-space-3);
+
+  &__note {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--qos-fg-tertiary);
+  }
+}
+
+.couleur {
+  display: flex;
+  align-items: center;
+  gap: var(--qos-space-2);
+  font-size: 0.875rem;
+
+  &__nom { color: var(--qos-fg-secondary); }
+
+  &__pastille input[type='color'] {
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 1px solid var(--qos-border-subtle);
+    border-radius: var(--qos-radius-md);
+    background: none;
+    cursor: pointer;
+  }
+
+  &__code {
+    font-family: var(--qos-font-mono, monospace);
+    font-size: 0.75rem;
+    color: var(--qos-fg-tertiary);
+
+    &--defaut { font-family: inherit; font-style: italic; }
+  }
+}
+
+.logo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qos-space-2);
+
+  &__choix {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--qos-space-2);
+    align-self: flex-start;
+    padding: var(--qos-space-2) var(--qos-space-3);
+    border: 1px dashed var(--qos-border-default, var(--qos-border-subtle));
+    border-radius: var(--qos-radius-md);
+    cursor: pointer;
+
+    input[type='file'] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  &__nom,
+  &__present {
+    display: flex;
+    align-items: center;
+    gap: var(--qos-space-2);
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--qos-fg-secondary);
+  }
+
+  &__erreur { margin: 0; font-size: 0.875rem; color: var(--qos-danger-fg); }
+  &__aide { margin: 0; font-size: 0.75rem; color: var(--qos-fg-tertiary); }
+}

@@ -73,4 +73,17 @@ class DashboardExportControllerTest {
         mockMvc.perform(post("/api/v1/dashboards/custom/{id}/export/pdf", "not-a-uuid").with(csrf()))
                 .andExpect(status().is4xxClientError());
     }
+
+    @Test @WithMockUser
+    void export_503_whenThePartnerBrandDueCannotBeRead() throws Exception {
+        when(service.export(eq(DASH), any())).thenThrow(
+                new com.openlab.qualitos.quality.dashboards.export.application.ReportCoBrandingPort
+                        .CoBrandingUnavailableException("api-core n'a pas pu dire la marque du cabinet."));
+
+        mockMvc.perform(post("/api/v1/dashboards/custom/{id}/export/pdf", DASH)
+                        .contentType(MediaType.APPLICATION_JSON).content("{}").with(csrf()))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.title").value("Report Branding Unavailable"))
+                .andExpect(jsonPath("$.detail").value("api-core n'a pas pu dire la marque du cabinet."));
+    }
 }

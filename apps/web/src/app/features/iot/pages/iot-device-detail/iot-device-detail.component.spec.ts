@@ -127,6 +127,44 @@ describe('IotDeviceDetailComponent', () => {
     expect(textOf('h1')).toBe('Réfrigérateur pharmacie');
   });
 
+  it('signale le dossier actif qui couvrait déjà le dépassement relevé, avec son lien', () => {
+    build();
+    dialogResult = event('e9', { valueNumeric: 12, existingCapaId: 'capa-9' });
+
+    component.addTelemetry(detail());
+    fixture.detectChanges();
+
+    const bandeau = (fixture.nativeElement as HTMLElement)
+      .querySelector('[data-test="capa-existante"]') as HTMLElement;
+    expect(bandeau).not.toBeNull();
+    expect(bandeau.textContent).toContain('déjà couvert par une CAPA ouverte ou en cours');
+    expect(bandeau.querySelector('a')?.getAttribute('href')).toBe('/capa/capa-9');
+  });
+
+  it('n’affiche aucun bandeau de dossier existant après un relevé sans doublon', () => {
+    build();
+    dialogResult = event('e9', { valueNumeric: 3 });
+
+    component.addTelemetry(detail());
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement)
+      .querySelector('[data-test="capa-existante"]')).toBeNull();
+    expect(component.existingCapaId).toBeNull();
+  });
+
+  it('efface le bandeau du relevé précédent dès qu’un nouveau relevé est ouvert', () => {
+    build();
+    dialogResult = event('e9', { existingCapaId: 'capa-9' });
+    component.addTelemetry(detail());
+    expect(component.existingCapaId).toBe('capa-9');
+
+    dialogResult = undefined;
+    component.addTelemetry(detail());
+
+    expect(component.existingCapaId).toBeNull();
+  });
+
   it('met la santé du capteur en tête de fiche', () => {
     build();
     const el: HTMLElement = fixture.nativeElement;

@@ -82,6 +82,13 @@
       </div>
     </header>
 
+    <div class="banner banner-info capa-existing" *ngIf="existingCapaId as existingId"
+         role="status" data-test="capa-existante">
+      <mat-icon>assignment</mat-icon>
+      <span i18n="@@iot.detail.capa-existing">Ce dépassement est déjà couvert par une CAPA ouverte ou en cours : aucune nouvelle n'a été créée.</span>
+      <a [routerLink]="['/capa', existingId]" i18n="@@iot.detail.capa-existing-link">Voir le dossier</a>
+    </div>
+
     <p class="note" *ngIf="isDecommissioned(d)" i18n="@@iot.detail.decommissioned-note">
       Équipement décommissionné : l'historique reste consultable, plus aucune mesure ni
       modification n'est acceptée.

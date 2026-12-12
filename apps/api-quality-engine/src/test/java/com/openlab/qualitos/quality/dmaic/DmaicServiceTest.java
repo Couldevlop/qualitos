@@ -441,6 +441,16 @@ class DmaicServiceTest {
         verify(deviceRepo).searchVisible(TENANT, null, null, "%gabarit%", p);
     }
 
+    /** {@code %} et {@code _} tapes se cherchent a la lettre, pas comme jokers. */
+    @Test
+    void listDevices_rechercheEchappeLesJokersEtLeCaractereDEchappement() {
+        Pageable p = PageRequest.of(0, 10);
+        when(deviceRepo.searchVisible(TENANT, null, null, "%100\\%\\_a\\\\b%", p))
+                .thenReturn(new PageImpl<>(List.of()));
+        service.listDevices(null, null, " 100%_A\\b ", p);
+        verify(deviceRepo).searchVisible(TENANT, null, null, "%100\\%\\_a\\\\b%", p);
+    }
+
     @Test
     void getDevice_byId() {
         PokaYokeDevice d = device("X", PokaYokeType.PREVENTION);

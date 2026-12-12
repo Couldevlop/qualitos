@@ -54,6 +54,9 @@ public enum PlatformAuditAction {
     PARTNER_ENGAGEMENT_DECLINED,
     /** Un client RETIRE un accès précédemment accordé. */
     PARTNER_ENGAGEMENT_REVOKED,
+    PARTNER_SESSION_OPENED,
+    PARTNER_SESSION_CLOSED,
+    PARTNER_SESSION_REVOKED,
 
     // ---- le journal lui-même ----
     /**

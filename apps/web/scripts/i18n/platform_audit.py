@@ -297,6 +297,16 @@ TRANSLATIONS = {
         'Accès retiré à un cabinet', 'Access revoked from a firm',
         'Acceso retirado a un despacho', 'تم سحب صلاحية الوصول من المكتب',
         '事務所のアクセスを取消', '已撤销事务所的访问权限'),
+    'platform.audit.act.session-opened': (
+        'Session déléguée ouverte', 'Delegated session opened', 'Sesión delegada abierta',
+        'تم فتح جلسة مفوضة', '委任セッションを開始', '已开启委托会话'),
+    'platform.audit.act.session-closed': (
+        'Session déléguée quittée', 'Delegated session closed', 'Sesión delegada cerrada',
+        'تم إنهاء الجلسة المفوضة', '委任セッションを終了', '已结束委托会话'),
+    'platform.audit.act.session-revoked': (
+        'Session déléguée reprise par le client', 'Delegated session revoked by the client',
+        'Sesión delegada retirada por el cliente', 'استعاد العميل الجلسة المفوضة',
+        '顧客が委任セッションを取り消し', '客户已收回委托会话'),
     'platform.audit.act.exported': (
         "Dossier d'audit exporté", 'Audit file exported', 'Expediente de auditoría exportado',
         'تم تصدير ملف التدقيق', '監査ファイルをエクスポート', '已导出审计档案'),
