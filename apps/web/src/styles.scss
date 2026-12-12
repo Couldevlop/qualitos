@@ -637,19 +637,44 @@ body { overflow-wrap: break-word; }
      d'erreur se faisait recouvrir par l'étiquette du champ suivant — dans
      les 132 dialogues, sans qu'aucun test puisse le voir.
 
-     L'écart est donc posé explicitement. `:not(:last-child)` pour ne pas
-     ajouter de vide avant la barre d'actions, qui porte déjà le sien. */
-  .mat-mdc-dialog-content .mat-mdc-form-field:not(:last-child) {
-    margin-bottom: var(--qos-space-2);
+     L'écart est donc posé explicitement, sur CHAQUE champ. Il était réservé
+     aux champs `:not(:last-child)` : un champ dernier de sa ligne
+     (`qos-field-row`, `.row`, grille) n'avait aucun écart, et son message
+     d'erreur passait sous l'étiquette du champ suivant (mesuré : -0,8 px
+     entre « Choisissez une sévérité. » et « Nature de l'écart »). Ce même
+     écart, posé sur le premier champ d'une ligne flex et pas sur le second,
+     étirait le second de 8 px : 93 paires de champs voisins aux cadres de
+     hauteurs différentes sur 70 dialogues mesurés.
+
+     12 px et non 8 : l'étiquette flottante mord de 6 px au-dessus du cadre ;
+     avec 8 px, il restait 7 px entre « Le titre est requis. » et
+     « Description », lus comme une seule ligne. À 12 px il en reste 11, dix
+     fois l'écart qui sépare le message de son propre champ. */
+  .mat-mdc-dialog-content .mat-mdc-form-field {
+    margin-bottom: var(--qos-space-3);
   }
+  /* Sauf dans une cellule de tableau (référentiel de cotation FMEA) : la
+     ligne du tableau porte son propre écart, aucune étiquette ne la suit. */
+  .mat-mdc-dialog-content td .mat-mdc-form-field { margin-bottom: 0; }
+
+  /* Le cadre garde sa hauteur quand la ligne s'étire (un voisin plus haut) :
+     Material le déclare `flex: auto`, il absorbait l'étirement. */
+  .mat-mdc-form-field .mat-mdc-text-field-wrapper { flex: 0 0 auto; }
 
   /* Une indication de deux lignes débordait de la bande fixe de 20 px et
-     mordait sur ce qui suit. La bande s'adapte à son contenu ; le rythme
-     ci-dessus garantit qu'elle ne rencontre jamais l'étiquette suivante. */
+     recouvrait le champ suivant (mesuré : jusqu'à -50 px). `height: auto`
+     ne suffisait pas : Material pose l'indication et l'erreur en
+     `position: absolute` hors du mode `dynamic`, la bande ne voyait donc
+     jamais leur hauteur. Remises dans le flux, elles l'agrandissent. Les
+     4 px de pied, compris dans les 20 px d'une ligne, gardent à une
+     indication de plusieurs lignes le même écart avant le champ suivant. */
   .mat-mdc-form-field-subscript-wrapper {
     min-height: 20px;
     height: auto;
+    padding-bottom: 4px;
   }
+  .mat-mdc-form-field-hint-wrapper,
+  .mat-mdc-form-field-error-wrapper { position: static; }
   .mat-mdc-form-field-bottom-align::before { content: none; }
 
   /* ---- Titre de section dans un dialogue dense. ----
