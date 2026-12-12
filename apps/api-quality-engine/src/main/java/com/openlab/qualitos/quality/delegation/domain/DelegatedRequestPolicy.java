@@ -19,7 +19,7 @@ import java.util.Optional;
 public final class DelegatedRequestPolicy {
 
     /** Préfixes fermés à toute session déléguée, même en intervention. */
-    static final List<String> CLOSED_PREFIXES = List.of(
+    public static final List<String> CLOSED_PREFIXES = List.of(
             "/api/v1/authz",
             "/api/v1/api-keys",
             "/api/v1/webhooks",
@@ -35,9 +35,29 @@ public final class DelegatedRequestPolicy {
         return !(m.equals("GET") || m.equals("HEAD") || m.equals("OPTIONS"));
     }
 
+    /**
+     * Vrai si le chemin BRUT de la requête n'est pas sous sa forme canonique :
+     * encodage ({@code %2F}, {@code %2e}…), paramètre de chemin ({@code ;}),
+     * barre doublée, oblique inverse ou segment {@code .} / {@code ..}. Une
+     * requête déléguée n'a aucune raison légitime d'écrire son chemin ainsi, et
+     * c'est la forme qu'on prendrait pour faire manquer la liste des surfaces
+     * fermées : elle est refusée plutôt que normalisée.
+     */
+    public static boolean isNonCanonical(String rawPath) {
+        if (rawPath == null || rawPath.isEmpty()) {
+            return false;
+        }
+        return rawPath.indexOf('%') >= 0 || rawPath.indexOf(';') >= 0 || rawPath.indexOf('\\') >= 0
+                || rawPath.contains("//") || rawPath.contains("/./") || rawPath.contains("/../")
+                || rawPath.endsWith("/.") || rawPath.endsWith("/..");
+    }
+
     /** La raison du refus, ou rien si la requête peut passer. */
     public static Optional<String> refusal(DelegationScope scope, String method, String path) {
-        String chemin = path == null ? "" : path;
+        if (isNonCanonical(path)) {
+            return Optional.of("Adresse non canonique : refusée en session déléguée.");
+        }
+        String chemin = path == null ? "" : path.toLowerCase(Locale.ROOT);
         for (String prefixe : CLOSED_PREFIXES) {
             if (chemin.equals(prefixe) || chemin.startsWith(prefixe + "/")) {
                 return Optional.of("Cette fonction n'est pas ouverte en session déléguée.");

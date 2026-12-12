@@ -166,6 +166,52 @@ class DelegatedSessionFilterWebTest {
     }
 
     @Test
+    @DisplayName("la chaîne d'autorisation ferme les surfaces sensibles, même si la politique du filtre les laissait passer")
+    void barriere_spring() throws Exception {
+        // Le service simulé admet tout : seule la règle de SecurityConfig peut refuser ici.
+        DelegatedPrincipal p = principal(DelegationScope.INTERVENE);
+        when(delegation.admit(eq(ACCOUNT), eq("kc"), eq("d"), any())).thenReturn(p);
+
+        for (String chemin : List.of("/api/v1/authz/roles", "/api/v1/api-keys", "/api/v1/api-keys/",
+                "/api/v1/webhooks/1", "/api/v1/tenant-modules", "/api/v1/platform/tenants")) {
+            mvc.perform(as(get(chemin), null, "consultant", "admin_tenant").header("X-Qualitos-Delegation", "d"))
+                    .andExpect(status().isForbidden());
+        }
+        verify(delegation, org.mockito.Mockito.times(6)).served(eq(p), any(), eq(403));
+    }
+
+    @Test
+    @DisplayName("une adresse encodée ou relative vers une surface fermée n'atteint rien")
+    void adresses_non_canoniques() throws Exception {
+        DelegatedPrincipal p = principal(DelegationScope.INTERVENE);
+        when(delegation.admit(eq(ACCOUNT), eq("kc"), eq("d"), any())).thenReturn(p);
+
+        for (String brute : List.of("/api/v1/%61uthz/roles", "/api/v1/api-keys%2F1", "/api/v1/authz;x/roles",
+                "/api/v1//authz", "/api/v1/./authz", "/api/v1/nc/../authz")) {
+            int statut = mvc.perform(as(get(java.net.URI.create(brute)), null, "consultant", "admin_tenant")
+                            .header("X-Qualitos-Delegation", "d"))
+                    .andReturn().getResponse().getStatus();
+            // 400 quand le pare-feu de Spring l'arrête le premier, 403 sinon.
+            assertThat(statut).as(brute).isIn(400, 403);
+        }
+    }
+
+    @Test
+    @DisplayName("la barrière ne touche que les requêtes déléguées")
+    void barriere_reservee_aux_delegues() {
+        org.springframework.security.web.util.matcher.RequestMatcher fermees = DelegatedSessionFilter.closedSurfaces();
+        org.springframework.mock.web.MockHttpServletRequest membre =
+                new org.springframework.mock.web.MockHttpServletRequest("GET", "/api/v1/authz/roles");
+        assertThat(fermees.matches(membre)).isFalse();
+        membre.setAttribute(DelegatedSessionFilter.DELEGATED_ATTRIBUTE, Boolean.TRUE);
+        assertThat(fermees.matches(membre)).isTrue();
+        org.springframework.mock.web.MockHttpServletRequest nc =
+                new org.springframework.mock.web.MockHttpServletRequest("GET", "/api/v1/nc");
+        nc.setAttribute(DelegatedSessionFilter.DELEGATED_ATTRIBUTE, Boolean.TRUE);
+        assertThat(fermees.matches(nc)).isFalse();
+    }
+
+    @Test
     @DisplayName("le détail d'un refus est échappé dans le JSON")
     void echappement() {
         assertThat(DelegatedSessionFilter.escape("a\"b\\c\nd\re\tf\u0001")).isEqualTo("a\\\"b\\\\c\\nd\\re\\tf\\u0001");

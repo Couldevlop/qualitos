@@ -94,6 +94,26 @@ class DelegationDomainTest {
         assertThat(DelegatedRequestPolicy.refusal(DelegationScope.READ, "GET", null)).isEmpty();
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/v1/%61uthz/roles", "/api/v1/api-keys%2F1", "/api/v1/authz;x/roles",
+            "/api/v1//authz", "/api/v1/./authz", "/api/v1/x/../authz", "/api/v1/authz/.", "/api/v1/authz/..",
+            "/api/v1\\authz"})
+    @DisplayName("une adresse non canonique est refusée, même en intervention : on ne la normalise pas")
+    void non_canonique(String brute) {
+        assertThat(DelegatedRequestPolicy.isNonCanonical(brute)).isTrue();
+        assertThat(DelegatedRequestPolicy.refusal(DelegationScope.INTERVENE, "GET", brute))
+                .hasValueSatisfying(r -> assertThat(r).contains("non canonique"));
+    }
+
+    @Test
+    @DisplayName("la casse et la barre finale ne font pas manquer une surface fermée")
+    void casse_et_barre_finale() {
+        assertThat(DelegatedRequestPolicy.refusal(DelegationScope.INTERVENE, "GET", "/API/v1/AuthZ/roles")).isPresent();
+        assertThat(DelegatedRequestPolicy.refusal(DelegationScope.INTERVENE, "GET", "/api/v1/webhooks/")).isPresent();
+        assertThat(DelegatedRequestPolicy.isNonCanonical("/api/v1/nc")).isFalse();
+        assertThat(DelegatedRequestPolicy.isNonCanonical("")).isFalse();
+    }
+
     @Test
     @DisplayName("les refus portent leur raison")
     void exceptions() {

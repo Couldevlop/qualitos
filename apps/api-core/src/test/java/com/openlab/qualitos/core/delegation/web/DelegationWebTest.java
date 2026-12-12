@@ -325,5 +325,29 @@ class DelegationWebTest {
                     .andExpect(status().isOk());
             verify(service, never()).resolve(any(), eq("delegation"), anyBoolean());
         }
+
+        @Test
+        @DisplayName("une adresse non canonique ne fait pas passer une requête pour une lecture de l'annuaire")
+        void adresses_non_canoniques() throws Exception {
+            given(service.resolve(any(), anyString(), anyBoolean())).willReturn(resolue(DelegationScope.READ));
+            for (String brute : List.of(
+                    "/api/v1/directory/..;/users",
+                    "/api/v1/directory/%2e%2e/users",
+                    "/api/v1/directory%2Fusers",
+                    "/api/v1/directory;x/users",
+                    "/api/v1/directory//users",
+                    "/api/v1/directory/./users",
+                    "/api/v1/partner/..;/partner-access/sessions",
+                    "/api/v1/partner/%2e%2e/partner-access/sessions")) {
+                int statut = mvc.perform(as(get(java.net.URI.create(brute)), ACCOUNT, null, "consultant")
+                                .header(DelegationHeaders.DELEGATION, "delegation"))
+                        .andReturn().getResponse().getStatus();
+                // 400 quand le pare-feu de Spring l'arrête le premier, 403 sinon.
+                assertThat(statut).as(brute).isIn(400, 403);
+            }
+            verifyNoInteractions(directory);
+            verify(service, never()).sessionsOf(any());
+        }
     }
+
 }

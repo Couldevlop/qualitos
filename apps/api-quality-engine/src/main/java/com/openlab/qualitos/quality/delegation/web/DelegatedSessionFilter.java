@@ -4,6 +4,7 @@ import com.openlab.qualitos.quality.common.TenantContext;
 import com.openlab.qualitos.quality.delegation.application.DelegatedRequestService;
 import com.openlab.qualitos.quality.delegation.application.DelegationPorts.RequestFacts;
 import com.openlab.qualitos.quality.delegation.domain.DelegatedPrincipal;
+import com.openlab.qualitos.quality.delegation.domain.DelegatedRequestPolicy;
 import com.openlab.qualitos.quality.delegation.domain.DelegationRefusedException;
 import com.openlab.qualitos.quality.delegation.domain.DelegationUnavailableException;
 import jakarta.servlet.FilterChain;
@@ -21,11 +22,16 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -52,6 +58,26 @@ public class DelegatedSessionFilter extends OncePerRequestFilter {
     private static final Logger log = LoggerFactory.getLogger(DelegatedSessionFilter.class);
 
     public static final String DELEGATION_HEADER = "X-Qualitos-Delegation";
+
+    /** Posé sur une requête déléguée admise : lu par {@link #closedSurfaces()}. */
+    public static final String DELEGATED_ATTRIBUTE = DelegatedSessionFilter.class.getName() + ".DELEGATED";
+
+    /**
+     * Les surfaces fermées, vues par la chaîne d'autorisation de Spring : sur le
+     * MÊME chemin que celui que route le DispatcherServlet, et non sur l'URI
+     * brute. C'est la barrière principale ; la politique du filtre en est la
+     * seconde. Ne correspond qu'aux requêtes déléguées : les membres du client
+     * gardent leurs propres règles sur ces chemins.
+     */
+    public static RequestMatcher closedSurfaces() {
+        List<RequestMatcher> chemins = new ArrayList<>();
+        for (String prefixe : DelegatedRequestPolicy.CLOSED_PREFIXES) {
+            chemins.add(PathPatternRequestMatcher.withDefaults().matcher(prefixe));
+            chemins.add(PathPatternRequestMatcher.withDefaults().matcher(prefixe + "/**"));
+        }
+        RequestMatcher fermes = new OrRequestMatcher(chemins);
+        return request -> Boolean.TRUE.equals(request.getAttribute(DELEGATED_ATTRIBUTE)) && fermes.matches(request);
+    }
 
     private final ObjectProvider<DelegatedRequestService> service;
 
@@ -99,6 +125,7 @@ public class DelegatedSessionFilter extends OncePerRequestFilter {
             return;
         }
 
+        request.setAttribute(DELEGATED_ATTRIBUTE, Boolean.TRUE);
         TenantContext.setTenantId(principal.tenantId().toString());
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt,
                 principal.authorities().stream().map(SimpleGrantedAuthority::new).toList(),

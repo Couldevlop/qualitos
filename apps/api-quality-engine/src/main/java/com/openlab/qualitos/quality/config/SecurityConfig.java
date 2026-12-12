@@ -105,6 +105,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // CORS preflight: doit passer sans token.
                 .requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll()
+                // Session déléguée (ADR 0158) : les surfaces qui étendraient l'accès
+                // sont fermées, sur le chemin même que route le DispatcherServlet.
+                .requestMatchers(DelegatedSessionFilter.closedSurfaces()).denyAll()
                 // /actuator/health/** et non /actuator/health : les sondes Kubernetes interrogent
                 //   les groupes /actuator/health/readiness et /actuator/health/liveness, qui
                 //   sont des SOUS-CHEMINS. Avec le motif exact, elles recevaient 401 et le pod

@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.lang.NonNull;
@@ -20,6 +21,9 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -55,6 +59,40 @@ public class DelegatedRequestFilter extends OncePerRequestFilter {
 
     static final String DELEGATED_AUTHORITY = "ROLE_DELEGATED_SESSION";
 
+    /** Posé sur une requête déléguée admise : lu par {@link #outsideDelegatedSurface()}. */
+    public static final String DELEGATED_ATTRIBUTE = DelegatedRequestFilter.class.getName() + ".DELEGATED";
+
+    /**
+     * Toute requête déléguée admise qui n'est pas une lecture de l'annuaire, vue
+     * par la chaîne d'autorisation de Spring : sur le MÊME chemin que celui que
+     * route le DispatcherServlet, et non sur l'URI brute. C'est la barrière
+     * principale ; le contrôle du filtre en est la seconde.
+     */
+    public static RequestMatcher outsideDelegatedSurface() {
+        RequestMatcher annuaire = new OrRequestMatcher(
+                PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/v1/directory"),
+                PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/v1/directory/**"),
+                PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.HEAD, "/api/v1/directory"),
+                PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.HEAD, "/api/v1/directory/**"));
+        return request -> Boolean.TRUE.equals(request.getAttribute(DELEGATED_ATTRIBUTE)) && !annuaire.matches(request);
+    }
+
+    /**
+     * Vrai si le chemin BRUT n'est pas sous sa forme canonique : encodage,
+     * paramètre de chemin ({@code ;}), barre doublée, oblique inverse, segment
+     * {@code .} ou {@code ..}. C'est la forme qu'on prendrait pour faire passer
+     * une requête pour une autre aux yeux d'un contrôle par préfixe : une
+     * requête déléguée ainsi écrite est refusée plutôt que normalisée.
+     */
+    static boolean isNonCanonical(String rawPath) {
+        if (rawPath == null || rawPath.isEmpty()) {
+            return false;
+        }
+        return rawPath.indexOf('%') >= 0 || rawPath.indexOf(';') >= 0 || rawPath.indexOf('\\') >= 0
+                || rawPath.contains("//") || rawPath.contains("/./") || rawPath.contains("/../")
+                || rawPath.endsWith("/.") || rawPath.endsWith("/..");
+    }
+
     private final ObjectProvider<DelegationService> service;
 
     public DelegatedRequestFilter(ObjectProvider<DelegationService> service) {
@@ -71,6 +109,10 @@ public class DelegatedRequestFilter extends OncePerRequestFilter {
             return;
         }
         String path = request.getRequestURI().substring(request.getContextPath().length());
+        if (isNonCanonical(path)) {
+            refuse(response, HttpStatus.FORBIDDEN, "Adresse non canonique : refusée en session déléguée.");
+            return;
+        }
         if (path.startsWith("/api/v1/partner/") || path.startsWith("/api/v1/delegation/")) {
             chain.doFilter(request, response);
             return;
@@ -107,6 +149,7 @@ public class DelegatedRequestFilter extends OncePerRequestFilter {
             refuse(response, HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
             return;
         }
+        request.setAttribute(DELEGATED_ATTRIBUTE, Boolean.TRUE);
         TenantContext.setTenantId(resolved.tenantId().toString());
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of(
                 new SimpleGrantedAuthority("ROLE_" + resolved.businessRole().toUpperCase(Locale.ROOT)),

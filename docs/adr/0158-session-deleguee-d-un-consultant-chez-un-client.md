@@ -154,7 +154,14 @@ fixe :
   `/partner-access`, les comptes, les rôles, la messagerie et la facturation ;
 - **un jeton qui porte déjà un `tenant_id`** (un membre du client) ne peut pas
   présenter de jeton de délégation : la requête est refusée plutôt que de
-  choisir l'un des deux clients.
+  choisir l'un des deux clients ;
+- **les fermetures sont posées dans la chaîne d'autorisation de Spring**
+  (`denyAll` sur un comparateur réservé aux requêtes déléguées), qui voit le même
+  chemin que celui que route le `DispatcherServlet`. Le filtre en est la seconde
+  barrière, et il refuse en plus toute requête déléguée dont le chemin brut n'est
+  pas canonique (`%`, `;`, `//`, `\`, segment `.` ou `..`) au lieu de la
+  normaliser : comparer des préfixes sur une URI brute se contourne par
+  encodage.
 
 La correspondance portée → rôle est **à valider par le produit** : un cabinet en
 intervention a les droits d'un manager qualité du client tels que ce client les a

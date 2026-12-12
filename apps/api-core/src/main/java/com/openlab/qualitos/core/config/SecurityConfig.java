@@ -103,6 +103,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // CORS preflight: doit passer sans token.
                 .requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll()
+                // Session déléguée (ADR 0158) : hors de la lecture de l'annuaire,
+                // rien, sur le chemin même que route le DispatcherServlet.
+                .requestMatchers(DelegatedRequestFilter.outsideDelegatedSurface()).denyAll()
                 // Endpoints publics
                 // /actuator/health/** et non /actuator/health : les sondes Kubernetes interrogent
                 //   les groupes /actuator/health/readiness et /actuator/health/liveness, qui
