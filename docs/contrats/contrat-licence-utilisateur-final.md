@@ -69,7 +69,9 @@ Ils relèvent du contrat de maintenance et de l'accord de niveau de service
 Pour éviter tout malentendu, le Licencié reconnaît que l'installation sur site :
 
 - ne comporte **pas de haute disponibilité** : une réplique par service ;
-- ne comporte **pas d'ancrage blockchain** des preuves d'intégrité ;
+- n'ancre pas d'elle-même ses preuves d'intégrité dans un registre externe :
+  l'ancrage blockchain passe par un **relevé scellé** que le Licencié exporte et
+  que l'Éditeur inscrit au consortium (ADR 0161, branche `feat/onprem-ancrage-blockchain` non encore fusionnée) ;
 - fonctionne **sans diffusion d'événements Kafka** ;
 - ne sauvegarde pas d'elle-même les pièces jointes hors du serveur sans la copie
   hors serveur configurée par le Licencié (`docs/onprem/plan-reprise-activite.md`).

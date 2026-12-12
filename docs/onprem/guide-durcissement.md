@@ -115,8 +115,11 @@
 ## 3. Ce qui n'est pas fourni
 
 - **Pas de haute disponibilité** : une réplique par service.
-- **Pas d'ancrage blockchain** : sur site, la preuve d'intégrité repose sur le
-  chaînage par empreinte de la piste d'audit, sans ancrage dans un registre externe.
+- **Pas de nœud blockchain sur site** : l'ancrage passe par un relevé scellé,
+  exporté par le site et inscrit au consortium par l'éditeur (ADR 0161, branche `feat/onprem-ancrage-blockchain` non encore fusionnée). Le volume
+  des clés d'ancrage (`cles-ancrage`) et la clé `QUALITOS_CRYPTO_AES_KEY_BASE64`
+  se protègent comme un secret : sans eux, les reçus déjà signés ne se
+  vérifient plus.
 - **Pas de Kafka** : la diffusion d'événements est désactivée
   (`QUALITOS_KAFKA_ENABLED=false`).
 - **Pas de pare-feu applicatif (WAF) en mode léger.** En mode Kubernetes, il

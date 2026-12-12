@@ -2,8 +2,8 @@
 
 > **Projet de travail, sans valeur contractuelle en l'état.** Il décrit ce que le
 > logiciel permet et garantit aujourd'hui ; la rédaction juridique est à
-> reprendre par un juriste. Trois points relèvent d'une décision des fondateurs
-> et sont laissés ouverts entre crochets (§7).
+> reprendre par un juriste. Les trois points qui relevaient d'une décision des
+> fondateurs ont été tranchés le 12 décembre 2026 (§7).
 
 # Clause cadre — accès de l'éditeur et des consultants partenaires aux données d'un client
 
@@ -25,9 +25,10 @@ L'accès passe par une **session déléguée** (ADR 0158) :
   mission identifiée ;
 - un consultant nommé de ce cabinet ouvre une session chez le Client, avec une
   portée :
-  - **lecture** : il consulte, il ne modifie rien ;
-  - **intervention** : il agit avec les droits d'un responsable qualité du
-    Client [la correspondance exacte des droits reste à valider] ;
+  - **lecture** (`READ`) : il agit avec les droits d'un **auditeur** du
+    Client : il consulte, il ne modifie rien ;
+  - **intervention** (`INTERVENE`) : il agit avec les droits d'un **manager
+    qualité** du Client ;
 - la session a une échéance ; le Client peut la révoquer à tout moment ; elle
   cesse de servir dès sa révocation ;
 - certaines surfaces restent fermées en session déléguée quelle que soit la
@@ -75,17 +76,18 @@ Partenaires.
 [À rédiger : répartition de la responsabilité entre l'Éditeur, le Partenaire et
 le Client pour un dommage causé en session déléguée.]
 
-## 7. Points ouverts — décision des fondateurs
+## 7. Décisions des fondateurs (12 décembre 2026)
 
-Ces points ne sont pas tranchés. La clause ne doit pas être signée tant qu'ils
-ne le sont pas.
-
-- **(a) Le sens de « contributeur ».** [À définir : un consultant qui intervient
-  ponctuellement chez un client relève-t-il d'un statut « contributeur »
-  distinct de « consultant », et avec quels droits ?]
-- **(b) Rapports à la marque du Partenaire.** L'ADR 0125 refuse aujourd'hui qu'un
-  rapport remis au Client porte la marque d'un Partenaire. [Maintenir ce refus,
-  ou le revoir par un nouvel ADR ; la clause suivra.]
-- **(c) Ancrage blockchain sur site.** Il n'est pas fourni aujourd'hui en
-  installation sur site. [Décider s'il doit l'être, et ce que la clause promet
-  en matière de preuve d'intégrité sur site.]
+- **(a) Le sens de « contributeur ».** Un contributeur est une personne qui agit
+  **pour le compte d'un Client**. Ce n'est pas un rôle de plus : il agit dans une
+  session déléguée, avec les droits que lui donne sa portée (§2).
+- **(b) Rapports aux couleurs du Partenaire.** Un rapport remis au Client **peut**
+  porter la marque du Partenaire. Cette décision revient sur le refus de
+  l'ADR 0125 ; elle est portée par l'ADR 0160, rédigé en parallèle.
+- **(c) Ancrage blockchain sur site.** Il **est fourni** sur une installation sur
+  site, par un relevé scellé (ADR 0161). Le serveur du Client signe et chaîne
+  ses reçus d'ancrage. Il exporte un relevé fait d'empreintes seulement, sans
+  donnée du Client. L'Éditeur en inscrit le sceau au consortium. Un auditeur
+  vérifie le relevé hors du serveur, avec OpenSSL, puis interroge le registre.
+  L'ADR 0161 est porté par la branche `feat/onprem-ancrage-blockchain`, non
+  encore fusionnée : l'engagement vaut à sa livraison.
