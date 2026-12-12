@@ -62,6 +62,14 @@ describe('TenantTeamService', () => {
     req.flush(user({ roles: ['quality_manager', 'auditor'] }));
   });
 
+  it('envoie le dernier jour d’accès d’un auditeur externe quand il est donné (ADR 0159)', () => {
+    service.setRoles('u1', ['external_auditor'], true, '2026-12-31').subscribe();
+
+    const req = http.expectOne(`${base}/u1`);
+    expect(req.request.body).toEqual({ roles: ['external_auditor'], active: true, accessEndsOn: '2026-12-31' });
+    req.flush(user({ roles: ['external_auditor'], accessUntil: '2027-01-01T00:00:00Z' }));
+  });
+
   it('retire l’accès sans effacer le membre', () => {
     service.deactivate('u1').subscribe();
 

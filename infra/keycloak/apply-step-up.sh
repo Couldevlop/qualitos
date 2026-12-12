@@ -35,8 +35,14 @@
 #   ./apply-step-up.sh
 #
 # Idempotent : le flux est détruit puis reconstruit à chaque passage. Les rôles
-# qui portent déjà un code obligatoire à la connexion (super_admin, admin_tenant)
-# le conservent.
+# qui portent un code obligatoire à la connexion (super_admin, admin_tenant,
+# consultant, external_auditor — ADR 0159) le conservent.
+#
+# Pose aussi, à chaque passage, ce dont dépend l'échéance d'un auditeur externe
+# (ADR 0159) : l'attribut de compte `qualitos_access_until`, déclaré dans le
+# profil utilisateur et réservé à l'administration, et le mappeur qui le publie
+# dans le jeton sous `access_until`. Les services refusent un jeton
+# `external_auditor` sans cette revendication : ils doivent être posés AVANT.
 
 set -euo pipefail
 
@@ -50,6 +56,8 @@ LOA1="$FLOW-loa1"
 LOA2="$FLOW-loa2"
 OTP_SUPERADMIN="$FLOW-otp-superadmin"
 OTP_ADMIN="$FLOW-otp-admin"
+OTP_CONSULTANT="$FLOW-otp-consultant"
+OTP_EXTAUDITOR="$FLOW-otp-external-auditor"
 MAX_AGE="${STEP_UP_MAX_AGE:-3600}"
 PY="${PYTHON:-python3}"
 
@@ -112,6 +120,65 @@ if [ "$CURRENT_FLOW" != "$FLOW" ]; then
 fi
 [ -n "$SAVED_FLOW" ] || SAVED_FLOW="browser"
 
+# --- 0bis. L'échéance des auditeurs externes (ADR 0159) ---------------------
+# Hors de la reconstruction du flux : elle doit être en place même quand le
+# flux, lui, n'a rien à refaire.
+say "→ échéance des auditeurs externes : attribut du profil et mappeur du jeton"
+"$PY" - "$KC_URL" "$KC_REALM" "$TOKEN" <<'PYEOF'
+import json, sys, urllib.error, urllib.request
+
+url, realm, token = sys.argv[1:4]
+base = f"{url}/admin/realms/{realm}"
+ATTRIBUT = "qualitos_access_until"
+
+
+def call(method, path, payload=None):
+    data = json.dumps(payload).encode() if payload is not None else None
+    request = urllib.request.Request(f"{base}{path}", data=data, method=method,
+                                     headers={"Authorization": f"Bearer {token}",
+                                              "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request) as response:
+            body = response.read()
+    except urllib.error.HTTPError as failure:
+        detail = failure.read().decode("utf-8", "replace")[:400]
+        raise SystemExit(f"{method} {path} -> HTTP {failure.code} {failure.reason}" + chr(10) + "  " + detail)
+    return json.loads(body) if body else None
+
+
+profil = call("GET", "/users/profile")
+if any(a.get("name") == ATTRIBUT for a in profil.get("attributes", [])):
+    print("   attribut déjà déclaré")
+else:
+    profil.setdefault("attributes", []).append({
+        "name": ATTRIBUT,
+        "displayName": "Fin de l'accès (auditeur externe)",
+        "validations": {"pattern": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+            "error-message": "qualitos_access_until doit être un instant UTC (AAAA-MM-JJThh:mm:ssZ)."}},
+        # L'administration seule : un auditeur ne prolonge pas son propre accès.
+        "permissions": {"view": ["admin"], "edit": ["admin"]},
+        "multivalued": False})
+    call("PUT", "/users/profile", profil)
+    print("   attribut déclaré, réservé à l'administration")
+
+clients = call("GET", "/clients?clientId=qualitos-web") or []
+if not clients:
+    raise SystemExit("client qualitos-web introuvable")
+cid = clients[0]["id"]
+mappeurs = call("GET", f"/clients/{cid}/protocol-mappers/models") or []
+if any(m.get("name") == "access_until" for m in mappeurs):
+    print("   mappeur access_until déjà posé")
+else:
+    call("POST", f"/clients/{cid}/protocol-mappers/models", {
+        "name": "access_until", "protocol": "openid-connect",
+        "protocolMapper": "oidc-usermodel-attribute-mapper", "consentRequired": False,
+        "config": {"user.attribute": ATTRIBUT, "claim.name": "access_until",
+                   "jsonType.label": "String", "id.token.claim": "true",
+                   "access.token.claim": "true", "userinfo.token.claim": "true"}})
+    print("   mappeur access_until posé sur qualitos-web")
+PYEOF
+
 say "Flux de connexion actuel : $CURRENT_FLOW"
 say "Retour arrière : reposer browserFlow sur $SAVED_FLOW"
 say ""
@@ -121,9 +188,21 @@ say ""
 # ferait courir, à chaque fois et pour rien, le risque qu'une coupure laisse le
 # realm entre deux états. `STEP_UP_FORCE=1` force la reconstruction quand on veut
 # reprendre une installation douteuse.
+#
+# « Déjà en place » se juge sur les SOUS-FLUX, pas sur le seul nom du flux : un
+# sous-flux ajouté au script (ADR 0159) ne serait sinon jamais posé sur un realm
+# déjà basculé — la préproduction et la production, justement.
 if [ "$CURRENT_FLOW" = "$FLOW" ] && [ "${STEP_UP_FORCE:-0}" != "1" ]; then
-  say "Le realm est déjà sur $FLOW : rien à refaire (STEP_UP_FORCE=1 pour reconstruire)."
-  exit 0
+  PRESENTS="$(api GET "/authentication/flows/$FORMS/executions" || true)"
+  MANQUANTS=""
+  for sub in "$LOA1" "$OTP_SUPERADMIN" "$OTP_ADMIN" "$OTP_CONSULTANT" "$OTP_EXTAUDITOR" "$LOA2"; do
+    printf '%s' "$PRESENTS" | grep -q "\"displayName\":\"$sub\"" || MANQUANTS="$MANQUANTS $sub"
+  done
+  if [ -z "$MANQUANTS" ]; then
+    say "Le realm est déjà sur $FLOW, sous-flux au complet : rien à refaire (STEP_UP_FORCE=1 pour reconstruire)."
+    exit 0
+  fi
+  say "Le realm est sur $FLOW mais il manque :$MANQUANTS — reconstruction."
 fi
 
 # --- 1. La carte des paliers ------------------------------------------------
@@ -165,6 +244,8 @@ subflow "$FLOW" "$FORMS" "Formulaires"
 subflow "$FORMS" "$LOA1" "Palier 1 - mot de passe"
 subflow "$FORMS" "$OTP_SUPERADMIN" "Code obligatoire pour super_admin"
 subflow "$FORMS" "$OTP_ADMIN" "Code obligatoire pour admin_tenant"
+subflow "$FORMS" "$OTP_CONSULTANT" "Code obligatoire pour consultant"
+subflow "$FORMS" "$OTP_EXTAUDITOR" "Code obligatoire pour external_auditor"
 subflow "$FORMS" "$LOA2" "Palier 2 - code a usage unique"
 
 execution "$LOA1" "conditional-level-of-authentication"
@@ -173,6 +254,10 @@ execution "$OTP_SUPERADMIN" "conditional-user-role"
 execution "$OTP_SUPERADMIN" "auth-otp-form"
 execution "$OTP_ADMIN" "conditional-user-role"
 execution "$OTP_ADMIN" "auth-otp-form"
+execution "$OTP_CONSULTANT" "conditional-user-role"
+execution "$OTP_CONSULTANT" "auth-otp-form"
+execution "$OTP_EXTAUDITOR" "conditional-user-role"
+execution "$OTP_EXTAUDITOR" "auth-otp-form"
 execution "$LOA2" "conditional-level-of-authentication"
 execution "$LOA2" "auth-otp-form"
 
@@ -181,10 +266,10 @@ execution "$LOA2" "auth-otp-form"
 # vient d'attribuer : l'API de création ne les rend pas.
 say "→ exigences, conditions et bascule"
 "$PY" - "$KC_URL" "$KC_REALM" "$TOKEN" "$FLOW" "$FORMS" "$LOA1" "$LOA2" \
-        "$OTP_SUPERADMIN" "$OTP_ADMIN" "$MAX_AGE" <<'PYEOF'
+        "$OTP_SUPERADMIN" "$OTP_ADMIN" "$MAX_AGE" "$OTP_CONSULTANT" "$OTP_EXTAUDITOR" <<'PYEOF'
 import json, sys, urllib.error, urllib.request
 
-url, realm, token, flow, forms, loa1, loa2, otp_sa, otp_admin, max_age = sys.argv[1:11]
+url, realm, token, flow, forms, loa1, loa2, otp_sa, otp_admin, max_age, otp_consultant, otp_ext = sys.argv[1:13]
 base = f"{url}/admin/realms/{realm}"
 
 
@@ -241,7 +326,7 @@ def by_flow(alias):
 require(flow, by_provider("auth-cookie"), "ALTERNATIVE")
 require(flow, by_flow(forms), "ALTERNATIVE")
 
-for sub in (loa1, otp_sa, otp_admin, loa2):
+for sub in (loa1, otp_sa, otp_admin, otp_consultant, otp_ext, loa2):
     require(forms, by_flow(sub), "CONDITIONAL")
     for execution in executions(sub):
         require(sub, by_provider(execution["providerId"]), "REQUIRED")
@@ -254,6 +339,10 @@ configure(otp_sa, "conditional-user-role", "cfg-otp-superadmin",
           {"condUserRole": "super_admin"})
 configure(otp_admin, "conditional-user-role", "cfg-otp-admin",
           {"condUserRole": "admin_tenant"})
+configure(otp_consultant, "conditional-user-role", "cfg-otp-consultant",
+          {"condUserRole": "consultant"})
+configure(otp_ext, "conditional-user-role", "cfg-otp-external-auditor",
+          {"condUserRole": "external_auditor"})
 
 call("PUT", "", {"browserFlow": flow})
 print("   flux posé, realm basculé dessus")

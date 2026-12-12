@@ -73,6 +73,8 @@ export interface TenantUser {
   email: string;
   roles: string[];
   active: boolean;
+  /** Fin de l'accès d'un auditeur externe (instant UTC, ADR 0159) ; null sinon. */
+  accessUntil?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -109,6 +111,8 @@ export interface InviteRequest {
   firstName?: string | null;
   lastName?: string | null;
   roles: string[];
+  /** Dernier jour d'accès (AAAA-MM-JJ), exigé pour un auditeur externe (ADR 0159). */
+  accessEndsOn?: string | null;
 }
 
 /**

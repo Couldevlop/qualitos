@@ -4,6 +4,7 @@ import com.openlab.qualitos.core.common.MissingTenantContextException;
 import com.openlab.qualitos.core.security.TenantContext;
 import com.openlab.qualitos.core.edition.EditionExceptions;
 import com.openlab.qualitos.core.edition.MemberLimit;
+import com.openlab.qualitos.core.externalaccess.domain.ExternalAccessDeadlineException;
 import com.openlab.qualitos.core.identity.IdentityProvider;
 import com.openlab.qualitos.core.identity.InvalidRoleException;
 import org.junit.jupiter.api.AfterEach;
@@ -22,6 +23,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -32,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -247,7 +250,7 @@ class UserServiceTest {
             given(userRepository.save(any(AppUser.class))).willAnswer(inv -> inv.getArgument(0));
 
             UserDto.UpdateRequest request = new UserDto.UpdateRequest(
-                    Set.of("QUALITY_DIRECTOR", "AUDITOR"), null);
+                    Set.of("QUALITY_DIRECTOR", "AUDITOR"), null, null);
 
             UserDto.Response result = userService.update(USER_ID, request);
 
@@ -263,7 +266,7 @@ class UserServiceTest {
             given(userRepository.save(any(AppUser.class))).willAnswer(inv -> inv.getArgument(0));
 
             UserDto.UpdateRequest request = new UserDto.UpdateRequest(
-                    Set.of("USER"), false);
+                    Set.of("USER"), false, null);
 
             UserDto.Response result = userService.update(USER_ID, request);
 
@@ -281,7 +284,7 @@ class UserServiceTest {
         void throwsWhenNotFound() {
             given(userRepository.findById(USER_ID)).willReturn(Optional.empty());
 
-            UserDto.UpdateRequest request = new UserDto.UpdateRequest(Set.of("USER"), null);
+            UserDto.UpdateRequest request = new UserDto.UpdateRequest(Set.of("USER"), null, null);
             assertThatThrownBy(() -> userService.update(USER_ID, request))
                     .isInstanceOf(UserNotFoundException.class);
         }
@@ -365,7 +368,7 @@ class UserServiceTest {
 
             assertThatThrownBy(() -> userService.findById(USER_ID)).isInstanceOf(UserNotFoundException.class);
             assertThatThrownBy(() -> userService.findByKeycloakId("kc-x")).isInstanceOf(UserNotFoundException.class);
-            assertThatThrownBy(() -> userService.update(USER_ID, new UserDto.UpdateRequest(Set.of("admin_tenant"), null)))
+            assertThatThrownBy(() -> userService.update(USER_ID, new UserDto.UpdateRequest(Set.of("admin_tenant"), null, null)))
                     .isInstanceOf(UserNotFoundException.class);
             assertThatThrownBy(() -> userService.deactivate(USER_ID)).isInstanceOf(UserNotFoundException.class);
             verifyNoInteractions(identity);
@@ -375,9 +378,9 @@ class UserServiceTest {
         @DisplayName("Un rôle hors liste — super_admin compris — est refusé avant d'écrire où que ce soit")
         void roleNonAttribuable() {
             given(userRepository.findById(USER_ID)).willReturn(Optional.of(sampleUser));
-            assertThatThrownBy(() -> userService.update(USER_ID, new UserDto.UpdateRequest(Set.of("super_admin"), null)))
+            assertThatThrownBy(() -> userService.update(USER_ID, new UserDto.UpdateRequest(Set.of("super_admin"), null, null)))
                     .isInstanceOf(InvalidRoleException.class);
-            assertThatThrownBy(() -> userService.invite(new UserDto.InviteRequest("b@acme.fr", null, null, Set.of("super_admin"))))
+            assertThatThrownBy(() -> userService.invite(new UserDto.InviteRequest("b@acme.fr", null, null, Set.of("super_admin"), null)))
                     .isInstanceOf(InvalidRoleException.class);
             verifyNoInteractions(identity);
         }
@@ -393,7 +396,7 @@ class UserServiceTest {
             });
 
             UserDto.InviteResponse r = userService.invite(new UserDto.InviteRequest(
-                    " bob@acme.fr ", "Bob", "Martin", Set.of("Quality_Manager")));
+                    " bob@acme.fr ", "Bob", "Martin", Set.of("Quality_Manager"), null));
 
             ArgumentCaptor<IdentityProvider.NewAccount> compte = ArgumentCaptor.forClass(IdentityProvider.NewAccount.class);
             verify(identity).create(compte.capture());
@@ -417,7 +420,7 @@ class UserServiceTest {
             given(identity.create(any())).willReturn(new IdentityProvider.CreatedAccount("kc-new", null, true));
             given(userRepository.saveAndFlush(any(AppUser.class))).willThrow(new IllegalStateException("contrainte"));
 
-            assertThatThrownBy(() -> userService.invite(new UserDto.InviteRequest("bob@acme.fr", null, null, Set.of("user"))))
+            assertThatThrownBy(() -> userService.invite(new UserDto.InviteRequest("bob@acme.fr", null, null, Set.of("user"), null)))
                     .isInstanceOf(IllegalStateException.class);
             verify(identity).delete("kc-new");
         }
@@ -429,7 +432,7 @@ class UserServiceTest {
             willThrow(new EditionExceptions.MemberLimitReached(25)).given(memberLimit).ensureRoomForOneMore(25L);
 
             assertThatThrownBy(() -> userService.invite(new UserDto.InviteRequest("bob@acme.fr", null, null,
-                    Set.of("user")))).isInstanceOf(EditionExceptions.MemberLimitReached.class);
+                    Set.of("user"), null))).isInstanceOf(EditionExceptions.MemberLimitReached.class);
             verifyNoInteractions(identity);
         }
 
@@ -441,7 +444,7 @@ class UserServiceTest {
             given(userRepository.countByTenantIdAndActiveTrue(TENANT_ID)).willReturn(25L);
             willThrow(new EditionExceptions.MemberLimitReached(25)).given(memberLimit).ensureRoomForOneMore(25L);
 
-            assertThatThrownBy(() -> userService.update(USER_ID, new UserDto.UpdateRequest(null, true)))
+            assertThatThrownBy(() -> userService.update(USER_ID, new UserDto.UpdateRequest(null, true, null)))
                     .isInstanceOf(EditionExceptions.MemberLimitReached.class);
             verifyNoInteractions(identity);
         }
@@ -451,8 +454,94 @@ class UserServiceTest {
         void etatSeul() {
             given(userRepository.findById(USER_ID)).willReturn(Optional.of(sampleUser));
             given(userRepository.save(any(AppUser.class))).willAnswer(inv -> inv.getArgument(0));
-            userService.update(USER_ID, new UserDto.UpdateRequest(null, true));
+            userService.update(USER_ID, new UserDto.UpdateRequest(null, true, null));
             verifyNoInteractions(identity);
+        }
+    }
+
+    @Nested
+    @DisplayName("échéance d'un auditeur externe (ADR 0159)")
+    class EcheanceAuditeurExterne {
+
+        private final java.time.Clock horloge =
+                java.time.Clock.fixed(Instant.parse("2026-12-12T10:00:00Z"), java.time.ZoneOffset.UTC);
+        private final Instant finDuMois = Instant.parse("2027-01-01T00:00:00Z");
+
+        @BeforeEach
+        void tenant() {
+            TenantContext.setTenantId(TENANT_ID.toString());
+            userService.useClock(horloge);
+        }
+
+        @Test
+        @DisplayName("Inviter un auditeur externe sans date de fin, ou avec une date passée, est refusé avant de créer le compte")
+        void inviteSansDate() {
+            assertThatThrownBy(() -> userService.invite(new UserDto.InviteRequest("e@cabinet.fr", null, null,
+                    Set.of("external_auditor"), null)))
+                    .isInstanceOf(ExternalAccessDeadlineException.class);
+            assertThatThrownBy(() -> userService.invite(new UserDto.InviteRequest("e@cabinet.fr", null, null,
+                    Set.of("external_auditor"), LocalDate.parse("2026-12-11"))))
+                    .isInstanceOf(ExternalAccessDeadlineException.class);
+            verifyNoInteractions(identity);
+        }
+
+        @Test
+        @DisplayName("Inviter un auditeur externe pose l'échéance sur le compte et sur le membre")
+        void inviteAvecDate() {
+            given(identity.create(any())).willReturn(new IdentityProvider.CreatedAccount("kc-e", null, true));
+            given(userRepository.saveAndFlush(any(AppUser.class))).willAnswer(inv -> inv.getArgument(0));
+
+            UserDto.InviteResponse r = userService.invite(new UserDto.InviteRequest("e@cabinet.fr", null, null,
+                    Set.of("external_auditor"), LocalDate.parse("2026-12-31")));
+
+            verify(identity).setAccessUntil("kc-e", finDuMois);
+            assertThat(r.user().accessUntil()).isEqualTo(finDuMois);
+        }
+
+        @Test
+        @DisplayName("Un autre rôle n'a pas d'échéance, même si une date est envoyée")
+        void autreRoleSansEcheance() {
+            given(identity.create(any())).willReturn(new IdentityProvider.CreatedAccount("kc-u", null, true));
+            given(userRepository.saveAndFlush(any(AppUser.class))).willAnswer(inv -> inv.getArgument(0));
+
+            UserDto.InviteResponse r = userService.invite(new UserDto.InviteRequest("u@acme.fr", null, null,
+                    Set.of("user"), LocalDate.parse("2026-12-31")));
+
+            verify(identity, never()).setAccessUntil(any(), any());
+            assertThat(r.user().accessUntil()).isNull();
+        }
+
+        @Test
+        @DisplayName("Donner le rôle sans date est refusé avant d'écrire ; avec une date, elle est posée")
+        void donnerLeRole() {
+            given(userRepository.findById(USER_ID)).willReturn(Optional.of(sampleUser));
+            assertThatThrownBy(() -> userService.update(USER_ID,
+                    new UserDto.UpdateRequest(Set.of("external_auditor"), null, null)))
+                    .isInstanceOf(ExternalAccessDeadlineException.class);
+            verifyNoInteractions(identity);
+
+            given(userRepository.save(any(AppUser.class))).willAnswer(inv -> inv.getArgument(0));
+            UserDto.Response r = userService.update(USER_ID, new UserDto.UpdateRequest(Set.of("external_auditor"),
+                    null, LocalDate.parse("2026-12-31")));
+            verify(identity).setRoles("kc-user-abc", Set.of("external_auditor"));
+            verify(identity).setAccessUntil("kc-user-abc", finDuMois);
+            assertThat(r.accessUntil()).isEqualTo(finDuMois);
+        }
+
+        @Test
+        @DisplayName("Sans nouvelle date, l'échéance en place est gardée ; retirer le rôle l'efface")
+        void garderPuisEffacer() {
+            sampleUser.setRoles(Set.of("external_auditor"));
+            sampleUser.setAccessUntil(finDuMois);
+            given(userRepository.findById(USER_ID)).willReturn(Optional.of(sampleUser));
+            given(userRepository.save(any(AppUser.class))).willAnswer(inv -> inv.getArgument(0));
+
+            userService.update(USER_ID, new UserDto.UpdateRequest(null, null, null));
+            verifyNoInteractions(identity);
+
+            UserDto.Response r = userService.update(USER_ID, new UserDto.UpdateRequest(Set.of("auditor"), null, null));
+            verify(identity).setAccessUntil("kc-user-abc", null);
+            assertThat(r.accessUntil()).isNull();
         }
     }
 }

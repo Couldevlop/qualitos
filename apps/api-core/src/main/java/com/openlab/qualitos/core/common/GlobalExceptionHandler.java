@@ -62,6 +62,17 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(com.openlab.qualitos.core.externalaccess.domain.ExternalAccessDeadlineException.class)
+    public ProblemDetail handleExternalAccessDeadline(
+            com.openlab.qualitos.core.externalaccess.domain.ExternalAccessDeadlineException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+        problem.setType(URI.create("https://qualitos.io/errors/external-access-deadline"));
+        problem.setTitle("External Access Deadline");
+        problem.setProperty("field", "accessEndsOn");
+        problem.setProperty("timestamp", Instant.now());
+        return problem;
+    }
+
     @ExceptionHandler(InvalidRoleException.class)
     public ProblemDetail handleInvalidRole(InvalidRoleException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());

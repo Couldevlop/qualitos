@@ -1,6 +1,9 @@
 package com.openlab.qualitos.quality.config;
 
 import com.openlab.qualitos.quality.common.TenantJwtFilter;
+import com.openlab.qualitos.quality.externalaccess.web.ExternalAccessDeadlineFilter;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,6 +25,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
 
+import java.time.Clock;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -80,7 +84,8 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    TenantJwtFilter tenantJwtFilter,
                                                    @org.springframework.beans.factory.annotation.Qualifier("corsConfigurationSource")
-                                                   CorsConfigurationSource corsSource) throws Exception {
+                                                   CorsConfigurationSource corsSource,
+                                                   ObjectProvider<Clock> clocks) throws Exception {
         http
             .cors(cors -> cors.configurationSource(corsSource))
             .csrf(AbstractHttpConfigurer::disable)
@@ -299,7 +304,11 @@ public class SecurityConfig {
             .oauth2ResourceServer(oauth2 -> oauth2
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
             )
-            .addFilterBefore(tenantJwtFilter, UsernamePasswordAuthenticationFilter.class);
+            .addFilterBefore(tenantJwtFilter, UsernamePasswordAuthenticationFilter.class)
+            // L'accès d'un auditeur externe se ferme à son échéance (ADR 0159) :
+            // APRÈS la validation du jeton, dont il lit la revendication.
+            .addFilterAfter(new ExternalAccessDeadlineFilter(clocks.getIfUnique(Clock::systemUTC)),
+                    BearerTokenAuthenticationFilter.class);
 
         return http.build();
     }

@@ -211,6 +211,64 @@ class KeycloakIdentityProviderTest {
         server.verify();
     }
 
+    /**
+     * L'échéance d'un auditeur externe (ADR 0159) : le compte entier est relu
+     * et renvoyé, pour que le client (tenant_id) reste ; null retire l'attribut.
+     */
+    @Test
+    void lEcheanceSePoseSansPerdreLeClientEtSeRetire() {
+        jeton();
+        String compte = "{\"id\":\"kc-1\",\"username\":\"a@b.fr\",\"attributes\":{\"tenant_id\":[\"" + TENANT
+                + "\"]}}";
+        server.expect(requestTo(ADMIN + "/users/kc-1")).andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess(compte, MediaType.APPLICATION_JSON));
+        server.expect(requestTo(ADMIN + "/users/kc-1")).andExpect(method(HttpMethod.PUT))
+                .andExpect(jsonPath("$.attributes.tenant_id[0]").value(TENANT.toString()))
+                .andExpect(jsonPath("$.attributes.qualitos_access_until[0]").value("2027-01-01T00:00:00Z"))
+                .andRespond(withSuccess());
+        String echu = "{\"id\":\"kc-1\",\"attributes\":{\"tenant_id\":[\"" + TENANT
+                + "\"],\"qualitos_access_until\":[\"2027-01-01T00:00:00Z\"]}}";
+        server.expect(requestTo(ADMIN + "/users/kc-1")).andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess(echu, MediaType.APPLICATION_JSON));
+        server.expect(requestTo(ADMIN + "/users/kc-1")).andExpect(method(HttpMethod.PUT))
+                .andExpect(jsonPath("$.attributes.tenant_id[0]").value(TENANT.toString()))
+                .andExpect(jsonPath("$.attributes.qualitos_access_until").doesNotExist())
+                .andRespond(withSuccess());
+        // Un compte sans carte d'attributs en reçoit une.
+        server.expect(requestTo(ADMIN + "/users/kc-2")).andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess("{\"id\":\"kc-2\"}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(ADMIN + "/users/kc-2")).andExpect(method(HttpMethod.PUT))
+                .andExpect(jsonPath("$.attributes.qualitos_access_until[0]").value("2027-01-01T00:00:00Z"))
+                .andRespond(withSuccess());
+
+        provider.setAccessUntil("kc-1", Instant.parse("2027-01-01T00:00:00Z"));
+        provider.setAccessUntil("kc-1", null);
+        provider.setAccessUntil("kc-2", Instant.parse("2027-01-01T00:00:00Z"));
+        server.verify();
+    }
+
+    @Test
+    void lEcheanceEchoueFranchementQuandLeCompteNeSeLitPasOuNeSEcritPas() {
+        jeton();
+        server.expect(requestTo(ADMIN + "/users/kc-1")).andExpect(method(HttpMethod.GET))
+                .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
+        server.expect(requestTo(ADMIN + "/users/kc-2")).andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(ADMIN + "/users/kc-3")).andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess("{\"id\":\"kc-3\"}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(ADMIN + "/users/kc-3")).andExpect(method(HttpMethod.PUT))
+                .andRespond(withStatus(HttpStatus.BAD_REQUEST));
+
+        Instant fin = Instant.parse("2027-01-01T00:00:00Z");
+        assertThatThrownBy(() -> provider.setAccessUntil("kc-1", fin)).isInstanceOf(IdentityProviderException.class)
+                .hasMessageContaining("lecture du compte");
+        assertThatThrownBy(() -> provider.setAccessUntil("kc-2", fin)).isInstanceOf(IdentityProviderException.class)
+                .hasMessageContaining("pas rendu le compte");
+        assertThatThrownBy(() -> provider.setAccessUntil("kc-3", fin)).isInstanceOf(IdentityProviderException.class)
+                .hasMessageContaining("l'échéance de l'accès");
+        server.verify();
+    }
+
     @Test
     void sansSecretRienNePartEtLeJetonSeRecycleJusquASonExpiration() {
         KeycloakIdentityProvider sansSecret = new KeycloakIdentityProvider(
