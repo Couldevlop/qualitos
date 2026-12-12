@@ -90,6 +90,12 @@ Un jeton `external_auditor` sans `access_until` est refusé. Conséquences :
 - **Palier `gold` pour une session déléguée en écriture** (analyse E4) : il
   dépend du code de la session déléguée (ADR 0158), qui n'est pas encore sur la
   branche principale. À faire après sa fusion.
+- **Refus à la connexion** : un auditeur externe échu se connecte encore à
+  Keycloak ; c'est chaque appel aux API qui est refusé. L'écran ne traduit pas
+  encore ce `403` en message (« votre accès a pris fin »).
+- **Ordre de fusion** : la migration `V16` d'api-core suppose `V15` (ADR 0158)
+  déjà appliquée ; Flyway refuse une migration plus ancienne que la dernière
+  appliquée. La branche de la session déléguée se fusionne d'abord.
 - **Vérification sur un Keycloak réel** : l'enrôlement TOTP d'un consultant, le
   refus d'un auditeur échu et la reconstruction du flux sur un realm déjà basculé
   n'ont pas été exercés sur une instance. Ils sont à recetter en préproduction.

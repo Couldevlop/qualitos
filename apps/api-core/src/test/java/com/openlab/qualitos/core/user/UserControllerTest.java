@@ -131,6 +131,17 @@ class UserControllerTest {
         }
 
         @Test
+        @DisplayName("un jeton d'auditeur externe sans échéance est refusé par la chaîne de sécurité (ADR 0159)")
+        void externalAuditorTokenWithoutDeadlineIsRefusedByTheChain() throws Exception {
+            mockMvc.perform(get("/api/v1/users").with(jwt()
+                            .jwt(j -> j.claim("realm_access", java.util.Map.of("roles",
+                                    java.util.List.of("external_auditor", "admin_tenant"))))
+                            .authorities(new SimpleGrantedAuthority("ROLE_ADMIN_TENANT"))))
+                    .andExpect(status().isForbidden())
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString("external-access-ended")));
+        }
+
+        @Test
         @DisplayName("retire l'accès d'un membre")
         void deactivatesATeamMember() throws Exception {
             doNothing().when(userService).deactivate(USER_ID);

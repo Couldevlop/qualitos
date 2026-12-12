@@ -282,6 +282,9 @@
       ],
       "realmRoles": [
         "consultant"
+      ],
+      "requiredActions": [
+        "CONFIGURE_TOTP"
       ]
     }
   ],

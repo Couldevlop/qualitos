@@ -260,6 +260,33 @@ class SecurityConfigAuthorizationTest {
                 .andExpect(status().isForbidden());
     }
 
+    // --- Auditeur externe : l'accès se ferme à son échéance (ADR 0159) ---
+
+    @Test
+    void auditeurExterneSansEcheance_403_parLeFiltreDeLaChaine() throws Exception {
+        mockMvc.perform(get("/api/v1/workflow/definitions").with(
+                        org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt()
+                                .jwt(j -> j.claim("realm_access",
+                                        java.util.Map.of("roles", java.util.List.of("external_auditor"))))
+                                .authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority(
+                                        "ROLE_EXTERNAL_AUDITOR"))))
+                .andExpect(status().isForbidden())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                        .string(org.hamcrest.Matchers.containsString("external-access-ended")));
+    }
+
+    @Test
+    void auditeurExterneDansSaPeriode_passe() throws Exception {
+        mockMvc.perform(get("/api/v1/workflow/definitions").with(
+                        org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt()
+                                .jwt(j -> j.claim("realm_access",
+                                                java.util.Map.of("roles", java.util.List.of("external_auditor")))
+                                        .claim("access_until", "2999-01-01T00:00:00Z"))
+                                .authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority(
+                                        "ROLE_EXTERNAL_AUDITOR"))))
+                .andExpect(status().is(not(org.springframework.http.HttpStatus.FORBIDDEN.value())));
+    }
+
     @Test @WithMockUser
     void workflowList_authenticated_allowed() throws Exception {
         // Lecture : ouverte à tout authentifié (pas de 403). Le service mocké renvoie null

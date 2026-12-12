@@ -55,7 +55,11 @@ public class UserService {
         this.memberLimit = memberLimit;
     }
 
-    /** L'horloge du jour d'aujourd'hui, pour les bancs. */
+    /**
+     * L'horloge qui dit le jour d'aujourd'hui : celle de l'application
+     * ({@code ClockConfig}), ou celle d'un banc.
+     */
+    @Autowired(required = false)
     void useClock(Clock clock) {
         this.clock = clock;
     }
