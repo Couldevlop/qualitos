@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -42,7 +43,7 @@ public class CapaController {
             @RequestParam(required = false) UUID ownerId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate dueBefore,
-            @RequestParam(required = false) CapaSourceType sourceType,
+            @RequestParam(required = false) List<CapaSourceType> sourceType,
             @PageableDefault(size = 20) Pageable pageable) {
         return service.findAll(status, criticity, ownerId, dueBefore, sourceType, pageable);
     }

@@ -34,6 +34,7 @@
       <mat-select [formControl]="sourceFilter" data-test="filtre-source">
         <mat-option [value]="''" i18n="@@common.all">Toutes</mat-option>
         <mat-option *ngFor="let s of sources" [value]="s">{{ sourceLabel(s) }}</mat-option>
+        <mat-option [value]="AUTRES" i18n="@@capa.list.filter-source-others">Autres sources</mat-option>
       </mat-select>
     </mat-form-field>
     <!-- CE QUI TOMBE AVANT UNE DATE. Le filtre part au serveur, qui pagine :

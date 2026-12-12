@@ -23,6 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -163,23 +165,30 @@ public class CapaService implements OpenNonConformityPort {
     /**
      * Le registre filtré par statut, criticité, pilote, échéance limite et
      * origine du dossier, en base : la pagination reste juste.
+     *
+     * <p>Les origines sont une liste : « autres sources » en regroupe
+     * plusieurs. Une liste nulle ou vide ne filtre pas.
      */
     @Transactional(readOnly = true)
     public Page<CapaDto.CaseResponse> findAll(CapaStatus status, CapaCriticity criticity,
                                               UUID ownerId, LocalDate dueBefore,
-                                              CapaSourceType sourceType, Pageable pageable) {
+                                              Collection<CapaSourceType> sourceTypes, Pageable pageable) {
         UUID tenantId = requireTenantId();
+        boolean anySource = sourceTypes == null || sourceTypes.isEmpty();
+        // Jamais vide en base : « in () » n'est pas du SQL valide, et le
+        // drapeau anySource rend la liste inopérante quand on ne filtre pas.
+        Collection<CapaSourceType> sources = anySource ? EnumSet.allOf(CapaSourceType.class) : sourceTypes;
         Optional<UUID> seulement = CapaScope.restriction(scope);
         if (seulement.isPresent()) {
             return caseRepository
                     .findConcerning(tenantId, status, criticity, ownerId, dueBefore,
-                            sourceType, seulement.get(), pageable)
+                            anySource, sources, seulement.get(), pageable)
                     .map(c -> toResponse(c, false));
         }
         Page<CapaCase> page;
-        if (criticity != null || ownerId != null || dueBefore != null || sourceType != null) {
+        if (criticity != null || ownerId != null || dueBefore != null || !anySource) {
             page = caseRepository.search(tenantId, status, criticity, ownerId, dueBefore,
-                    sourceType, pageable);
+                    anySource, sources, pageable);
         } else {
             page = status != null
                     ? caseRepository.findByTenantIdAndStatus(tenantId, status, pageable)

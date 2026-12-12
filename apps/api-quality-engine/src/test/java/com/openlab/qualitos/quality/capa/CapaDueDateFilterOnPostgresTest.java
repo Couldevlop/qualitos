@@ -14,6 +14,9 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.LocalDate;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -103,11 +106,11 @@ class CapaDueDateFilterOnPostgresTest {
     @Test
     void leFiltreRetientLeJourChoisiEtCeQuiPrecede() {
         Page<CapaCase> page = cases.search(tenant, null, null, null,
-                LocalDate.of(2026, 11, 20), null, PageRequest.of(0, 2));
+                LocalDate.of(2026, 11, 20), true, TOUTES, PageRequest.of(0, 2));
 
         assertThat(page.getTotalElements()).isEqualTo(3);
         assertThat(cases.search(tenant, null, null, null,
-                        LocalDate.of(2026, 11, 20), null, PageRequest.of(0, 20))
+                        LocalDate.of(2026, 11, 20), true, TOUTES, PageRequest.of(0, 20))
                 .getContent())
                 .extracting(CapaCase::getTitle)
                 .containsExactlyInAnyOrder("échoit l'avant-veille", "échoit la veille",
@@ -116,7 +119,7 @@ class CapaDueDateFilterOnPostgresTest {
 
     @Test
     void sansFiltreLeRegistreRendTout() {
-        assertThat(cases.search(tenant, null, null, null, null, null, PageRequest.of(0, 20))
+        assertThat(cases.search(tenant, null, null, null, null, true, TOUTES, PageRequest.of(0, 20))
                 .getTotalElements())
                 .isEqualTo(5);
     }
@@ -124,7 +127,7 @@ class CapaDueDateFilterOnPostgresTest {
     @Test
     void laListeDeCeuxQuiMeConcernentFiltreDeLaMemeFacon() {
         Page<CapaCase> page = cases.findConcerning(tenant, null, null, null,
-                LocalDate.of(2026, 11, 20), null, pilote, PageRequest.of(0, 2));
+                LocalDate.of(2026, 11, 20), true, TOUTES, pilote, PageRequest.of(0, 2));
 
         assertThat(page.getTotalElements()).isEqualTo(3);
     }
@@ -132,26 +135,44 @@ class CapaDueDateFilterOnPostgresTest {
     @Test
     void unAutreClientNeVoitRien() {
         assertThat(cases.search(UUID.randomUUID(), null, null, null,
-                        LocalDate.of(2026, 11, 20), null, PageRequest.of(0, 20))
+                        LocalDate.of(2026, 11, 20), true, TOUTES, PageRequest.of(0, 20))
                 .getTotalElements())
                 .isZero();
     }
 
     @Test
     void leFiltreParOrigineTientSurLeVraiServeur() {
-        assertThat(cases.search(tenant, null, null, null, null, CapaSourceType.OTHER,
+        assertThat(cases.search(tenant, null, null, null, null, false, List.of(CapaSourceType.OTHER),
                         PageRequest.of(0, 2))
                 .getTotalElements())
                 .isEqualTo(5);
-        assertThat(cases.search(tenant, null, null, null, null, CapaSourceType.RISK,
+        assertThat(cases.search(tenant, null, null, null, null, false, List.of(CapaSourceType.RISK),
                         PageRequest.of(0, 20))
                 .getTotalElements())
                 .isZero();
-        assertThat(cases.findConcerning(tenant, null, null, null, null, CapaSourceType.OTHER,
+        assertThat(cases.findConcerning(tenant, null, null, null, null, false, List.of(CapaSourceType.OTHER),
                         pilote, PageRequest.of(0, 2))
                 .getTotalElements())
                 .isEqualTo(5);
     }
+
+    /**
+     * Plusieurs origines a la fois : c'est ce que demande « autres sources ».
+     * Un dossier d'une origine hors de la liste reste dehors.
+     */
+    @Test
+    void leFiltreRetientPlusieursOriginesALaFois() {
+        assertThat(cases.search(tenant, null, null, null, null, false,
+                        List.of(CapaSourceType.INTERNAL, CapaSourceType.OTHER), PageRequest.of(0, 20))
+                .getTotalElements())
+                .isEqualTo(5);
+        assertThat(cases.search(tenant, null, null, null, null, false,
+                        List.of(CapaSourceType.INTERNAL, CapaSourceType.SPC_ALERT), PageRequest.of(0, 20))
+                .getTotalElements())
+                .isZero();
+    }
+
+    private static final Set<CapaSourceType> TOUTES = EnumSet.allOf(CapaSourceType.class);
 
     private void dossier(String titre, LocalDate echeance) {
         CapaCase c = new CapaCase();

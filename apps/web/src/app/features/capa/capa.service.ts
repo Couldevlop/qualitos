@@ -57,7 +57,7 @@ export class CapaService {
    */
   listCases(page = 0, size = 50, status?: CapaStatus, criticity?: CapaCriticity,
             ownerId?: string, dueBefore?: string,
-            sourceType?: CapaSourceType): Observable<CapaPage> {
+            sourceType?: CapaSourceType | CapaSourceType[]): Observable<CapaPage> {
     if (environment.useMockApi) {
       return of(this.mockPage(status, criticity, ownerId, dueBefore, sourceType)).pipe(delay(150));
     }
@@ -66,7 +66,10 @@ export class CapaService {
     if (criticity) params = params.set('criticity', criticity);
     if (ownerId) params = params.set('ownerId', ownerId);
     if (dueBefore) params = params.set('dueBefore', dueBefore);
-    if (sourceType) params = params.set('sourceType', sourceType);
+    // Plusieurs sources se répètent dans la requête : « autres sources ».
+    for (const s of ([] as CapaSourceType[]).concat(sourceType ?? [])) {
+      params = params.append('sourceType', s);
+    }
     return this.http.get<CapaPage>(this.endpoint, { params });
   }
 
@@ -489,7 +492,7 @@ export class CapaService {
   }
 
   private mockPage(status?: CapaStatus, criticity?: CapaCriticity, ownerId?: string,
-                   dueBefore?: string, sourceType?: CapaSourceType): CapaPage {
+                   dueBefore?: string, sourceType?: CapaSourceType | CapaSourceType[]): CapaPage {
     const filtered = this.mockStore.filter(c =>
       (!status || c.status === status)
       && (!criticity || c.criticity === criticity)
@@ -497,7 +500,7 @@ export class CapaService {
       // Un dossier SANS échéance est écarté, comme en base : on demande ce qui
       // tombe avant une date, et un dossier qui ne tombe jamais n'y répond pas.
       && (!dueBefore || (!!c.dueDate && c.dueDate <= dueBefore))
-      && (!sourceType || c.sourceType === sourceType));
+      && (!sourceType || ([] as CapaSourceType[]).concat(sourceType).includes(c.sourceType as CapaSourceType)));
     return {
       content: filtered, totalElements: filtered.length, totalPages: 1,
       number: 0, size: filtered.length
