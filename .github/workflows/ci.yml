@@ -879,7 +879,16 @@ jobs:
           # : 98 »), sans rapport, sur des arbres verts a la relance. Sans cet
           # arret, un tas reellement epuise finit en OutOfMemoryError : le job
           # echoue de la meme facon, mais seulement quand la memoire manque.
-          cmd_options: '-z "-Xmx5g -config insights.exitAuto=false" -T 30'
+          #
+          # -P 8095 : le port d'ecoute de ZAP est FIXE. Sans lui, zap-api-scan.py
+          # demande un port libre au systeme (plage ephemere), le relache, puis ne
+          # lance ZAP qu'une dizaine de secondes plus tard : entre-temps une
+          # connexion sortante du runner (reseau hote) peut l'avoir pris. ZAP
+          # s'arrete alors (« BindException Address already in use ») et le client
+          # attend 30 minutes un demon mort, sans rapport : run 49010937013 (fusion
+          # de #399 sur main), deja vu sur #396. 8095 est hors de la plage
+          # ephemere et n'est pris par aucun service de docker-compose.dast.yml.
+          cmd_options: '-z "-Xmx5g -config insights.exitAuto=false" -T 30 -P 8095'
           artifact_name: zap-api-scan-report
 
       # --- Gate : échec UNIQUEMENT sur alerte de risque HIGH (riskcode=3) ------
