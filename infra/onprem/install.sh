@@ -4,6 +4,7 @@
 #   ./infra/onprem/install.sh qualitos.conf <version>   installer ou mettre à jour
 #   ./infra/onprem/install.sh licence qualitos.conf     remplacer la licence seulement
 #   ./infra/onprem/install.sh verifier qualitos.conf    vérifier les prérequis, sans rien changer
+#   ./infra/onprem/install.sh ancrage qualitos.conf     écrire le relevé d'ancrage (ADR 0161)
 #
 # L'installation VÉRIFIE d'abord tout ce qui ferait échouer le déploiement au
 # milieu — outils, cluster, classe d'ingress et de stockage, certificat, licence,
@@ -26,7 +27,7 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 . "$HERE/lib.sh"
 
 usage() {
-  sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' >&2
+  sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' >&2
   exit 2
 }
 
@@ -40,6 +41,7 @@ MODE=install
 case "${1:-}" in
   licence|license) MODE=licence; CONF="${2:-}"; VERSION="" ;;
   verifier|check)  MODE=verifier; CONF="${2:-}"; VERSION="" ;;
+  ancrage)         MODE=ancrage; CONF="${2:-}"; VERSION="" ;;
   '') usage ;;
   *) CONF="$1"; VERSION="${2:-}"; [ -n "$VERSION" ] || usage ;;
 esac
@@ -74,6 +76,17 @@ if [ "$MODE" = licence ]; then
   echo "Licence de « $(qos_license_customer "$LICENSE_FILE") » installée."
   echo "Elle est prise en compte en moins d'une minute, sans redémarrage (page Administration › Licence)."
   exit 0
+fi
+
+# --- Relevé d'ancrage : lu dans la base du cluster, écrit sur ce poste ----------
+# (ADR 0161). Des empreintes seulement : à remettre à l'auditeur, ou à
+# transmettre à l'éditeur pour que son sceau soit inscrit au consortium.
+if [ "$MODE" = ancrage ]; then
+  TENANT_ID="$(qos_license_tenant "$LICENSE_FILE" 2>/dev/null || true)"
+  [ -n "$TENANT_ID" ] || { echo "licence introuvable ou illisible : ${LICENSE_FILE:-(non renseignée)}" >&2; exit 1; }
+  qos_ancrage_exporter "$TENANT_ID" "${QOS_ANCRAGE_DIR:-$(cd "$(dirname "$CONF")" && pwd)/ancrage}" \
+    kubectl -n "$QOS_NAMESPACE" exec -i deploy/postgres --
+  exit $?
 fi
 
 echo

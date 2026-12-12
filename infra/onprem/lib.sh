@@ -166,3 +166,41 @@ qos_bundle_load() {
     printf '  %s\n' "$target"
   done < "$dir/images.txt"
 }
+
+# Relevé d'ancrage d'une installation sur site (ADR 0161) : les reçus signés et
+# chaînés de la base, et les empreintes des événements d'audit qu'ils ancrent —
+# DES EMPREINTES SEULEMENT, aucune colonne qui porte une donnée de l'audit.
+#
+#   qos_ancrage_exporter <client> <dossier> <commande qui lance psql…>
+#
+# La commande est ce qui joint la base : « docker compose … exec -T postgres »
+# en mode léger, « kubectl -n … exec -i deploy/postgres -- » sous Kubernetes.
+# Le client vient de la licence ; il passe à psql en VARIABLE (:'client'),
+# jamais collé dans la requête.
+qos_ancrage_exporter() {
+  local client="$1" dossier="$2" stamp sortie py rc tab
+  shift 2
+  [[ "$client" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] \
+    || { echo "client invalide : $client" >&2; return 1; }
+  py="$(command -v python3 || command -v python)"
+  tab="$(printf '\t')"
+  stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+  mkdir -p "$dossier"
+  sortie="$dossier/releve-ancrage-$stamp.json"
+  "$@" psql -U qualitos -d qualitos_quality -X -q -v ON_ERROR_STOP=1 -A -t -F "$tab" \
+    -v client="$client" -f - > "$dossier/.recus.tsv" <<'SQL' || { echo "lecture des reçus refusée" >&2; return 1; }
+SELECT id, seq_no, merkle_root, prev_receipt_hash, receipt_hash, signature,
+       floor(extract(epoch FROM signed_at) * 1000)::bigint
+  FROM anchor_receipts WHERE tenant_id = :'client' ORDER BY seq_no;
+SQL
+  "$@" psql -U qualitos -d qualitos_quality -X -q -v ON_ERROR_STOP=1 -A -t -F "$tab" \
+    -v client="$client" -f - > "$dossier/.evenements.tsv" <<'SQL' || { echo "lecture du journal refusée" >&2; return 1; }
+SELECT sequence_no, integrity_hash, coalesce(previous_hash, ''), coalesce(blockchain_tx_ref, '')
+  FROM audit_events WHERE tenant_id = :'client' ORDER BY sequence_no;
+SQL
+  rc=0
+  "$py" "$(dirname "${BASH_SOURCE[0]}")/ancrage/releve.py" construire --client "$client" \
+    --recus "$dossier/.recus.tsv" --evenements "$dossier/.evenements.tsv" --sortie "$sortie" || rc=$?
+  rm -f "$dossier/.recus.tsv" "$dossier/.evenements.tsv"
+  return "$rc"
+}

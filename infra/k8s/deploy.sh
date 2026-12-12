@@ -170,6 +170,13 @@ ensure_secret qualitos-minio \
   --from-literal=MINIO_ROOT_PASSWORD="$(gen)" \
   --from-literal=STORAGE_S3_ACCESS_KEY=qualitos-engine \
   --from-literal=STORAGE_S3_SECRET_KEY="$(gen)"
+# Chez un client : la clé AES-256 qui chiffre, sur leur volume, les clés de
+# signature des reçus d'ancrage (ADR 0161). Même règle : créée une fois, jamais
+# régénérée — une clé neuve rendrait le dossier des clés indéchiffrable.
+if [ "$EDITION" = onprem ]; then
+  ensure_secret qualitos-api-quality-engine-crypto \
+    --from-literal=QUALITOS_CRYPTO_AES_KEY_BASE64="$(head -c 32 /dev/urandom | base64 | tr -d '\n')"
+fi
 
 say "3/6 Realm Keycloak"
 if kubectl -n "$NS" get configmap qualitos-keycloak-realm >/dev/null 2>&1; then
@@ -193,6 +200,10 @@ fi
 for dep in 10-postgres.yaml 30-qdrant.yaml 60-backup.yaml 20-keycloak.yaml; do
   render_dep "$DEPS/$dep" | kubectl -n "$NS" apply -f -
 done
+# Chez un client, le volume des clés de signature des reçus d'ancrage (ADR 0161).
+if [ "$EDITION" = onprem ]; then
+  render_dep "$DEPS/55-cles-ancrage.yaml" | kubectl -n "$NS" apply -f -
+fi
 # Copie hors serveur des vidages et des pièces jointes, si une destination est
 # donnée (ADR 0085). Les accès suivent qualitos.conf : réécrits à chaque passage.
 if [ -n "$QOS_BACKUP_S3_URL" ]; then

@@ -6,6 +6,7 @@
 #   ./infra/onprem/compose/qualitos-compose.sh licence  qualitos.conf
 #   ./infra/onprem/compose/qualitos-compose.sh sauvegarder qualitos.conf
 #   ./infra/onprem/compose/qualitos-compose.sh etat     qualitos.conf
+#   ./infra/onprem/compose/qualitos-compose.sh ancrage  qualitos.conf
 #
 # Site sans Internet : QOS_BUNDLE=<dossier du paquet hors ligne> (ADR 0085). Le
 # paquet est vérifié (signature de l'éditeur, empreintes) avant tout chargement.
@@ -35,13 +36,13 @@ ko()   { printf '  \033[31m✗\033[0m %s\n' "$*" >&2; ERRORS=$((ERRORS + 1)); }
 ERRORS=0
 WARNINGS=0
 
-usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 
 CMD="${1:-}"; CONF="${2:-}"; VERSION="${3:-}"
 [ -n "$CMD" ] && [ -n "$CONF" ] || usage
 case "$CMD" in
   installer) [ -n "$VERSION" ] || usage ;;
-  verifier|licence|sauvegarder|etat) ;;
+  verifier|licence|sauvegarder|etat|ancrage) ;;
   *) usage ;;
 esac
 
@@ -196,6 +197,10 @@ installer() {
   env_keep QOS_ADMIN_INITIAL_PASSWORD "$(gen)"
   env_keep AI_CLIENT_SECRET ""
   env_keep KEYCLOAK_PROVISIONER_SECRET ""
+  # Clé AES-256 des clés de signature des reçus d'ancrage (ADR 0161). Perdue ou
+  # régénérée, elle rendrait le dossier des clés indéchiffrable : le moteur ne
+  # démarrerait plus. Elle se sauvegarde avec ce .env.
+  env_keep QUALITOS_CRYPTO_AES_KEY_BASE64 "$(openssl rand -base64 32)"
   # Réglages : suivent qualitos.conf à chaque passage.
   env_set QOS_HOST "$QOS_HOST"
   env_set QOS_REGISTRY "$QOS_REGISTRY"
@@ -237,6 +242,8 @@ installer() {
     printf 'export PGHOST=postgres POSTGRES_USER=qualitos POSTGRES_PASSWORD="$PGPASSWORD"\n'
     printf 'vider() {\n'
     python3 "$HERE/extract-script.py" "$DEPS/60-backup.yaml" '^kind: CronJob' '^\s+- \|' | sed 's/^/  /'
+    printf '  # Les clés de signature des reçus d ancrage, chiffrées (ADR 0161).\n'
+    printf '  tar -C /cles -cf "$DEST/cles-ancrage.tar" . && echo "cles d ancrage : copiees"\n'
     printf '}\n'
     printf 'if [ "${1:-}" = une-fois ]; then (vider); exit $?; fi\n'
     printf 'while true; do (vider) || echo "ECHEC du vidage du $(date -u +%%F)"; sleep 86400; done\n'
@@ -425,4 +432,9 @@ case "$CMD" in
     fi
     ;;
   etat) dc ps ;;
+  ancrage)
+    # Le relevé d'ancrage (ADR 0161) : à remettre à l'auditeur, ou à transmettre
+    # à l'éditeur pour que son sceau soit inscrit au consortium.
+    qos_ancrage_exporter "$(qos_license_tenant "$LICENSE_FILE")" "$DIR/ancrage" dc exec -T postgres
+    ;;
 esac

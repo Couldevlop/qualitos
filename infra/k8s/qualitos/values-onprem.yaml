@@ -65,10 +65,18 @@ services:
       STORAGE_S3_ENABLED: "true"
       STORAGE_S3_ENDPOINT: http://minio:9000
       STORAGE_S3_BUCKET: qualitos-evidence
-    extraSecretRefs: [qualitos-api-quality-engine-ai, qualitos-api-quality-engine-storage, qualitos-api-quality-engine-db]
+      # Les clés qui signent les reçus d'ancrage (ADR 0161), chiffrées sur un
+      # volume persistant par QUALITOS_CRYPTO_AES_KEY_BASE64 (secret
+      # qualitos-api-quality-engine-crypto). Sans ce volume, chaque redémarrage
+      # tirerait des clés neuves et plus aucun reçu antérieur ne se vérifierait.
+      QUALITOS_CRYPTO_KEY_DIR: /var/lib/qualitos/cles
+    extraSecretRefs: [qualitos-api-quality-engine-ai, qualitos-api-quality-engine-storage, qualitos-api-quality-engine-db, qualitos-api-quality-engine-crypto]
     extraSecretMounts:
       - secret: qualitos-license
         mountPath: /etc/qualitos/license
+    claimMounts:
+      - claim: qualitos-cles-ancrage
+        mountPath: /var/lib/qualitos/cles
 
   api-iot-hub:
     replicas: 1
@@ -89,8 +97,9 @@ services:
       EMBEDDINGS_MODEL: bge-m3
       QDRANT_URL: http://qdrant:6333
 
-  # L'ancrage blockchain suppose un réseau Fabric : hors du périmètre d'une
-  # installation sur site tant que le client n'en exploite pas un.
+  # Le serveur d'un client n'exécute aucun nœud Fabric et n'ouvre aucun flux
+  # vers le consortium : ses reçus signés s'y inscrivent par le sceau du relevé
+  # d'ancrage (install.sh ancrage), qu'inscrit l'éditeur (ADR 0161).
   blockchain-service:
     enabled: false
 
