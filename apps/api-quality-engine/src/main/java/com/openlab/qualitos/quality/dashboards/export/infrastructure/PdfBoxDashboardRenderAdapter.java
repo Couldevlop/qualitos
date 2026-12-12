@@ -7,6 +7,7 @@ import com.google.zxing.qrcode.QRCodeWriter;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 import com.openlab.qualitos.quality.dashboards.export.domain.DashboardExportModel;
 import com.openlab.qualitos.quality.dashboards.export.domain.DashboardPdfRenderPort;
+import com.openlab.qualitos.quality.dashboards.export.domain.PartnerCoBranding;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -15,6 +16,8 @@ import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.awt.image.BufferedImage;
@@ -39,6 +42,12 @@ import java.util.Map;
  */
 @Component
 public class PdfBoxDashboardRenderAdapter implements DashboardPdfRenderPort {
+
+    private static final Logger log = LoggerFactory.getLogger(PdfBoxDashboardRenderAdapter.class);
+
+    /** The partner firm's logo box: wide and short, like a letterhead mark. */
+    private static final float LOGO_MAX_W = 110f;
+    private static final float LOGO_MAX_H = 34f;
 
     private static final DateTimeFormatter TS =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'").withZone(ZoneOffset.UTC);
@@ -67,6 +76,9 @@ public class PdfBoxDashboardRenderAdapter implements DashboardPdfRenderPort {
 
             try (PDPageContentStream c = new PDPageContentStream(doc, page)) {
                 y = drawHeader(c, bold, regular, model, y);
+                if (model.coBranding() != null) {
+                    y = drawCoBranding(doc, c, bold, regular, model.coBranding(), y);
+                }
                 y = drawMetadata(c, bold, regular, model, y);
                 drawWidgets(c, bold, regular, model, y);
                 drawFooter(doc, c, bold, regular, mono, model, verifyUrl);
@@ -89,6 +101,46 @@ public class PdfBoxDashboardRenderAdapter implements DashboardPdfRenderPort {
         text(c, regular, 10, MUTED, MARGIN, y,
                 "Export de tableau de bord - QualitOS (signe ML-DSA + ancre blockchain)");
         return y - 26;
+    }
+
+    /**
+     * The partner firm's band (ADR 0160): drawn UNDER the report's own title,
+     * never instead of it. A coloured rule, the firm's logo, and who made the
+     * report on whose behalf. The client's identity above stays untouched.
+     */
+    private float drawCoBranding(PDDocument doc, PDPageContentStream c, PDType1Font bold,
+                                 PDType1Font regular, PartnerCoBranding partner, float y) throws IOException {
+        float[] accent = partner.rgb() == null ? MUTED : partner.rgb();
+        float bandH = LOGO_MAX_H + 10;
+        float top = y + 8;
+        rect(c, accent, MARGIN, top - bandH, 3f, bandH);
+        float x = MARGIN + 12;
+        PDImageXObject logo = partnerLogo(doc, partner);
+        if (logo != null) {
+            float scale = Math.min(LOGO_MAX_W / logo.getWidth(), LOGO_MAX_H / logo.getHeight());
+            float w = logo.getWidth() * scale;
+            float h = logo.getHeight() * scale;
+            c.drawImage(logo, x, top - 5 - LOGO_MAX_H + (LOGO_MAX_H - h) / 2, w, h);
+            x += w + 14;
+        }
+        text(c, regular, 9, MUTED, x, top - 15, "Rapport etabli par le cabinet");
+        text(c, bold, 12, accent == MUTED ? INK : accent, x, top - 30, sanitize(partner.firmName()));
+        text(c, regular, 9, MUTED, x, top - 42, "pour le compte du client");
+        return top - bandH - 22;
+    }
+
+    /** The logo, or none if its bytes cannot be read: a mark must not sink a signed report. */
+    private PDImageXObject partnerLogo(PDDocument doc, PartnerCoBranding partner) {
+        if (!partner.hasLogo()) {
+            return null;
+        }
+        try {
+            return PDImageXObject.createFromByteArray(doc, partner.logo(), "partner-logo");
+        } catch (IOException | IllegalArgumentException e) {
+            log.warn("dashboard.export.partner_logo.unreadable type={} error={}",
+                    partner.logoContentType(), e.getClass().getSimpleName());
+            return null;
+        }
     }
 
     private float drawMetadata(PDPageContentStream c, PDType1Font bold, PDType1Font regular,

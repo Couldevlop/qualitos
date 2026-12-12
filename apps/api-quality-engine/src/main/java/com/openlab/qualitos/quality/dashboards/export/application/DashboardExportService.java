@@ -6,6 +6,7 @@ import com.openlab.qualitos.quality.dashboards.export.domain.DashboardExport;
 import com.openlab.qualitos.quality.dashboards.export.domain.DashboardExportModel;
 import com.openlab.qualitos.quality.dashboards.export.domain.DashboardExportRepository;
 import com.openlab.qualitos.quality.dashboards.export.domain.DashboardPdfRenderPort;
+import com.openlab.qualitos.quality.dashboards.export.domain.PartnerCoBranding;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -55,6 +56,7 @@ public class DashboardExportService {
     private final DashboardExportAuditPort audit;
     private final VerifyUrlBuilder verifyUrlBuilder;
     private final ExportTenantProvider tenantProvider;
+    private final ReportCoBrandingPort coBranding;
     private final SecureRandom random;
     private final Clock clock;
 
@@ -66,6 +68,7 @@ public class DashboardExportService {
                                   DashboardExportAuditPort audit,
                                   VerifyUrlBuilder verifyUrlBuilder,
                                   ExportTenantProvider tenantProvider,
+                                  ReportCoBrandingPort coBranding,
                                   SecureRandom random,
                                   Clock clock) {
         this.layoutLoader = layoutLoader;
@@ -76,6 +79,7 @@ public class DashboardExportService {
         this.audit = audit;
         this.verifyUrlBuilder = verifyUrlBuilder;
         this.tenantProvider = tenantProvider;
+        this.coBranding = coBranding;
         this.random = random;
         this.clock = clock;
     }
@@ -91,9 +95,13 @@ public class DashboardExportService {
         String code = newVerificationCode();
         String verifyUrl = verifyUrlBuilder.verifyUrl(code);
 
+        // Read BEFORE rendering: the partner firm's brand is part of the signed
+        // bytes, so it cannot be added afterwards (ADR 0160).
+        PartnerCoBranding partner = coBranding.forCurrentRequest().orElse(null);
+
         DashboardExportModel model = new DashboardExportModel(
                 dashboardName, tenantId.toString(), dashboardId.toString(), now,
-                toModelWidgets(command), code);
+                toModelWidgets(command), code, partner);
 
         // Single-pass render: the PDF carries the stable verification code + QR but
         // NOT its own fingerprint, so the SHA-256 of the returned bytes is exactly

@@ -33,8 +33,11 @@ class ExportInfrastructureAdaptersTest {
                     public UUID requireTenantId() { return UUID.randomUUID(); }
                     public UUID requireUserId() { return UUID.randomUUID(); }
                 },
+                java.util.Optional::empty,
                 java.time.Clock.systemUTC());
         assertThat(service).isNotNull();
+        assertThat(cfg.reportCoBrandingPort("http://core:8081", 1000, 1000,
+                org.springframework.web.client.RestClient.builder())).isNotNull();
     }
 
     @Test
