@@ -16,6 +16,13 @@ TRANSLATIONS = {
     'spc.forecast.trend': ('{$trend} par période', '{$trend} per period', '{$trend} por periodo', '{$trend} لكل فترة', '{$trend} / 期', '{$trend} 每期'),
     'spc.forecast.points-used': ('mesures utilisées', 'measurements used', 'mediciones utilizadas', 'قياسات مستخدمة', '件の測定値を使用', '个测量值已使用'),
     'spc.forecast.capa-link': ('CAPA préventive ouverte — voir le dossier', 'Preventive CAPA opened — view record', 'CAPA preventiva abierta — ver expediente', 'تم فتح CAPA وقائي — عرض الملف', '予防CAPA起票済み — 記録を表示', '已创建预防性CAPA — 查看档案'),
+    'spc.forecast.capa-existing': (
+        "Une CAPA est déjà ouverte ou en cours sur cette annonce : aucune nouvelle n'a été créée.",
+        'A CAPA is already open or in progress on this forecast: no new one was created.',
+        'Ya hay una CAPA abierta o en curso sobre esta previsión: no se ha creado ninguna nueva.',
+        'يوجد إجراء تصحيحي مفتوح أو قيد التنفيذ بشأن هذا التوقّع: لم يُنشأ إجراء جديد.',
+        'この予測には起票済みまたは対応中の CAPA があるため、新たな起票は行っていません。',
+        '该预测已有开立或进行中的 CAPA：未新建 CAPA。'),
     'spc.forecast.col-step': ('Période', 'Period', 'Periodo', 'الفترة', '期', '期'),
     'spc.forecast.col-value': ('Valeur projetée', 'Projected value', 'Valor proyectado', 'القيمة المتوقعة', '予測値', '预测值'),
     'spc.forecast.col-interval': ('Intervalle', 'Interval', 'Intervalo', 'المجال', '区間', '区间'),

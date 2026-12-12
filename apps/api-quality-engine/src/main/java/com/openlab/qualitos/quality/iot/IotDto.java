@@ -67,6 +67,11 @@ public final class IotDto {
             IotProtocol source
     ) {}
 
+    /**
+     * {@code existingCapaId} : à l'ingestion seulement, le dossier ouvert ou en
+     * cours qui couvrait déjà ce dépassement (même équipement, même métrique), quand
+     * c'est lui qui a empêché d'en ouvrir un second. Nul en lecture d'historique.
+     */
     public record TelemetryResponse(
             UUID id,
             UUID tenantId,
@@ -77,7 +82,8 @@ public final class IotDto {
             String unit,
             IotProtocol source,
             Instant recordedAt,
-            Instant ingestedAt
+            Instant ingestedAt,
+            UUID existingCapaId
     ) {}
 
     // ---- Thresholds (§9.7, §9.9) ----

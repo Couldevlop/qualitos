@@ -59,7 +59,9 @@ export class SpcAnalyzeComponent implements OnInit {
   chartOption: EChartsCoreOption | null = null;
 
   /** Contexte KPI courant (libellé + CAPA éventuelle) quand l'analyse vient d'un KPI. */
-  kpiContext: { code: string; name: string; capaId?: string | null } | null = null;
+  kpiContext: {
+    code: string; name: string; capaId?: string | null; existingCapaId?: string | null
+  } | null = null;
 
   /** Horizon de prévision, en périodes (§6.5). */
   readonly forecastForm = this.fb.group({
@@ -72,6 +74,8 @@ export class SpcAnalyzeComponent implements OnInit {
   forecastError: string | null = null;
   /** CAPA préventive ouverte par la prévision (distincte de celle de la carte). */
   forecastCapaId: string | null = null;
+  /** CAPA active qui couvrait déjà l'annonce, quand elle a empêché d'en ouvrir une seconde. */
+  forecastExistingCapaId: string | null = null;
 
   /**
    * Série du dernier calcul, conservée pour que la prévision reparte EXACTEMENT
@@ -187,7 +191,10 @@ export class SpcAnalyzeComponent implements OnInit {
     this.spc.analyzeKpi(kpiId, limit, openCapa).subscribe({
       next: res => {
         this.result = res.analysis;
-        this.kpiContext = { code: res.kpiCode, name: res.kpiName, capaId: res.capaId };
+        this.kpiContext = {
+          code: res.kpiCode, name: res.kpiName, capaId: res.capaId,
+          existingCapaId: res.existingCapaId ?? null
+        };
         this.lastValues = res.values;
         this.lastLabels = res.periods.map(p => this.shortDate(p));
         this.lastKpi = { id: kpiId, limit };
@@ -216,6 +223,7 @@ export class SpcAnalyzeComponent implements OnInit {
     this.forecast = null;
     this.forecastError = null;
     this.forecastCapaId = null;
+    this.forecastExistingCapaId = null;
   }
 
   /** Vrai dès qu'une série est chargée et assez longue pour qu'une projection ait un sens. */
@@ -239,6 +247,7 @@ export class SpcAnalyzeComponent implements OnInit {
     this.forecastError = null;
     this.forecast = null;
     this.forecastCapaId = null;
+    this.forecastExistingCapaId = null;
 
     const kpi = this.lastKpi;
     const appel: Observable<SpcForecastResponse | KpiSpcForecastResponse> = kpi
@@ -253,6 +262,7 @@ export class SpcAnalyzeComponent implements OnInit {
         const prevision = 'forecast' in res ? res.forecast : res;
         this.forecast = prevision;
         this.forecastCapaId = 'forecast' in res ? (res.capaId ?? null) : null;
+        this.forecastExistingCapaId = 'forecast' in res ? (res.existingCapaId ?? null) : null;
         this.forecastLoading = false;
         if (this.result) {
           this.chartOption = this.buildChart(

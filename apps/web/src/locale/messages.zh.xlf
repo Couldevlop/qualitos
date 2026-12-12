@@ -18938,6 +18938,14 @@ historique 12 mois</source>
         <source>Équipement supprimé.</source>
         <target state="translated">设备已删除。</target>
       </trans-unit>
+      <trans-unit id="iot.detail.capa-existing" datatype="html">
+        <source>Ce dépassement est déjà couvert par une CAPA ouverte ou en cours : aucune nouvelle n'a été créée.</source>
+        <target state="translated">该越限已有开立或进行中的 CAPA 覆盖：未新建 CAPA。</target>
+      </trans-unit>
+      <trans-unit id="iot.detail.capa-existing-link" datatype="html">
+        <source>Voir le dossier</source>
+        <target state="translated">查看档案</target>
+      </trans-unit>
       <trans-unit id="iot.detail.last-signal" datatype="html">
         <source>Dernier signal</source>
         <target state="translated">最后信号</target>
@@ -21305,6 +21313,14 @@ historique 12 mois</source>
       <trans-unit id="spc.analyze.capa-open-link" datatype="html">
         <source>CAPA ouverte — voir le dossier</source>
         <target state="translated">已创建CAPA — 查看档案</target>
+      </trans-unit>
+      <trans-unit id="spc.analyze.capa-existing" datatype="html">
+        <source>Une CAPA est déjà ouverte ou en cours sur ce KPI : aucune nouvelle n'a été créée.</source>
+        <target state="translated">该 KPI 已有开立或进行中的 CAPA：未新建 CAPA。</target>
+      </trans-unit>
+      <trans-unit id="spc.analyze.capa-existing-link" datatype="html">
+        <source>Voir le dossier</source>
+        <target state="translated">查看档案</target>
       </trans-unit>
       <trans-unit id="spc.analyze.process-state" datatype="html">
         <source>État du procédé</source>
@@ -33345,6 +33361,10 @@ historique 12 mois</source>
       <trans-unit id="spc.forecast.capa-link" datatype="html">
         <source>CAPA préventive ouverte — voir le dossier</source>
         <target state="translated">已创建预防性CAPA — 查看档案</target>
+      </trans-unit>
+      <trans-unit id="spc.forecast.capa-existing" datatype="html">
+        <source>Une CAPA est déjà ouverte ou en cours sur cette annonce : aucune nouvelle n'a été créée.</source>
+        <target state="translated">该预测已有开立或进行中的 CAPA：未新建 CAPA。</target>
       </trans-unit>
       <trans-unit id="spc.forecast.col-step" datatype="html">
         <source>Période</source>

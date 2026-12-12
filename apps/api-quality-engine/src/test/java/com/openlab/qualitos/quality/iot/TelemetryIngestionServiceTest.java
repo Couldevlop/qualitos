@@ -1,5 +1,6 @@
 package com.openlab.qualitos.quality.iot;
 
+import com.openlab.qualitos.quality.capa.CapaCase;
 import com.openlab.qualitos.quality.capa.CapaCaseRepository;
 import com.openlab.qualitos.quality.capa.CapaCriticity;
 import com.openlab.qualitos.quality.capa.CapaDto;
@@ -209,8 +210,9 @@ class TelemetryIngestionServiceTest {
         UUID owner = UUID.randomUUID();
         when(thresholdRepo.findApplicable(TENANT, DEV, "temperature"))
                 .thenReturn(List.of(threshold(null, 8.0, CapaCriticity.HIGH, owner)));
-        when(capaCaseRepo.existsByTenantIdAndSourceTypeAndSourceRefAndStatusIn(any(), any(), any(), any()))
-                .thenReturn(false);
+        when(capaCaseRepo.findFirstByTenantIdAndSourceTypeAndSourceRefAndStatusInOrderByCreatedAtDesc(
+                any(), any(), any(), any()))
+                .thenReturn(Optional.empty());
 
         service.ingest(DEV, new IotDto.TelemetryIngestRequest(
                 "temperature", new BigDecimal("12.0"), null, "C", null, null));
@@ -233,8 +235,9 @@ class TelemetryIngestionServiceTest {
         IotThreshold t = threshold(null, 8.0, CapaCriticity.HIGH, UUID.randomUUID());
         t.setOpenPdcaCycle(true);
         when(thresholdRepo.findApplicable(TENANT, DEV, "temperature")).thenReturn(List.of(t));
-        when(capaCaseRepo.existsByTenantIdAndSourceTypeAndSourceRefAndStatusIn(any(), any(), any(), any()))
-                .thenReturn(false);
+        when(capaCaseRepo.findFirstByTenantIdAndSourceTypeAndSourceRefAndStatusInOrderByCreatedAtDesc(
+                any(), any(), any(), any()))
+                .thenReturn(Optional.empty());
         UUID cycleId = UUID.randomUUID();
         when(pdcaService.createCycle(any())).thenReturn(cycleResp(cycleId));
 
@@ -272,13 +275,21 @@ class TelemetryIngestionServiceTest {
         stubSaves();
         when(thresholdRepo.findApplicable(TENANT, DEV, "temperature"))
                 .thenReturn(List.of(threshold(null, 8.0, CapaCriticity.HIGH, UUID.randomUUID())));
-        when(capaCaseRepo.existsByTenantIdAndSourceTypeAndSourceRefAndStatusIn(any(), any(), any(), any()))
-                .thenReturn(true); // une CAPA OPEN/IN_PROGRESS couvre déjà l'origine
+        UUID existant = UUID.randomUUID();
+        CapaCase dossier = new CapaCase();
+        dossier.setId(existant);
+        // une CAPA OPEN/IN_PROGRESS couvre déjà l'origine
+        when(capaCaseRepo.findFirstByTenantIdAndSourceTypeAndSourceRefAndStatusInOrderByCreatedAtDesc(
+                eq(TENANT), eq(CapaSourceType.IOT_ALERT),
+                eq("iot:device:" + DEV + ":metric:temperature"), any()))
+                .thenReturn(Optional.of(dossier));
 
-        service.ingest(DEV, new IotDto.TelemetryIngestRequest(
+        IotDto.TelemetryResponse out = service.ingest(DEV, new IotDto.TelemetryIngestRequest(
                 "temperature", new BigDecimal("12.0"), null, "C", null, null));
 
         verify(capaService, never()).createCase(any());
+        // Le doublon évité n'est plus tu : la réponse désigne le dossier actif.
+        assertThat(out.existingCapaId()).isEqualTo(existant);
     }
 
     @Test

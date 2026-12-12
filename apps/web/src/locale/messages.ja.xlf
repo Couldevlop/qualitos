@@ -18937,6 +18937,14 @@ historique 12 mois</source>
         <source>Équipement supprimé.</source>
         <target state="translated">機器を削除しました。</target>
       </trans-unit>
+      <trans-unit id="iot.detail.capa-existing" datatype="html">
+        <source>Ce dépassement est déjà couvert par une CAPA ouverte ou en cours : aucune nouvelle n'a été créée.</source>
+        <target state="translated">この逸脱は起票済みまたは対応中の CAPA で対応済みのため、新たな起票は行っていません。</target>
+      </trans-unit>
+      <trans-unit id="iot.detail.capa-existing-link" datatype="html">
+        <source>Voir le dossier</source>
+        <target state="translated">ケースを開く</target>
+      </trans-unit>
       <trans-unit id="iot.detail.last-signal" datatype="html">
         <source>Dernier signal</source>
         <target state="translated">最終信号</target>
@@ -21304,6 +21312,14 @@ historique 12 mois</source>
       <trans-unit id="spc.analyze.capa-open-link" datatype="html">
         <source>CAPA ouverte — voir le dossier</source>
         <target state="translated">CAPA起票済み — 記録を表示</target>
+      </trans-unit>
+      <trans-unit id="spc.analyze.capa-existing" datatype="html">
+        <source>Une CAPA est déjà ouverte ou en cours sur ce KPI : aucune nouvelle n'a été créée.</source>
+        <target state="translated">この KPI には起票済みまたは対応中の CAPA があるため、新たな起票は行っていません。</target>
+      </trans-unit>
+      <trans-unit id="spc.analyze.capa-existing-link" datatype="html">
+        <source>Voir le dossier</source>
+        <target state="translated">ケースを開く</target>
       </trans-unit>
       <trans-unit id="spc.analyze.process-state" datatype="html">
         <source>État du procédé</source>
@@ -33344,6 +33360,10 @@ historique 12 mois</source>
       <trans-unit id="spc.forecast.capa-link" datatype="html">
         <source>CAPA préventive ouverte — voir le dossier</source>
         <target state="translated">予防CAPA起票済み — 記録を表示</target>
+      </trans-unit>
+      <trans-unit id="spc.forecast.capa-existing" datatype="html">
+        <source>Une CAPA est déjà ouverte ou en cours sur cette annonce : aucune nouvelle n'a été créée.</source>
+        <target state="translated">この予測には起票済みまたは対応中の CAPA があるため、新たな起票は行っていません。</target>
       </trans-unit>
       <trans-unit id="spc.forecast.col-step" datatype="html">
         <source>Période</source>
