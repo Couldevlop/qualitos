@@ -34911,8 +34911,8 @@ declared income
         <target state="translated">Shareable clauses</target>
       </trans-unit>
       <trans-unit id="standards-extras.tile.shared-hint" datatype="html">
-        <source>Clauses dont la preuve vaut pour au moins une autre norme (lien « Équivalente » ou « Couvre »).</source>
-        <target state="translated">Clauses whose evidence counts for at least one other standard ("Equivalent" or "Covers" link).</target>
+        <source>Clauses reliées à au moins une autre norme par un lien « Équivalente » ou « Couvre » du catalogue des correspondances entre clauses — pas par vos preuves.</source>
+        <target state="translated">Clauses linked to at least one other standard by an "Equivalent" or "Covers" link in the clause-correspondence catalogue — not by your own evidence.</target>
       </trans-unit>
       <trans-unit id="standards-extras.tile.standards" datatype="html">
         <source>Normes comparées</source>

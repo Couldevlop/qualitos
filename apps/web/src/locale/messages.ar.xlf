@@ -34911,8 +34911,8 @@ historique 12 mois</source>
         <target state="translated">البنود القابلة للمشاركة</target>
       </trans-unit>
       <trans-unit id="standards-extras.tile.shared-hint" datatype="html">
-        <source>Clauses dont la preuve vaut pour au moins une autre norme (lien « Équivalente » ou « Couvre »).</source>
-        <target state="translated">البنود التي يصلح دليلها لمعيار آخر واحد على الأقل (رابط «مكافئ» أو «يغطّي»).</target>
+        <source>Clauses reliées à au moins une autre norme par un lien « Équivalente » ou « Couvre » du catalogue des correspondances entre clauses — pas par vos preuves.</source>
+        <target state="translated">البنود المرتبطة بمعيار آخر واحد على الأقل عبر رابط «مكافئ» أو «يغطّي» في كتالوج التطابق بين البنود، وليس عبر أدلتكم.</target>
       </trans-unit>
       <trans-unit id="standards-extras.tile.standards" datatype="html">
         <source>Normes comparées</source>

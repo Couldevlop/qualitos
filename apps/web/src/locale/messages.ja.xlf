@@ -34910,8 +34910,8 @@ historique 12 mois</source>
         <target state="translated">共通化できる箇条</target>
       </trans-unit>
       <trans-unit id="standards-extras.tile.shared-hint" datatype="html">
-        <source>Clauses dont la preuve vaut pour au moins une autre norme (lien « Équivalente » ou « Couvre »).</source>
-        <target state="translated">その証拠が他の少なくとも 1 つの規格にも通用する箇条（「同等」または「カバー」の関連）。</target>
+        <source>Clauses reliées à au moins une autre norme par un lien « Équivalente » ou « Couvre » du catalogue des correspondances entre clauses — pas par vos preuves.</source>
+        <target state="translated">箇条間対応カタログの「同等」または「カバー」の関連で、他の少なくとも 1 つの規格と結ばれた箇条。自組織の証拠によるものではありません。</target>
       </trans-unit>
       <trans-unit id="standards-extras.tile.standards" datatype="html">
         <source>Normes comparées</source>
