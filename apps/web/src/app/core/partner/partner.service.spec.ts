@@ -164,4 +164,44 @@ describe('PartnerService', () => {
 
     expect(recu).toBeNull();
   });
+
+  // ---------- marque du cabinet sur les rapports (ADR 0160) ----------
+
+  it('lit, colore, dépose et retire la marque d’un cabinet', () => {
+    service.firmBranding('f-1').subscribe();
+    let req = http.expectOne(`${firms}/f-1/branding`);
+    expect(req.request.method).toBe('GET');
+    req.flush({});
+
+    service.setFirmBrandColor('f-1', '#1A3D7C').subscribe();
+    req = http.expectOne(`${firms}/f-1/branding`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ brandColor: '#1A3D7C' });
+    req.flush({});
+
+    const logo = new File([new Uint8Array(4)], 'logo.png', { type: 'image/png' });
+    service.saveFirmLogo('f-1', logo).subscribe();
+    req = http.expectOne(`${firms}/f-1/branding/logo`);
+    expect(req.request.method).toBe('POST');
+    expect((req.request.body as FormData).get('file')).toBeTruthy();
+    req.flush({});
+
+    service.deleteFirmLogo('f-1').subscribe();
+    req = http.expectOne(`${firms}/f-1/branding/logo`);
+    expect(req.request.method).toBe('DELETE');
+    req.flush({});
+  });
+
+  it('lit et décide, accord par accord, la marque du cabinet sur les rapports du client', () => {
+    service.reportBrandingConsents().subscribe();
+    let req = http.expectOne(`${access}/report-branding`);
+    expect(req.request.method).toBe('GET');
+    req.flush([]);
+
+    service.setReportBranding('e-1', true).subscribe();
+    req = http.expectOne(`${access}/e-1/report-branding`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ allowed: true });
+    req.flush({});
+  });
 });

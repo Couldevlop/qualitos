@@ -10,6 +10,7 @@ import com.openlab.qualitos.quality.dashboards.export.domain.DashboardExport;
 import com.openlab.qualitos.quality.dashboards.export.domain.DashboardExportModel;
 import com.openlab.qualitos.quality.dashboards.export.domain.DashboardExportRepository;
 import com.openlab.qualitos.quality.dashboards.export.domain.DashboardPdfRenderPort;
+import com.openlab.qualitos.quality.dashboards.export.domain.PartnerCoBranding;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -60,7 +61,7 @@ class DashboardExportServiceTest {
                 dashboardId -> "Exec dashboard",
                 renderer, signer, anchor, repo, audit,
                 code -> "https://app/api/v1/dashboards/public/exports/" + code + "/verify",
-                new FixedTenant(), new SecureRandom(), CLOCK);
+                new FixedTenant(), Optional::empty, new SecureRandom(), CLOCK);
     }
 
     @Test
@@ -107,7 +108,7 @@ class DashboardExportServiceTest {
         DashboardExportService svc = new DashboardExportService(
                 id -> "***",                       // name with no alnum → "export" stem
                 renderer, signer, anchor, repo, audit,
-                code -> "u", new FixedTenant(), new SecureRandom(), CLOCK);
+                code -> "u", new FixedTenant(), Optional::empty, new SecureRandom(), CLOCK);
         var result = svc.export(DASH, new DashboardExportDto.ExportCommand(List.of(
                 new DashboardExportDto.WidgetSnapshot("  ", null, null))));
         assertThat(result.fileName()).startsWith("dashboard-export-");
@@ -118,7 +119,7 @@ class DashboardExportServiceTest {
         DashboardExportService svc = new DashboardExportService(
                 id -> "x".repeat(120),
                 renderer, signer, anchor, repo, audit,
-                code -> "u", new FixedTenant(), new SecureRandom(), CLOCK);
+                code -> "u", new FixedTenant(), Optional::empty, new SecureRandom(), CLOCK);
         var result = svc.export(DASH, new DashboardExportDto.ExportCommand(null));
         // 40-char stem cap.
         assertThat(result.fileName()).contains("dashboard-" + "x".repeat(40) + "-");
@@ -130,6 +131,41 @@ class DashboardExportServiceTest {
         assertThat(cmd.widgets()).isEmpty();
         var snap = new DashboardExportDto.WidgetSnapshot("t", "kpi", null);
         assertThat(snap.dataLines()).isEmpty();
+    }
+
+    @Test
+    void export_withoutDelegatedSession_rendersNoPartnerBrand() {
+        service.export(DASH, new DashboardExportDto.ExportCommand(List.of()));
+        assertThat(renderer.lastModel.coBranding()).isNull();
+    }
+
+    @Test
+    void export_inDelegatedSession_rendersThePartnerBrandIntoTheSignedBytes() {
+        PartnerCoBranding partner = new PartnerCoBranding("Cabinet Alpha", "#1A3D7C", null, null);
+        DashboardExportService svc = new DashboardExportService(
+                id -> "Exec dashboard", renderer, signer, anchor, repo, audit,
+                code -> "u", new FixedTenant(), () -> Optional.of(partner), new SecureRandom(), CLOCK);
+        var result = svc.export(DASH, new DashboardExportDto.ExportCommand(List.of()));
+
+        assertThat(renderer.lastModel.coBranding()).isEqualTo(partner);
+        // The brand is part of what is fingerprinted, signed and anchored.
+        assertThat(new String(result.pdf(), StandardCharsets.UTF_8)).contains("partner=Cabinet Alpha");
+        assertThat(sha256(result.pdf())).isEqualTo(result.sha256Hex());
+    }
+
+    @Test
+    void export_whenThePartnerBrandCannotBeRead_producesNothing() {
+        DashboardExportService svc = new DashboardExportService(
+                id -> "Exec dashboard", renderer, signer, anchor, repo, audit,
+                code -> "u", new FixedTenant(),
+                () -> { throw new ReportCoBrandingPort.CoBrandingUnavailableException("api-core muet"); },
+                new SecureRandom(), CLOCK);
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> svc.export(DASH, new DashboardExportDto.ExportCommand(List.of())))
+                .isInstanceOf(ReportCoBrandingPort.CoBrandingUnavailableException.class);
+        assertThat(repo.byCode).isEmpty();
+        assertThat(anchor.calls).isEmpty();
+        assertThat(audit.calls).isEmpty();
     }
 
     @Test
@@ -179,13 +215,17 @@ class DashboardExportServiceTest {
 
     /** Renders deterministic bytes derived from the model content (incl. its SHA). */
     static final class ContentRenderer implements DashboardPdfRenderPort {
+        DashboardExportModel lastModel;
+
         @Override
         public byte[] render(DashboardExportModel model, String verifyUrl) {
+            lastModel = model;
             // Deterministic bytes derived from the (stable) model + verify URL. The
             // service computes the SHA over THESE returned bytes, then signs/anchors it.
             String canonical = "%PDF-1.7\n" + model.dashboardName() + "|" + model.tenantId()
                     + "|" + model.widgets().size() + "|code=" + model.verificationCode()
-                    + "|url=" + verifyUrl;
+                    + "|url=" + verifyUrl
+                    + (model.coBranding() == null ? "" : "|partner=" + model.coBranding().firmName());
             return canonical.getBytes(StandardCharsets.UTF_8);
         }
     }

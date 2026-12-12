@@ -111,3 +111,24 @@ export interface GrantRequest {
   endsOn: string;
   purpose: string | null;
 }
+
+/**
+ * La marque d'un cabinet sur les rapports des clients qui l'acceptent
+ * (ADR 0160) : sa couleur et la présence d'un logo. Les octets du logo ont
+ * leur propre route.
+ */
+export interface PartnerFirmBranding {
+  firmId: string;
+  brandColor: string | null;
+  logoAvailable: boolean;
+  logoSha256: string | null;
+}
+
+/** Ce qu'un client a décidé, sur un de ses accords, de la marque du cabinet sur ses rapports. */
+export interface ReportBrandingConsent {
+  engagementId: string;
+  firmId: string;
+  allowed: boolean;
+  decidedBy: string | null;
+  decidedAt: string | null;
+}

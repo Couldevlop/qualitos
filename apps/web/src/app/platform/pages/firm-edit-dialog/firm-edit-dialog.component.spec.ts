@@ -1,6 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { Observable, of, throwError } from 'rxjs';
+
+import { PartnerService } from '../../../core/partner/partner.service';
+import { PartnerFirmBranding } from '../../../core/partner/partner.types';
 
 import { PartnerFirm } from '../../../core/partner/partner.types';
 import { SharedModule } from '../../../shared/shared.module';
@@ -19,6 +23,9 @@ describe('FirmEditDialogComponent', () => {
   let fixture: ComponentFixture<FirmEditDialogComponent>;
   let component: FirmEditDialogComponent;
   let dialogRef: jasmine.SpyObj<MatDialogRef<FirmEditDialogComponent>>;
+  let partner: jasmine.SpyObj<PartnerService>;
+
+  const SANS_MARQUE: PartnerFirmBranding = { firmId: 'f1', brandColor: null, logoAvailable: false, logoSha256: null };
 
   const CABINET = {
     id: 'f1', slug: 'qualiconseil', name: 'QualiConseil', registrationNumber: '123 456 789',
@@ -26,14 +33,18 @@ describe('FirmEditDialogComponent', () => {
     active: true, consultantCount: 2, grantedCount: 1, createdAt: '2026-10-01T00:00:00Z'
   } as PartnerFirm;
 
-  async function monter(firm: PartnerFirm = CABINET): Promise<void> {
+  async function monter(firm: PartnerFirm = CABINET,
+                        marque: Observable<PartnerFirmBranding> = of(SANS_MARQUE)): Promise<void> {
     dialogRef = jasmine.createSpyObj<MatDialogRef<FirmEditDialogComponent>>('MatDialogRef', ['close']);
+    partner = jasmine.createSpyObj<PartnerService>('PartnerService', ['firmBranding']);
+    partner.firmBranding.and.returnValue(marque);
     await TestBed.resetTestingModule().configureTestingModule({
       declarations: [FirmEditDialogComponent],
       imports: [SharedModule, UiModule, NoopAnimationsModule],
       providers: [
         { provide: MatDialogRef, useValue: dialogRef },
-        { provide: MAT_DIALOG_DATA, useValue: firm }
+        { provide: MAT_DIALOG_DATA, useValue: firm },
+        { provide: PartnerService, useValue: partner }
       ]
     }).compileComponents();
     fixture = TestBed.createComponent(FirmEditDialogComponent);
@@ -48,7 +59,8 @@ describe('FirmEditDialogComponent', () => {
       name: 'QualiConseil', legalName: '', legalForm: '',
       registrationNumber: '123 456 789', vatNumber: '',
       addressLine1: '', addressLine2: '', postalCode: '', city: '', countryCode: '',
-      contactEmail: 'contact@qualiconseil.fr', contactPhone: '+33 1 02 03 04 05'
+      contactEmail: 'contact@qualiconseil.fr', contactPhone: '+33 1 02 03 04 05',
+      brandColor: ''
     });
   });
 
@@ -143,5 +155,109 @@ describe('FirmEditDialogComponent', () => {
 
     expect(component.form.controls.countryCode.valid).toBeFalse();
     expect(dialogRef.close).not.toHaveBeenCalled();
+  });
+
+  // ---------- la marque du cabinet sur les rapports (ADR 0160) ----------
+
+  const fichier = (type: string, taille = 10, nom = 'logo.png'): File =>
+    new File([new Uint8Array(taille)], nom, { type });
+
+  const choisir = (file: File | null): void => {
+    const input = { files: file ? [file] : [] } as unknown as HTMLInputElement;
+    component.pickLogo({ target: input } as unknown as Event);
+  };
+
+  const rendu = () => dialogRef.close.calls.mostRecent().args[0]!;
+
+  it('ne fait rien partir vers la marque quand elle n’a pas bougé', () => {
+    component.submit();
+
+    expect(partner.firmBranding).toHaveBeenCalledWith('f1');
+    expect(rendu().branding).toBeUndefined();
+  });
+
+  it('préremplit la couleur et le logo déjà posés', async () => {
+    await monter(CABINET, of({ firmId: 'f1', brandColor: '#1A3D7C', logoAvailable: true, logoSha256: 'ab' }));
+
+    expect(component.form.controls.brandColor.value).toBe('#1A3D7C');
+    expect(component.logoDejaLa).toBeTrue();
+    // Couleur inchangée, en minuscules comme la rend le sélecteur natif : rien ne part.
+    component.form.controls.brandColor.setValue('#1a3d7c');
+    component.submit();
+    expect(rendu().branding).toBeUndefined();
+  });
+
+  it('reste corrigeable quand la marque n’a pas pu être lue', async () => {
+    await monter(CABINET, throwError(() => new Error('coupure')));
+
+    expect(component.form.controls.brandColor.value).toBe('');
+    expect(component.logoDejaLa).toBeFalse();
+  });
+
+  it('rend la nouvelle couleur en majuscules, et null quand on la retire', async () => {
+    component.form.controls.brandColor.setValue('#7a1c1c');
+    component.submit();
+    expect(rendu().branding).toEqual({ brandColor: '#7A1C1C' });
+
+    await monter(CABINET, of({ firmId: 'f1', brandColor: '#1A3D7C', logoAvailable: false, logoSha256: null }));
+    component.retirerCouleur();
+    component.submit();
+    expect(rendu().branding).toEqual({ brandColor: null });
+  });
+
+  it('refuse une couleur mal formée sans fermer la fenêtre', () => {
+    component.form.controls.brandColor.setValue('rouge');
+    component.submit();
+    expect(dialogRef.close).not.toHaveBeenCalled();
+  });
+
+  it('rend le logo choisi, PNG ou JPEG', () => {
+    choisir(fichier('image/jpeg', 10, 'logo.jpg'));
+    expect(component.logoName).toBe('logo.jpg');
+    component.submit();
+    expect(rendu().branding!.logo!.name).toBe('logo.jpg');
+  });
+
+  it('refuse le WebP, le SVG et ce qui dépasse 512 Ko', () => {
+    choisir(fichier('image/webp'));
+    expect(component.logoError).toContain('PNG ou JPEG');
+    expect(component.logoFile).toBeNull();
+
+    choisir(fichier('image/svg+xml'));
+    expect(component.logoFile).toBeNull();
+
+    choisir(fichier('image/png', 512 * 1024 + 1));
+    expect(component.logoError).toContain('512');
+    expect(component.logoFile).toBeNull();
+
+    choisir(null);
+    expect(component.logoError).toBeNull();
+  });
+
+  it('retire un logo en place, et le retrait s’annule', async () => {
+    await monter(CABINET, of({ firmId: 'f1', brandColor: null, logoAvailable: true, logoSha256: 'ab' }));
+    fixture.detectChanges();
+    const noeud = (t: string): HTMLElement | null =>
+      fixture.nativeElement.querySelector(`[data-test="${t}"]`);
+    expect(noeud('cabinet-edit-logo-retirer')).not.toBeNull();
+
+    component.retirerLogo();
+    fixture.detectChanges();
+    expect(noeud('cabinet-edit-logo-retire')).not.toBeNull();
+    component.annulerRetrait();
+    expect(component.logoRetire).toBeFalse();
+
+    component.retirerLogo();
+    component.submit();
+    expect(rendu().branding).toEqual({ logo: null });
+  });
+
+  it('un nouveau choix efface le retrait, et le choix s’efface', () => {
+    component.retirerLogo();
+    choisir(fichier('image/png'));
+    expect(component.logoRetire).toBeFalse();
+    component.clearLogo();
+    expect(component.logoFile).toBeNull();
+    expect(component.logoName).toBeNull();
   });
 });

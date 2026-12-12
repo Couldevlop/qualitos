@@ -127,6 +127,20 @@
             <strong>{{ a.endsOn | date: 'mediumDate' }}</strong>
           </p>
 
+          <!-- Le choix est explicite et par accord : rien ne s'imprime aux
+               couleurs d'un tiers sans que l'administrateur l'ait coche. -->
+          <div class="accord__marque">
+            <mat-checkbox [checked]="!!coBranding[a.id]"
+                          [disabled]="!coBrandingLoaded || busyId === a.id"
+                          (change)="basculerMarque(a, $event.checked)"
+                          [attr.data-test]="'marque-' + a.id"
+                          i18n="@@partner.access.cobranding-label">Rapports aux couleurs du cabinet</mat-checkbox>
+            <p class="accord__marque-aide" i18n="@@partner.access.cobranding-help">
+              Les rapports signés qu’un consultant de ce cabinet établit chez vous porteront son logo
+              et sa couleur, à côté de votre identité — jamais à sa place.
+            </p>
+          </div>
+
           <div class="accord__gestes">
             <button mat-stroked-button type="button" color="warn" (click)="reprendre(a)"
                     [disabled]="busyId === a.id" [attr.data-test]="'reprendre-' + a.id">

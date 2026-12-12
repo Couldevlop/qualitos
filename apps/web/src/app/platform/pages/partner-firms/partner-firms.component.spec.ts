@@ -70,7 +70,8 @@ describe('PartnerFirmsComponent', () => {
 
   const partner = jasmine.createSpyObj<PartnerService>('PartnerService',
     ['listFirms', 'createFirm', 'updateFirm', 'setFirmActive', 'listConsultants',
-      'addConsultant', 'setConsultantActive', 'portfolioOf', 'propose']);
+      'addConsultant', 'setConsultantActive', 'portfolioOf', 'propose',
+      'setFirmBrandColor', 'saveFirmLogo', 'deleteFirmLogo']);
   const clients = jasmine.createSpyObj<ClientsService>('ClientsService', ['list']);
   const dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
   const snack = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
@@ -90,6 +91,11 @@ describe('PartnerFirmsComponent', () => {
     partner.portfolioOf.and.returnValue(of([accord()]));
     partner.propose.and.returnValue(of(accord({ id: 'e-2' })));
     clients.list.and.returnValue(of(clientsPage));
+    const marque = { firmId: 'f-1', brandColor: null, logoAvailable: false, logoSha256: null };
+    partner.setFirmBrandColor.and.returnValue(of(marque));
+    partner.saveFirmLogo.and.returnValue(of(marque));
+    partner.deleteFirmLogo.and.returnValue(of(marque));
+    [partner.setFirmBrandColor, partner.saveFirmLogo, partner.deleteFirmLogo].forEach(spy => spy.calls.reset());
     [partner.listFirms, partner.createFirm, partner.updateFirm, partner.setFirmActive, partner.listConsultants,
       partner.addConsultant, partner.setConsultantActive, partner.portfolioOf, partner.propose,
       clients.list, dialog.open, snack.open].forEach(spy => spy.calls.reset());
@@ -409,6 +415,68 @@ describe('PartnerFirmsComponent', () => {
 
     it('offre le geste sur chaque ligne', () => {
       expect(noeud('corriger-f-1')).not.toBeNull();
+    });
+
+    // ---- la marque du cabinet sur les rapports (ADR 0160) ----
+
+    const rendre = (branding: object): void => {
+      dialog.open.and.returnValue(
+        { afterClosed: () => of({ ...fiche_corrigee, branding }) } as MatDialogRef<unknown>);
+    };
+
+    it('n’envoie pas la marque avec la fiche, mais par ses routes', () => {
+      const logo = new File([new Uint8Array(4)], 'logo.png', { type: 'image/png' });
+      rendre({ brandColor: '#1A3D7C', logo });
+
+      component.corriger(cabinet());
+
+      expect(partner.updateFirm).toHaveBeenCalledWith('f-1', fiche_corrigee);
+      expect(partner.setFirmBrandColor).toHaveBeenCalledWith('f-1', '#1A3D7C');
+      expect(partner.saveFirmLogo).toHaveBeenCalledWith('f-1', logo);
+      expect(partner.deleteFirmLogo).not.toHaveBeenCalled();
+      expect(component.busy).toBeFalse();
+      expect(snack.open.calls.mostRecent().args[0]).toBe('Fiche du cabinet mise à jour.');
+    });
+
+    it('retire la couleur et le logo quand la fenêtre le demande', () => {
+      rendre({ brandColor: null, logo: null });
+
+      component.corriger(cabinet());
+
+      expect(partner.setFirmBrandColor).toHaveBeenCalledWith('f-1', null);
+      expect(partner.deleteFirmLogo).toHaveBeenCalledWith('f-1');
+      expect(partner.saveFirmLogo).not.toHaveBeenCalled();
+    });
+
+    it('ne touche qu’au logo quand la couleur n’a pas bougé', () => {
+      rendre({ logo: null });
+
+      component.corriger(cabinet());
+
+      expect(partner.setFirmBrandColor).not.toHaveBeenCalled();
+      expect(partner.deleteFirmLogo).toHaveBeenCalledWith('f-1');
+    });
+
+    it('ne touche qu’à la couleur quand le logo n’a pas bougé', () => {
+      rendre({ brandColor: '#7A1C1C' });
+
+      component.corriger(cabinet());
+
+      expect(partner.setFirmBrandColor).toHaveBeenCalledWith('f-1', '#7A1C1C');
+      expect(partner.saveFirmLogo).not.toHaveBeenCalled();
+      expect(partner.deleteFirmLogo).not.toHaveBeenCalled();
+    });
+
+    it('dit que la fiche est enregistrée mais pas la marque quand celle-ci est refusée', () => {
+      rendre({ brandColor: '#FFFF00' });
+      partner.setFirmBrandColor.and.returnValue(throwError(() => new Error('illisible')));
+
+      component.corriger(cabinet());
+
+      expect(component.firms[0].name).toBe('QualiConseil & Associés');
+      expect(component.busy).toBeFalse();
+      expect(snack.open.calls.mostRecent().args[0])
+        .toBe('La fiche est enregistrée, mais pas la marque du cabinet.');
     });
   });
 

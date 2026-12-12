@@ -25710,6 +25710,62 @@ historique 12 mois</source>
         <source>Rien de renseigné. Un accord d’engagement désignerait ce cabinet par son seul nom d’usage — complétez la fiche pour qu’il nomme quelqu’un de vérifiable.</source>
         <target state="translated">尚未填写。委托协议将仅以通用名称指明该事务所——请补全档案，使其指向可核验的主体。</target>
       </trans-unit>
+      <trans-unit id="platform.firms.block-brand" datatype="html">
+        <source>Marque sur les rapports</source>
+        <target state="translated">报告上的品牌标识</target>
+      </trans-unit>
+      <trans-unit id="platform.firms.brand-hint" datatype="html">
+        <source>Le logo et la couleur ne s’impriment que sur les rapports établis en session chez un client qui l’a accepté, à côté de l’identité de ce client — jamais à sa place.</source>
+        <target state="translated">徽标和颜色仅印在已同意的客户处于会话中生成的报告上，与该客户的标识并列，绝不取而代之。</target>
+      </trans-unit>
+      <trans-unit id="platform.firms.brand-color" datatype="html">
+        <source>Couleur du cabinet</source>
+        <target state="translated">事务所颜色</target>
+      </trans-unit>
+      <trans-unit id="platform.firms.brand-color-none" datatype="html">
+        <source>Aucune</source>
+        <target state="translated">无</target>
+      </trans-unit>
+      <trans-unit id="platform.firms.brand-color-drop" datatype="html">
+        <source>Retirer la couleur</source>
+        <target state="translated">移除颜色</target>
+      </trans-unit>
+      <trans-unit id="platform.firms.brand-color-note" datatype="html">
+        <source>Une couleur illisible sur le blanc d’un rapport est refusée par le serveur.</source>
+        <target state="translated">在报告白底上难以辨认的颜色会被服务器拒绝。</target>
+      </trans-unit>
+      <trans-unit id="platform.firms.logo-type" datatype="html">
+        <source>Formats acceptés : PNG ou JPEG — le logo s’imprime dans des rapports PDF.</source>
+        <target state="translated">支持的格式：PNG 或 JPEG — 徽标会印在 PDF 报告中。</target>
+      </trans-unit>
+      <trans-unit id="platform.firms.logo-hint" datatype="html">
+        <source>PNG ou JPEG, 512 Ko au plus.</source>
+        <target state="translated">PNG 或 JPEG，最大 512 KB。</target>
+      </trans-unit>
+      <trans-unit id="platform.firms.brand-failed" datatype="html">
+        <source>La fiche est enregistrée, mais pas la marque du cabinet.</source>
+        <target state="translated">档案已保存，但事务所的品牌标识未保存。</target>
+      </trans-unit>
+      <trans-unit id="partner.access.cobranding-label" datatype="html">
+        <source>Rapports aux couleurs du cabinet</source>
+        <target state="translated">带事务所标识的报告</target>
+      </trans-unit>
+      <trans-unit id="partner.access.cobranding-help" datatype="html">
+        <source>Les rapports signés qu’un consultant de ce cabinet établit chez vous porteront son logo et sa couleur, à côté de votre identité — jamais à sa place.</source>
+        <target state="translated">该事务所顾问在贵组织生成的已签名报告将带有其徽标和颜色，与贵组织的标识并列，绝不取而代之。</target>
+      </trans-unit>
+      <trans-unit id="partner.access.cobranding-on" datatype="html">
+        <source>Les rapports établis par ce cabinet chez vous porteront sa marque, à côté de la vôtre.</source>
+        <target state="translated">该事务所在贵组织生成的报告将带有其品牌标识，与贵组织的并列。</target>
+      </trans-unit>
+      <trans-unit id="partner.access.cobranding-off" datatype="html">
+        <source>Les rapports établis par ce cabinet ne porteront plus sa marque.</source>
+        <target state="translated">该事务所生成的报告将不再带有其品牌标识。</target>
+      </trans-unit>
+      <trans-unit id="partner.access.cobranding-failed" datatype="html">
+        <source>Le choix n’a pas pu être enregistré.</source>
+        <target state="translated">无法保存该选择。</target>
+      </trans-unit>
       <trans-unit id="pdca.detail.col-evidence" datatype="html">
         <source>Preuve</source>
         <target state="translated">证据</target>
