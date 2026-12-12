@@ -720,6 +720,10 @@ public class ResolutionService {
      * cloture -- une action rouverte gardait les deux, et le projet se
      * refermait tout seul sur une action redevenue a traiter.
      *
+     * <p>La NATURE suit la meme regle : la ligne en garde la copie prise a
+     * l'ouverture de la CAPA, et une action requalifiee ensuite dans le module
+     * CAPA sortait au rapport sous son ancienne nature.
+     *
      * <p>Les 100 % d'une action pas faite sont donc repris : ils avaient ete
      * poses PAR l'achevement, et l'achevement est defait. Un avancement saisi a
      * la main en dessous de 100 reste, lui : personne ne l'a contredit.
@@ -738,8 +742,9 @@ public class ResolutionService {
         if (etat.done()) {
             faitLe = etat.doneOn() != null ? etat.doneOn() : a.doneOn();
         }
+        ActionNature nature = etat.nature() != null ? etat.nature() : a.nature();
         return new ActionLine(a.createdOn(), a.action(), a.responsible(), etat.status(), a.plannedOn(),
-                faitLe, pourcent, a.notes(), a.capaId(), a.containment(), a.nature(), a.criticity());
+                faitLe, pourcent, a.notes(), a.capaId(), a.containment(), nature, a.criticity());
     }
 
     // ---------- outils ----------
