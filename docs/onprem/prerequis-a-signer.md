@@ -64,7 +64,9 @@ En signant, le client reconnaît avoir lu le dossier d'architecture, et en
 particulier que l'installation sur site :
 
 - ne comporte **pas de haute disponibilité** ;
-- ne comporte **pas d'ancrage blockchain** ;
+- ancre ses preuves d'intégrité par un **relevé scellé** exporté par le site et
+  inscrit au consortium par l'éditeur, et non par un nœud blockchain sur site
+  (ADR 0161, branche `feat/onprem-ancrage-blockchain` non encore fusionnée) ;
 - fonctionne **sans Kafka** ;
 - ne sauvegarde pas les pièces jointes hors du serveur sans la copie hors
   serveur du point 5.2.

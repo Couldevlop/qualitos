@@ -96,7 +96,7 @@ requis.
 | Fonction | Sur site | Pourquoi |
 | --- | --- | --- |
 | **Haute disponibilité** | **Non fournie.** Une réplique par service, une seule base PostgreSQL, pas de bascule automatique. | Aucun profil HA n'est livré ni testé. La continuité repose sur la sauvegarde et la restauration (voir le plan de reprise). |
-| **Ancrage blockchain** (Hyperledger Fabric) | **Non fourni.** | Le profil `fabric` n'est pas déployé sur site. La piste d'audit reste chaînée par empreinte (SHA-256) dans la base, en ajout seul ; elle n'est pas ancrée dans un registre externe. |
+| **Ancrage blockchain** (Hyperledger Fabric) | **Fourni par relevé scellé**, pas par un nœud sur site (ADR 0161, branche `feat/onprem-ancrage-blockchain` non encore fusionnée). | Le serveur signe (Ed25519 + ML-DSA-65, clés persistantes) et chaîne ses reçus d'ancrage. `qualitos-compose.sh ancrage` ou `install.sh ancrage` exporte un relevé fait d'empreintes seulement. L'éditeur en inscrit le sceau au consortium ; un site isolé le transmet sur support amovible. L'auditeur vérifie le relevé hors du serveur (`releve.py verifier`, Python et OpenSSL), puis interroge le registre. Le profil `fabric` n'est pas déployé sur site. |
 | **Bus d'événements Kafka** | **Désactivé** (`QUALITOS_KAFKA_ENABLED=false`). | Les fonctions qui en dépendent (relais d'événements vers des systèmes tiers) ne sont pas disponibles. |
 | Console de l'éditeur (clients, abonnements, factures, cabinets partenaires) | Absente | Un seul client par installation, défini par la licence (ADR 0082). |
 | Supervision (Prometheus, Grafana, Loki) | Non incluse en mode léger | À brancher par le site (voir le guide de durcissement). |
