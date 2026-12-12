@@ -60,7 +60,7 @@ class UserControllerTest {
     private UserDto.Response sampleResponse() {
         return new UserDto.Response(
                 USER_ID, TENANT_ID, "kc-abc", "alice@acme.com",
-                Set.of("QUALITY_MANAGER"), true, Instant.now(), Instant.now());
+                Set.of("QUALITY_MANAGER"), true, null, Instant.now(), Instant.now());
     }
 
     private SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor adminJwt() {
@@ -112,8 +112,33 @@ class UserControllerTest {
                             .with(tenantAdminJwt())
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(
-                                    new UserDto.UpdateRequest(Set.of("QUALITY_MANAGER"), true))))
+                                    new UserDto.UpdateRequest(Set.of("QUALITY_MANAGER"), true, null))))
                     .andExpect(status().isOk());
+        }
+
+        @Test
+        @DisplayName("un auditeur externe sans date de fin est refusé en 422 sur le champ de la date (ADR 0159)")
+        void externalAuditorWithoutDeadlineIs422() throws Exception {
+            given(userService.update(eq(USER_ID), any(UserDto.UpdateRequest.class))).willThrow(
+                    new com.openlab.qualitos.core.externalaccess.domain.ExternalAccessDeadlineException("indiquez-la"));
+
+            mockMvc.perform(put("/api/v1/users/{id}", USER_ID)
+                            .with(tenantAdminJwt())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"roles\":[\"external_auditor\"],\"accessEndsOn\":null}"))
+                    .andExpect(status().is(422))
+                    .andExpect(jsonPath("$.field").value("accessEndsOn"));
+        }
+
+        @Test
+        @DisplayName("un jeton d'auditeur externe sans échéance est refusé par la chaîne de sécurité (ADR 0159)")
+        void externalAuditorTokenWithoutDeadlineIsRefusedByTheChain() throws Exception {
+            mockMvc.perform(get("/api/v1/users").with(jwt()
+                            .jwt(j -> j.claim("realm_access", java.util.Map.of("roles",
+                                    java.util.List.of("external_auditor", "admin_tenant"))))
+                            .authorities(new SimpleGrantedAuthority("ROLE_ADMIN_TENANT"))))
+                    .andExpect(status().isForbidden())
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString("external-access-ended")));
         }
 
         @Test
@@ -133,7 +158,7 @@ class UserControllerTest {
                             .with(userJwt())
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(
-                                    new UserDto.UpdateRequest(Set.of("ADMIN"), true))))
+                                    new UserDto.UpdateRequest(Set.of("ADMIN"), true, null))))
                     .andExpect(status().isForbidden());
         }
     }
@@ -306,10 +331,10 @@ class UserControllerTest {
         @DisplayName("Returns 200 with updated user")
         void returns200WhenUpdated() throws Exception {
             UserDto.UpdateRequest request = new UserDto.UpdateRequest(
-                    Set.of("AUDITOR"), true);
+                    Set.of("AUDITOR"), true, null);
             UserDto.Response updated = new UserDto.Response(
                     USER_ID, TENANT_ID, "kc-abc", "alice@acme.com",
-                    Set.of("AUDITOR"), true, Instant.now(), Instant.now());
+                    Set.of("AUDITOR"), true, null, Instant.now(), Instant.now());
 
             given(userService.update(eq(USER_ID), any())).willReturn(updated);
 

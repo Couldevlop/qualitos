@@ -172,4 +172,70 @@ describe('TenantTeamComponent', () => {
       expect(component.inviting).toBeTrue();
     });
   });
+
+  describe('fin d’accès d’un auditeur externe (ADR 0159)', () => {
+
+    it('à l’invitation, la date est exigée puis envoyée', () => {
+      service.invite.and.returnValue(of({ user: user({ id: 'u9', roles: ['external_auditor'],
+        accessUntil: '2027-01-01T00:00:00Z' }), temporaryPassword: null, invitationSent: true }));
+      component.openInvite();
+      component.toggleInviteRole('user');
+      component.toggleInviteRole('external_auditor');
+      component.inviteForm.patchValue({ email: 'e@cabinet.fr' });
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('[data-test="invite-fin-acces"]')).not.toBeNull();
+
+      component.sendInvite();
+      expect(service.invite).not.toHaveBeenCalled();
+
+      component.inviteForm.patchValue({ accessEndsOn: '2026-12-31' });
+      component.sendInvite();
+      expect(service.invite).toHaveBeenCalledWith({
+        email: 'e@cabinet.fr', firstName: null, lastName: null, roles: ['external_auditor'],
+        accessEndsOn: '2026-12-31'
+      });
+    });
+
+    it('donner le rôle demande d’abord la date, puis l’envoie avec le rôle', () => {
+      service.setRoles.and.returnValue(of(user({ roles: ['quality_manager', 'external_auditor'],
+        accessUntil: '2027-01-01T00:00:00Z' })));
+      fixture.detectChanges();
+
+      component.toggleRole(component.members[0], 'external_auditor');
+      expect(service.setRoles).not.toHaveBeenCalled();
+      expect(component.awaitingEndFor).toBe('u1');
+      fixture.detectChanges();
+      const champ = (fixture.nativeElement as HTMLElement)
+        .querySelector('[data-test="fin-acces-u1"]') as HTMLInputElement;
+      expect(champ).not.toBeNull();
+
+      champ.value = '2026-12-31';
+      champ.dispatchEvent(new Event('change'));
+
+      expect(service.setRoles).toHaveBeenCalledWith('u1', ['quality_manager', 'external_auditor'], true, '2026-12-31');
+      expect(component.awaitingEndFor).toBeNull();
+      expect(component.members[0].accessUntil).toBe('2027-01-01T00:00:00Z');
+    });
+
+    it('affiche le dernier jour d’accès, et une date vide ne part pas', () => {
+      const auditeur = user({ roles: ['external_auditor'], accessUntil: '2027-01-01T00:00:00Z' });
+      expect(component.accessEndsOnOf(auditeur)).toBe('2026-12-31');
+      expect(component.accessEndsOnOf(user())).toBe('');
+
+      component.setAccessEnd(auditeur, { target: { value: '' } } as unknown as Event);
+      expect(service.setRoles).not.toHaveBeenCalled();
+    });
+
+    it('un auditeur externe qui a déjà sa date change de rôle sans la redemander', () => {
+      service.setRoles.and.returnValue(of(user({ roles: ['auditor', 'external_auditor'] })));
+      const auditeur = user({ roles: ['auditor'], accessUntil: '2027-01-01T00:00:00Z' });
+      component.members = [auditeur];
+
+      component.toggleRole(auditeur, 'external_auditor');
+
+      expect(service.setRoles).toHaveBeenCalledWith('u1', ['auditor', 'external_auditor'], true);
+      expect(component.awaitingEndFor).toBeNull();
+    });
+  });
 });

@@ -157,3 +157,12 @@ tr.is-inactive td {
 qos-credential-reveal {
   margin-bottom: var(--qos-space-5);
 }
+
+// Fin d'accès d'un auditeur externe (ADR 0159), sous ses rôles.
+.team-fin-acces {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 0.875rem;
+}

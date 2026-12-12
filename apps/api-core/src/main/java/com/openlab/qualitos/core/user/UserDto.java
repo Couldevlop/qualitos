@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Set;
 import java.util.UUID;
 
@@ -23,6 +24,8 @@ public sealed interface UserDto permits UserDto.Response, UserDto.CreateRequest,
         String email,
         Set<String> roles,
         boolean active,
+        /** L'échéance de l'accès d'un auditeur externe (ADR 0159), sinon nulle. */
+        Instant accessUntil,
         Instant createdAt,
         Instant updatedAt
     ) implements UserDto {
@@ -35,6 +38,7 @@ public sealed interface UserDto permits UserDto.Response, UserDto.CreateRequest,
                 user.getEmail(),
                 user.getRoles(),
                 user.isActive(),
+                user.getAccessUntil(),
                 user.getCreatedAt(),
                 user.getUpdatedAt()
             );
@@ -61,7 +65,14 @@ public sealed interface UserDto permits UserDto.Response, UserDto.CreateRequest,
         @NotEmpty
         Set<String> roles,
 
-        Boolean active
+        Boolean active,
+
+        /**
+         * Le dernier jour d'accès d'un auditeur externe (ADR 0159). Exigé quand
+         * le rôle est donné à un membre qui n'a pas encore d'échéance ; sinon,
+         * absent, l'échéance en place est gardée.
+         */
+        LocalDate accessEndsOn
     ) implements UserDto {}
 
     /**
@@ -79,7 +90,10 @@ public sealed interface UserDto permits UserDto.Response, UserDto.CreateRequest,
         String lastName,
 
         @NotEmpty @Size(max = 6)
-        Set<@NotBlank @Size(max = 32) String> roles
+        Set<@NotBlank @Size(max = 32) String> roles,
+
+        /** Le dernier jour d'accès, exigé pour un auditeur externe (ADR 0159). */
+        LocalDate accessEndsOn
     ) implements UserDto {}
 
     /**

@@ -100,6 +100,14 @@ public class AppUser {
     @Setter(AccessLevel.NONE)
     private String searchKey;
 
+    /**
+     * L'échéance de l'accès d'un auditeur externe (ADR 0159) ; nulle pour les
+     * autres rôles. Copie pour l'affichage : c'est l'attribut du compte, publié
+     * dans le jeton, qui ferme l'accès.
+     */
+    @Column(name = "access_until")
+    private Instant accessUntil;
+
     @Column(name = "active", nullable = false)
     @Builder.Default
     private boolean active = true;

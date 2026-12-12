@@ -264,6 +264,18 @@
         <source>Créer son compte</source>
         <target state="translated">创建其账户</target>
       </trans-unit>
+      <trans-unit id="admin.team.access-ends-on" datatype="html">
+        <source>Fin d'accès (jour inclus)</source>
+        <target state="translated">访问截止日（含当日）</target>
+      </trans-unit>
+      <trans-unit id="admin.team.access-ends-on-hint" datatype="html">
+        <source>Un auditeur externe a un accès limité dans le temps.</source>
+        <target state="translated">外部审核员的访问有时间限制。</target>
+      </trans-unit>
+      <trans-unit id="admin.team.access-ends-on-required" datatype="html">
+        <source>Indiquez la date de fin d'accès de l'auditeur externe.</source>
+        <target state="translated">请填写外部审核员的访问截止日期。</target>
+      </trans-unit>
       <trans-unit id="admin.team.invite-failed" datatype="html">
         <source>L'invitation a échoué.</source>
         <target state="translated">邀请失败。</target>

@@ -46,8 +46,15 @@ export class TenantTeamComponent implements OnInit {
   readonly inviteForm = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
     firstName: ['', Validators.maxLength(100)],
-    lastName: ['', Validators.maxLength(100)]
+    lastName: ['', Validators.maxLength(100)],
+    /** Dernier jour d'accès d'un auditeur externe (ADR 0159). */
+    accessEndsOn: ['']
   });
+
+  /** Le rôle dont l'accès est borné dans le temps (ADR 0159). */
+  readonly externalAuditor = 'external_auditor';
+  /** Le membre à qui l'on donne le rôle d'auditeur externe : sa date de fin est attendue. */
+  awaitingEndFor: string | null = null;
 
   constructor(
     private readonly service: TenantTeamService,
@@ -101,6 +108,11 @@ export class TenantTeamComponent implements OnInit {
    * rencontrer un refus à chaque écran.
    */
   toggleRole(member: TenantUser, role: string): void {
+    // Un auditeur externe a une date de fin : elle est demandée avant de donner le rôle.
+    if (role === this.externalAuditor && !this.hasRole(member, role) && !member.accessUntil) {
+      this.awaitingEndFor = member.id;
+      return;
+    }
     const roles = this.hasRole(member, role)
       ? member.roles.filter(r => r !== role)
       : [...member.roles, role];
@@ -117,9 +129,36 @@ export class TenantTeamComponent implements OnInit {
     this.apply(member, member.roles, active);
   }
 
-  private apply(member: TenantUser, roles: string[], active: boolean): void {
+  /**
+   * Le dernier jour d'accès d'un auditeur externe (AAAA-MM-JJ) : l'échéance
+   * est le lendemain à 00:00 UTC, l'accès valant toute la journée indiquée.
+   */
+  accessEndsOnOf(member: TenantUser): string {
+    if (!member.accessUntil) {
+      return '';
+    }
+    return new Date(Date.parse(member.accessUntil) - 86_400_000).toISOString().slice(0, 10);
+  }
+
+  /** Fixe la date de fin ; donne le rôle d'auditeur externe s'il était en attente de cette date. */
+  setAccessEnd(member: TenantUser, event: Event): void {
+    const endsOn = (event.target as HTMLInputElement).value;
+    if (!endsOn) {
+      return;
+    }
+    const roles = this.hasRole(member, this.externalAuditor)
+      ? member.roles
+      : [...member.roles, this.externalAuditor];
+    this.awaitingEndFor = null;
+    this.apply(member, roles, member.active, endsOn);
+  }
+
+  private apply(member: TenantUser, roles: string[], active: boolean, accessEndsOn?: string): void {
     this.pendingUserId = member.id;
-    this.service.setRoles(member.id, roles, active).subscribe({
+    const appel = accessEndsOn
+      ? this.service.setRoles(member.id, roles, active, accessEndsOn)
+      : this.service.setRoles(member.id, roles, active);
+    appel.subscribe({
       next: updated => {
         this.members = this.members.map(m => (m.id === updated.id ? updated : m));
         this.pendingUserId = null;
@@ -127,10 +166,10 @@ export class TenantTeamComponent implements OnInit {
           $localize`:@@admin.team.saved:Habilitations mises à jour.`,
           $localize`:@@common.ok:OK`, { duration: 2500 });
       },
-      error: () => {
+      error: err => {
         this.pendingUserId = null;
         this.snack.open(
-          $localize`:@@admin.team.save-failed:Modification refusée.`,
+          safeErrorMessage(err, $localize`:@@admin.team.save-failed:Modification refusée.`),
           $localize`:@@common.ok:OK`, { duration: 4000 });
       }
     });
@@ -160,15 +199,17 @@ export class TenantTeamComponent implements OnInit {
    * et ses identifiants s'affichent une fois.
    */
   sendInvite(): void {
-    if (this.inviteForm.invalid || this.inviteRoles.size === 0 || this.sending) {
+    const v = this.inviteForm.getRawValue();
+    const externe = this.inviteRoles.has(this.externalAuditor);
+    if (this.inviteForm.invalid || this.inviteRoles.size === 0 || this.sending || (externe && !v.accessEndsOn)) {
       this.inviteForm.markAllAsTouched();
       return;
     }
-    const v = this.inviteForm.getRawValue();
     this.sending = true;
     this.service.invite({
       email: v.email.trim(), firstName: v.firstName.trim() || null, lastName: v.lastName.trim() || null,
-      roles: [...this.inviteRoles]
+      roles: [...this.inviteRoles],
+      ...(externe ? { accessEndsOn: v.accessEndsOn } : {})
     }).pipe(finalize(() => this.sending = false)).subscribe({
       next: r => {
         this.invited = r;

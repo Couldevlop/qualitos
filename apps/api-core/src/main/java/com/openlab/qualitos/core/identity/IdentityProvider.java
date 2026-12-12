@@ -1,5 +1,6 @@
 package com.openlab.qualitos.core.identity;
 
+import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -24,6 +25,13 @@ public interface IdentityProvider {
     void setRoles(String accountId, Set<String> roles);
 
     void setEnabled(String accountId, boolean enabled);
+
+    /**
+     * Pose, ou retire avec {@code null}, l'échéance de l'accès du compte
+     * (ADR 0159) : l'attribut que le mappeur publie dans le jeton sous
+     * {@code access_until}. Les autres attributs du compte sont gardés.
+     */
+    void setAccessUntil(String accountId, Instant until);
 
     /**
      * Ferme TOUTES les sessions ouvertes de ce compte, sur-le-champ.
