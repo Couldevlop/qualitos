@@ -39,8 +39,11 @@ export class TenantTeamService {
    * Fixe les rôles d'un membre — et, accessoirement, son état d'activité.
    * L'API attend l'ensemble complet des rôles, pas un delta.
    */
-  setRoles(userId: string, roles: string[], active: boolean): Observable<TenantUser> {
-    return this.http.put<TenantUser>(`${this.endpoint}/${userId}`, { roles, active });
+  setRoles(userId: string, roles: string[], active: boolean, accessEndsOn?: string): Observable<TenantUser> {
+    // Le dernier jour d'accès d'un auditeur externe (ADR 0159) ne part que s'il
+    // est donné : absent, le serveur garde l'échéance en place.
+    const body = accessEndsOn ? { roles, active, accessEndsOn } : { roles, active };
+    return this.http.put<TenantUser>(`${this.endpoint}/${userId}`, body);
   }
 
   /**

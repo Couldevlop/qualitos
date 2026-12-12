@@ -2,6 +2,7 @@ package com.openlab.qualitos.core.config;
 
 import com.openlab.qualitos.core.delegation.application.DelegationService;
 import com.openlab.qualitos.core.delegation.web.DelegatedRequestFilter;
+import com.openlab.qualitos.core.externalaccess.web.ExternalAccessDeadlineFilter;
 import com.openlab.qualitos.core.security.TenantJwtFilter;
 import com.openlab.qualitos.core.user.MemberProvisioning;
 import com.openlab.qualitos.core.user.MemberProvisioningFilter;
@@ -27,6 +28,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
 
+import java.time.Clock;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -94,7 +96,8 @@ public class SecurityConfig {
                                                    @org.springframework.beans.factory.annotation.Qualifier("corsConfigurationSource")
                                                    CorsConfigurationSource corsSource,
                                                    ObjectProvider<MemberProvisioning> provisioning,
-                                                   ObjectProvider<DelegationService> delegation) throws Exception {
+                                                   ObjectProvider<DelegationService> delegation,
+                                                   ObjectProvider<Clock> clocks) throws Exception {
         http
             .cors(cors -> cors.configurationSource(corsSource))
             .csrf(AbstractHttpConfigurer::disable)
@@ -157,6 +160,10 @@ public class SecurityConfig {
             // TenantJwtFilter s'exécute AVANT l'authentification Spring Security
             // pour peupler TenantContext avant que les services ne soient appelés
             .addFilterBefore(tenantJwtFilter, UsernamePasswordAuthenticationFilter.class)
+            // L'accès d'un auditeur externe se ferme à son échéance (ADR 0159) :
+            // APRÈS la validation du jeton, dont il lit la revendication.
+            .addFilterAfter(new ExternalAccessDeadlineFilter(clocks.getIfUnique(Clock::systemUTC)),
+                    BearerTokenAuthenticationFilter.class)
             // L'annuaire se remplit à la première connexion (ADR 0093) : APRÈS la
             // validation du jeton, jamais sur un jeton refusé.
             .addFilterAfter(new MemberProvisioningFilter(provisioning), BearerTokenAuthenticationFilter.class)

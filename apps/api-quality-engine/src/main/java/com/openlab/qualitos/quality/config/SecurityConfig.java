@@ -3,6 +3,7 @@ package com.openlab.qualitos.quality.config;
 import com.openlab.qualitos.quality.common.TenantJwtFilter;
 import com.openlab.qualitos.quality.delegation.application.DelegatedRequestService;
 import com.openlab.qualitos.quality.delegation.web.DelegatedSessionFilter;
+import com.openlab.qualitos.quality.externalaccess.web.ExternalAccessDeadlineFilter;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,6 +27,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
 
+import java.time.Clock;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -87,7 +89,8 @@ public class SecurityConfig {
                                                    TenantJwtFilter tenantJwtFilter,
                                                    @org.springframework.beans.factory.annotation.Qualifier("corsConfigurationSource")
                                                    CorsConfigurationSource corsSource,
-                                                   ObjectProvider<DelegatedRequestService> delegation) throws Exception {
+                                                   ObjectProvider<DelegatedRequestService> delegation,
+                                                   ObjectProvider<Clock> clocks) throws Exception {
         http
             .cors(cors -> cors.configurationSource(corsSource))
             .csrf(AbstractHttpConfigurer::disable)
@@ -310,6 +313,10 @@ public class SecurityConfig {
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
             )
             .addFilterBefore(tenantJwtFilter, UsernamePasswordAuthenticationFilter.class)
+            // L'accès d'un auditeur externe se ferme à son échéance (ADR 0159) :
+            // APRÈS la validation du jeton, dont il lit la revendication.
+            .addFilterAfter(new ExternalAccessDeadlineFilter(clocks.getIfUnique(Clock::systemUTC)),
+                    BearerTokenAuthenticationFilter.class)
             // Les requêtes déléguées (ADR 0158) : APRÈS la validation du jeton
             // Keycloak, revérifiées par api-core et journalisées chez le client.
             .addFilterAfter(new DelegatedSessionFilter(delegation), BearerTokenAuthenticationFilter.class);

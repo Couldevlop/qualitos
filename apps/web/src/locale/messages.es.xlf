@@ -264,6 +264,18 @@
         <source>Créer son compte</source>
         <target state="translated">Crear su cuenta</target>
       </trans-unit>
+      <trans-unit id="admin.team.access-ends-on" datatype="html">
+        <source>Fin d'accès (jour inclus)</source>
+        <target state="translated">Fin del acceso (día incluido)</target>
+      </trans-unit>
+      <trans-unit id="admin.team.access-ends-on-hint" datatype="html">
+        <source>Un auditeur externe a un accès limité dans le temps.</source>
+        <target state="translated">Un auditor externo tiene un acceso limitado en el tiempo.</target>
+      </trans-unit>
+      <trans-unit id="admin.team.access-ends-on-required" datatype="html">
+        <source>Indiquez la date de fin d'accès de l'auditeur externe.</source>
+        <target state="translated">Indique la fecha de fin de acceso del auditor externo.</target>
+      </trans-unit>
       <trans-unit id="admin.team.invite-failed" datatype="html">
         <source>L'invitation a échoué.</source>
         <target state="translated">La invitación ha fallado.</target>

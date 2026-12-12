@@ -42,6 +42,17 @@ TRANSLATIONS = {
     'admin.team.invite-last-name': ('Nom (facultatif)', 'Last name (optional)', 'Apellido (opcional)', 'اسم العائلة (اختياري)', '姓（任意）', '姓（可选）'),
     'admin.team.invite-roles': ('Rôles de son compte', 'Account roles', 'Roles de su cuenta', 'أدوار حسابه', 'アカウントのロール', '账户角色'),
     'admin.team.invite-send': ('Créer son compte', 'Create their account', 'Crear su cuenta', 'إنشاء حسابه', 'アカウントを作成', '创建其账户'),
+    'admin.team.access-ends-on': (
+        "Fin d'accès (jour inclus)", 'Access ends (day included)', 'Fin del acceso (día incluido)',
+        'نهاية الوصول (اليوم مشمول)', 'アクセス終了日（当日を含む）', '访问截止日（含当日）'),
+    'admin.team.access-ends-on-hint': (
+        'Un auditeur externe a un accès limité dans le temps.', 'An external auditor has time-limited access.',
+        'Un auditor externo tiene un acceso limitado en el tiempo.', 'للمدقق الخارجي وصول محدود زمنيًا.',
+        '外部監査員のアクセスには期限があります。', '外部审核员的访问有时间限制。'),
+    'admin.team.access-ends-on-required': (
+        "Indiquez la date de fin d'accès de l'auditeur externe.", "Enter the external auditor's access end date.",
+        'Indique la fecha de fin de acceso del auditor externo.', 'أدخل تاريخ انتهاء وصول المدقق الخارجي.',
+        '外部監査員のアクセス終了日を入力してください。', '请填写外部审核员的访问截止日期。'),
     'admin.team.invite-failed': ("L'invitation a échoué.", 'The invitation failed.', 'La invitación ha fallado.', 'فشلت الدعوة.', '招待に失敗しました。', '邀请失败。'),
 
     # ---------- clients ----------

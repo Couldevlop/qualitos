@@ -264,6 +264,18 @@
         <source>Créer son compte</source>
         <target state="translated">إنشاء حسابه</target>
       </trans-unit>
+      <trans-unit id="admin.team.access-ends-on" datatype="html">
+        <source>Fin d'accès (jour inclus)</source>
+        <target state="translated">نهاية الوصول (اليوم مشمول)</target>
+      </trans-unit>
+      <trans-unit id="admin.team.access-ends-on-hint" datatype="html">
+        <source>Un auditeur externe a un accès limité dans le temps.</source>
+        <target state="translated">للمدقق الخارجي وصول محدود زمنيًا.</target>
+      </trans-unit>
+      <trans-unit id="admin.team.access-ends-on-required" datatype="html">
+        <source>Indiquez la date de fin d'accès de l'auditeur externe.</source>
+        <target state="translated">أدخل تاريخ انتهاء وصول المدقق الخارجي.</target>
+      </trans-unit>
       <trans-unit id="admin.team.invite-failed" datatype="html">
         <source>L'invitation a échoué.</source>
         <target state="translated">فشلت الدعوة.</target>

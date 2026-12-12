@@ -2,6 +2,7 @@ package com.openlab.qualitos.core.user;
 
 import com.openlab.qualitos.core.common.MissingTenantContextException;
 import com.openlab.qualitos.core.edition.MemberLimit;
+import com.openlab.qualitos.core.externalaccess.domain.ExternalAccessDeadline;
 import com.openlab.qualitos.core.identity.IdentityProvider;
 import com.openlab.qualitos.core.identity.PlatformRoles;
 import com.openlab.qualitos.core.security.TenantContext;
@@ -13,6 +14,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Set;
 import java.util.UUID;
 
@@ -38,6 +42,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final IdentityProvider identity;
     private final MemberLimit memberLimit;
+    private Clock clock = Clock.systemUTC();
 
     public UserService(UserRepository userRepository, IdentityProvider identity) {
         this(userRepository, identity, MemberLimit.NONE);
@@ -48,6 +53,15 @@ public class UserService {
         this.userRepository = userRepository;
         this.identity = identity;
         this.memberLimit = memberLimit;
+    }
+
+    /**
+     * L'horloge qui dit le jour d'aujourd'hui : celle de l'application
+     * ({@code ClockConfig}), ou celle d'un banc.
+     */
+    @Autowired(required = false)
+    void useClock(Clock clock) {
+        this.clock = clock;
     }
 
     /**
@@ -119,15 +133,23 @@ public class UserService {
         Set<String> roles = PlatformRoles.validated(request.roles());
         // Avant de créer le compte : un refus ne laisse rien derrière lui (ADR 0082).
         memberLimit.ensureRoomForOneMore(userRepository.countByTenantIdAndActiveTrue(tenantId));
+        // Avant de créer le compte, comme la limite : un auditeur externe sans
+        // date de fin est refusé sans rien laisser derrière lui (ADR 0159).
+        Instant echeance = ExternalAccessDeadline.resolve(roles, request.accessEndsOn(), null,
+                LocalDate.now(clock)).orElse(null);
         IdentityProvider.CreatedAccount compte = identity.create(new IdentityProvider.NewAccount(
                 tenantId, request.email().strip(), request.firstName(), request.lastName(), roles));
         try {
+            if (echeance != null) {
+                identity.setAccessUntil(compte.accountId(), echeance);
+            }
             AppUser saved = userRepository.saveAndFlush(AppUser.builder()
                     .tenantId(tenantId)
                     .keycloakId(compte.accountId())
                     .email(request.email().strip())
                     .displayName(AppUser.displayNameOf(request.firstName(), request.lastName()))
                     .roles(roles)
+                    .accessUntil(echeance)
                     .active(true)
                     .build());
             log.info("user.invited user_id={} tenant_id={}", saved.getId(), tenantId);
@@ -147,10 +169,19 @@ public class UserService {
     public UserDto.Response update(UUID id, UserDto.UpdateRequest request) {
         AppUser user = memberOfTenant(id);
 
-        if (request.roles() != null && !request.roles().isEmpty()) {
-            Set<String> roles = PlatformRoles.validated(request.roles());
+        Set<String> roles = request.roles() != null && !request.roles().isEmpty()
+                ? PlatformRoles.validated(request.roles()) : null;
+        // L'échéance se décide AVANT d'écrire quoi que ce soit : un rôle
+        // d'auditeur externe sans date de fin ne doit rien changer (ADR 0159).
+        Instant echeance = ExternalAccessDeadline.resolve(roles != null ? roles : user.getRoles(),
+                request.accessEndsOn(), user.getAccessUntil(), LocalDate.now(clock)).orElse(null);
+        if (roles != null) {
             identity.setRoles(user.getKeycloakId(), roles);
             user.setRoles(roles);
+        }
+        if (!java.util.Objects.equals(echeance, user.getAccessUntil())) {
+            identity.setAccessUntil(user.getKeycloakId(), echeance);
+            user.setAccessUntil(echeance);
         }
         if (request.active() != null && request.active() != user.isActive()) {
             if (request.active()) {

@@ -47,6 +47,8 @@ public class KeycloakIdentityProvider implements IdentityProvider {
 
     private static final Logger log = LoggerFactory.getLogger(KeycloakIdentityProvider.class);
     static final String TENANT_ATTRIBUTE = "tenant_id";
+    /** L'échéance d'un accès borné (ADR 0159), publiée dans le jeton sous {@code access_until}. */
+    static final String ACCESS_UNTIL_ATTRIBUTE = "qualitos_access_until";
     /** Sans caractères ambigus (0/O, 1/l/I) : le mot de passe se recopie à la main. */
     private static final String UPPER = "ABCDEFGHJKLMNPQRSTUVWXYZ";
     private static final String LOWER = "abcdefghijkmnopqrstuvwxyz";
@@ -172,6 +174,37 @@ public class KeycloakIdentityProvider implements IdentityProvider {
                 .headers(h -> h.setBearerAuth(bearer()))
                 .contentType(MediaType.APPLICATION_JSON).body(Map.of("enabled", enabled))
                 .retrieve().toBodilessEntity(), enabled ? "la réactivation du compte" : "la désactivation du compte");
+    }
+
+    @Override
+    public void setAccessUntil(String accountId, Instant until) {
+        // Le compte ENTIER est relu puis renvoyé : un PUT qui ne porterait que
+        // cet attribut remplacerait la carte des attributs, et le compte perdrait
+        // son client (tenant_id).
+        JsonNode lu;
+        try {
+            lu = http.get().uri(admin("/users/" + accountId))
+                    .headers(h -> h.setBearerAuth(bearer()))
+                    .retrieve().body(JsonNode.class);
+        } catch (RestClientException e) {
+            throw new IdentityProviderException("Le fournisseur d'identité a refusé la lecture du compte.", e);
+        }
+        if (!(lu instanceof com.fasterxml.jackson.databind.node.ObjectNode compte)) {
+            throw new IdentityProviderException("Le fournisseur d'identité n'a pas rendu le compte.");
+        }
+        com.fasterxml.jackson.databind.node.ObjectNode attributs = compte.has("attributes")
+                && compte.get("attributes").isObject()
+                ? (com.fasterxml.jackson.databind.node.ObjectNode) compte.get("attributes")
+                : compte.putObject("attributes");
+        if (until == null) {
+            attributs.remove(ACCESS_UNTIL_ATTRIBUTE);
+        } else {
+            attributs.putArray(ACCESS_UNTIL_ATTRIBUTE).add(until.toString());
+        }
+        call(() -> http.put().uri(admin("/users/" + accountId))
+                .headers(h -> h.setBearerAuth(bearer()))
+                .contentType(MediaType.APPLICATION_JSON).body(compte)
+                .retrieve().toBodilessEntity(), "la pose de l'échéance de l'accès");
     }
 
     @Override
