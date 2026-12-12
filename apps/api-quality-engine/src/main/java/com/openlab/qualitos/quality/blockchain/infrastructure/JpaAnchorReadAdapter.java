@@ -50,7 +50,8 @@ public class JpaAnchorReadAdapter implements AnchorReadPort {
             return Optional.empty(); // txRef non-UUID (ex: stub) → pas de reçu signé
         }
         return receipts.findByTenantIdAndId(tenantId, id)
-                .map(r -> new ReceiptView(r.getMerkleRoot(), r.getSignature()));
+                .map(r -> new ReceiptView(r.getMerkleRoot(), r.getPrevReceiptHash(), r.getReceiptHash(),
+                        r.getSignedAt(), r.getSeqNo(), r.getSignature()));
     }
 
     @Override

@@ -2,25 +2,30 @@
 """Relevé d'ancrage d'une installation sur site (ADR 0161).
 
     releve.py construire --client <uuid> --recus <tsv> --evenements <tsv> --sortie <json>
-    releve.py verifier   <releve.json> --empreinte <hex> [--empreinte <hex>…] [--temoin <json>]
-    releve.py sceller    <releve.json> --empreinte <hex> --passerelle <url> --sortie <json>
+    releve.py verifier   <releve.json> --client <uuid> --empreinte <hex> [--empreinte <hex>…]
+                         [--rang-minimal <n>] [--passerelle <url>]
+    releve.py sceller    <releve.json> --client <uuid> --empreinte <hex> --passerelle <url> --sortie <json>
 
 Le serveur du client signe et chaîne ses reçus d'ancrage (ADR 0012, phase A).
-Le RELEVÉ en est la copie portable : pour chaque reçu, sa racine de Merkle, son
-chaînage et sa signature hybride ; pour chaque événement d'audit, son empreinte
-et le reçu qui l'ancre. Des empreintes seulement — aucune donnée de l'audit,
-aucune donnée personnelle (CLAUDE.md §11.3).
+Chaque signature porte sur le CLIENT et l'EMPREINTE CHAÎNÉE du reçu (racine,
+reçu précédent, date, rang) : ni le chaînage ni le client ne se réécrivent sans
+la clé. Le RELEVÉ en est la copie portable : pour chaque reçu, sa racine de
+Merkle, son chaînage et sa signature hybride ; pour chaque événement d'audit,
+son empreinte et le reçu qui l'ancre. Des empreintes seulement — aucune donnée
+de l'audit, aucune donnée personnelle (CLAUDE.md §11.3).
 
   construire  assemble le relevé depuis les deux extractions de la base
               (qualitos-compose.sh ancrage / install.sh ancrage le font).
-  verifier    ce qu'un auditeur exécute HORS du serveur : il recalcule chaque
-              racine de Merkle, le chaînage des événements et des reçus, et
-              vérifie chaque signature (Ed25519 et ML-DSA-65) avec OpenSSL,
-              contre l'empreinte de clé remise hors du serveur. Avec --temoin,
-              il confronte le sceau du relevé à celui inscrit au consortium.
+  verifier    ce qu'un auditeur exécute HORS du serveur. Le client (licence) et
+              l'empreinte de clé (procès-verbal d'installation) viennent de lui,
+              jamais du relevé. Il recalcule chaque racine de Merkle, le
+              chaînage des événements et des reçus, vérifie chaque signature
+              (Ed25519 et ML-DSA-65) avec OpenSSL ; --rang-minimal refuse un
+              relevé plus court qu'un relevé déjà vu ; --passerelle interroge
+              le REGISTRE pour dire si le sceau y est inscrit.
   sceller     côté éditeur : vérifie le relevé, puis inscrit son SCEAU au
               consortium Hyperledger Fabric par la passerelle d'ancrage
-              (blockchain-service), et écrit le témoin de l'inscription.
+              (blockchain-service), et écrit une trace de l'opération.
 
 Le SCEAU résume tout le relevé : le dernier reçu enchaîne tous les précédents,
 qui enchaînent eux-mêmes les racines des lots d'événements. Inscrire ce seul
@@ -49,6 +54,7 @@ from datetime import datetime, timezone
 
 FORMAT = "qualitos-releve-ancrage/1"
 FORMAT_TEMOIN = "qualitos-temoin-ancrage/1"
+FORMAT_RECU = "qualitos-recu-ancrage/2"
 GENESE = "0" * 64
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
@@ -85,6 +91,12 @@ def racine_merkle(feuilles):
 def empreinte_recu(racine, precedent, signe_le_ms, seq):
     """receipt_hash du moteur (SignedAnchorAdapter)."""
     return sha256_hex("%s|%s|%d|%d" % (racine, precedent, signe_le_ms, seq))
+
+
+def message_signe(client, empreinte):
+    """Ce que signe le moteur (AnchorReceiptSeal.signedMessage) : le client et
+    l'empreinte chaînée du reçu — jamais la seule racine (ADR 0161)."""
+    return ("%s|%s|%s" % (FORMAT_RECU, client, empreinte)).encode("utf-8")
 
 
 # ------------------------------------------------------------ enveloppe ----
@@ -248,9 +260,13 @@ class Constat:
         self.avertissements.append(msg)
 
 
-def examiner(releve, empreintes_epinglees, openssl):
-    """Tout ce qui se recalcule. Rend (constat, compte rendu)."""
-    if releve.get("recus") and not openssl.sait("ED25519"):
+def examiner(releve, client_attendu, empreintes_epinglees, openssl, rang_minimal=0):
+    """Tout ce qui se recalcule. Rend (constat, compte rendu).
+
+    Le client attendu et l'empreinte de clé viennent de l'auditeur (licence du
+    client, procès-verbal d'installation), jamais du relevé : un relevé ne se
+    certifie pas lui-même."""
+    if not openssl.sait("ED25519"):
         # Ne rien conclure plutôt que conclure à tort : ce n'est pas le relevé
         # qui est en cause, c'est le poste qui ne sait pas vérifier.
         raise Illisible("OpenSSL 3 (ou QOS_OPENSSL) requis pour vérifier les signatures Ed25519 : "
@@ -260,8 +276,13 @@ def examiner(releve, empreintes_epinglees, openssl):
     client = releve.get("client", "")
     recus = releve.get("recus") or []
     evenements = releve.get("evenements") or []
-    if not UUID_RE.match(str(client)):
-        c.ko("client invalide : %r" % client)
+    if client != client_attendu:
+        c.ko("le relevé porte sur le client %r, pas sur %s" % (client, client_attendu))
+    if not recus:
+        c.ko("aucun reçu : rien n'est ancré, rien ne peut être vérifié")
+    elif recus[-1].get("seq", 0) < rang_minimal:
+        c.ko("dernier reçu au rang %s, en deçà du rang %d déjà connu : relevé tronqué ou ancien"
+             % (recus[-1].get("seq"), rang_minimal))
 
     # 1. Chaînage des événements d'audit : séquence continue, chaque empreinte
     #    reprise par la suivante. Une suppression ou une insertion se voit ici.
@@ -317,8 +338,10 @@ def examiner(releve, empreintes_epinglees, openssl):
         if tardifs:
             c.attention("%d événement(s) non ancré(s) avant le dernier lot (premier : %d)" % (len(tardifs), tardifs[0]))
 
-    # 4. Signatures : chaque partie de l'enveloppe, sur la racine signée, et la
-    #    clé épinglée par l'empreinte remise hors du serveur.
+    # 4. Signatures : chaque partie de l'enveloppe porte sur le CLIENT ET
+    #    L'EMPREINTE CHAÎNÉE du reçu (racine, précédent, date, rang) — réécrire
+    #    le chaînage ou changer de client l'invalide. Clé épinglée par
+    #    l'empreinte remise hors du serveur.
     cles_vues = set()
     for r in recus:
         try:
@@ -330,7 +353,7 @@ def examiner(releve, empreintes_epinglees, openssl):
         cles_vues.add(empreinte)
         if empreinte not in empreintes_epinglees:
             c.ko("reçu %s : signé par une clé que l'empreinte remise n'épingle pas (%s)" % (r.get("seq"), empreinte))
-        message = str(r.get("racine", "")).encode("utf-8")
+        message = message_signe(client_attendu, str(r.get("empreinte", "")))
         algos = {a for a, _, _ in env["parties"]}
         if "ED25519" not in algos:
             c.ko("reçu %s : pas de signature Ed25519" % r.get("seq"))
@@ -340,12 +363,17 @@ def examiner(releve, empreintes_epinglees, openssl):
                 continue
             if openssl.verifie(publique, message, signature):
                 rapport["signatures"] += 1
+            elif openssl.verifie(publique, str(r.get("racine", "")).encode("utf-8"), signature):
+                c.ko("reçu %s : signé selon l'ancien format (racine seule) — son chaînage et son client"
+                     " ne sont pas couverts par la signature" % r.get("seq"))
             else:
                 c.ko("reçu %s : signature %s INVALIDE" % (r.get("seq"), algo))
+    for e in sorted(set(empreintes_epinglees) - cles_vues):
+        c.ko("l'empreinte de clé remise %s n'a signé aucun reçu de ce relevé" % e)
 
     # 5. Le résumé porté par le fichier doit être celui qui se recalcule.
     cles = sorted(cles_vues)
-    attendu_sceau = sceau(client, recus[-1].get("seq", 0), recus[-1].get("empreinte", ""), cles) if recus else None
+    attendu_sceau = sceau(client_attendu, recus[-1].get("seq", 0), recus[-1].get("empreinte", ""), cles) if recus else None
     if releve.get("empreintes_cles") != cles:
         c.ko("les empreintes de clés annoncées ne sont pas celles des signatures")
     if releve.get("sceau") != attendu_sceau:
@@ -355,31 +383,54 @@ def examiner(releve, empreintes_epinglees, openssl):
     return c, rapport
 
 
-def confronter_temoin(chemin, releve, rapport, c):
+def adresse(passerelle):
+    url = urllib.parse.urlparse(passerelle)
+    if url.scheme not in ("http", "https") or not url.netloc:
+        raise Illisible("adresse de passerelle invalide : %s" % passerelle)
+    return passerelle.rstrip("/")
+
+
+def consulter_registre(passerelle, client, sceau_attendu, c):
+    """Interroge le REGISTRE (VerifyEvidence par la passerelle) : seule une
+    réponse du registre autorise à dire que le sceau y est inscrit. Un fichier
+    local n'en est jamais la preuve."""
+    requete = "%s/internal/v1/verify?%s" % (adresse(passerelle), urllib.parse.urlencode(
+        {"tenantId": client, "root": sceau_attendu}))
     try:
-        with io.open(chemin, encoding="utf-8") as f:
-            t = json.load(f)
-    except (OSError, ValueError) as e:
-        raise Illisible("témoin illisible : %s" % e)
-    if not isinstance(t, dict) or t.get("format") != FORMAT_TEMOIN:
-        raise Illisible("ce fichier n'est pas un témoin %s" % FORMAT_TEMOIN)
-    if t.get("client") != releve.get("client") or t.get("sceau") != rapport["sceau"]:
-        c.ko("le témoin porte sur un autre client ou un autre sceau")
-    confronter_dict(t, releve, rapport, c)
-    return t
+        with urllib.request.urlopen(requete, timeout=60) as rep:  # nosec B310 : schéma contrôlé
+            inscrit = json.loads(json.loads(rep.read().decode("utf-8")).get("record") or "{}")
+    except urllib.error.HTTPError as e:
+        c.ko("le registre ne connaît pas ce sceau pour ce client (réponse %d)" % e.code)
+        return None
+    except (urllib.error.URLError, OSError, ValueError, AttributeError) as e:
+        c.ko("registre injoignable ou réponse illisible : %s" % e)
+        return None
+    if inscrit.get("tenantId") != client or inscrit.get("merkleRoot") != sceau_attendu or not inscrit.get("txId"):
+        c.ko("le registre répond un enregistrement qui n'est pas ce sceau pour ce client")
+        return None
+    return inscrit
+
+
+def epingles(args):
+    if not UUID_RE.match(args.client):
+        raise Illisible("client invalide : %s" % args.client)
+    for e in args.empreinte:
+        if not HEX64.match(e):
+            raise Illisible("empreinte de clé mal formée : %s" % e)
+    return set(args.empreinte)
 
 
 def verifier(args):
     releve = charger(args.releve)
-    for e in args.empreinte:
-        if not HEX64.match(e):
-            raise Illisible("empreinte de clé mal formée : %s" % e)
+    cles = epingles(args)
     openssl = OpenSSL()
     try:
-        c, rapport = examiner(releve, set(args.empreinte), openssl)
+        c, rapport = examiner(releve, args.client, cles, openssl, args.rang_minimal)
     finally:
         openssl.fermer()
-    temoin = confronter_temoin(args.temoin, releve, rapport, c) if args.temoin else None
+    inscrit = None
+    if args.passerelle and not c.erreurs:
+        inscrit = consulter_registre(args.passerelle, args.client, rapport["sceau"], c)
 
     print("Relevé d'ancrage %s — client %s" % (args.releve, releve.get("client")))
     print("  %d reçu(s), %d événement(s) dont %d ancré(s)" % (rapport["recus"], rapport["evenements"], rapport["ancres"]))
@@ -388,10 +439,11 @@ def verifier(args):
         print("  ! %d signature(s) ML-DSA-65 NON vérifiée(s) : l'OpenSSL de ce poste ne connaît pas"
               " ML-DSA (3.5 requis). Ed25519 seule a été vérifiée." % rapport["ml_dsa_non_verifiee"])
     print("  sceau %s" % (rapport["sceau"] or "(aucun reçu)"))
-    if temoin and not c.erreurs:
-        inscrit = temoin.get("enregistrement") or {}
-        print("  sceau inscrit au consortium : transaction %s, le %s"
-              % (temoin.get("transaction"), inscrit.get("anchoredAt", "?")))
+    if inscrit:
+        print("  registre interrogé : sceau inscrit, transaction %s, le %s"
+              % (inscrit.get("txId"), inscrit.get("anchoredAt", "?")))
+    elif not args.passerelle:
+        print("  registre non interrogé (--passerelle) : l'inscription au consortium n'est pas vérifiée")
     for a in c.avertissements:
         print("  ! %s" % a)
     for e in c.erreurs:
@@ -406,9 +458,11 @@ def verifier(args):
 # --------------------------------------------------------------- sceller ----
 def sceller(args):
     releve = charger(args.releve)
+    cles = epingles(args)
+    base = adresse(args.passerelle)
     openssl = OpenSSL()
     try:
-        c, rapport = examiner(releve, set(args.empreinte), openssl)
+        c, rapport = examiner(releve, args.client, cles, openssl)
     finally:
         openssl.fermer()
     if c.erreurs:
@@ -416,51 +470,31 @@ def sceller(args):
             print("  ✗ %s" % e, file=sys.stderr)
         print("Relevé refusé : rien n'est inscrit au consortium.", file=sys.stderr)
         return 1
-    if not rapport["sceau"]:
-        print("Relevé sans reçu : rien à sceller.", file=sys.stderr)
-        return 1
-    url = urllib.parse.urlparse(args.passerelle)
-    if url.scheme not in ("http", "https") or not url.netloc:
-        raise Illisible("adresse de passerelle invalide : %s" % args.passerelle)
-    corps = json.dumps({"tenantId": releve["client"], "merkleRoot": rapport["sceau"],
+    corps = json.dumps({"tenantId": args.client, "merkleRoot": rapport["sceau"],
                         "timestamp": releve.get("etabli_le"), "eventCount": rapport["ancres"]}).encode()
-    requete = urllib.request.Request(args.passerelle.rstrip("/") + "/internal/v1/anchor", data=corps,
+    requete = urllib.request.Request(base + "/internal/v1/anchor", data=corps,
                                      headers={"Content-Type": "application/json"}, method="POST")
     try:
-        with urllib.request.urlopen(requete, timeout=60) as rep:  # nosec B310 : schéma contrôlé ci-dessus
+        with urllib.request.urlopen(requete, timeout=60) as rep:  # nosec B310 : schéma contrôlé
             reponse = json.loads(rep.read().decode("utf-8"))
-    except (urllib.error.URLError, OSError, ValueError) as e:
+        inscrit = json.loads(reponse.get("record") or "{}")
+    except (urllib.error.URLError, OSError, ValueError, AttributeError) as e:
         print("Passerelle d'ancrage injoignable ou réponse illisible : %s" % e, file=sys.stderr)
         return 1
-    try:
-        inscrit = json.loads(reponse.get("record") or "{}")
-    except ValueError:
-        inscrit = {}
-    temoin = {"format": FORMAT_TEMOIN, "client": releve["client"], "sceau": rapport["sceau"],
-              "transaction": reponse.get("txId"), "enregistrement": inscrit}
-    c2 = Constat()
-    confronter_dict(temoin, releve, rapport, c2)
-    if c2.erreurs:
-        for e in c2.erreurs:
-            print("  ✗ %s" % e, file=sys.stderr)
+    if (inscrit.get("tenantId") != args.client or inscrit.get("merkleRoot") != rapport["sceau"]
+            or not reponse.get("txId") or inscrit.get("txId") != reponse.get("txId")):
         print("La passerelle a répondu un enregistrement qui ne correspond pas au relevé.", file=sys.stderr)
         return 1
+    # Le témoin est une TRACE de l'opération, pas une preuve : l'auditeur
+    # interroge le registre (verifier --passerelle), il ne croit pas ce fichier.
+    temoin = {"format": FORMAT_TEMOIN, "client": args.client, "sceau": rapport["sceau"],
+              "transaction": reponse.get("txId"), "enregistrement": inscrit}
     with io.open(args.sortie, "w", encoding="utf-8") as f:
         json.dump(temoin, f, ensure_ascii=False, indent=1)
         f.write("\n")
     print("Sceau %s inscrit au consortium : transaction %s." % (rapport["sceau"], temoin["transaction"]))
-    print("Témoin : %s" % args.sortie)
+    print("Trace de l'opération : %s" % args.sortie)
     return 0
-
-
-def confronter_dict(t, releve, rapport, c):
-    inscrit = t.get("enregistrement") or {}
-    if inscrit.get("tenantId") != releve.get("client"):
-        c.ko("le témoin porte sur un autre client")
-    if inscrit.get("merkleRoot") != rapport["sceau"]:
-        c.ko("le sceau inscrit au consortium n'est pas celui de ce relevé")
-    if not t.get("transaction") or inscrit.get("txId") != t.get("transaction"):
-        c.ko("le témoin ne nomme pas de transaction cohérente")
 
 
 # ------------------------------------------------------------------ main ----
@@ -477,10 +511,13 @@ def main(argv):
     b.add_argument("--sortie", required=True)
     v = sub.add_parser("verifier")
     v.add_argument("releve")
+    v.add_argument("--client", required=True)
     v.add_argument("--empreinte", action="append", required=True)
-    v.add_argument("--temoin")
+    v.add_argument("--rang-minimal", dest="rang_minimal", type=int, default=0)
+    v.add_argument("--passerelle")
     s = sub.add_parser("sceller")
     s.add_argument("releve")
+    s.add_argument("--client", required=True)
     s.add_argument("--empreinte", action="append", required=True)
     s.add_argument("--passerelle", required=True)
     s.add_argument("--sortie", required=True)

@@ -75,6 +75,23 @@ Pour qu'ils restent vérifiables :
 Le SaaS n'est pas modifié ici (§18.2 #11). Il a le même défaut de clés jetables,
 signalé dans « Conséquences ».
 
+### 1 bis. La signature couvre le chaînage et le client
+
+Un reçu ne signait que sa racine de Merkle. Son chaînage (reçu précédent, date,
+rang) n'était protégé que par l'empreinte recalculée, et rien ne le liait à son
+client : on pouvait réécrire la chaîne, recalculer les empreintes et présenter
+le journal comme celui d'un autre client. Le moteur signe désormais
+`qualitos-recu-ancrage/2|<client>|<empreinte du reçu>`, où l'empreinte vaut
+`sha256(racine|précédent|millisecondes|rang)` (`AnchorReceiptSeal`, domaine). La
+date est tronquée à la milliseconde, la précision que l'empreinte enchaîne.
+
+`AnchorVerificationService` recalcule l'empreinte avant de vérifier cette
+signature. Les reçus antérieurs (signature sur la racine seule) restent
+vérifiés par l'API du serveur, avec la mention qu'ils sont d'ancien format. Ce
+repli n'ouvre aucune porte : un reçu récent ne porte jamais de signature sur sa
+seule racine. Le vérificateur du relevé, lui, les **refuse** et dit pourquoi :
+leur chaînage n'est pas signé.
+
 ### 2. Le relevé d'ancrage : la copie portable du journal
 
 `qualitos-compose.sh ancrage qualitos.conf` (mode léger) ou `install.sh ancrage
@@ -101,8 +118,10 @@ Le relevé porte deux résumés, recalculables :
 relevé altéré n'est jamais inscrit. Puis il appelle la passerelle existante
 (`blockchain-service`, `POST /internal/v1/anchor`, chaincode `AnchorAudit(client,
 sceau, date, n)`). Il refuse un enregistrement qui ne porte pas ce sceau et ce
-client, puis écrit un **témoin** (transaction, enregistrement). Site isolé : le
-relevé part sur support amovible, le témoin revient de même. Site connecté :
+client, puis écrit une **trace** de l'opération (transaction, enregistrement).
+Cette trace n'est pas une preuve : un fichier local ne prouve jamais une
+inscription. Elle se confirme en interrogeant le registre (point 4). Site isolé :
+le relevé part sur support amovible, la trace revient de même. Site connecté :
 même fichier, envoyé. Le serveur du client n'ouvre aucun flux, ni entrant ni
 sortant, et n'exécute aucun nœud Fabric.
 
@@ -112,23 +131,36 @@ qu'aujourd'hui le chemin `fabric` n'est pas (contexte, point 3).
 
 ### 4. L'auditeur vérifie hors du serveur
 
-`releve.py verifier <relevé> --empreinte <empreinte remise> [--temoin <témoin>]`
-n'utilise que la bibliothèque standard de Python et le binaire `openssl`. Il
-recalcule :
+`releve.py verifier <relevé> --client <uuid> --empreinte <empreinte remise>
+[--rang-minimal <n>] [--passerelle <url>]` n'utilise que la bibliothèque
+standard de Python et le binaire `openssl`. Le client vient de la licence et
+l'empreinte du procès-verbal d'installation : ce que l'auditeur attend vient de
+lui, jamais du relevé. Le vérificateur recalcule :
 
 1. le chaînage des événements : rang continu, et chaque empreinte reprise par la
    suivante ;
-2. le chaînage des reçus et leur empreinte : `sha256(racine|précédent|ms|rang)`,
-   la formule de `SignedAnchorAdapter` ;
+2. le chaînage des reçus et leur empreinte : `sha256(racine|précédent|ms|rang)` ;
 3. la racine de Merkle de chaque lot : convention de `MerkleTree`, feuilles
    hachées sous leur forme hexadécimale, dernier nœud dupliqué ;
-4. chaque signature, Ed25519 (OpenSSL ≥ 3.0) et ML-DSA-65 (OpenSSL ≥ 3.5),
-   contre la clé épinglée par l'empreinte remise ;
-5. le sceau annoncé et, avec `--temoin`, sa concordance avec l'enregistrement
-   du consortium.
+4. chaque signature, Ed25519 (OpenSSL ≥ 3.0) et ML-DSA-65 (OpenSSL ≥ 3.5), sur
+   le message `…/2|client attendu|empreinte`, contre la clé épinglée ;
+5. le sceau annoncé.
 
-Code 0 si tout est vérifié, 1 en cas d'altération, 2 si le poste ne sait pas
-conclure. Sans OpenSSL 3, il ne conclut rien plutôt que de conclure à tort. Une
+Il refuse aussi :
+
+- un relevé d'un autre client ;
+- un relevé sans aucun reçu ;
+- une empreinte remise qui n'a signé aucun reçu ;
+- un relevé dont le dernier rang est inférieur à `--rang-minimal`, le rang déjà
+  vu par l'auditeur : un relevé tronqué ou ancien est refusé.
+
+Il ne dit le sceau inscrit au consortium **que** si `--passerelle` a interrogé le
+registre (`GET /internal/v1/verify`, `VerifyEvidence`) et que le registre a
+rendu ce sceau, pour ce client, sous une transaction. Sans cela, il écrit que le
+registre n'a pas été interrogé.
+
+Code 0 si tout est vérifié, 1 en cas d'altération ou de refus, 2 si le poste ne
+sait pas conclure. Sans OpenSSL 3, il ne conclut rien plutôt que de conclure à tort. Une
 signature ML-DSA-65 que l'OpenSSL du poste ne sait pas lire est **dite** non
 vérifiée, jamais tue.
 
@@ -143,8 +175,8 @@ vérifiée, jamais tue.
   recalcule sans lui faire confiance, et le sceau inscrit au consortium date le
   tout chez un tiers. Le premier sceau inscrit fige aussi l'empreinte de clé.
 - **Sans duplication** : le relevé réutilise les reçus de la phase A et la
-  passerelle de la phase B tels qu'ils existent. Aucune ligne du moteur ne
-  change.
+  passerelle de la phase B tels qu'ils existent. Le moteur ne change que dans ce
+  qu'il signe (point 1 bis).
 
 ## Conséquences
 
@@ -156,9 +188,13 @@ vérifiée, jamais tue.
 - ⚠ **Non prouvé ici** : l'inscription sur un vrai réseau Hyperledger Fabric. Le
   banc simule la passerelle avec son contrat exact. Aucun consortium n'est en
   service, et le test E2E Fabric d'ADR 0012 reste à faire.
-- ⚠ Les installations antérieures ont des reçus signés par des clés perdues. Le
-  vérificateur les signale comme « signé par une clé que l'empreinte remise
-  n'épingle pas ». Seuls les reçus signés depuis ce changement se vérifient.
+- ⚠ Les reçus antérieurs à ce changement sont signés par des clés perdues et
+  selon l'ancien format. Le relevé les refuse. Seul un journal entièrement signé
+  depuis ce changement se vérifie de bout en bout.
+- ⚠ L'interrogation du registre passe par la passerelle de l'éditeur, une API
+  interne sans authentification propre. Un auditeur indépendant de l'éditeur
+  lit le registre par un pair du consortium (`VerifyEvidence(client, sceau)`).
+  Ce flux n'est pas outillé ici.
 - ⚠ **Kubernetes** : le PVC des clés n'est pas dans le vidage nocturne, qui ne
   prend que les bases. Il relève de la sauvegarde des volumes du site, avec le
   secret qui le chiffre.
@@ -173,17 +209,30 @@ vérifiée, jamais tue.
 
 `infra/onprem/tests/run-tests.sh`, section « relevé d'ancrage » et compléments :
 
-- relevé intègre vérifié ; clé non épinglée, événement modifié, événement
-  retiré, racine de reçu modifiée, reçu retiré, signatures permutées et sceau
-  falsifié refusés, chacun avec la raison dite ;
+- relevé intègre vérifié, en Ed25519 et ML-DSA-65, sur un jeu signé par le code
+  même du moteur ;
+- refusés, chacun avec sa raison : clé non épinglée, empreinte remise qui n'a
+  rien signé, autre client attendu, client réécrit dans le relevé, événement
+  modifié ou retiré, racine de reçu modifiée, reçu retiré, date réécrite avec
+  empreinte recalculée (seule la signature la voit), signatures permutées, sceau
+  falsifié, relevé sans reçu, rang inférieur au rang connu, reçus d'ancien
+  format ;
+- registre : non interrogé, c'est dit et jamais affirmé ; sceau rendu par le
+  registre, confirmé ; sceau absent (404) ou autre sceau, refus ;
 - sans OpenSSL : code 2, rien de conclu ;
-- scellement : témoin écrit et concordant ; enregistrement d'un autre sceau
-  refusé sans témoin ; relevé altéré jamais scellé ; adresse non HTTP refusée ;
+- scellement : trace écrite ; enregistrement d'un autre sceau refusé sans
+  trace ; relevé altéré jamais scellé ; adresse non HTTP refusée ;
 - extraction : client passé en variable, jamais dans la requête ; aucune colonne
   d'audit lue ; client invalide refusé ;
 - mode léger : clé AES de 32 octets, inchangée à la mise à jour ; volume monté ;
   clés emportées par le vidage ; commande `ancrage` ;
 - Kubernetes : PVC et secret sur site, absents du SaaS ; commande `ancrage`.
+
+Moteur : `AnchorReceiptSealTest` (domaine, JUnit nu), `SignedAnchorAdapterTest`
+(signature sur client + empreinte, jamais sur la racine seule ; date à la
+milliseconde), `AnchorVerificationServiceTest` (rang réécrit, chaînage réécrit
+avec empreinte recalculée, reçu lu sous un autre client : TAMPERED ; ancien
+format : VERIFIED et dit), `JpaAnchorReadAdapterTest`.
 
 La parité chart / mode léger (`compose_parity.py`) couvre
 `QUALITOS_CRYPTO_KEY_DIR`.

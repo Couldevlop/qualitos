@@ -73,16 +73,16 @@ class JpaAnchorReadAdapterTest {
     @Test
     void receipt_presentForValidUuid() {
         UUID id = UUID.randomUUID();
+        Instant signedAt = Instant.parse("2026-12-12T10:00:00.123Z");
         AnchorReceiptEntity e = new AnchorReceiptEntity(
-                id, TENANT, 1L, "a".repeat(64), "0".repeat(64), "c".repeat(64),
-                "sig-encoded", Instant.now(), Instant.now());
+                id, TENANT, 7L, "a".repeat(64), "0".repeat(64), "c".repeat(64),
+                "sig-encoded", signedAt, Instant.now());
         when(receipts.findByTenantIdAndId(TENANT, id)).thenReturn(Optional.of(e));
 
         Optional<AnchorReadPort.ReceiptView> view = adapter.receipt(TENANT, id.toString());
 
-        assertThat(view).isPresent();
-        assertThat(view.get().merkleRoot()).isEqualTo("a".repeat(64));
-        assertThat(view.get().signature()).isEqualTo("sig-encoded");
+        assertThat(view).contains(new AnchorReadPort.ReceiptView(
+                "a".repeat(64), "0".repeat(64), "c".repeat(64), signedAt, 7L, "sig-encoded"));
     }
 
     @Test

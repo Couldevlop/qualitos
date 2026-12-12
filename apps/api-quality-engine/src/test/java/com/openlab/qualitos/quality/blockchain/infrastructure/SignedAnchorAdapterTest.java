@@ -7,6 +7,7 @@ import com.openlab.qualitos.crypto.domain.model.SignatureEnvelope;
 import com.openlab.qualitos.crypto.domain.port.SignatureProvider;
 import com.openlab.qualitos.crypto.infrastructure.BouncyCastleSignatureProvider;
 import com.openlab.qualitos.crypto.infrastructure.InMemorySigningKeyProvider;
+import com.openlab.qualitos.quality.blockchain.domain.AnchorReceiptSeal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -68,11 +69,32 @@ class SignedAnchorAdapterTest {
         assertThat(saved.getPrevReceiptHash()).isEqualTo(SignedAnchorAdapter.GENESIS_HASH);
         assertThat(saved.getReceiptHash()).matches("[0-9a-f]{64}");
 
-        // La signature persistée est une vraie enveloppe hybride vérifiable sur le root.
+        // L'empreinte enchaîne racine, précédent, date et rang (ADR 0161).
+        assertThat(saved.getReceiptHash()).isEqualTo(AnchorReceiptSeal.receiptHash(
+                ROOT, SignedAnchorAdapter.GENESIS_HASH, saved.getSignedAt(), 1L));
+
+        // La signature persistée est une vraie enveloppe hybride, sur le client et
+        // l'empreinte chaînée — et non plus sur la seule racine.
         SignatureEnvelope envelope = SignatureEnvelope.decode(saved.getSignature());
         assertThat(envelope.parts()).extracting(SignatureEnvelope.Part::algorithm)
                 .containsExactly(SignatureAlgorithm.ED25519, SignatureAlgorithm.ML_DSA_65);
-        assertThat(signer.verify(ROOT.getBytes(StandardCharsets.UTF_8), envelope)).isTrue();
+        assertThat(signer.verify(AnchorReceiptSeal.signedMessage(TENANT, saved.getReceiptHash()), envelope)).isTrue();
+        assertThat(signer.verify(ROOT.getBytes(StandardCharsets.UTF_8), envelope)).isFalse();
+        assertThat(signer.verify(AnchorReceiptSeal.signedMessage(UUID.randomUUID(), saved.getReceiptHash()), envelope))
+                .isFalse();
+    }
+
+    @Test
+    void submitRoot_truncatesSignedAtToTheMillisecondTheHashChains() {
+        Clock micros = Clock.fixed(Instant.parse("2026-05-26T12:00:00.123456Z"), ZoneOffset.UTC);
+        SignedAnchorAdapter a = new SignedAnchorAdapter(receipts, signer, micros);
+        when(receipts.findTopByTenantIdOrderBySeqNoDesc(TENANT)).thenReturn(Optional.empty());
+
+        a.submitRoot(TENANT, ROOT);
+
+        ArgumentCaptor<AnchorReceiptEntity> captor = ArgumentCaptor.forClass(AnchorReceiptEntity.class);
+        verify(receipts).save(captor.capture());
+        assertThat(captor.getValue().getSignedAt()).isEqualTo(Instant.parse("2026-05-26T12:00:00.123Z"));
     }
 
     @Test

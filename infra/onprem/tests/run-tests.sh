@@ -525,7 +525,10 @@ exec(sys.argv[3])
 json.dump(r, open(sys.argv[2], "w", encoding="utf-8"))
 PYALT
 }
-verifier_releve() { "$PY" "$RELEVE" verifier "$@" 2>&1; }
+# Le client et l'empreinte de clé viennent de l'auditeur, jamais du relevé.
+verifier_releve() { "$PY" "$RELEVE" verifier "$1" --client "$TENANT" "${@:2}" 2>&1; }
+AUTRE_CLIENT=11111111-2222-3333-4444-555555555555
+ZERO="$(printf '0%.0s' $(seq 64))"
 
 OSSL="${QOS_OPENSSL:-$(command -v openssl)}"
 if [ -n "$OSSL" ] && "$OSSL" list -signature-algorithms 2>/dev/null | grep -qi ed25519; then
@@ -534,15 +537,29 @@ if [ -n "$OSSL" ] && "$OSSL" list -signature-algorithms 2>/dev/null | grep -qi e
   check "relevé intègre : vérifié"             eq "$RC" 0
   [ "$RC" = 0 ] || printf '%s\n' "$OUT" | tail -8 >&2
   check "verdict annoncé"                      contains "$OUT" "VÉRIFIÉ."
+  check "registre non interrogé : dit, jamais affirmé" contains "$OUT" "registre non interrogé"
   if "$OSSL" list -signature-algorithms 2>/dev/null | grep -qi 'ML-DSA-65'; then
     check "Ed25519 et ML-DSA-65 vérifiées (6 signatures)" contains "$OUT" "6 signature(s) vérifiée(s)"
   else
     check "ML-DSA-65 non vérifiable : dit, pas tu" contains "$OUT" "ML-DSA-65 NON vérifiée"
     echo "  (ML-DSA-65 : OpenSSL 3.5 absent de ce poste, seule Ed25519 est vérifiée)"
   fi
-  OUT="$(verifier_releve "$A/releve.json" --empreinte "$(printf '0%.0s' $(seq 64))")"; RC=$?
+  OUT="$(verifier_releve "$A/releve.json" --empreinte "$ZERO")"; RC=$?
   check "clé non épinglée : refus"             eq "$RC" 1
   check "dit que la clé n'est pas épinglée"    contains "$OUT" "n'épingle pas"
+  OUT="$(verifier_releve "$A/releve.json" --empreinte "$EMPREINTE" --empreinte "$ZERO")"; RC=$?
+  check "empreinte remise sans reçu signé : refus" eq "$RC" 1
+  check "dit quelle empreinte n'a rien signé"  contains "$OUT" "$ZERO n'a signé aucun reçu"
+
+  # Client : celui de la licence, lié par la signature.
+  OUT="$(verifier_releve "$A/releve.json" --empreinte "$EMPREINTE" --client "$AUTRE_CLIENT")"; RC=$?
+  check "relevé d'un autre client : refus"     eq "$RC" 1
+  check "dit le client attendu"                contains "$OUT" "pas sur $AUTRE_CLIENT"
+  alterer client "r['client'] = '$AUTRE_CLIENT'"
+  OUT="$(verifier_releve "$A/client.json" --empreinte "$EMPREINTE" --client "$AUTRE_CLIENT")"; RC=$?
+  check "client réécrit dans le relevé : refus" eq "$RC" 1
+  check "la signature lie le client"           contains "$OUT" "reçu 1 : signature ED25519 INVALIDE"
+
   alterer ev "r['evenements'][1]['empreinte'] = 'a' * 64"
   OUT="$(verifier_releve "$A/ev.json" --empreinte "$EMPREINTE")"; RC=$?
   check "événement modifié : refus"            eq "$RC" 1
@@ -553,65 +570,111 @@ if [ -n "$OSSL" ] && "$OSSL" list -signature-algorithms 2>/dev/null | grep -qi e
   alterer racine "r['recus'][1]['racine'] = 'b' * 64"
   OUT="$(verifier_releve "$A/racine.json" --empreinte "$EMPREINTE")"
   check "racine de reçu modifiée : chaînage"   contains "$OUT" "reçu 2 : son empreinte ne se recalcule pas"
-  check "racine de reçu modifiée : signature"  contains "$OUT" "reçu 2 : signature ED25519 INVALIDE"
   alterer recu "del r['recus'][1]"
   OUT="$(verifier_releve "$A/recu.json" --empreinte "$EMPREINTE")"
   check "reçu retiré : chaîne des reçus rompue" contains "$OUT" "ne reprend pas l'empreinte du reçu précédent"
+  # Le chaînage réécrit ET l'empreinte recalculée en conséquence : seule la
+  # signature, qui couvre l'empreinte, peut le voir.
+  alterer chaine "import hashlib; x = r['recus'][2]; x['signe_le_ms'] += 1000; x['empreinte'] = hashlib.sha256(('%s|%s|%d|%d' % (x['racine'], x['precedent'], x['signe_le_ms'], x['seq'])).encode()).hexdigest()"
+  OUT="$(verifier_releve "$A/chaine.json" --empreinte "$EMPREINTE")"; RC=$?
+  check "date réécrite, empreinte recalculée : refus" eq "$RC" 1
+  check "l'empreinte se recalcule, la signature non" lacks "$OUT" "reçu 3 : son empreinte ne se recalcule pas"
+  check "la signature couvre le chaînage"      contains "$OUT" "reçu 3 : signature ED25519 INVALIDE"
   alterer sig "r['recus'][0]['signature'], r['recus'][2]['signature'] = r['recus'][2]['signature'], r['recus'][0]['signature']"
   OUT="$(verifier_releve "$A/sig.json" --empreinte "$EMPREINTE")"
   check "signatures permutées : refus"         contains "$OUT" "reçu 1 : signature ED25519 INVALIDE"
   alterer sceau "r['sceau'] = 'c' * 64"
   OUT="$(verifier_releve "$A/sceau.json" --empreinte "$EMPREINTE")"
   check "sceau annoncé faux : refus"           contains "$OUT" "le sceau annoncé ne se recalcule pas"
+  alterer vide "r['recus'] = []; r['sceau'] = None; r['empreintes_cles'] = []; [e.update(recu='') for e in r['evenements']]"
+  OUT="$(verifier_releve "$A/vide.json" --empreinte "$EMPREINTE")"; RC=$?
+  check "aucun reçu : jamais VÉRIFIÉ"          eq "$RC" 1
+  check "dit qu'il n'y a rien d'ancré"         contains "$OUT" "aucun reçu"
+  OUT="$(verifier_releve "$A/releve.json" --empreinte "$EMPREINTE" --rang-minimal 4)"; RC=$?
+  check "relevé plus court qu'un relevé connu : refus" eq "$RC" 1
+  check "dit le rang déjà connu"               contains "$OUT" "en deçà du rang 4"
+  verifier_releve "$A/releve.json" --empreinte "$EMPREINTE" --rang-minimal 3 >/dev/null; RC=$?
+  check "rang déjà connu atteint : accepté"    eq "$RC" 0
+  # Reçus signés selon l'ancien format (racine seule), mêmes clés, même chaîne.
+  "$PY" "$RELEVE" construire --client "$TENANT" --recus "$FIX/recus-ancien-format.tsv" --evenements "$FIX/evenements.tsv" \
+    --sortie "$A/ancien.json" >/dev/null 2>&1
+  OUT="$(verifier_releve "$A/ancien.json" --empreinte "$EMPREINTE")"; RC=$?
+  check "ancien format (racine seule) : refusé" eq "$RC" 1
+  check "dit que le chaînage n'est pas signé"  contains "$OUT" "signé selon l'ancien format"
   printf '{"format":"autre"}' > "$A/autre.json"
   verifier_releve "$A/autre.json" --empreinte "$EMPREINTE" >/dev/null; RC=$?
   check "fichier qui n'est pas un relevé : code 2" eq "$RC" 2
 
-  # La passerelle d'ancrage de l'éditeur, simulée : même contrat que
-  # blockchain-service (POST /internal/v1/anchor → txId + enregistrement).
+  # La passerelle d'ancrage de l'éditeur, simulée avec le contrat de
+  # blockchain-service : POST /internal/v1/anchor (inscrire), GET
+  # /internal/v1/verify (VerifyEvidence, lire le registre). Une requête par vie.
   cat > "$WORK/passerelle.py" <<'PYGW'
 import json, sys
+from urllib.parse import urlparse, parse_qs
 from http.server import BaseHTTPRequestHandler, HTTPServer
 mode, port_file = sys.argv[1], sys.argv[2]
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
+    def repondre(self, code, obj):
+        body = json.dumps(obj).encode()
+        self.send_response(code); self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
     def do_POST(self):
         req = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         racine = req["merkleRoot"] if mode == "fidele" else "d" * 64
         rec = {"merkleRoot": racine, "tenantId": req["tenantId"], "anchoredAt": req["timestamp"],
                "eventCount": req["eventCount"], "txId": "tx-0001"}
-        body = json.dumps({"txId": "tx-0001", "record": json.dumps(rec)}).encode()
-        self.send_response(200); self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+        self.repondre(200, {"txId": "tx-0001", "record": json.dumps(rec)})
+    def do_GET(self):
+        q = parse_qs(urlparse(self.path).query)
+        if mode == "absent":
+            return self.repondre(404, {"error": "not anchored"})
+        racine = q["root"][0] if mode == "fidele" else "d" * 64
+        rec = {"merkleRoot": racine, "tenantId": q["tenantId"][0], "anchoredAt": "2026-12-12T10:00:00Z",
+               "eventCount": 8, "txId": "tx-0001"}
+        self.repondre(200, {"record": json.dumps(rec)})
 s = HTTPServer(("127.0.0.1", 0), H)
 open(port_file, "w").write(str(s.server_port))
 s.handle_request()
 PYGW
-  passerelle() {  # <mode> → port
-    rm -f "$WORK/port"; "$PY" "$WORK/passerelle.py" "$1" "$WORK/port" & GW_PID=$!
-    for _ in $(seq 50); do [ -s "$WORK/port" ] && break; sleep 0.1; done
-    cat "$WORK/port"
+  # Lancée hors de toute substitution $(…), sorties fermées : sinon la
+  # substitution attendrait la fin du serveur, qui attend sa requête.
+  passerelle() {  # <mode> → PORT, GW_PID
+    rm -f "$WORK/port"; "$PY" "$WORK/passerelle.py" "$1" "$WORK/port" >/dev/null 2>&1 &
+    GW_PID=$!
+    for _ in $(seq 100); do [ -s "$WORK/port" ] && break; sleep 0.1; done
+    PORT="$(cat "$WORK/port")"
   }
-  PORT="$(passerelle fidele)"
-  OUT="$("$PY" "$RELEVE" sceller "$A/releve.json" --empreinte "$EMPREINTE" --passerelle "http://127.0.0.1:$PORT" \
-    --sortie "$A/temoin.json" 2>&1)"; RC=$?; wait "$GW_PID" 2>/dev/null
+  passerelle fidele
+  OUT="$("$PY" "$RELEVE" sceller "$A/releve.json" --client "$TENANT" --empreinte "$EMPREINTE" \
+    --passerelle "http://127.0.0.1:$PORT" --sortie "$A/temoin.json" 2>&1)"; RC=$?; wait "$GW_PID" 2>/dev/null
   check "sceau inscrit par la passerelle"      eq "$RC" 0
   check "transaction annoncée"                 contains "$OUT" "transaction tx-0001"
-  OUT="$(verifier_releve "$A/releve.json" --empreinte "$EMPREINTE" --temoin "$A/temoin.json")"; RC=$?
-  check "relevé et témoin concordent"          eq "$RC" 0
-  check "dit où le sceau est inscrit"          contains "$OUT" "sceau inscrit au consortium : transaction tx-0001"
-  OUT="$(verifier_releve "$A/ev.json" --empreinte "$EMPREINTE" --temoin "$A/temoin.json")"
-  check "relevé altéré face au témoin : refus" contains "$OUT" "n'est pas celui de ce relevé"
-  PORT="$(passerelle autre)"
-  "$PY" "$RELEVE" sceller "$A/releve.json" --empreinte "$EMPREINTE" --passerelle "http://127.0.0.1:$PORT" \
-    --sortie "$A/temoin2.json" >/dev/null 2>&1; RC=$?; wait "$GW_PID" 2>/dev/null
+  passerelle fidele
+  OUT="$(verifier_releve "$A/releve.json" --empreinte "$EMPREINTE" --passerelle "http://127.0.0.1:$PORT")"; RC=$?
+  wait "$GW_PID" 2>/dev/null
+  check "registre interrogé : sceau inscrit"   eq "$RC" 0
+  check "dit ce que le registre répond"        contains "$OUT" "registre interrogé : sceau inscrit, transaction tx-0001"
+  passerelle absent
+  OUT="$(verifier_releve "$A/releve.json" --empreinte "$EMPREINTE" --passerelle "http://127.0.0.1:$PORT")"; RC=$?
+  wait "$GW_PID" 2>/dev/null
+  check "sceau absent du registre : refus"     eq "$RC" 1
+  check "dit que le registre ne le connaît pas" contains "$OUT" "le registre ne connaît pas ce sceau"
+  passerelle autre
+  OUT="$(verifier_releve "$A/releve.json" --empreinte "$EMPREINTE" --passerelle "http://127.0.0.1:$PORT")"; RC=$?
+  wait "$GW_PID" 2>/dev/null
+  check "registre qui répond un autre sceau : refus" eq "$RC" 1
+  check "dit que ce n'est pas ce sceau"        contains "$OUT" "n'est pas ce sceau pour ce client"
+  passerelle autre
+  "$PY" "$RELEVE" sceller "$A/releve.json" --client "$TENANT" --empreinte "$EMPREINTE" \
+    --passerelle "http://127.0.0.1:$PORT" --sortie "$A/temoin2.json" >/dev/null 2>&1; RC=$?; wait "$GW_PID" 2>/dev/null
   check "enregistrement d'un autre sceau : refus" eq "$RC" 1
-  check "aucun témoin écrit"                   test ! -e "$A/temoin2.json"
-  OUT="$("$PY" "$RELEVE" sceller "$A/ev.json" --empreinte "$EMPREINTE" --passerelle "http://127.0.0.1:9" \
-    --sortie "$A/temoin3.json" 2>&1)"; RC=$?
+  check "aucune trace écrite"                  test ! -e "$A/temoin2.json"
+  OUT="$("$PY" "$RELEVE" sceller "$A/ev.json" --client "$TENANT" --empreinte "$EMPREINTE" \
+    --passerelle "http://127.0.0.1:9" --sortie "$A/temoin3.json" 2>&1)"; RC=$?
   check "relevé altéré : jamais scellé"         eq "$RC" 1
   check "dit que rien n'est inscrit"           contains "$OUT" "rien n'est inscrit au consortium"
-  check "adresse de passerelle non http refusée" bash -c "! '$PY' '$RELEVE' sceller '$A/releve.json' --empreinte '$EMPREINTE' --passerelle 'file:///etc/passwd' --sortie '$A/t4.json' >/dev/null 2>&1"
+  check "adresse de passerelle non http refusée" bash -c "! '$PY' '$RELEVE' sceller '$A/releve.json' --client '$TENANT' --empreinte '$EMPREINTE' --passerelle 'file:///etc/passwd' --sortie '$A/t4.json' >/dev/null 2>&1"
 else
   [ -z "${CI:-}" ] || { FAIL=$((FAIL + 1)); echo "  ÉCHEC OpenSSL 3 requis en CI pour le relevé d'ancrage" >&2; }
   echo "  (relevé d'ancrage : OpenSSL 3 absent de ce poste — QOS_OPENSSL —, vérifications sautées)"

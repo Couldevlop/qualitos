@@ -23,6 +23,10 @@ public interface AnchorReadPort {
     /** Tenants ayant des événements non ancrés (pilotage du scheduler). */
     List<UUID> tenantsWithUnanchoredEvents();
 
-    /** Vue minimale d'un reçu pour la vérification (Merkle root + signature). */
-    record ReceiptView(String merkleRoot, String signature) {}
+    /**
+     * Vue d'un reçu pour la vérification : de quoi recalculer son empreinte
+     * chaînée et vérifier la signature qui la couvre (ADR 0161).
+     */
+    record ReceiptView(String merkleRoot, String prevReceiptHash, String receiptHash,
+                       java.time.Instant signedAt, long seqNo, String signature) {}
 }

@@ -3,10 +3,10 @@ package com.openlab.qualitos.quality.blockchain.application;
 import com.openlab.qualitos.crypto.application.HybridSignatureService;
 import com.openlab.qualitos.crypto.domain.model.SignatureEnvelope;
 import com.openlab.qualitos.quality.blockchain.domain.AnchorReadPort;
+import com.openlab.qualitos.quality.blockchain.domain.AnchorReceiptSeal;
 import com.openlab.qualitos.quality.blockchain.domain.AnchorVerificationResult;
 import com.openlab.qualitos.quality.blockchain.domain.MerkleTree;
 
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -58,13 +58,25 @@ public class AnchorVerificationService {
                     "racine Merkle recalculée ≠ reçu (lot altéré)", txRef, receipt.merkleRoot());
         }
 
-        boolean signatureValid = signer.verify(
-                receipt.merkleRoot().getBytes(StandardCharsets.UTF_8),
-                SignatureEnvelope.decode(receipt.signature()));
-        if (!signatureValid) {
+        String recomputedReceipt = AnchorReceiptSeal.receiptHash(
+                receipt.merkleRoot(), receipt.prevReceiptHash(), receipt.signedAt(), receipt.seqNo());
+        if (!recomputedReceipt.equals(receipt.receiptHash())) {
             return AnchorVerificationResult.tampered(
-                    "signature du reçu invalide", txRef, receipt.merkleRoot());
+                    "empreinte du reçu recalculée ≠ reçu (chaînage, date ou rang altérés)",
+                    txRef, receipt.merkleRoot());
         }
-        return AnchorVerificationResult.verified(txRef, receipt.merkleRoot());
+
+        SignatureEnvelope envelope = SignatureEnvelope.decode(receipt.signature());
+        if (signer.verify(AnchorReceiptSeal.signedMessage(tenantId, receipt.receiptHash()), envelope)) {
+            return AnchorVerificationResult.verified(txRef, receipt.merkleRoot());
+        }
+        // Reçu antérieur à l'ADR 0161 : sa signature ne couvrait que la racine. Un
+        // reçu récent ne porte jamais une telle signature, le repli n'ouvre donc
+        // aucune porte à un reçu récent réécrit.
+        if (signer.verify(AnchorReceiptSeal.legacyMessage(receipt.merkleRoot()), envelope)) {
+            return AnchorVerificationResult.verifiedLegacy(txRef, receipt.merkleRoot());
+        }
+        return AnchorVerificationResult.tampered(
+                "signature du reçu invalide", txRef, receipt.merkleRoot());
     }
 }
