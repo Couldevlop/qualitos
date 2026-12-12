@@ -1,6 +1,6 @@
 # ADR 0125 — Un cabinet figure sur un accord : il doit donc nommer quelqu'un de vérifiable
 
-- **Statut** : accepté
+- **Statut** : accepté, partiellement remplacé par [l'ADR 0160](./0160-les-rapports-aux-couleurs-du-cabinet-a-cote-de-celles-du-client.md) (section « Ce que cette décision n'ajoute pas »)
 - **Date** : 2026-11-16
 - **Portée** : cabinets partenaires (domaine, persistance, API, console plateforme)
 - **Revient sur** : la décision de la migration `V11__partner_firms.sql`
@@ -31,6 +31,10 @@ Huit colonnes : `legal_name`, `legal_form`, `vat_number`, `address_line1`,
 `address_line2`, `postal_code`, `city`, `country_code`.
 
 ### Ce que cette décision n'ajoute pas, et pourquoi
+
+> **Remplacé par l'ADR 0160.** Le cabinet porte désormais une couleur et un
+> logo, imprimés sur les rapports qu'il établit en session déléguée chez un client
+> qui l'accepte : la marque a trouvé l'endroit où s'afficher qui lui manquait.
 
 Pas de thème, pas de couleurs, pas de logo, pas de slogan. **Un client a un
 espace à habiller ; un cabinet n'en a pas.** Des colonnes d'image de marque qui

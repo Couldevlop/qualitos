@@ -12828,6 +12828,18 @@ Datos de contacto profesionales</target>
         <source>Le code et l'origine restent ceux de l'inscription.</source>
         <target state="translated">El código y el origen siguen siendo los del registro.</target>
       </trans-unit>
+      <trans-unit id="dmaic.res.report-pick.title" datatype="html">
+        <source>Rapport client : questions à extraire</source>
+        <target state="translated">Informe al cliente: preguntas a exportar</target>
+      </trans-unit>
+      <trans-unit id="dmaic.res.report-pick.intro" datatype="html">
+        <source>Pour chaque phase, extrayez tout, ou décochez les questions à laisser hors du rapport.</source>
+        <target state="translated">Para cada fase, exporte todo o desmarque las preguntas que quiera dejar fuera del informe.</target>
+      </trans-unit>
+      <trans-unit id="dmaic.res.report-pick.ask" datatype="html">
+        <source>Voulez-vous tout extraire ?</source>
+        <target state="translated">¿Desea exportarlo todo?</target>
+      </trans-unit>
       <trans-unit id="nav.admin-dmaic" datatype="html">
         <source>Paramètres DMAIC</source>
         <target state="translated">Parámetros DMAIC</target>
@@ -18950,6 +18962,14 @@ historial de 12 meses</target>
         <source>Équipement supprimé.</source>
         <target state="translated">Equipo eliminado.</target>
       </trans-unit>
+      <trans-unit id="iot.detail.capa-existing" datatype="html">
+        <source>Ce dépassement est déjà couvert par une CAPA ouverte ou en cours : aucune nouvelle n'a été créée.</source>
+        <target state="translated">Esta superación ya está cubierta por una CAPA abierta o en curso: no se ha creado ninguna nueva.</target>
+      </trans-unit>
+      <trans-unit id="iot.detail.capa-existing-link" datatype="html">
+        <source>Voir le dossier</source>
+        <target state="translated">Ver el expediente</target>
+      </trans-unit>
       <trans-unit id="iot.detail.last-signal" datatype="html">
         <source>Dernier signal</source>
         <target state="translated">Última señal</target>
@@ -21317,6 +21337,14 @@ historial de 12 meses</target>
       <trans-unit id="spc.analyze.capa-open-link" datatype="html">
         <source>CAPA ouverte — voir le dossier</source>
         <target state="translated">CAPA abierta — ver expediente</target>
+      </trans-unit>
+      <trans-unit id="spc.analyze.capa-existing" datatype="html">
+        <source>Une CAPA est déjà ouverte ou en cours sur ce KPI : aucune nouvelle n'a été créée.</source>
+        <target state="translated">Ya hay una CAPA abierta o en curso sobre este KPI: no se ha creado ninguna nueva.</target>
+      </trans-unit>
+      <trans-unit id="spc.analyze.capa-existing-link" datatype="html">
+        <source>Voir le dossier</source>
+        <target state="translated">Ver el expediente</target>
       </trans-unit>
       <trans-unit id="spc.analyze.process-state" datatype="html">
         <source>État du procédé</source>
@@ -25694,6 +25722,62 @@ historial de 12 meses</target>
         <source>Rien de renseigné. Un accord d’engagement désignerait ce cabinet par son seul nom d’usage — complétez la fiche pour qu’il nomme quelqu’un de vérifiable.</source>
         <target state="translated">Sin datos. Un acuerdo de colaboración identificaría a este despacho solo por su nombre comercial: complete la ficha para que identifique a alguien verificable.</target>
       </trans-unit>
+      <trans-unit id="platform.firms.block-brand" datatype="html">
+        <source>Marque sur les rapports</source>
+        <target state="translated">Marca en los informes</target>
+      </trans-unit>
+      <trans-unit id="platform.firms.brand-hint" datatype="html">
+        <source>Le logo et la couleur ne s’impriment que sur les rapports établis en session chez un client qui l’a accepté, à côté de l’identité de ce client — jamais à sa place.</source>
+        <target state="translated">El logotipo y el color solo se imprimen en los informes elaborados en sesión en un cliente que lo haya aceptado, junto a la identidad de ese cliente, nunca en su lugar.</target>
+      </trans-unit>
+      <trans-unit id="platform.firms.brand-color" datatype="html">
+        <source>Couleur du cabinet</source>
+        <target state="translated">Color del gabinete</target>
+      </trans-unit>
+      <trans-unit id="platform.firms.brand-color-none" datatype="html">
+        <source>Aucune</source>
+        <target state="translated">Ninguno</target>
+      </trans-unit>
+      <trans-unit id="platform.firms.brand-color-drop" datatype="html">
+        <source>Retirer la couleur</source>
+        <target state="translated">Quitar el color</target>
+      </trans-unit>
+      <trans-unit id="platform.firms.brand-color-note" datatype="html">
+        <source>Une couleur illisible sur le blanc d’un rapport est refusée par le serveur.</source>
+        <target state="translated">El servidor rechaza un color ilegible sobre el blanco de un informe.</target>
+      </trans-unit>
+      <trans-unit id="platform.firms.logo-type" datatype="html">
+        <source>Formats acceptés : PNG ou JPEG — le logo s’imprime dans des rapports PDF.</source>
+        <target state="translated">Formatos aceptados: PNG o JPEG; el logotipo se imprime en informes PDF.</target>
+      </trans-unit>
+      <trans-unit id="platform.firms.logo-hint" datatype="html">
+        <source>PNG ou JPEG, 512 Ko au plus.</source>
+        <target state="translated">PNG o JPEG, 512 KB como máximo.</target>
+      </trans-unit>
+      <trans-unit id="platform.firms.brand-failed" datatype="html">
+        <source>La fiche est enregistrée, mais pas la marque du cabinet.</source>
+        <target state="translated">La ficha se ha guardado, pero no la marca del gabinete.</target>
+      </trans-unit>
+      <trans-unit id="partner.access.cobranding-label" datatype="html">
+        <source>Rapports aux couleurs du cabinet</source>
+        <target state="translated">Informes con los colores del gabinete</target>
+      </trans-unit>
+      <trans-unit id="partner.access.cobranding-help" datatype="html">
+        <source>Les rapports signés qu’un consultant de ce cabinet établit chez vous porteront son logo et sa couleur, à côté de votre identité — jamais à sa place.</source>
+        <target state="translated">Los informes firmados que un consultor de este gabinete elabore en su organización llevarán su logotipo y su color, junto a su identidad, nunca en su lugar.</target>
+      </trans-unit>
+      <trans-unit id="partner.access.cobranding-on" datatype="html">
+        <source>Les rapports établis par ce cabinet chez vous porteront sa marque, à côté de la vôtre.</source>
+        <target state="translated">Los informes elaborados por este gabinete en su organización llevarán su marca, junto a la suya.</target>
+      </trans-unit>
+      <trans-unit id="partner.access.cobranding-off" datatype="html">
+        <source>Les rapports établis par ce cabinet ne porteront plus sa marque.</source>
+        <target state="translated">Los informes elaborados por este gabinete ya no llevarán su marca.</target>
+      </trans-unit>
+      <trans-unit id="partner.access.cobranding-failed" datatype="html">
+        <source>Le choix n’a pas pu être enregistré.</source>
+        <target state="translated">No se ha podido guardar la elección.</target>
+      </trans-unit>
       <trans-unit id="pdca.detail.col-evidence" datatype="html">
         <source>Preuve</source>
         <target state="translated">Prueba</target>
@@ -27249,6 +27333,18 @@ historial de 12 meses</target>
       <trans-unit id="platform.audit.act.engagement-revoked" datatype="html">
         <source>Accès retiré à un cabinet</source>
         <target state="translated">Acceso retirado a un despacho</target>
+      </trans-unit>
+      <trans-unit id="platform.audit.act.session-opened" datatype="html">
+        <source>Session déléguée ouverte</source>
+        <target state="translated">Sesión delegada abierta</target>
+      </trans-unit>
+      <trans-unit id="platform.audit.act.session-closed" datatype="html">
+        <source>Session déléguée quittée</source>
+        <target state="translated">Sesión delegada cerrada</target>
+      </trans-unit>
+      <trans-unit id="platform.audit.act.session-revoked" datatype="html">
+        <source>Session déléguée reprise par le client</source>
+        <target state="translated">Sesión delegada retirada por el cliente</target>
       </trans-unit>
       <trans-unit id="platform.audit.act.exported" datatype="html">
         <source>Dossier d'audit exporté</source>
@@ -33358,6 +33454,10 @@ historial de 12 meses</target>
         <source>CAPA préventive ouverte — voir le dossier</source>
         <target state="translated">CAPA preventiva abierta — ver expediente</target>
       </trans-unit>
+      <trans-unit id="spc.forecast.capa-existing" datatype="html">
+        <source>Une CAPA est déjà ouverte ou en cours sur cette annonce : aucune nouvelle n'a été créée.</source>
+        <target state="translated">Ya hay una CAPA abierta o en curso sobre esta previsión: no se ha creado ninguna nueva.</target>
+      </trans-unit>
       <trans-unit id="spc.forecast.col-step" datatype="html">
         <source>Période</source>
         <target state="translated">Periodo</target>
@@ -34923,8 +35023,8 @@ historial de 12 meses</target>
         <target state="translated">Cláusulas reutilizables</target>
       </trans-unit>
       <trans-unit id="standards-extras.tile.shared-hint" datatype="html">
-        <source>Clauses dont la preuve vaut pour au moins une autre norme (lien « Équivalente » ou « Couvre »).</source>
-        <target state="translated">Cláusulas cuya evidencia sirve para al menos otra norma (vínculo «Equivalente» o «Cubre»).</target>
+        <source>Clauses reliées à au moins une autre norme par un lien « Équivalente » ou « Couvre » du catalogue des correspondances entre clauses — pas par vos preuves.</source>
+        <target state="translated">Cláusulas vinculadas al menos a otra norma por un vínculo «Equivalente» o «Cubre» del catálogo de correspondencias entre cláusulas, no por sus propias evidencias.</target>
       </trans-unit>
       <trans-unit id="standards-extras.tile.standards" datatype="html">
         <source>Normes comparées</source>

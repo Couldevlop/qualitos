@@ -108,4 +108,62 @@
     <input matInput formControlName="contactPhone" maxlength="32" data-test="cabinet-edit-telephone">
   </mat-form-field>
 
+  <!-- ===== Sa marque sur les rapports (ADR 0160) ===== -->
+  <h3 class="bloc" i18n="@@platform.firms.block-brand">Marque sur les rapports</h3>
+
+  <p class="aide" i18n="@@platform.firms.brand-hint">
+    Le logo et la couleur ne s’impriment que sur les rapports établis en session chez un client
+    qui l’a accepté, à côté de l’identité de ce client — jamais à sa place.
+  </p>
+
+  <div class="couleurs full">
+    <label class="couleur">
+      <span class="couleur__nom" i18n="@@platform.firms.brand-color">Couleur du cabinet</span>
+      <span class="couleur__pastille">
+        <input type="color" formControlName="brandColor" data-test="cabinet-edit-couleur">
+      </span>
+      <!-- Tant que rien n'est choisi, le champ natif affiche du NOIR : sans ce
+           mot, l'ecran laisse croire que le noir a ete retenu. -->
+      <code class="couleur__code" *ngIf="form.controls.brandColor.value as hex; else couleurAucune"
+            data-test="cabinet-edit-couleur-code">{{ hex }}</code>
+      <ng-template #couleurAucune>
+        <span class="couleur__code couleur__code--defaut"
+              i18n="@@platform.firms.brand-color-none">Aucune</span>
+      </ng-template>
+    </label>
+    <button mat-button type="button" *ngIf="form.controls.brandColor.value" (click)="retirerCouleur()"
+            data-test="cabinet-edit-couleur-retirer" i18n="@@platform.firms.brand-color-drop">Retirer la couleur</button>
+    <p class="couleurs__note" i18n="@@platform.firms.brand-color-note">Une couleur illisible sur le blanc d’un rapport est refusée par le serveur.</p>
+  </div>
+
+  <div class="logo full">
+    <label class="logo__choix">
+      <mat-icon aria-hidden="true">add_photo_alternate</mat-icon>
+      <span i18n="@@admin.clients.logo">Logo</span>
+      <!-- Le champ natif reste dans l'arbre, il n'est que masque a l'oeil :
+           c'est lui qui porte le clavier, le focus et le lecteur d'ecran. -->
+      <input type="file" accept="image/png,image/jpeg" (change)="pickLogo($event)"
+             data-test="cabinet-edit-logo">
+    </label>
+    <p class="logo__nom" *ngIf="logoName" data-test="cabinet-edit-logo-nom">
+      {{ logoName }}
+      <button mat-icon-button type="button" (click)="clearLogo()"
+              i18n-aria-label="@@admin.clients.logo-remove" aria-label="Retirer le logo">
+        <mat-icon>close</mat-icon>
+      </button>
+    </p>
+    <p class="logo__present" *ngIf="logoDejaLa && !logoName && !logoRetire">
+      <span i18n="@@platform.clients.logo-present">Un logo est déjà en place.</span>
+      <button mat-button type="button" (click)="retirerLogo()" data-test="cabinet-edit-logo-retirer"
+              i18n="@@platform.clients.logo-drop">Le retirer</button>
+    </p>
+    <p class="logo__present" *ngIf="logoRetire" data-test="cabinet-edit-logo-retire">
+      <span i18n="@@platform.clients.logo-dropped">Le logo sera retiré à l'enregistrement.</span>
+      <button mat-button type="button" (click)="annulerRetrait()"
+              i18n="@@common.cancel">Annuler</button>
+    </p>
+    <p class="logo__erreur" *ngIf="logoError" role="alert" data-test="cabinet-edit-logo-erreur">{{ logoError }}</p>
+    <p class="logo__aide" i18n="@@platform.firms.logo-hint">PNG ou JPEG, 512 Ko au plus.</p>
+  </div>
+
 </qos-form-dialog>

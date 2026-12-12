@@ -1,6 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { Observable, of } from 'rxjs';
+import { switchMap } from 'rxjs/operators';
 
 import { safeErrorMessage } from '../../../core/http/error-message';
 import { PartnerService } from '../../../core/partner/partner.service';
@@ -11,7 +13,7 @@ import { TenantSummary } from '../../../features/admin/admin.types';
 import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog/confirm-dialog.component';
 import { ClientsService } from '../../clients.service';
 import {
-  FirmEditDialogComponent, FirmEditResult
+  FirmBrandingChange, FirmEditDialogComponent, FirmEditResult
 } from '../firm-edit-dialog/firm-edit-dialog.component';
 import {
   FirmMailDialogComponent, FirmMailDialogData
@@ -231,19 +233,46 @@ export class PartnerFirmsComponent implements OnInit {
     this.dialog.open<FirmEditDialogComponent, PartnerFirm, FirmEditResult>(
       FirmEditDialogComponent,
       { data: cabinet, panelClass: 'qos-dialog-panel', autoFocus: 'first-tabbable' }
-    ).afterClosed().subscribe(fiche => {
-      if (!fiche) return;
+    ).afterClosed().subscribe(resultat => {
+      if (!resultat) return;
+      const { branding, ...fiche } = resultat;
       this.busy = true;
       this.partner.updateFirm(cabinet.id, fiche).subscribe({
         next: maj => {
           this.firms = this.firms.map(f => f.id === maj.id ? maj : f);
-          this.busy = false;
-          this.snack.open($localize`:@@platform.firms.saved:Fiche du cabinet mise à jour.`,
-            undefined, { duration: 4000 });
+          if (!branding) {
+            this.busy = false;
+            this.snack.open($localize`:@@platform.firms.saved:Fiche du cabinet mise à jour.`,
+              undefined, { duration: 4000 });
+            return;
+          }
+          this.marque(cabinet.id, branding);
         },
         error: (err: unknown) => this.echec(err,
           $localize`:@@platform.firms.save-failed:La fiche du cabinet n’a pas pu être enregistrée.`)
       });
+    });
+  }
+
+  /**
+   * La marque du cabinet sur les rapports (ADR 0160) : la couleur, puis le
+   * logo, chacun par sa route. La fiche est déjà enregistrée à ce stade : un
+   * refus de la marque le dit sans laisser croire que la fiche est perdue.
+   */
+  private marque(firmId: string, branding: FirmBrandingChange): void {
+    const couleur$: Observable<unknown> = branding.brandColor === undefined
+      ? of(null) : this.partner.setFirmBrandColor(firmId, branding.brandColor);
+    const logo$: Observable<unknown> = branding.logo === undefined
+      ? of(null)
+      : (branding.logo ? this.partner.saveFirmLogo(firmId, branding.logo) : this.partner.deleteFirmLogo(firmId));
+    couleur$.pipe(switchMap(() => logo$)).subscribe({
+      next: () => {
+        this.busy = false;
+        this.snack.open($localize`:@@platform.firms.saved:Fiche du cabinet mise à jour.`,
+          undefined, { duration: 4000 });
+      },
+      error: (err: unknown) => this.echec(err,
+        $localize`:@@platform.firms.brand-failed:La fiche est enregistrée, mais pas la marque du cabinet.`)
     });
   }
 

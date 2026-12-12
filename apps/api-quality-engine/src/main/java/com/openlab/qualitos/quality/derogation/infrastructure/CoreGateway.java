@@ -9,6 +9,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.util.Optional;
 
@@ -44,6 +46,9 @@ import java.util.Optional;
  */
 @Component
 public class CoreGateway {
+
+    /** L'en-tête du jeton de délégation (ADR 0158), propagé tel que reçu. */
+    static final String DELEGATION_HEADER = "X-Qualitos-Delegation";
 
     private final String baseUrl;
     private final RestClient client;
@@ -126,9 +131,28 @@ public class CoreGateway {
         return Optional.empty();
     }
 
-    /** L'en-tête d'autorisation à poser sur un appel sortant. */
+    /**
+     * L'en-tête d'autorisation à poser sur un appel sortant.
+     *
+     * <p>En session déléguée (ADR 0158), le jeton Keycloak du consultant ne porte
+     * pas de client : le jeton de délégation de la requête est propagé avec lui,
+     * pour qu'{@code api-core} pose le même client que le moteur, après sa
+     * propre vérification.
+     */
     void autoriser(HttpHeaders entetes) {
         entetes.setBearerAuth(jetonPropage().orElseThrow(() -> new DerogationMailException(
                 "Aucun jeton à propager : cet appel doit partir d'une requête authentifiée.")));
+        delegationPropagee().ifPresent(d -> entetes.set(DELEGATION_HEADER, d));
+    }
+
+    /** Le jeton de délégation de la requête en cours, s'il y en a un. */
+    Optional<String> delegationPropagee() {
+        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
+            String valeur = attrs.getRequest().getHeader(DELEGATION_HEADER);
+            if (valeur != null && !valeur.isBlank()) {
+                return Optional.of(valeur.strip());
+            }
+        }
+        return Optional.empty();
     }
 }

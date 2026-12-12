@@ -6,6 +6,7 @@
 #   ./infra/onprem/compose/qualitos-compose.sh licence  qualitos.conf
 #   ./infra/onprem/compose/qualitos-compose.sh sauvegarder qualitos.conf
 #   ./infra/onprem/compose/qualitos-compose.sh etat     qualitos.conf
+#   ./infra/onprem/compose/qualitos-compose.sh restaurer qualitos.conf <AAAA-MM-JJ>
 #
 # Site sans Internet : QOS_BUNDLE=<dossier du paquet hors ligne> (ADR 0085). Le
 # paquet est vérifié (signature de l'éditeur, empreintes) avant tout chargement.
@@ -35,12 +36,12 @@ ko()   { printf '  \033[31m✗\033[0m %s\n' "$*" >&2; ERRORS=$((ERRORS + 1)); }
 ERRORS=0
 WARNINGS=0
 
-usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 
 CMD="${1:-}"; CONF="${2:-}"; VERSION="${3:-}"
 [ -n "$CMD" ] && [ -n "$CONF" ] || usage
 case "$CMD" in
-  installer) [ -n "$VERSION" ] || usage ;;
+  installer|restaurer) [ -n "$VERSION" ] || usage ;;
   verifier|licence|sauvegarder|etat) ;;
   *) usage ;;
 esac
@@ -407,6 +408,106 @@ configurer_keycloak() {
   fi
 }
 
+# ============================================================= restaurer ====
+# Le pendant des vidages quotidiens (ADR 0084) : remet les quatre bases
+# (qualitos_core, qualitos_quality, qualitos_iot, keycloak) et les rôles dans
+# l'état du vidage d'un jour donné.
+#
+# Ce que la commande ne restaure PAS, et pourquoi :
+#   - les pièces jointes (volume MinIO) : elles ne sont pas dans les vidages
+#     locaux. Seule la copie hors serveur (profil « hors-site ») les contient ;
+#     leur retour est décrit dans le runbook client, pas automatisé ici ;
+#   - l'index documentaire de l'IA (Qdrant) : il n'est pas sauvegardé. Il se
+#     reconstitue en réindexant les documents.
+#
+# Déroulé : contrôle du vidage → confirmation → copie du vidage choisi à part →
+# vidage de sûreté de l'état courant → arrêt de l'application → rôles → bases
+# → redémarrage. Le vidage de sûreté est pris APRÈS la mise à part : s'il porte
+# la date du jour, il ne peut pas écraser le vidage qu'on restaure.
+RESTORE_DBS="qualitos_core qualitos_quality qualitos_iot keycloak"
+
+restaurer() {
+  local jour="$VERSION" bk staging db taille
+  case "$jour" in
+    [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
+    *) echo "date attendue au format AAAA-MM-JJ : « $jour »" >&2; exit 2 ;;
+  esac
+  [ -f "$DIR/.env" ] || { echo "aucune installation dans $DIR" >&2; exit 1; }
+  bk="$(env_get QOS_BACKUP_DIR)"
+  case "$bk" in
+    '') bk="$DIR/sauvegardes" ;;
+    /*) ;;
+    *) bk="$DIR/${bk#./}" ;;
+  esac
+
+  say "1/5 Contrôle du vidage du $jour"
+  [ -d "$bk/$jour" ] || { echo "aucun vidage du $jour dans $bk (ls $bk)" >&2; exit 1; }
+  [ -s "$bk/$jour/globals.sql" ] || { echo "rôles absents du vidage : $bk/$jour/globals.sql" >&2; exit 1; }
+  for db in $RESTORE_DBS; do
+    [ -f "$bk/$jour/$db.dump" ] || { echo "vidage incomplet : $db.dump manque" >&2; exit 1; }
+    taille="$(wc -c < "$bk/$jour/$db.dump" | tr -d ' ')"
+    # Même seuil que la sauvegarde : en dessous, c'est un échec, pas une base vide.
+    [ "$taille" -gt 1024 ] || { echo "vidage vide pour $db ($taille octets) : refusé" >&2; exit 1; }
+    ok "$db : $taille octets"
+  done
+
+  say "2/5 Confirmation"
+  echo "  Toutes les données saisies depuis le $jour seront PERDUES."
+  if [ "${QOS_CONFIRMER:-}" != oui ]; then
+    local reponse=""
+    # Seulement face à un terminal : lancée par un script, sans QOS_CONFIRMER=oui,
+    # la commande s'arrête au lieu d'attendre une réponse qui ne viendra pas.
+    if [ -t 0 ]; then
+      printf '  Tapez RESTAURER pour continuer : ' >&2
+      read -r reponse || reponse=""
+    fi
+    [ "$reponse" = RESTAURER ] || { echo "restauration abandonnée : rien n'a été modifié" >&2; exit 1; }
+  fi
+
+  staging="restauration-$(date -u +%Y%m%dT%H%M%SZ)"
+  mkdir -p "$bk/$staging"
+  cp -p "$bk/$jour/globals.sql" "$bk/$staging/"
+  for db in $RESTORE_DBS; do cp -p "$bk/$jour/$db.dump" "$bk/$staging/"; done
+  ok "vidage du $jour mis à part : $bk/$staging"
+
+  say "3/5 Vidage de sûreté de l'état actuel"
+  if dc exec -T backup sh /backup.sh une-fois; then ok "état actuel vidé — on peut revenir en arrière"
+  else
+    echo "le vidage de sûreté a échoué : restauration arrêtée, rien n'a été modifié" >&2
+    exit 1
+  fi
+
+  say "4/5 Restauration des bases"
+  local apps
+  apps="$(dc config --services | grep -v -x -e postgres -e backup -e backup-offsite || true)"
+  # shellcheck disable=SC2086  # liste de services, un mot chacun
+  [ -z "$apps" ] || dc stop $apps
+  ok "application arrêtée"
+  # Les rôles d'abord : les bases restaurées leur appartiennent. Sur ce serveur
+  # ils existent déjà, d'où les erreurs « existe déjà » qui ne sont pas fatales.
+  dc exec -T backup psql -h postgres -U qualitos -d postgres -q -f "/backups/$staging/globals.sql" \
+    >/dev/null 2>&1 || true
+  for db in $RESTORE_DBS; do
+    dc exec -T backup dropdb -h postgres -U qualitos --if-exists --force "$db"
+    dc exec -T backup pg_restore -h postgres -U qualitos -d postgres -C --exit-on-error \
+      "/backups/$staging/$db.dump"
+    ok "$db restaurée"
+  done
+
+  say "5/5 Redémarrage"
+  dc up -d
+  wait_healthy keycloak 600
+  dc ps
+  cat <<EOF
+
+Bases remises à l'état du $jour.
+Vidage restauré    : $bk/$staging
+État d'avant       : le vidage de sûreté du $(date -u +%F) dans $bk
+Pièces jointes     : NON restaurées par cette commande (voir le runbook client).
+Index IA (Qdrant)  : à reconstituer en réindexant les documents.
+EOF
+}
+
 # ================================================================ main ====
 case "$CMD" in
   verifier) verifier ;;
@@ -425,4 +526,5 @@ case "$CMD" in
     fi
     ;;
   etat) dc ps ;;
+  restaurer) restaurer ;;
 esac

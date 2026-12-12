@@ -14,8 +14,9 @@ import java.util.List;
  * d'avant nommait chaque rubrique dans sa signature : ajouter une question au
  * rapport demandait alors de toucher le modèle, le service ET le moteur.
  *
- * <p>Ce que la fiche porte d'obligatoire se retrouve ici en entier : toutes les
- * questions du catalogue, par étape, dans l'ordre du catalogue. Ce qui est
+ * <p>Ce que la fiche porte d'obligatoire se retrouve ici : les questions du
+ * catalogue, par étape, dans l'ordre du catalogue, moins celles que l'on a
+ * choisi d'écarter du rapport. Ce qui est
  * facultatif — les trois synthèses, les études, la cause racine — n'apparaît
  * que renseigné.
  */

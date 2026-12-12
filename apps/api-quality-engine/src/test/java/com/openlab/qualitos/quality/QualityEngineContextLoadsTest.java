@@ -98,4 +98,15 @@ class QualityEngineContextLoadsTest {
         assertThat(context.getBeanNamesForType(
                 org.springframework.boot.mail.health.MailHealthIndicator.class)).isEmpty();
     }
+
+    /**
+     * La session déléguée (ADR 0158) : la porte la lit par un fournisseur
+     * optionnel, pour les tranches web. Absente du contexte réel, toute requête
+     * déléguée répondrait 503 — fermé, mais hors service.
+     */
+    @Test
+    void laSessionDelegueeEstCableeDansLeContexteReel() {
+        assertThat(context.getBeansOfType(
+                com.openlab.qualitos.quality.delegation.application.DelegatedRequestService.class)).hasSize(1);
+    }
 }

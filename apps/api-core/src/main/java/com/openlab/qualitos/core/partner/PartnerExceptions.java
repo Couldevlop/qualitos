@@ -67,6 +67,13 @@ public final class PartnerExceptions {
         }
     }
 
+    /** Un seul cabinet porte l'equipe de l'editeur (ADR 0158 §7). */
+    public static class PublisherFirmAlreadyExists extends RuntimeException {
+        public PublisherFirmAlreadyExists() {
+            super("Un cabinet porte deja l'equipe de l'editeur : il ne peut y en avoir qu'un.");
+        }
+    }
+
     /** On a demande un acces que l'accord n'ouvre pas. */
     public static class AccessNotGranted extends RuntimeException {
         public AccessNotGranted(String detail) {

@@ -42,7 +42,10 @@ public final class PartnerDto {
                     message = "code pays attendu sur deux lettres (ISO 3166-1)")
             String countryCode,
             @Email @Size(max = 254) String contactEmail,
-            @Size(max = 32) String contactPhone
+            @Size(max = 32) String contactPhone,
+            // Nul vaut PARTNER : un cabinet ordinaire. PUBLISHER designe l'equipe
+            // de l'editeur, qui entre chez un client sur son accord (ADR 0158 §7).
+            FirmKind kind
     ) {}
 
     public record FirmResponse(
@@ -63,7 +66,8 @@ public final class PartnerDto {
             boolean active,
             long consultantCount,
             long grantedCount,
-            Instant createdAt
+            Instant createdAt,
+            FirmKind kind
     ) {
         static FirmResponse from(PartnerFirm firm, long consultants, long granted) {
             return new FirmResponse(firm.getId(), firm.getSlug(), firm.getName(),
@@ -71,7 +75,7 @@ public final class PartnerDto {
                     firm.getVatNumber(), firm.getAddressLine1(), firm.getAddressLine2(),
                     firm.getPostalCode(), firm.getCity(), firm.getCountryCode(),
                     firm.getContactEmail(), firm.getContactPhone(),
-                    firm.isActive(), consultants, granted, firm.getCreatedAt());
+                    firm.isActive(), consultants, granted, firm.getCreatedAt(), firm.getKind());
         }
     }
 
@@ -123,6 +127,7 @@ public final class PartnerDto {
             String tenantName,
             UUID firmId,
             String firmName,
+            FirmKind firmKind,
             EngagementScope scope,
             EngagementStatus status,
             LocalDate startsOn,
@@ -134,10 +139,11 @@ public final class PartnerDto {
             Instant decidedAt,
             Instant revokedAt
     ) {
-        static EngagementResponse from(PartnerEngagement e, String tenantName, String firmName,
+        static EngagementResponse from(PartnerEngagement e, String tenantName, PartnerFirm firm,
                                        LocalDate today) {
             return new EngagementResponse(e.getId(), e.getTenantId(), tenantName,
-                    e.getFirmId(), firmName, e.getScope(), e.getStatus(),
+                    e.getFirmId(), firm == null ? null : firm.getName(),
+                    firm == null ? null : firm.getKind(), e.getScope(), e.getStatus(),
                     e.getStartsOn(), e.getEndsOn(), e.getPurpose(),
                     e.opensAccessOn(today), e.getProposedAt(), e.getDecidedAt(), e.getRevokedAt());
         }

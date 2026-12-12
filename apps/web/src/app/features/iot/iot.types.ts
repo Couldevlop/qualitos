@@ -117,6 +117,11 @@ export interface TelemetryResponse {
   source: IotProtocol;
   recordedAt: string;
   ingestedAt: string;
+  /**
+   * À l'ingestion seulement : dossier ouvert ou en cours qui couvrait déjà ce
+   * dépassement, quand il a empêché d'en ouvrir un second.
+   */
+  existingCapaId?: string | null;
 }
 
 export type TelemetryPage = SpringPage<TelemetryResponse>;

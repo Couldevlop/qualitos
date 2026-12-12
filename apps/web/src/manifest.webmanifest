@@ -1,7 +1,7 @@
 {
   "name": "QualitOS — Quality Operating System",
   "short_name": "QualitOS",
-  "description": "One platform. Five methods. Every industry. Zero compromise.",
+  "description": "One platform. Many methods. Every industry. Zero compromise.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#102a43",

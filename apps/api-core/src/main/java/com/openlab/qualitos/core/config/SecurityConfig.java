@@ -1,5 +1,7 @@
 package com.openlab.qualitos.core.config;
 
+import com.openlab.qualitos.core.delegation.application.DelegationService;
+import com.openlab.qualitos.core.delegation.web.DelegatedRequestFilter;
 import com.openlab.qualitos.core.externalaccess.web.ExternalAccessDeadlineFilter;
 import com.openlab.qualitos.core.security.TenantJwtFilter;
 import com.openlab.qualitos.core.user.MemberProvisioning;
@@ -68,7 +70,9 @@ public class SecurityConfig {
         CorsConfiguration cfg = new CorsConfiguration();
         cfg.setAllowedOrigins(Arrays.asList(allowedOriginsCsv.split(",")));
         cfg.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE","OPTIONS"));
-        cfg.setAllowedHeaders(List.of("Authorization","Content-Type","Accept","X-Requested-With","X-Tenant-Id","X-Correlation-Id"));
+        cfg.setAllowedHeaders(List.of("Authorization","Content-Type","Accept","X-Requested-With","X-Tenant-Id","X-Correlation-Id",
+                // Le jeton de délégation, à côté du jeton Keycloak (ADR 0158).
+                "X-Qualitos-Delegation"));
         cfg.setExposedHeaders(List.of("Location","X-Correlation-Id"));
         cfg.setAllowCredentials(true);
         cfg.setMaxAge(3600L);
@@ -92,6 +96,7 @@ public class SecurityConfig {
                                                    @org.springframework.beans.factory.annotation.Qualifier("corsConfigurationSource")
                                                    CorsConfigurationSource corsSource,
                                                    ObjectProvider<MemberProvisioning> provisioning,
+                                                   ObjectProvider<DelegationService> delegation,
                                                    ObjectProvider<Clock> clocks) throws Exception {
         http
             .cors(cors -> cors.configurationSource(corsSource))
@@ -101,6 +106,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // CORS preflight: doit passer sans token.
                 .requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll()
+                // Session déléguée (ADR 0158) : hors de la lecture de l'annuaire,
+                // rien, sur le chemin même que route le DispatcherServlet.
+                .requestMatchers(DelegatedRequestFilter.outsideDelegatedSurface()).denyAll()
                 // Endpoints publics
                 // /actuator/health/** et non /actuator/health : les sondes Kubernetes interrogent
                 //   les groupes /actuator/health/readiness et /actuator/health/liveness, qui
@@ -139,6 +147,10 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/partner-access/**")
                     .hasAnyRole("ADMIN", "ADMIN_TENANT")
                 .requestMatchers("/api/v1/partner/**").hasRole("CONSULTANT")
+                // Introspection d'une requête déléguée (ADR 0158 §4) : appelée par
+                // le moteur avec les jetons de la requête qu'il sert. Le service
+                // vérifie lui-même que le jeton de délégation est celui du compte.
+                .requestMatchers("/api/v1/delegation/**").authenticated()
                 // Tout le reste nécessite une authentification
                 .anyRequest().authenticated()
             )
@@ -154,7 +166,10 @@ public class SecurityConfig {
                     BearerTokenAuthenticationFilter.class)
             // L'annuaire se remplit à la première connexion (ADR 0093) : APRÈS la
             // validation du jeton, jamais sur un jeton refusé.
-            .addFilterAfter(new MemberProvisioningFilter(provisioning), BearerTokenAuthenticationFilter.class);
+            .addFilterAfter(new MemberProvisioningFilter(provisioning), BearerTokenAuthenticationFilter.class)
+            // Une requête déléguée n'ouvre ici que la lecture de l'annuaire
+            // (ADR 0158 §5) : posé après la validation du jeton Keycloak.
+            .addFilterAfter(new DelegatedRequestFilter(delegation), BearerTokenAuthenticationFilter.class);
 
         return http.build();
     }

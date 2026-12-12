@@ -1,6 +1,7 @@
 package com.openlab.qualitos.quality.spc;
 
 import com.openlab.qualitos.quality.aigateway.AiGatewayClient;
+import com.openlab.qualitos.quality.capa.CapaCase;
 import com.openlab.qualitos.quality.capa.CapaCaseRepository;
 import com.openlab.qualitos.quality.capa.CapaCriticity;
 import com.openlab.qualitos.quality.capa.CapaDto;
@@ -19,6 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -82,14 +84,14 @@ public class SpcService {
         }
         SpcDto.AnalyzeResponse analysis = toResponse(ai.detectSpc(series.values(), null, null));
 
-        UUID capaId = (openCapa && analysis.outOfControl())
+        CapaDecision capa = (openCapa && analysis.outOfControl())
                 ? openCapaForDrift(series, analysis)
-                : null;
+                : CapaDecision.NONE;
 
         List<String> periods = series.periods().stream().map(Instant::toString).toList();
         return new SpcDto.KpiSpcResponse(
                 series.kpiId(), series.code(), series.name(), series.unit(),
-                periods, series.values(), analysis, capaId);
+                periods, series.values(), analysis, capa.capaId(), capa.existingCapaId());
     }
 
     // ---- prévision de sortie des limites (§6.5) ----
@@ -124,31 +126,33 @@ public class SpcService {
         SpcDto.ForecastResponse forecast =
                 toForecast(ai.forecastSpc(series.values(), horizon, null, null, null));
 
-        UUID capaId = (openCapa && forecast.willBreach())
+        CapaDecision capa = (openCapa && forecast.willBreach())
                 ? openCapaForPredictedDrift(series, forecast)
-                : null;
+                : CapaDecision.NONE;
 
         List<String> periods = series.periods().stream().map(Instant::toString).toList();
         return new SpcDto.KpiForecastResponse(
                 series.kpiId(), series.code(), series.name(), series.unit(),
-                periods, series.values(), forecast, capaId);
+                periods, series.values(), forecast, capa.capaId(), capa.existingCapaId());
     }
 
     /**
-     * Ouvre une CAPA PRÉVENTIVE sur dérive annoncée, ou {@code null} si une CAPA
-     * active couvre déjà cette annonce.
+     * Ouvre une CAPA PRÉVENTIVE sur dérive annoncée ; si une CAPA active couvre
+     * déjà cette annonce, n'en ouvre pas et rend ce dossier-là.
      *
      * <p>La criticité suit la confiance de la prévision, et non le risque : annoncer
      * « critique » sur une série de cinq points mobiliserait sur un chiffre que le
      * modèle lui-même ne tient pas.
      */
-    private UUID openCapaForPredictedDrift(KpiDto.SpcSeries series,
-                                           SpcDto.ForecastResponse forecast) {
+    private CapaDecision openCapaForPredictedDrift(KpiDto.SpcSeries series,
+                                                   SpcDto.ForecastResponse forecast) {
         UUID tenantId = UUID.fromString(TenantContext.getTenantId());
         String sourceRef = "kpi:" + series.kpiId() + ":forecast";
-        if (capaCaseRepo.existsByTenantIdAndSourceTypeAndSourceRefAndStatusIn(
-                tenantId, CapaSourceType.SPC_ALERT, sourceRef, ACTIVE_CAPA_STATUSES)) {
-            return null; // une CAPA active couvre déjà cette annonce
+        Optional<UUID> existant = activeCapa(tenantId, sourceRef);
+        if (existant.isPresent()) {
+            // Une CAPA active couvre déjà cette annonce : on le dit, pour que
+            // l'écran renvoie vers elle au lieu de se taire.
+            return CapaDecision.existing(existant.get());
         }
         String cote = "lower".equals(forecast.side()) ? "inférieure" : "supérieure";
         String title = "SPC — dérive annoncée sur le KPI " + series.code();
@@ -164,7 +168,7 @@ public class SpcService {
         CapaDto.CaseResponse capa = capaService.createCase(new CapaDto.CreateCaseRequest(
                 title, description, CapaType.PREVENTIVE, criticityOf(forecast),
                 CapaSourceType.SPC_ALERT, sourceRef, series.ownerId(), null, null));
-        return capa.id();
+        return CapaDecision.opened(capa.id());
     }
 
     /** Confiance de la prévision → criticité : haute→HIGH, moyenne→MEDIUM, basse→LOW. */
@@ -219,13 +223,19 @@ public class SpcService {
                 dbl(p.get("p_breach")))).toList();
     }
 
-    /** Ouvre une CAPA SPC_ALERT sur dérive, ou {@code null} si une CAPA active existe déjà. */
-    private UUID openCapaForDrift(KpiDto.SpcSeries series, SpcDto.AnalyzeResponse analysis) {
+    /**
+     * Ouvre une CAPA SPC_ALERT sur dérive ; si une CAPA active couvre déjà ce
+     * KPI, n'en ouvre pas et rend ce dossier-là.
+     */
+    private CapaDecision openCapaForDrift(KpiDto.SpcSeries series, SpcDto.AnalyzeResponse analysis) {
         UUID tenantId = UUID.fromString(TenantContext.getTenantId());
         String sourceRef = "kpi:" + series.kpiId();
-        if (capaCaseRepo.existsByTenantIdAndSourceTypeAndSourceRefAndStatusIn(
-                tenantId, CapaSourceType.SPC_ALERT, sourceRef, ACTIVE_CAPA_STATUSES)) {
-            return null; // une CAPA active couvre déjà ce KPI
+        Optional<UUID> existant = activeCapa(tenantId, sourceRef);
+        if (existant.isPresent()) {
+            // Une CAPA active couvre déjà ce KPI : en ouvrir une seconde à chaque
+            // analyse noierait le vrai dans une pile de doublons. On le dit, pour
+            // que l'écran renvoie vers elle au lieu de se taire.
+            return CapaDecision.existing(existant.get());
         }
         String rules = analysis.violations().stream().map(SpcDto.Violation::rule).distinct()
                 .reduce((a, b) -> a + ", " + b).orElse("—");
@@ -237,7 +247,31 @@ public class SpcService {
         CapaDto.CaseResponse capa = capaService.createCase(new CapaDto.CreateCaseRequest(
                 title, description, CapaType.CORRECTIVE, worstCriticity(analysis),
                 CapaSourceType.SPC_ALERT, sourceRef, series.ownerId(), null, null));
-        return capa.id();
+        return CapaDecision.opened(capa.id());
+    }
+
+    /** Le dossier SPC_ALERT ouvert ou en cours le plus récent pour cette origine. */
+    private Optional<UUID> activeCapa(UUID tenantId, String sourceRef) {
+        return capaCaseRepo
+                .findFirstByTenantIdAndSourceTypeAndSourceRefAndStatusInOrderByCreatedAtDesc(
+                        tenantId, CapaSourceType.SPC_ALERT, sourceRef, ACTIVE_CAPA_STATUSES)
+                .map(CapaCase::getId);
+    }
+
+    /**
+     * Issue d'une demande d'ouverture : le dossier ouvert, ou celui, déjà actif,
+     * qui a empêché d'en ouvrir un second ; aucun des deux si rien n'a été demandé.
+     */
+    private record CapaDecision(UUID capaId, UUID existingCapaId) {
+        static final CapaDecision NONE = new CapaDecision(null, null);
+
+        static CapaDecision opened(UUID id) {
+            return new CapaDecision(id, null);
+        }
+
+        static CapaDecision existing(UUID id) {
+            return new CapaDecision(null, id);
+        }
     }
 
     /** Sévérité Nelson la plus forte → criticité CAPA (high→HIGH, medium→MEDIUM, sinon LOW). */

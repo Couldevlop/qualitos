@@ -216,20 +216,37 @@ public class DmaicService {
 
     @Transactional(readOnly = true)
     public Page<DmaicDto.DeviceSummary> listDevices(PokaYokeType type, PokaYokeMechanism mechanism,
-                                                    Pageable pageable) {
+                                                    String q, Pageable pageable) {
         UUID tenantId = requireTenantId();
+        String pattern = likePattern(q);
         Page<PokaYokeDevice> page;
-        if (type != null) {
-            page = deviceRepository.findVisibleByType(tenantId, type, pageable);
-        } else if (mechanism != null) {
-            page = deviceRepository.findVisibleByMechanism(tenantId, mechanism, pageable);
-        } else {
+        if (type == null && mechanism == null && pattern == null) {
             page = deviceRepository.findVisible(tenantId, pageable);
+        } else {
+            // Les filtres se COMBINENT : choisir un type ignorait le mecanisme.
+            page = deviceRepository.searchVisible(tenantId, type, mechanism, pattern, pageable);
         }
         return page.map(d -> new DmaicDto.DeviceSummary(
                 d.getId(), d.getCode(), d.getName(), d.getType(), d.getMechanism(),
                 d.getApplicableIndustries(), d.getImplementationCost(),
                 d.getTenantId() != null, d.getSourceReference()));
+    }
+
+    /**
+     * Motif LIKE de la recherche texte, en minuscules, ou {@code null} si rien
+     * n'est cherche. {@code %} et {@code _} tapes par l'utilisateur sont pris a
+     * la lettre : echappes par {@code \} (lui-meme echappe), le caractere que
+     * declare la clause ESCAPE de {@link PokaYokeDeviceRepository#searchVisible}.
+     */
+    static String likePattern(String q) {
+        if (q == null || q.isBlank()) {
+            return null;
+        }
+        String echappe = q.trim().toLowerCase(java.util.Locale.ROOT)
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+        return "%" + echappe + "%";
     }
 
     @Transactional(readOnly = true)

@@ -1,6 +1,8 @@
 package com.openlab.qualitos.quality.config;
 
 import com.openlab.qualitos.quality.common.TenantJwtFilter;
+import com.openlab.qualitos.quality.delegation.application.DelegatedRequestService;
+import com.openlab.qualitos.quality.delegation.web.DelegatedSessionFilter;
 import com.openlab.qualitos.quality.externalaccess.web.ExternalAccessDeadlineFilter;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
@@ -52,7 +54,9 @@ public class SecurityConfig {
         CorsConfiguration cfg = new CorsConfiguration();
         cfg.setAllowedOrigins(Arrays.asList(allowedOriginsCsv.split(",")));
         cfg.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE","OPTIONS"));
-        cfg.setAllowedHeaders(List.of("Authorization","Content-Type","Accept","X-Requested-With","X-Tenant-Id","X-Correlation-Id"));
+        cfg.setAllowedHeaders(List.of("Authorization","Content-Type","Accept","X-Requested-With","X-Tenant-Id","X-Correlation-Id",
+                // Le jeton de délégation, à côté du jeton Keycloak (ADR 0158).
+                "X-Qualitos-Delegation"));
         cfg.setExposedHeaders(List.of("Location","X-Correlation-Id",
                 "Content-Disposition","X-Export-Verification-Code","X-Export-Sha256","X-Export-Anchor-Ref",
                 // Le PDF du rapport 8D porte son empreinte et son code de vérification
@@ -85,6 +89,7 @@ public class SecurityConfig {
                                                    TenantJwtFilter tenantJwtFilter,
                                                    @org.springframework.beans.factory.annotation.Qualifier("corsConfigurationSource")
                                                    CorsConfigurationSource corsSource,
+                                                   ObjectProvider<DelegatedRequestService> delegation,
                                                    ObjectProvider<Clock> clocks) throws Exception {
         http
             .cors(cors -> cors.configurationSource(corsSource))
@@ -103,6 +108,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // CORS preflight: doit passer sans token.
                 .requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll()
+                // Session déléguée (ADR 0158) : les surfaces qui étendraient l'accès
+                // sont fermées, sur le chemin même que route le DispatcherServlet.
+                .requestMatchers(DelegatedSessionFilter.closedSurfaces()).denyAll()
                 // /actuator/health/** et non /actuator/health : les sondes Kubernetes interrogent
                 //   les groupes /actuator/health/readiness et /actuator/health/liveness, qui
                 //   sont des SOUS-CHEMINS. Avec le motif exact, elles recevaient 401 et le pod
@@ -308,7 +316,10 @@ public class SecurityConfig {
             // L'accès d'un auditeur externe se ferme à son échéance (ADR 0159) :
             // APRÈS la validation du jeton, dont il lit la revendication.
             .addFilterAfter(new ExternalAccessDeadlineFilter(clocks.getIfUnique(Clock::systemUTC)),
-                    BearerTokenAuthenticationFilter.class);
+                    BearerTokenAuthenticationFilter.class)
+            // Les requêtes déléguées (ADR 0158) : APRÈS la validation du jeton
+            // Keycloak, revérifiées par api-core et journalisées chez le client.
+            .addFilterAfter(new DelegatedSessionFilter(delegation), BearerTokenAuthenticationFilter.class);
 
         return http.build();
     }

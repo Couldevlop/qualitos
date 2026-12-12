@@ -96,8 +96,9 @@ public class DmaicController {
     public Page<DmaicDto.DeviceSummary> listDevices(
             @RequestParam(required = false) PokaYokeType type,
             @RequestParam(required = false) PokaYokeMechanism mechanism,
+            @RequestParam(required = false) String q,
             @PageableDefault(size = 50) Pageable pageable) {
-        return service.listDevices(type, mechanism, pageable);
+        return service.listDevices(type, mechanism, q, pageable);
     }
 
     /**

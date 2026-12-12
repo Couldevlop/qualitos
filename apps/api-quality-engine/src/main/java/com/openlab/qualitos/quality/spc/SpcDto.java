@@ -116,6 +116,9 @@ public final class SpcDto {
      * Prévision SPC d'un KPI : la série réelle, la prévision, et l'éventuelle CAPA
      * PRÉVENTIVE ouverte sur l'annonce ({@code capaId} non nul si une CAPA a été
      * créée — sortie prévue et {@code openCapa=true}).
+     *
+     * <p>{@code existingCapaId} porte le dossier ouvert ou en cours qui couvre
+     * déjà cette annonce, quand c'est lui qui a empêché d'en ouvrir un second.
      */
     public record KpiForecastResponse(
             UUID kpiId,
@@ -125,13 +128,17 @@ public final class SpcDto {
             List<String> periods,
             List<Double> values,
             ForecastResponse forecast,
-            UUID capaId
+            UUID capaId,
+            UUID existingCapaId
     ) {}
 
     /**
      * Analyse SPC d'un KPI : série tirée de {@code kpi_measurements} (chronologique),
      * + verdict + éventuelle CAPA ouverte sur dérive ({@code capaId} non nul si une CAPA
      * a été créée — procédé hors-contrôle et {@code openCapa=true}).
+     *
+     * <p>{@code existingCapaId} porte le dossier ouvert ou en cours qui couvre
+     * déjà ce KPI, quand c'est lui qui a empêché d'en ouvrir un second.
      */
     public record KpiSpcResponse(
             UUID kpiId,
@@ -141,6 +148,7 @@ public final class SpcDto {
             List<String> periods,
             List<Double> values,
             AnalyzeResponse analysis,
-            UUID capaId
+            UUID capaId,
+            UUID existingCapaId
     ) {}
 }

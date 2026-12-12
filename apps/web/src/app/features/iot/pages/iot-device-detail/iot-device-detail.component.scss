@@ -35,6 +35,8 @@
 .banner { padding: 10px 14px; border-radius: 8px; font-size: 13px; }
 .banner-error { background: #fbe9e7; color: #b71c1c; }
 .banner-info  { background: #e3f2fd; color: #0d47a1; }
+.capa-existing { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.capa-existing a { color: inherit; font-weight: 600; }
 
 .tiles { display: flex; gap: 12px; flex-wrap: wrap; }
 

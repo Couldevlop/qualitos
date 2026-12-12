@@ -57,6 +57,14 @@ export class PartnerAccessComponent implements OnInit {
   /** L'accord dont une décision est en cours : il verrouille ses seuls boutons. */
   busyId: string | null = null;
 
+  /**
+   * Ce que le client a décidé, accord par accord, de la marque du cabinet sur
+   * ses rapports (ADR 0160). Absent : non. Non lu : la case reste désactivée,
+   * pour ne pas afficher « non » à la place d'un « oui » qu'on n'a pas su lire.
+   */
+  coBranding: Record<string, boolean> = {};
+  coBrandingLoaded = false;
+
   /** L'accord dont on remplit le formulaire d'octroi, et son brouillon. */
   grantingId: string | null = null;
   draft: GrantDraft = PartnerAccessComponent.emptyDraft();
@@ -78,6 +86,7 @@ export class PartnerAccessComponent implements OnInit {
       next: accords => {
         this.engagements = accords;
         this.loading = false;
+        this.chargerMarques();
       },
       error: () => {
         this.engagements = [];
@@ -199,6 +208,43 @@ export class PartnerAccessComponent implements OnInit {
         error: (err: unknown) => this.echec(err,
           $localize`:@@partner.access.revoke-failed:L’accès n’a pas pu être repris.`)
       });
+    });
+  }
+
+  // ---------- marque du cabinet sur les rapports ----------
+
+  private chargerMarques(): void {
+    this.coBrandingLoaded = false;
+    this.partner.reportBrandingConsents().subscribe({
+      next: decisions => {
+        this.coBranding = Object.fromEntries(decisions.map(d => [d.engagementId, d.allowed]));
+        this.coBrandingLoaded = true;
+      },
+      error: () => {
+        this.coBranding = {};
+        this.coBrandingLoaded = false;
+      }
+    });
+  }
+
+  /**
+   * Accepte ou retire la marque du cabinet sur les rapports établis chez vous
+   * sous cet accord. Le choix est explicite et se reprend : rien ne s'imprime
+   * aux couleurs d'un tiers sans que l'administrateur l'ait coché.
+   */
+  basculerMarque(accord: PartnerEngagement, allowed: boolean): void {
+    this.busyId = accord.id;
+    this.partner.setReportBranding(accord.id, allowed).subscribe({
+      next: decision => {
+        this.coBranding = { ...this.coBranding, [decision.engagementId]: decision.allowed };
+        this.busyId = null;
+        this.snack.open(decision.allowed
+          ? $localize`:@@partner.access.cobranding-on:Les rapports établis par ce cabinet chez vous porteront sa marque, à côté de la vôtre.`
+          : $localize`:@@partner.access.cobranding-off:Les rapports établis par ce cabinet ne porteront plus sa marque.`,
+          $localize`:@@common.close:Fermer`, { duration: 5000 });
+      },
+      error: (err: unknown) => this.echec(err,
+        $localize`:@@partner.access.cobranding-failed:Le choix n’a pas pu être enregistré.`)
     });
   }
 

@@ -105,6 +105,12 @@ export class IotDeviceDetailComponent implements OnInit {
   /** Action en cours : évite le double-clic sur les transitions d'état. */
   pending = false;
 
+  /**
+   * Dossier actif qui couvrait déjà le dépassement du dernier relevé : le serveur
+   * n'en a pas ouvert de second, la fiche le dit et y renvoie.
+   */
+  existingCapaId: string | null = null;
+
   /** Les suppressions sont réservées au manager qualité ou plus (SecurityConfig). */
   readonly canDelete: boolean;
 
@@ -311,13 +317,18 @@ export class IotDeviceDetailComponent implements OnInit {
   // ---- Télémétrie et seuils -------------------------------------------------------------
 
   addTelemetry(d: DeviceDetail): void {
+    this.existingCapaId = null;
     const ref = this.dialog.open(IotTelemetryDialogComponent, {
       data: {
         deviceId: d.device.id, deviceName: d.device.name, knownMetrics: d.metrics
       },
       autoFocus: 'first-tabbable', restoreFocus: true, panelClass: 'qos-dialog-panel'
     });
-    ref.afterClosed().subscribe(saved => { if (saved) this.reload$.next(); });
+    ref.afterClosed().subscribe(saved => {
+      if (!saved) return;
+      this.existingCapaId = saved.existingCapaId ?? null;
+      this.reload$.next();
+    });
   }
 
   addThreshold(d: DeviceDetail): void {

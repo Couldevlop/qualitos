@@ -180,6 +180,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({
             com.openlab.qualitos.core.partner.PartnerExceptions.FirmAlreadyExists.class,
+            com.openlab.qualitos.core.partner.PartnerExceptions.PublisherFirmAlreadyExists.class,
             com.openlab.qualitos.core.partner.PartnerExceptions.ConsultantAlreadyExists.class,
             com.openlab.qualitos.core.partner.PartnerExceptions.EngagementAlreadyLive.class,
             com.openlab.qualitos.core.partner.PartnerExceptions.EngagementNotDecidable.class

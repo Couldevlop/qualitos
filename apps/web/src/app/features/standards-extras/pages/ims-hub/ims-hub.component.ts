@@ -467,7 +467,7 @@ export class ImsHubComponent implements OnInit {
       {
         label: $localize`:@@standards-extras.tile.shared:Clauses mutualisables`,
         value: String(c.sharedClauseCount),
-        hint: $localize`:@@standards-extras.tile.shared-hint:Clauses dont la preuve vaut pour au moins une autre norme (lien « Équivalente » ou « Couvre »).`,
+        hint: $localize`:@@standards-extras.tile.shared-hint:Clauses reliées à au moins une autre norme par un lien « Équivalente » ou « Couvre » du catalogue des correspondances entre clauses — pas par vos preuves.`,
         tone: c.sharedClauseCount > 0 ? 'success' : 'neutral'
       },
       {

@@ -156,6 +156,24 @@ class IotControllerTest {
                 .andExpect(status().isCreated());
     }
 
+    /** Un depassement deja couvert par un dossier actif : la reponse le designe. */
+    @Test @WithMockUser
+    void ingest_dossierActifDejaOuvert_estDesigne() throws Exception {
+        UUID existant = UUID.randomUUID();
+        IotDto.TelemetryResponse base = telemetryResp();
+        when(telemetryService.ingest(eq(DEV), any())).thenReturn(new IotDto.TelemetryResponse(
+                base.id(), base.tenantId(), base.deviceId(), base.metric(), base.valueNumeric(),
+                base.valueText(), base.unit(), base.source(), base.recordedAt(), base.ingestedAt(),
+                existant));
+        IotDto.TelemetryIngestRequest req = new IotDto.TelemetryIngestRequest(
+                "temperature", new BigDecimal("21.5"), null, "C", null, null);
+        mockMvc.perform(post("/api/v1/iot/devices/{id}/telemetry", DEV).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(om.writeValueAsString(req)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.existingCapaId").value(existant.toString()));
+    }
+
     @Test @WithMockUser
     void ingest_blankMetric_returns400() throws Exception {
         String body = "{\"metric\":\"\",\"valueNumeric\":1}";
@@ -228,6 +246,6 @@ class IotControllerTest {
         return new IotDto.TelemetryResponse(
                 UUID.randomUUID(), TENANT, DEV, "temperature",
                 new BigDecimal("21.5"), null, "C", IotProtocol.MANUAL,
-                Instant.now(), Instant.now());
+                Instant.now(), Instant.now(), null);
     }
 }
