@@ -181,10 +181,23 @@ class CapaControllerTest {
     @Test @WithMockUser(roles = "QUALITY_MANAGER")
     void list_filtreParOrigine_passeLaSourceAuService() throws Exception {
         when(service.findAll(isNull(), isNull(), isNull(), isNull(),
-                             eq(CapaSourceType.DMAIC_PROJECT), any(Pageable.class)))
+                             eq(List.of(CapaSourceType.DMAIC_PROJECT)), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(caseResp(CapaStatus.OPEN))));
 
         mockMvc.perform(get("/api/v1/capa/cases").param("sourceType", "DMAIC_PROJECT"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(CAPA.toString()));
+    }
+
+    /** « Autres sources » : la source se repete, toutes passent au service. */
+    @Test @WithMockUser(roles = "QUALITY_MANAGER")
+    void list_plusieursOrigines_passentToutesAuService() throws Exception {
+        when(service.findAll(isNull(), isNull(), isNull(), isNull(),
+                             eq(List.of(CapaSourceType.INTERNAL, CapaSourceType.SPC_ALERT)), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(caseResp(CapaStatus.OPEN))));
+
+        mockMvc.perform(get("/api/v1/capa/cases")
+                        .param("sourceType", "INTERNAL").param("sourceType", "SPC_ALERT"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].id").value(CAPA.toString()));
     }

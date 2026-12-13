@@ -29,6 +29,7 @@ import java.time.LocalDate;
 import java.util.Map;
 import com.openlab.qualitos.quality.dmaic.DmaicPhase;
 import com.openlab.qualitos.quality.dmaic.DmaicStatus;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -107,7 +108,7 @@ class CapaServiceTest {
     @Test
     void findAll_byCriticity_filtersInTheDatabase() {
         Pageable p = PageRequest.of(0, 10);
-        when(caseRepo.search(TENANT, CapaStatus.OPEN, CapaCriticity.CRITICAL, null, null, null, p))
+        when(caseRepo.search(TENANT, CapaStatus.OPEN, CapaCriticity.CRITICAL, null, null, true, EnumSet.allOf(CapaSourceType.class), p))
                 .thenReturn(new PageImpl<>(List.of(capa(TENANT, CapaStatus.OPEN))));
         assertThat(service.findAll(CapaStatus.OPEN, CapaCriticity.CRITICAL, p).getContent()).hasSize(1);
         verify(caseRepo, never()).findByTenantIdAndStatus(any(), any(), any());
@@ -124,7 +125,7 @@ class CapaServiceTest {
     void findAll_byDueBefore_filtersInTheDatabase() {
         Pageable p = PageRequest.of(0, 10);
         LocalDate limite = LocalDate.parse("2026-12-15");
-        when(caseRepo.search(TENANT, null, null, null, limite, null, p))
+        when(caseRepo.search(TENANT, null, null, null, limite, true, EnumSet.allOf(CapaSourceType.class), p))
                 .thenReturn(new PageImpl<>(List.of(capa(TENANT, CapaStatus.OPEN))));
 
         assertThat(service.findAll(null, null, null, limite, p).getContent()).hasSize(1);
@@ -136,14 +137,27 @@ class CapaServiceTest {
     @Test
     void findAll_bySourceType_filtersInTheDatabase() {
         Pageable p = PageRequest.of(0, 10);
-        when(caseRepo.search(TENANT, null, null, null, null, CapaSourceType.RISK, p))
+        when(caseRepo.search(TENANT, null, null, null, null, false, List.of(CapaSourceType.RISK), p))
                 .thenReturn(new PageImpl<>(List.of(capa(TENANT, CapaStatus.OPEN))));
 
-        assertThat(service.findAll(null, null, null, null, CapaSourceType.RISK, p).getContent())
+        assertThat(service.findAll(null, null, null, null, List.of(CapaSourceType.RISK), p).getContent())
                 .hasSize(1);
 
         verify(caseRepo, never()).findByTenantId(any(), any());
         verify(caseRepo, never()).findByTenantIdAndStatus(any(), any(), any());
+    }
+
+    /** « Autres sources » : plusieurs origines a la fois, filtrees en base. */
+    @Test
+    void findAll_bySeveralSourceTypes_filtersInTheDatabase() {
+        Pageable p = PageRequest.of(0, 10);
+        List<CapaSourceType> autres = List.of(CapaSourceType.INTERNAL, CapaSourceType.SPC_ALERT);
+        when(caseRepo.search(TENANT, null, null, null, null, false, autres, p))
+                .thenReturn(new PageImpl<>(List.of(capa(TENANT, CapaStatus.OPEN))));
+
+        assertThat(service.findAll(null, null, null, null, autres, p).getContent()).hasSize(1);
+
+        verify(caseRepo, never()).findByTenantId(any(), any());
     }
 
     // --- findById ---

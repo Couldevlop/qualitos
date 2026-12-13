@@ -7698,6 +7698,10 @@ Portail clients</source>
         <source>Filtrer par source</source>
         <target state="translated">発生源で絞り込み</target>
       </trans-unit>
+      <trans-unit id="capa.list.filter-source-others" datatype="html">
+        <source>Autres sources</source>
+        <target state="translated">その他の発生源</target>
+      </trans-unit>
       <trans-unit id="capa.actions.add" datatype="html">
         <source>Ajouter une action</source>
         <target state="translated">対策を追加</target>

@@ -7698,6 +7698,10 @@ Portail clients</source>
         <source>Filtrer par source</source>
         <target state="translated">按来源筛选</target>
       </trans-unit>
+      <trans-unit id="capa.list.filter-source-others" datatype="html">
+        <source>Autres sources</source>
+        <target state="translated">其他来源</target>
+      </trans-unit>
       <trans-unit id="capa.actions.add" datatype="html">
         <source>Ajouter une action</source>
         <target state="translated">添加措施</target>

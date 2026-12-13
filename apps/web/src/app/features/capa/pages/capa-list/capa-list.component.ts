@@ -10,7 +10,7 @@ import { deferredView } from '../../../../core/rx/deferred-view';
 import { safeErrorMessage } from '../../../../core/http/error-message';
 import { AccountNames } from '../../../../core/directory/directory-names';
 import { DirectoryService } from '../../../../core/directory/directory.service';
-import { actionTypeLabel, capaCriticityLabel, capaOwnerLabel, capaSourceLabel, capaSourceRefLabel, capaTypeLabel, unnamedOwners } from '../../capa.labels';
+import { CAPA_SOURCES, actionTypeLabel, capaCriticityLabel, capaOwnerLabel, capaSourceLabel, capaSourceRefLabel, capaTypeLabel, unnamedOwners } from '../../capa.labels';
 import { CapaService } from '../../capa.service';
 import { CapaActionType, CapaCaseResponse, CapaCriticity, CapaPage, CapaSourceType, CapaStatus } from '../../capa.types';
 import {
@@ -72,10 +72,24 @@ export class CapaListComponent implements OnInit {
   /**
    * L'origine du dossier. Cinq sources au choix : NC interne, NC externe,
    * projet DMAIC, risque, audit. Le filtre part au serveur, qui pagine.
+   *
+   * <p>« Autres sources » regroupe toutes les autres (détection interne,
+   * carte de contrôle, alerte IoT…) : sans elle, leurs dossiers ne se
+   * trouvaient que sous « Toutes ».
    */
-  readonly sourceFilter = new FormControl<CapaSourceType | ''>('');
+  readonly sourceFilter = new FormControl<CapaSourceType | typeof CapaListComponent.AUTRES | ''>('');
   readonly sources: CapaSourceType[] =
     ['NON_CONFORMITY', 'EXTERNAL_NON_CONFORMITY', 'DMAIC_PROJECT', 'RISK', 'AUDIT'];
+  static readonly AUTRES = 'AUTRES' as const;
+  readonly AUTRES = CapaListComponent.AUTRES;
+
+  /** Ce que le filtre envoie au serveur : une source, ou toutes celles hors des cinq. */
+  private sourcesDemandees(choix: CapaSourceType | typeof CapaListComponent.AUTRES | '' | null):
+      CapaSourceType | CapaSourceType[] | undefined {
+    if (!choix) return undefined;
+    if (choix !== CapaListComponent.AUTRES) return choix;
+    return CAPA_SOURCES.map(s => s.value).filter(v => !this.sources.includes(v));
+  }
 
   /**
    * Le pilote dont on veut les dossiers, par son COMPTE — jamais par son nom
@@ -124,7 +138,7 @@ export class CapaListComponent implements OnInit {
         this.svc.listCases(p.index, p.size, status || undefined, criticity || undefined,
                            owner || undefined,
                            CapaListComponent.enDateIso(echeance) ?? undefined,
-                           source || undefined).pipe(
+                           this.sourcesDemandees(source)).pipe(
           catchError(err => {
             // eslint-disable-next-line no-console
             console.warn('[capa-list] listCases failed', err?.status, err?.error?.title);

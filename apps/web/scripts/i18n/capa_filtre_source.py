@@ -11,4 +11,7 @@ TRANSLATIONS = {
     'capa.list.filter-source': (
         'Filtrer par source', 'Filter by source', 'Filtrar por origen',
         'تصفية حسب المصدر', '発生源で絞り込み', '按来源筛选'),
+    'capa.list.filter-source-others': (
+        'Autres sources', 'Other sources', 'Otros orígenes',
+        'مصادر أخرى', 'その他の発生源', '其他来源'),
 }

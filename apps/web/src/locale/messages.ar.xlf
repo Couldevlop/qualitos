@@ -7698,6 +7698,10 @@ Portail clients</source>
         <source>Filtrer par source</source>
         <target state="translated">تصفية حسب المصدر</target>
       </trans-unit>
+      <trans-unit id="capa.list.filter-source-others" datatype="html">
+        <source>Autres sources</source>
+        <target state="translated">مصادر أخرى</target>
+      </trans-unit>
       <trans-unit id="capa.actions.add" datatype="html">
         <source>Ajouter une action</source>
         <target state="translated">إضافة إجراء</target>

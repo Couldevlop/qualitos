@@ -13,7 +13,7 @@ import { filter, take } from 'rxjs/operators';
 import { environment } from '../../../../../environments/environment';
 import { SharedModule } from '../../../../shared/shared.module';
 import { UiModule } from '../../../../shared/ui/ui.module';
-import { CapaCaseResponse } from '../../capa.types';
+import { CapaCaseResponse, CapaSourceType } from '../../capa.types';
 import { CapaListComponent } from './capa-list.component';
 import { AuthzService } from '../../../../core/authz/authz.service';
 import { DirectoryService } from '../../../../core/directory/directory.service';
@@ -202,6 +202,27 @@ describe('CapaListComponent', () => {
     component.sourceFilter.setValue('');
     expect(list.calls.mostRecent().args.slice(2))
       .toEqual([undefined, undefined, undefined, undefined, undefined]);
+    sub.unsubscribe();
+  });
+
+  /**
+   * « AUTRES SOURCES » : les dossiers d'une source hors des cinq (détection
+   * interne, carte de contrôle…) ne se trouvaient que sous « Toutes ».
+   */
+  it('« Autres sources » demande au serveur toutes les sources hors des cinq', async () => {
+    const list = spyOn(TestBed.inject(CapaService), 'listCases').and.returnValue(of({
+      content: [], totalElements: 0, totalPages: 0, number: 0, size: 20
+    }));
+    fixture.detectChanges();
+    const sub = component.cases$.subscribe();
+
+    component.sourceFilter.setValue(component.AUTRES);
+    const demandees = list.calls.mostRecent().args[6] as CapaSourceType[];
+    expect(demandees).toContain('INTERNAL');
+    expect(demandees).toContain('SPC_ALERT');
+    for (const s of component.sources) {
+      expect(demandees).not.toContain(s);
+    }
     sub.unsubscribe();
   });
 
