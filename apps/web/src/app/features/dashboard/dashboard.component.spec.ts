@@ -222,6 +222,31 @@ describe('DashboardComponent', () => {
     expect(crossFilter.snapshot()).toEqual(jasmine.objectContaining({ value: 'PROCESS', label: 'Processus' }));
   });
 
+  it('incline les catégories du Pareto au-delà de quatre, pour qu’elles ne se chevauchent pas', () => {
+    let option: { xAxis?: { axisLabel?: { rotate?: number } } } = {};
+    component.paretoOption$.subscribe(o => (option = o as typeof option));
+    TestBed.inject(HttpTestingController)
+      .expectOne(`${environment.apiBaseUrl}/api/v1/dashboards/executive`)
+      .flush({
+        kpis: [], qualityTrend: [], topRisks: [], alignment: [], generatedAt: '2026-05-15T00:00:00Z',
+        defectsByCategory: ['PRODUCT', 'PROCESS', 'SUPPLIER', 'DOCUMENTATION', 'SAFETY', 'ENVIRONMENT']
+          .map((category, i) => ({ category, count: 6 - i }))
+      });
+    expect(option.xAxis?.axisLabel?.rotate).toBe(35);
+  });
+
+  it('laisse droites quatre catégories du Pareto ou moins', () => {
+    let option: { xAxis?: { axisLabel?: { rotate?: number } } } = {};
+    component.paretoOption$.subscribe(o => (option = o as typeof option));
+    TestBed.inject(HttpTestingController)
+      .expectOne(`${environment.apiBaseUrl}/api/v1/dashboards/executive`)
+      .flush({
+        kpis: [], qualityTrend: [], topRisks: [], alignment: [], generatedAt: '2026-05-15T00:00:00Z',
+        defectsByCategory: [{ category: 'PROCESS', count: 5 }, { category: 'SUPPLIER', count: 2 }]
+      });
+    expect(option.xAxis?.axisLabel?.rotate).toBeUndefined();
+  });
+
   it('ne signale « Live » que si la courbe a au moins un point, et date l’agrégat', () => {
     let hasData: boolean | undefined;
     let generatedAt: string | null | undefined;

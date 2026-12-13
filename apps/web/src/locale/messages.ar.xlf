@@ -25907,8 +25907,24 @@ historique 12 mois</source>
         <target state="translated">الفترة</target>
       </trans-unit>
       <trans-unit id="dashboard.exec.predictions-subtitle" datatype="html">
-        <source>Anticipation 7-45 jours · modèles LSTM / XGBoost / NLP</source>
-        <target state="translated">توقع من 7 إلى 45 يومًا · نماذج LSTM / XGBoost / NLP</target>
+        <source>Les indicateurs à trois périodes · lissage de Holt, intervalle à 95 %</source>
+        <target state="translated">المؤشرات بعد ثلاث فترات · تمهيد هولت، فاصل 95٪</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pred.target-held" datatype="html">
+        <source><x id="name"/> — cible tenue</source>
+        <target state="translated"><x id="name"/> — الهدف محقق</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pred.target-missed" datatype="html">
+        <source><x id="name"/> — cible manquée</source>
+        <target state="translated"><x id="name"/> — الهدف غير محقق</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pred.detail" datatype="html">
+        <source>Prévu <x id="value"/> <x id="unit"/> (de <x id="low"/> à <x id="high"/>), cible <x id="target"/> <x id="unit2"/> — lissage de Holt sur <x id="count"/> mesures.</source>
+        <target state="translated">المتوقع <x id="value"/> <x id="unit"/> (من <x id="low"/> إلى <x id="high"/>)، الهدف <x id="target"/> <x id="unit2"/> — تمهيد هولت على <x id="count"/> قياسات.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pred.horizon" datatype="html">
+        <source><x id="count"/> périodes</source>
+        <target state="translated"><x id="count"/> فترات</target>
       </trans-unit>
       <trans-unit id="dashboard.exec.predictions-title" datatype="html">
         <source>Prédictions IA</source>

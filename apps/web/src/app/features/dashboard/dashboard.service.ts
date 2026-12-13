@@ -1,13 +1,24 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, of } from 'rxjs';
+import { BehaviorSubject, Observable, forkJoin, of } from 'rxjs';
 import { catchError, map, shareReplay, switchMap } from 'rxjs/operators';
 
 import { environment } from '../../../environments/environment';
+import { ForecastService } from '../forecast/forecast.service';
+import { ForecastResponse } from '../forecast/forecast.types';
 import {
   AiPrediction, AlignmentBar, ComplianceHeatCell, DefectByCategory,
   ExecutiveDashboardResponse, KpiCard, KpiState, QualityTrendPoint, TopRisk
 } from './dashboard.types';
+
+/** KPI prévus sur la carte : chaque prévision est un appel au modèle. */
+export const PREDICTED_KPIS = 4;
+/** Horizon de prévision, en périodes de mesure du KPI. */
+export const PREDICTION_HORIZON = 3;
+/** Le modèle refuse une série plus courte (ai-service, `_MIN_POINTS`). */
+const FORECAST_MIN_POINTS = 4;
+
+interface KpiTrendResponse { points: { value: number }[]; }
 
 /**
  * Service du dashboard exécutif (§7.1).
@@ -47,7 +58,8 @@ export class DashboardService {
     shareReplay({ bufferSize: 1, refCount: false })
   );
 
-  constructor(private readonly http: HttpClient) {}
+  constructor(private readonly http: HttpClient,
+              private readonly forecast: ForecastService) {}
 
   /** Relance l'agrégation (bouton « rafraîchir », retour sur la page). */
   refresh(): void {
@@ -104,14 +116,49 @@ export class DashboardService {
   }
 
   /**
-   * Prédictions IA (§6.5). Aucune prédiction n'est fabriquée ici : les modèles réels
-   * sont exposés par leurs propres pages (`/forecast` pour la prévision KPI,
-   * `/anomaly` pour la détection d'anomalies, `/spc` pour la dérive). Tant que
-   * l'agrégat exécutif ne les embarque pas, cette section reste vide — une absence
-   * assumée plutôt que des chiffres inventés.
+   * Prédictions IA (§6.5) : la prévision réelle de quelques KPI, pas un texte d'exemple.
+   *
+   * Pour chaque KPI retenu, sa série de mesures part au modèle de prévision déjà en
+   * service (`POST /api/v1/ai/forecast/kpi`, lissage de Holt, passerelle IA et ses
+   * garde-fous). La carte dit si la cible sera tenue à {@link PREDICTION_HORIZON}
+   * périodes, avec la valeur prévue, son intervalle à 95 % et le nombre de mesures
+   * qui l'ont produite (§22 #13 : une prédiction montre ses sources et sa confiance).
+   *
+   * La confiance affichée est la probabilité de ce que dit le titre : P(cible tenue)
+   * si le titre l'annonce tenue, son complément sinon.
+   *
+   * Les KPI hors cible passent en premier : c'est sur eux que la direction attend une
+   * prévision. Un KPI sans cible, sans assez de mesures, ou dont la prévision échoue
+   * est simplement omis — jamais remplacé par un chiffre inventé.
    */
   getAiPredictions(): Observable<AiPrediction[]> {
-    return of([]);
+    return this.overview$.pipe(
+      switchMap(d => {
+        const retenus = d.kpis
+          .filter(k => k.targetValue !== null && k.value !== null)
+          .map((k, rang) => ({ k, rang }))
+          .sort((a, b) => healthRank(a.k.health) - healthRank(b.k.health) || a.rang - b.rang)
+          .slice(0, PREDICTED_KPIS)
+          .map(x => x.k);
+        return retenus.length ? forkJoin(retenus.map(k => this.predict(k))) : of([]);
+      }),
+      map(list => list.filter((p): p is AiPrediction => p !== null))
+    );
+  }
+
+  private predict(k: ExecutiveDashboardResponse['kpis'][number]): Observable<AiPrediction | null> {
+    return this.http.get<KpiTrendResponse>(`${environment.apiBaseUrl}/api/v1/kpis/${k.kpiId}/trend`).pipe(
+      map(t => t.points.map(p => Number(p.value))),
+      switchMap(values => values.length < FORECAST_MIN_POINTS
+        ? of(null)
+        : this.forecast.forecast({
+          values,
+          target: k.targetValue as number,
+          horizon: PREDICTION_HORIZON,
+          direction: k.direction === 'LOWER_IS_BETTER' ? 'at_most' : 'at_least'
+        }).pipe(map(f => toPrediction(k, f, values.length)))),
+      catchError(() => of(null))
+    );
   }
 
   getAlignmentBars(): Observable<AlignmentBar[]> {
@@ -194,4 +241,38 @@ function toKpiCard(k: ExecutiveDashboardResponse['kpis'][number]): KpiCard {
 function formatPeriod(iso: string | null): string {
   if (!iso) return '';
   return iso.slice(0, 7);
+}
+
+/** Ordre de passage sur la carte des prédictions : le plus mal en point d'abord. */
+function healthRank(health: string): number {
+  switch (health) {
+    case 'CRITICAL': return 0;
+    case 'WARNING': return 1;
+    case 'OK': return 2;
+    default: return 3;
+  }
+}
+
+/** Arrondi d'affichage : deux décimales au plus, sans zéros inutiles. */
+function round2(x: number): number {
+  return Math.round(x * 100) / 100;
+}
+
+function toPrediction(k: ExecutiveDashboardResponse['kpis'][number], f: ForecastResponse,
+                      count: number): AiPrediction {
+  const tenue = f.probability >= 0.5;
+  const fin = f.points[f.points.length - 1];
+  const unit = k.unit ?? '';
+  const name = k.name;
+  return {
+    id: k.kpiId,
+    kind: 'objective',
+    title: tenue
+      ? $localize`:@@dashboard.pred.target-held:${name}:name: — cible tenue`
+      : $localize`:@@dashboard.pred.target-missed:${name}:name: — cible manquée`,
+    detail: $localize`:@@dashboard.pred.detail:Prévu ${round2(fin.value)}:value: ${unit}:unit: (de ${round2(fin.low)}:low: à ${round2(fin.high)}:high:), cible ${round2(f.target)}:target: ${unit}:unit2: — lissage de Holt sur ${count}:count: mesures.`,
+    confidence: tenue ? f.probability : 1 - f.probability,
+    horizon: $localize`:@@dashboard.pred.horizon:${f.horizon}:count: périodes`,
+    state: f.probability >= 0.7 ? 'good' : f.probability >= 0.4 ? 'warn' : 'bad'
+  };
 }

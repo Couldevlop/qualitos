@@ -361,10 +361,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
       legend: { bottom: 0, icon: 'circle', textStyle: { fontSize: 11 } },
       grid: { top: 40, bottom: 48, left: 8, right: 8, containLabel: true },
       // `interval: 0` : chaque catégorie garde son libellé (2 sur 5 disparaissaient),
-      // tronqué au besoin plutôt que masqué.
+      // tronqué au besoin plutôt que masqué. Au-delà de quatre catégories, une
+      // colonne n'a plus la largeur d'un libellé et ils se chevauchaient
+      // (« ProcessusFournisseur ») : inclinés, ils tiennent chacun dans sa colonne.
       xAxis: {
         type: 'category', data: labels,
-        axisLabel: { interval: 0, width: 72, overflow: 'truncate', hideOverlap: false }
+        axisLabel: labels.length > 4
+          ? { interval: 0, rotate: 35, width: 96, overflow: 'truncate', hideOverlap: false }
+          : { interval: 0, width: 72, overflow: 'truncate', hideOverlap: false }
       },
       yAxis: [
         { type: 'value', name: defectsName, position: 'left', minInterval: 1 },
