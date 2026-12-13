@@ -25907,8 +25907,24 @@ declared income
         <target state="translated">Period</target>
       </trans-unit>
       <trans-unit id="dashboard.exec.predictions-subtitle" datatype="html">
-        <source>Anticipation 7-45 jours · modèles LSTM / XGBoost / NLP</source>
-        <target state="translated">7–45 day forecast · LSTM / XGBoost / NLP models</target>
+        <source>Les indicateurs à trois périodes · lissage de Holt, intervalle à 95 %</source>
+        <target state="translated">Indicators three periods ahead · Holt smoothing, 95% interval</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pred.target-held" datatype="html">
+        <source><x id="name"/> — cible tenue</source>
+        <target state="translated"><x id="name"/> — target met</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pred.target-missed" datatype="html">
+        <source><x id="name"/> — cible manquée</source>
+        <target state="translated"><x id="name"/> — target missed</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pred.detail" datatype="html">
+        <source>Prévu <x id="value"/> <x id="unit"/> (de <x id="low"/> à <x id="high"/>), cible <x id="target"/> <x id="unit2"/> — lissage de Holt sur <x id="count"/> mesures.</source>
+        <target state="translated">Forecast <x id="value"/> <x id="unit"/> (<x id="low"/> to <x id="high"/>), target <x id="target"/> <x id="unit2"/> — Holt smoothing over <x id="count"/> measurements.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pred.horizon" datatype="html">
+        <source><x id="count"/> périodes</source>
+        <target state="translated"><x id="count"/> periods</target>
       </trans-unit>
       <trans-unit id="dashboard.exec.predictions-title" datatype="html">
         <source>Prédictions IA</source>

@@ -25907,8 +25907,24 @@ historial de 12 meses</target>
         <target state="translated">Periodo</target>
       </trans-unit>
       <trans-unit id="dashboard.exec.predictions-subtitle" datatype="html">
-        <source>Anticipation 7-45 jours · modèles LSTM / XGBoost / NLP</source>
-        <target state="translated">Anticipación de 7 a 45 días · modelos LSTM / XGBoost / NLP</target>
+        <source>Les indicateurs à trois périodes · lissage de Holt, intervalle à 95 %</source>
+        <target state="translated">Los indicadores a tres períodos · suavizado de Holt, intervalo al 95 %</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pred.target-held" datatype="html">
+        <source><x id="name"/> — cible tenue</source>
+        <target state="translated"><x id="name"/> — objetivo cumplido</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pred.target-missed" datatype="html">
+        <source><x id="name"/> — cible manquée</source>
+        <target state="translated"><x id="name"/> — objetivo no alcanzado</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pred.detail" datatype="html">
+        <source>Prévu <x id="value"/> <x id="unit"/> (de <x id="low"/> à <x id="high"/>), cible <x id="target"/> <x id="unit2"/> — lissage de Holt sur <x id="count"/> mesures.</source>
+        <target state="translated">Previsto <x id="value"/> <x id="unit"/> (de <x id="low"/> a <x id="high"/>), objetivo <x id="target"/> <x id="unit2"/> — suavizado de Holt sobre <x id="count"/> mediciones.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pred.horizon" datatype="html">
+        <source><x id="count"/> périodes</source>
+        <target state="translated"><x id="count"/> períodos</target>
       </trans-unit>
       <trans-unit id="dashboard.exec.predictions-title" datatype="html">
         <source>Prédictions IA</source>

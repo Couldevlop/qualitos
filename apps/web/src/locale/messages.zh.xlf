@@ -25907,8 +25907,24 @@ historique 12 mois</source>
         <target state="translated">周期</target>
       </trans-unit>
       <trans-unit id="dashboard.exec.predictions-subtitle" datatype="html">
-        <source>Anticipation 7-45 jours · modèles LSTM / XGBoost / NLP</source>
-        <target state="translated">提前 7–45 天预测 · LSTM / XGBoost / NLP 模型</target>
+        <source>Les indicateurs à trois périodes · lissage de Holt, intervalle à 95 %</source>
+        <target state="translated">三个周期后的指标 · Holt 平滑，95% 区间</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pred.target-held" datatype="html">
+        <source><x id="name"/> — cible tenue</source>
+        <target state="translated"><x id="name"/> — 目标达成</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pred.target-missed" datatype="html">
+        <source><x id="name"/> — cible manquée</source>
+        <target state="translated"><x id="name"/> — 目标未达成</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pred.detail" datatype="html">
+        <source>Prévu <x id="value"/> <x id="unit"/> (de <x id="low"/> à <x id="high"/>), cible <x id="target"/> <x id="unit2"/> — lissage de Holt sur <x id="count"/> mesures.</source>
+        <target state="translated">预测 <x id="value"/> <x id="unit"/>（<x id="low"/> 至 <x id="high"/>），目标 <x id="target"/> <x id="unit2"/> — 基于 <x id="count"/> 次测量的 Holt 平滑。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pred.horizon" datatype="html">
+        <source><x id="count"/> périodes</source>
+        <target state="translated"><x id="count"/> 个周期</target>
       </trans-unit>
       <trans-unit id="dashboard.exec.predictions-title" datatype="html">
         <source>Prédictions IA</source>

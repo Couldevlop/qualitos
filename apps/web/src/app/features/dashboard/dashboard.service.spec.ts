@@ -154,12 +154,111 @@ describe('DashboardService', () => {
     flush();
   });
 
-  it('ne fabrique aucune prédiction IA', (done) => {
-    service.getAiPredictions().subscribe(predictions => {
-      expect(predictions).toEqual([]);
-      done();
+  describe('prédictions IA', () => {
+    const forecastUrl = `${environment.apiBaseUrl}/api/v1/ai/forecast/kpi`;
+    const trendUrl = (id: string) => `${environment.apiBaseUrl}/api/v1/kpis/${id}/trend`;
+    const serie = (n: number) => ({ points: Array.from({ length: n }, (_, i) => ({ value: 90 + i })) });
+    const prevision = (probability: number) => ({
+      n: 6, slope: 1, intercept: 95, residualSigma: 0.5, horizon: 3, target: 95,
+      direction: 'at_least', probability, confidence: 'high', model: 'holt_linear', seasonalPeriod: 0,
+      points: [
+        { step: 1, value: 96, low: 95, high: 97 },
+        { step: 3, value: 97.456, low: 95.5, high: 99.25 }
+      ]
     });
-    // Aucune requête HTTP déclenchée : rien à flusher.
+
+    it('prévoit un KPI à cible depuis sa série réelle et dit la cible tenue', (done) => {
+      service.getAiPredictions().subscribe(predictions => {
+        expect(predictions.length).toBe(1);
+        const p = predictions[0];
+        expect(p.id).toBe('k1');
+        expect(p.kind).toBe('objective');
+        expect(p.title).toBe('First Pass Yield — cible tenue');
+        expect(p.detail).toBe('Prévu 97.46 % (de 95.5 à 99.25), cible 95 % — lissage de Holt sur 6 mesures.');
+        expect(p.confidence).toBe(0.8);
+        expect(p.horizon).toBe('3 périodes');
+        expect(p.state).toBe('good');
+        done();
+      });
+      flush();
+      http.expectOne(trendUrl('k1')).flush(serie(6));
+      const req = http.expectOne(forecastUrl);
+      // Le KPI sans cible (k2) n'est pas prévu : rien à comparer.
+      expect(req.request.body).toEqual({
+        values: [90, 91, 92, 93, 94, 95], target: 95, horizon: 3, direction: 'at_least'
+      });
+      req.flush(prevision(0.8));
+    });
+
+    it('dit la cible manquée avec la probabilité de ce qu’il annonce', (done) => {
+      service.getAiPredictions().subscribe(([p]) => {
+        expect(p.title).toBe('First Pass Yield — cible manquée');
+        expect(p.confidence).toBeCloseTo(0.7, 10);
+        expect(p.state).toBe('bad');
+        done();
+      });
+      flush();
+      http.expectOne(trendUrl('k1')).flush(serie(6));
+      http.expectOne(forecastUrl).flush(prevision(0.3));
+    });
+
+    it('vise « au plus » la cible d’un KPI où moins vaut mieux, et passe les KPI hors cible d’abord', (done) => {
+      const kpi = payload.kpis[0];
+      const body: ExecutiveDashboardResponse = {
+        ...payload,
+        kpis: [
+          { ...kpi, kpiId: 'ok', health: 'OK' },
+          { ...kpi, kpiId: 'crit', health: 'CRITICAL', direction: 'LOWER_IS_BETTER' }
+        ]
+      };
+      service.getAiPredictions().subscribe(predictions => {
+        expect(predictions.map(p => p.id)).toEqual(['crit', 'ok']);
+        done();
+      });
+      flush(body);
+      http.expectOne(trendUrl('crit')).flush(serie(6));
+      http.expectOne(trendUrl('ok')).flush(serie(6));
+      const reqs = http.match(forecastUrl);
+      expect(reqs.map(r => r.request.body.direction)).toEqual(['at_most', 'at_least']);
+      reqs.forEach(r => r.flush(prevision(0.5)));
+    });
+
+    it('ne prévoit pas plus de quatre KPI', (done) => {
+      const kpi = payload.kpis[0];
+      const body: ExecutiveDashboardResponse = {
+        ...payload, kpis: [1, 2, 3, 4, 5, 6].map(i => ({ ...kpi, kpiId: `k${i}` }))
+      };
+      service.getAiPredictions().subscribe(predictions => {
+        expect(predictions.length).toBe(4);
+        done();
+      });
+      flush(body);
+      [1, 2, 3, 4].forEach(i => http.expectOne(trendUrl(`k${i}`)).flush(serie(6)));
+      http.match(forecastUrl).forEach(r => r.flush(prevision(0.9)));
+    });
+
+    it('omet un KPI trop peu mesuré ou dont la prévision échoue, sans rien inventer', (done) => {
+      const kpi = payload.kpis[0];
+      const body: ExecutiveDashboardResponse = {
+        ...payload, kpis: [{ ...kpi, kpiId: 'court' }, { ...kpi, kpiId: 'panne' }]
+      };
+      service.getAiPredictions().subscribe(predictions => {
+        expect(predictions).toEqual([]);
+        done();
+      });
+      flush(body);
+      http.expectOne(trendUrl('court')).flush(serie(3));
+      http.expectOne(trendUrl('panne')).flush(serie(6));
+      http.expectOne(forecastUrl).flush('indisponible', { status: 503, statusText: 'Service Unavailable' });
+    });
+
+    it('ne demande rien au modèle quand aucun KPI n’a de cible', (done) => {
+      service.getAiPredictions().subscribe(predictions => {
+        expect(predictions).toEqual([]);
+        done();
+      });
+      flush({ ...payload, kpis: [payload.kpis[1]] });
+    });
   });
 
   it('ne fabrique aucune sous-catégorie de défaut', () => {

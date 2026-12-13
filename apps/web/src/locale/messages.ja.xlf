@@ -25906,8 +25906,24 @@ historique 12 mois</source>
         <target state="translated">期間</target>
       </trans-unit>
       <trans-unit id="dashboard.exec.predictions-subtitle" datatype="html">
-        <source>Anticipation 7-45 jours · modèles LSTM / XGBoost / NLP</source>
-        <target state="translated">7〜45日先の予測 · LSTM / XGBoost / NLP モデル</target>
+        <source>Les indicateurs à trois périodes · lissage de Holt, intervalle à 95 %</source>
+        <target state="translated">3期間先の指標 · Holt平滑化、95%区間</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pred.target-held" datatype="html">
+        <source><x id="name"/> — cible tenue</source>
+        <target state="translated"><x id="name"/> — 目標達成</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pred.target-missed" datatype="html">
+        <source><x id="name"/> — cible manquée</source>
+        <target state="translated"><x id="name"/> — 目標未達</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pred.detail" datatype="html">
+        <source>Prévu <x id="value"/> <x id="unit"/> (de <x id="low"/> à <x id="high"/>), cible <x id="target"/> <x id="unit2"/> — lissage de Holt sur <x id="count"/> mesures.</source>
+        <target state="translated">予測 <x id="value"/> <x id="unit"/>（<x id="low"/>〜<x id="high"/>）、目標 <x id="target"/> <x id="unit2"/> — <x id="count"/> 件の測定値によるHolt平滑化。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pred.horizon" datatype="html">
+        <source><x id="count"/> périodes</source>
+        <target state="translated"><x id="count"/> 期間</target>
       </trans-unit>
       <trans-unit id="dashboard.exec.predictions-title" datatype="html">
         <source>Prédictions IA</source>
