@@ -2,6 +2,7 @@ package com.openlab.qualitos.quality.dmaic.resolution.infrastructure;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openlab.qualitos.quality.capa.CapaAction;
+import com.openlab.qualitos.quality.capa.CapaActionType;
 import com.openlab.qualitos.quality.capa.CapaActionStatus;
 import com.openlab.qualitos.quality.capa.CapaCase;
 import com.openlab.qualitos.quality.capa.CapaStatus;
@@ -13,6 +14,7 @@ import com.openlab.qualitos.quality.dmaic.DmaicProjectRepository;
 import com.openlab.qualitos.quality.dmaic.DmaicStatus;
 import com.openlab.qualitos.quality.dmaic.resolution.application.ResolutionPorts;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.ActionLine;
+import com.openlab.qualitos.quality.dmaic.resolution.domain.ActionNature;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.ActionStatus;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.Person;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.ResolutionContent;
@@ -391,6 +393,27 @@ class ResolutionAdaptersTest {
         c.getActions().add(action);
 
         assertThat(ResolutionAdapters.Capas.faitLe(c)).isEqualTo(LocalDate.of(2026, 11, 12));
+    }
+
+    /**
+     * LA NATURE EST CELLE DE L'ACTION DU DOSSIER : une action passee de
+     * corrective a preventive dans le module CAPA doit sortir preventive au
+     * rapport client.
+     */
+    @Test
+    void laNatureVientDeLActionDuDossier() {
+        CapaCase c = dossier(CapaStatus.CLOSED);
+        CapaAction action = new CapaAction();
+        action.setActionType(CapaActionType.PREVENTIVE);
+        c.getActions().add(action);
+
+        assertThat(ResolutionAdapters.Capas.nature(c)).isEqualTo(ActionNature.PREVENTIVE);
+    }
+
+    /** Sans action unique a interroger, le dossier ne dit rien de la nature. */
+    @Test
+    void sansActionUniqueLeDossierNeDitRienDeLaNature() {
+        assertThat(ResolutionAdapters.Capas.nature(dossier(CapaStatus.OPEN))).isNull();
     }
 
     /** Sans action achevee, la date de cloture du dossier prend le relais. */

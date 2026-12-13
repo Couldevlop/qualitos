@@ -175,6 +175,23 @@ class ResolutionSheetTest {
         assertThat(f.getContent().whys().get(0).whys()).containsExactly("1", "2");
     }
 
+    /**
+     * La nature et la criticite recopiees du dossier CAPA passent
+     * l'enregistrement : elles tombaient, et toute action du plan sortait
+     * « Corrective », sans criticite, au rapport client.
+     */
+    @Test
+    void laNatureEtLaCriticiteDUneActionSontGardees() {
+        ActionLine ligne = new ActionLine(null, "Prevenir", null, ActionStatus.OPEN, null, null, 0, null,
+                UUID.randomUUID(), false, ActionNature.PREVENTIVE, ActionCriticity.HIGH);
+
+        ResolutionSheet f = fiche();
+        f.revise(with(valide(), b -> b.actions = List.of(ligne)), DEFAUTS, T0);
+
+        assertThat(f.getContent().actions().get(0).nature()).isEqualTo(ActionNature.PREVENTIVE);
+        assertThat(f.getContent().actions().get(0).criticity()).isEqualTo(ActionCriticity.HIGH);
+    }
+
     @Test
     void lePlanDActionsEstVerifie() {
         ActionLine bonne = new ActionLine(null, "Faire", null, ActionStatus.OPEN, null, null, 0, null);

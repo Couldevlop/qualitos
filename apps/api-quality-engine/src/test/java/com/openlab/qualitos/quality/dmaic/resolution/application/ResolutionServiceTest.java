@@ -1,6 +1,7 @@
 package com.openlab.qualitos.quality.dmaic.resolution.application;
 
 import com.openlab.qualitos.quality.dmaic.resolution.domain.ActionLine;
+import com.openlab.qualitos.quality.dmaic.resolution.domain.ActionNature;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.ActionStatus;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.AnswerType;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.DefineTopic;
@@ -473,6 +474,45 @@ class ResolutionServiceTest {
                         ClaimReport.Action::doneOn)
                 .containsExactly(org.assertj.core.groups.Tuple.tuple("Clôturée", 100,
                         LocalDate.of(2026, 11, 20)));
+    }
+
+    /**
+     * UNE LIGNE SANS NATURE LA PREND À SON DOSSIER. La fiche la perdait à
+     * l'enregistrement : ces lignes sortaient « Corrective » au rapport client
+     * même quand leur dossier était préventif.
+     */
+    @Test
+    void uneLigneSansNatureLaPrendASonDossier() {
+        UUID capa = UUID.randomUUID();
+        service.save(PROJET, avecAction(new ActionLine(CREATION, "Prévenir", null, ActionStatus.OPEN,
+                null, null, 0, null, capa, false, null, null)));
+        dossiers.put(capa, new ResolutionPorts.CapaState(ActionStatus.CLOSED, true, null,
+                ActionNature.PREVENTIVE));
+
+        service.claimReport(PROJET);
+
+        assertThat(actions(rendu[0], "Plan d'actions (dossiers CAPA)"))
+                .extracting(ClaimReport.Action::type)
+                .containsExactly("Préventive");
+    }
+
+    /**
+     * La nature recopiée par la ligne reste la sienne, même si le dossier a été
+     * requalifié depuis : le rapport client doit rester ce qu'il était.
+     */
+    @Test
+    void laNatureRecopieeParLaLigneResteLaSienne() {
+        UUID capa = UUID.randomUUID();
+        service.save(PROJET, avecAction(new ActionLine(CREATION, "Prévenir", null, ActionStatus.OPEN,
+                null, null, 0, null, capa, false, ActionNature.PREVENTIVE, null)));
+        dossiers.put(capa, new ResolutionPorts.CapaState(ActionStatus.OPEN, false, null,
+                ActionNature.CORRECTIVE));
+
+        service.claimReport(PROJET);
+
+        assertThat(actions(rendu[0], "Plan d'actions (dossiers CAPA)"))
+                .extracting(ClaimReport.Action::type)
+                .containsExactly("Préventive");
     }
 
     /** Une ligne sans dossier garde le statut qu'elle porte : rien à quoi s'aligner. */

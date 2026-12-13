@@ -1,5 +1,6 @@
 package com.openlab.qualitos.quality.dmaic.resolution.application;
 
+import com.openlab.qualitos.quality.dmaic.resolution.domain.ActionNature;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.ActionStatus;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.ResolutionSettings;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.ResolutionSheet;
@@ -124,8 +125,15 @@ public final class ResolutionPorts {
      *
      * @param done   vrai quand l'action du dossier est faite
      * @param doneOn le jour où elle l'a été, {@code null} tant qu'elle ne l'est pas
+     * @param nature la nature de l'action du dossier, {@code null} quand il ne
+     *               porte pas une action unique à interroger
      */
-    public record CapaState(ActionStatus status, boolean done, LocalDate doneOn) {
+    public record CapaState(ActionStatus status, boolean done, LocalDate doneOn, ActionNature nature) {
+
+        /** Un état qui ne dit rien de la nature : la ligne garde la sienne. */
+        public CapaState(ActionStatus status, boolean done, LocalDate doneOn) {
+            this(status, done, doneOn, null);
+        }
     }
 
     /** Le diagramme d'Ishikawa lié doit exister chez CE client. */

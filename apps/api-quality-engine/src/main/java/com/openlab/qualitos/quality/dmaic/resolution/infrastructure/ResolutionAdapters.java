@@ -15,6 +15,7 @@ import com.openlab.qualitos.quality.dmaic.DmaicPhase;
 import com.openlab.qualitos.quality.dmaic.DmaicProjectRepository;
 import com.openlab.qualitos.quality.dmaic.DmaicStatus;
 import com.openlab.qualitos.quality.dmaic.resolution.application.ResolutionPorts;
+import com.openlab.qualitos.quality.dmaic.resolution.domain.ActionNature;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.ActionStatus;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.FailureType;
 import com.openlab.qualitos.quality.dmaic.resolution.domain.ResolutionContent;
@@ -404,7 +405,7 @@ final class ResolutionAdapters {
             Map<UUID, ResolutionPorts.CapaState> etats = new HashMap<>();
             for (UUID id : capaIds) {
                 cases.findByIdAndTenantId(id, tenantId).ifPresent(c ->
-                        etats.put(id, new ResolutionPorts.CapaState(statut(c), faite(c), faitLe(c))));
+                        etats.put(id, new ResolutionPorts.CapaState(statut(c), faite(c), faitLe(c), nature(c))));
             }
             return etats;
         }
@@ -447,6 +448,19 @@ final class ResolutionAdapters {
                 case RESOLVED -> ActionStatus.IN_REVIEW;
                 case CLOSED, REJECTED -> ActionStatus.CLOSED;
                 case OPEN -> ActionStatus.OPEN;
+            };
+        }
+
+        /** La nature de l'action unique du dossier ; {@code null} s'il n'en porte pas une seule. */
+        static ActionNature nature(CapaCase c) {
+            CapaAction seule = action(c);
+            if (seule == null || seule.getActionType() == null) {
+                return null;
+            }
+            return switch (seule.getActionType()) {
+                case CONTAINMENT -> ActionNature.CONTAINMENT;
+                case CORRECTIVE -> ActionNature.CORRECTIVE;
+                case PREVENTIVE -> ActionNature.PREVENTIVE;
             };
         }
 
