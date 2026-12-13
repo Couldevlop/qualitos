@@ -388,7 +388,7 @@ a[href^='tel:'] {
    paragraphe qui garde sa longueur de ligne confortable. */
 .titre-section { margin-bottom: 1.35rem; }
 .titre-section h2 { font-size: var(--t-xl); font-weight: 700; margin-bottom: 0.6rem; }
-.titre-section p { font-size: var(--t-m); color: var(--encre-douce); max-width: 62ch; }
+.titre-section p { font-size: var(--t-m); color: var(--encre-douce); }
 .section--marine .titre-section p { color: #a9bcd8; }
 
 /* ---------- le constat : deux colonnes qui s'opposent ---------- */
