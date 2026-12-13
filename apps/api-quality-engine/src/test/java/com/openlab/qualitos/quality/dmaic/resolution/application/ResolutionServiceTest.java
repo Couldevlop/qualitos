@@ -477,15 +477,15 @@ class ResolutionServiceTest {
     }
 
     /**
-     * LA NATURE AUSSI VIENT DU DOSSIER. La ligne en garde la copie prise à
-     * l'ouverture de la CAPA ; une action requalifiée ensuite dans le module
-     * CAPA sortait au rapport sous son ancienne nature.
+     * UNE LIGNE SANS NATURE LA PREND À SON DOSSIER. La fiche la perdait à
+     * l'enregistrement : ces lignes sortaient « Corrective » au rapport client
+     * même quand leur dossier était préventif.
      */
     @Test
-    void uneActionRequalifieeDansSonDossierSortSousSaNouvelleNature() {
+    void uneLigneSansNatureLaPrendASonDossier() {
         UUID capa = UUID.randomUUID();
         service.save(PROJET, avecAction(new ActionLine(CREATION, "Prévenir", null, ActionStatus.OPEN,
-                null, null, 0, null, capa, false, ActionNature.CORRECTIVE, null)));
+                null, null, 0, null, capa, false, null, null)));
         dossiers.put(capa, new ResolutionPorts.CapaState(ActionStatus.CLOSED, true, null,
                 ActionNature.PREVENTIVE));
 
@@ -496,13 +496,17 @@ class ResolutionServiceTest {
                 .containsExactly("Préventive");
     }
 
-    /** Un dossier qui ne dit rien de la nature laisse celle de la ligne. */
+    /**
+     * La nature recopiée par la ligne reste la sienne, même si le dossier a été
+     * requalifié depuis : le rapport client doit rester ce qu'il était.
+     */
     @Test
-    void unDossierSansNatureLaisseCelleDeLaLigne() {
+    void laNatureRecopieeParLaLigneResteLaSienne() {
         UUID capa = UUID.randomUUID();
         service.save(PROJET, avecAction(new ActionLine(CREATION, "Prévenir", null, ActionStatus.OPEN,
                 null, null, 0, null, capa, false, ActionNature.PREVENTIVE, null)));
-        dossiers.put(capa, new ResolutionPorts.CapaState(ActionStatus.OPEN, false, null));
+        dossiers.put(capa, new ResolutionPorts.CapaState(ActionStatus.OPEN, false, null,
+                ActionNature.CORRECTIVE));
 
         service.claimReport(PROJET);
 
