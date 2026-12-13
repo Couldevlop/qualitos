@@ -237,6 +237,7 @@
       <section class="heros">
         <div class="enveloppe heros__contenu">
           <div class="bande">
+            <p class="origine">Logiciel 100&nbsp;% français</p>
             <h1>
               Ce que votre qualité fait de mieux,<br /><strong
                 ><i class="nom-produit">QualitOS</i></strong
@@ -253,16 +254,30 @@
           </div>
 
           <figure class="ecran ecran--clair">
-            <img
-              src="assets/ecran-tableau-de-bord.jpg"
-              width="1512"
-              height="640"
-              fetchpriority="high"
-              decoding="async"
-              alt="Tableau de bord QualitOS : tendance de la qualité globale
-                   sur douze mois face à sa cible de 90 %, et Pareto des
-                   défauts par catégorie."
-            />
+            <video
+              src="assets/visite-tableau-de-bord.mp4"
+              poster="assets/ecran-tableau-de-bord.jpg"
+              width="1440"
+              height="900"
+              autoplay
+              controls
+              muted
+              playsinline
+              aria-label="Visite du tableau de bord QualitOS : douze indicateurs
+                          avec leur cible et leur tendance, courbe de la
+                          conformité produit sur douze mois, Pareto des défauts."
+            >
+              <img
+                src="assets/ecran-tableau-de-bord.jpg"
+                width="1440"
+                height="900"
+                alt="Tableau de bord QualitOS : douze indicateurs qualité avec
+                     leur cible et leur tendance du mois."
+              />
+            </video>
+            <figcaption>
+              Données d'un atelier d'usinage fictif.
+            </figcaption>
           </figure>
 
           <!-- Ce pied de héros disait les cinq méthodes, et le titre avec lui. Il dit
@@ -316,8 +331,7 @@
           <div class="titre-section">
             <h2>Le problème n'est pas que vous manquiez d'outils</h2>
             <p>
-              C'est qu'ils ne se parlent pas. Chaque méthode a fini dans son
-              classeur, et c'est vous qui faites le lien.
+              Ils ne se parlent pas : chaque méthode vit dans son classeur, et c'est vous qui faites le lien.
             </p>
           </div>
 
@@ -422,10 +436,7 @@
           <div class="titre-section">
             <h2>L'agrégation est dans la donnée, pas dans le menu</h2>
             <p>
-              Beaucoup d'éditeurs juxtaposent des modules. Ici, les six objets
-              du métier sont liés dans la base : c'est ce qui permet de remonter
-              d'une réclamation client jusqu'à la machine, et de redescendre
-              jusqu'à la preuve d'audit.
+              Six objets liés en base : de la réclamation client à la machine, jusqu'à la preuve d'audit.
             </p>
           </div>
 
@@ -696,9 +707,7 @@
           <div class="titre-section">
             <h2>Une IA qui montre son raisonnement, ou qui se tait</h2>
             <p>
-              Elle propose, vous décidez. Chaque prédiction affiche ce qui l'a
-              produite — les variables qui pèsent, les documents cités — et
-              aucune décision critique ne part sans validation humaine signée.
+              Elle propose et cite ses sources ; vous décidez, et chaque décision critique est signée.
             </p>
           </div>
 
@@ -788,14 +797,73 @@
       <!-- ======================================================================
      MODULES TRANSVERSES
      ====================================================================== -->
+      <!-- ======================================================================
+     LE COMPARATIF — sans nommer personne : ce que fait un QMS classique
+     ====================================================================== -->
+      <section class="section section--marine" id="comparatif">
+        <div class="enveloppe">
+          <div class="titre-section">
+            <h2>Face à un QMS traditionnel</h2>
+            <p>
+              Ce qui change quand la qualité tient dans un seul référentiel.
+            </p>
+          </div>
+
+          <div class="comparatif">
+            <table>
+              <caption class="sr-only">
+                Comparaison entre un logiciel qualité traditionnel et QualitOS
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col"><span class="sr-only">Sujet</span></th>
+                  <th scope="col">QMS traditionnel</th>
+                  <th scope="col">QualitOS</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Méthodes</th>
+                  <td>Un outil par méthode, ou des modules qui ne se parlent pas</td>
+                  <td>PDCA, 5S, cercles, DMAIC et Ishikawa dans un référentiel commun</td>
+                </tr>
+                <tr>
+                  <th scope="row">Écarts, causes, actions</th>
+                  <td>Ressaisis d'un module à l'autre</td>
+                  <td>Une cause devient un plan d'action, un écart une CAPA, sans ressaisie</td>
+                </tr>
+                <tr>
+                  <th scope="row">Intelligence artificielle</th>
+                  <td>Absente, ou assistant générique</td>
+                  <td>Voit la dérive, montre ses sources, ou se tait</td>
+                </tr>
+                <tr>
+                  <th scope="row">Hébergement</th>
+                  <td>Le cloud de l'éditeur</td>
+                  <td>Hébergé, sur votre infrastructure, ou les deux</td>
+                </tr>
+                <tr>
+                  <th scope="row">Prix</th>
+                  <td>Licence négociée à l'année</td>
+                  <td>Par module activé, affiché avant l'engagement</td>
+                </tr>
+                <tr>
+                  <th scope="row">Mise en route</th>
+                  <td>Formation et reprise confiées à un intégrateur</td>
+                  <td>Formation et reprise des données par l'équipe QualitOS</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <section class="section section--froide" id="modules">
         <div class="enveloppe">
           <div class="titre-section">
             <h2>Le reste du système de management, dans la même base</h2>
             <p>
-              Chaque module s'active ou se désactive pour votre organisation.
-              Vous ne payez pas ce que vous n'utilisez pas, et vous n'avez pas
-              quinze écrans à faire adopter le premier jour.
+              Chaque module s'active à la demande : vous ne payez que ce que vous utilisez.
             </p>
           </div>
 
@@ -1031,10 +1099,7 @@
               Viser une certification, et savoir chaque jour où vous en êtes
             </h2>
             <p>
-              Pour chaque norme : les exigences détaillées, les modèles de
-              documents attendus, les processus types, la feuille de route de
-              certification, et le score de couverture recalculé à chaque preuve
-              déposée.
+              Par norme : exigences, modèles, feuille de route et couverture recalculée à chaque preuve.
             </p>
           </div>
 
@@ -1167,8 +1232,7 @@
           <div class="titre-section">
             <h2>Ce que vous y trouvez, selon votre poste</h2>
             <p>
-              Quatre personnes regardent le même système et n'y cherchent pas la
-              même chose.
+              Quatre personnes regardent le même système et n'y cherchent pas la même chose.
             </p>
           </div>
 
@@ -1322,6 +1386,49 @@
       </section>
 
       <!-- ======================================================================
+     LES SERVICES — ce qu'on achete, et ce qui l'accompagne
+     ====================================================================== -->
+      <section class="section section--marine" id="services">
+        <div class="enveloppe">
+          <div class="titre-section">
+            <h2>Un logiciel, et l'équipe pour le mettre en route</h2>
+            <p>
+              Trois services, du premier jour jusqu'à l'usage courant.
+            </p>
+          </div>
+
+          <div class="services">
+            <article class="service">
+              <h3>Licence logiciel</h3>
+              <p>
+                Vous ne payez que les modules que vous activez. Service hébergé,
+                ou installation sur votre infrastructure ouverte par une licence
+                signée. Le prix est affiché avant l'engagement.
+              </p>
+            </article>
+            <article class="service">
+              <h3>Formation à la prise en main</h3>
+              <p>
+                Vos équipes apprennent sur leurs propres cas, rôle par rôle :
+                direction qualité, pilotes d'actions, auditeurs, terrain. Chacun
+                repart en sachant faire ce que son poste lui demande.
+              </p>
+            </article>
+            <article class="service">
+              <h3>Reprise des données</h3>
+              <p>
+                Vos non-conformités, actions, documents et audits sont repris
+                depuis vos tableurs ou votre logiciel actuel. Vous ne repartez
+                pas de zéro, et l'historique reste consultable.
+              </p>
+            </article>
+          </div>
+
+          <a class="bouton bouton--trait" href="#contact">Parlons de votre périmètre</a>
+        </div>
+      </section>
+
+      <!-- ======================================================================
      QUI CONSTRUIT — la credibilite tient a deux parcours, pas a un logo
      ====================================================================== -->
       <section class="section section--froide" id="equipe">
@@ -1329,9 +1436,7 @@
           <div class="titre-section">
             <h2>Qui construit QualitOS</h2>
             <p>
-              Un logiciel de qualité écrit par quelqu'un qui a passé dix ans à
-              en faire, et par quelqu'un qui construit des systèmes. Les deux,
-              pas l'un sans l'autre.
+              Dix ans de terrain qualité et un bâtisseur de systèmes : les deux, pas l'un sans l'autre.
             </p>
           </div>
 
@@ -1401,6 +1506,13 @@
                   ><span class="ou"
                     >Flux de données, intégration continue, exploitation</span
                   >
+                </li>
+                <li>
+                  <span
+                    >Certificat de l'<i lang="en"
+                      >Applied AI and Data Science Program</i
+                    ></span
+                  ><span class="ou">MIT Professional Education</span>
                 </li>
               </ul>
               <p class="profil__titres">
@@ -1693,6 +1805,8 @@
           <a href="#normes">Normes et certification</a>
           <a href="#metiers">Selon votre poste</a>
           <a href="#securite">Déploiement et sécurité</a>
+          <a href="#services">Licence, formation, reprise des données</a>
+          <a href="#comparatif">Face à un QMS traditionnel</a>
           <a href="#equipe">L’équipe</a>
           <a href="#faq">Questions fréquentes</a>
           <a href="#contact">Demander une démonstration</a>
@@ -1708,7 +1822,7 @@
           />
           <p>
             Une plateforme qualité multi-méthodes, multi-secteurs, et qui vous
-            rend vos données.
+            rend vos données. Logiciel 100&nbsp;% français.
           </p>
           <p>
             <a href="mailto:contact@qualitos.fr">contact@qualitos.fr</a> —
