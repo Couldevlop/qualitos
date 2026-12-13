@@ -79,7 +79,8 @@ describe('TvModeService', () => {
     // Le Mode TV projette ce que sert l'agrégat exécutif : plus aucune donnée de
     // démonstration ne circule ici (c'était le cas tant que DashboardService
     // renvoyait des constantes).
-    TestBed.inject(HttpTestingController)
+    const http = TestBed.inject(HttpTestingController);
+    http
       .expectOne(`${environment.apiBaseUrl}/api/v1/dashboards/executive`)
       .flush({
         kpis: [{
@@ -91,6 +92,8 @@ describe('TvModeService', () => {
         qualityTrend: [], defectsByCategory: [], topRisks: [], alignment: [],
         generatedAt: '2026-05-15T00:00:00Z'
       });
+    // Un KPI ciblé fait demander sa tendance pour la prévision : trop courte, il n'en reçoit pas.
+    http.expectOne(`${environment.apiBaseUrl}/api/v1/kpis/k1/trend`).flush({ points: [] });
   });
 
   it('affiche une slide « aucune donnée » pour un tenant sans indicateur', (done) => {
