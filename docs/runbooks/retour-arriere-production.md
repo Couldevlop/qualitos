@@ -1,5 +1,11 @@
 # Runbook — Retour arrière en production
 
+> **Note (2026-12-11) — il n'existe plus de production.** L'espace `qualitos`
+> décrit ci-dessous a été retiré le 2026-08-15 ; QualitOS ne tourne qu'en
+> préproduction, espace **`qualitos-preprod`**. Pour s'en servir, remplacer
+> `NS=qualitos` par `NS=qualitos-preprod` et vérifier l'espace et le nom de la
+> release Helm (`helm list -n qualitos-preprod`) avant toute commande.
+
 **Quand l'utiliser :** une version vient d'être promue en production et se révèle
 mauvaise (régression fonctionnelle, panne, corruption de données).
 

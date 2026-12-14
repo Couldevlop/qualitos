@@ -18,6 +18,7 @@ USER 101
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY index.html styles.css site.js robots.txt sitemap.xml /usr/share/nginx/html/
 COPY assets /usr/share/nginx/html/assets
+COPY .well-known /usr/share/nginx/html/.well-known
 
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s CMD wget -q -O- http://localhost:8080/healthz >/dev/null || exit 1
