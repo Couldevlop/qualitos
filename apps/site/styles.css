@@ -767,6 +767,8 @@ a[href^='tel:'] {
 .pied__barre p { margin: 0; }
 .pied__barre { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; justify-content: space-between; }
 .pied a { color: var(--encre-douce); }
+.pied__social { display: inline-flex; vertical-align: middle; margin-left: 0.9rem; padding: 0.2rem; border-radius: 4px; }
+.pied__social:hover, .pied__social:focus-visible { color: #0a66c2; }
 
 /* ---------- adaptation ---------- */
 
