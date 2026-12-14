@@ -3,7 +3,8 @@ package com.openlab.qualitos.core.user;
 import com.openlab.qualitos.core.common.MissingTenantContextException;
 import com.openlab.qualitos.core.security.TenantContext;
 import com.openlab.qualitos.core.edition.EditionExceptions;
-import com.openlab.qualitos.core.edition.MemberLimit;
+import com.openlab.qualitos.core.contributor.application.ContributorSeats;
+import com.openlab.qualitos.core.contributor.domain.MemberSeat;
 import com.openlab.qualitos.core.externalaccess.domain.ExternalAccessDeadlineException;
 import com.openlab.qualitos.core.identity.IdentityProvider;
 import com.openlab.qualitos.core.identity.InvalidRoleException;
@@ -32,6 +33,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
@@ -48,9 +50,9 @@ class UserServiceTest {
     @Mock
     private IdentityProvider identity;
 
-    /** Le plafond d'utilisateurs de la licence : sans réglage, il ne refuse rien. */
+    /** Les places de contributeurs de la licence : sans réglage, elles ne refusent rien. */
     @Mock
-    private MemberLimit memberLimit;
+    private ContributorSeats seats;
 
     @InjectMocks
     private UserService userService;
@@ -426,10 +428,10 @@ class UserServiceTest {
         }
 
         @Test
-        @DisplayName("Licence pleine : l'invitation est refusée AVANT de créer le compte (ADR 0082)")
+        @DisplayName("Licence pleine : l'invitation d'un contributeur est refusée AVANT de créer le compte (ADR 0082, 0162)")
         void plafondDeLaLicence() {
-            given(userRepository.countByTenantIdAndActiveTrue(TENANT_ID)).willReturn(25L);
-            willThrow(new EditionExceptions.MemberLimitReached(25)).given(memberLimit).ensureRoomForOneMore(25L);
+            willThrow(new EditionExceptions.MemberLimitReached(25)).given(seats)
+                    .ensureRoomFor(TENANT_ID, MemberSeat.NONE, new MemberSeat(Set.of("user"), true));
 
             assertThatThrownBy(() -> userService.invite(new UserDto.InviteRequest("bob@acme.fr", null, null,
                     Set.of("user"), null))).isInstanceOf(EditionExceptions.MemberLimitReached.class);
@@ -437,16 +439,53 @@ class UserServiceTest {
         }
 
         @Test
-        @DisplayName("Réactiver un compte compte aussi dans le plafond ; le désactiver, non")
+        @DisplayName("Un lecteur invité est présenté comme lecteur aux places de la licence (ADR 0162)")
+        void lecteurInvite() {
+            given(identity.create(any())).willReturn(new IdentityProvider.CreatedAccount("kc-new", null, true));
+            given(userRepository.saveAndFlush(any(AppUser.class))).willAnswer(inv -> inv.getArgument(0));
+
+            userService.invite(new UserDto.InviteRequest("eve@acme.fr", null, null, Set.of("auditor"), null));
+
+            verify(seats).ensureRoomFor(TENANT_ID, MemberSeat.NONE, new MemberSeat(Set.of("auditor"), true));
+        }
+
+        @Test
+        @DisplayName("Créer un membre contributeur passe aussi par les places de la licence (ADR 0162)")
+        void creationVerifieLesPlaces() {
+            given(userRepository.existsByKeycloakId("kc-x")).willReturn(false);
+            willThrow(new EditionExceptions.MemberLimitReached(25)).given(seats)
+                    .ensureRoomFor(TENANT_ID, MemberSeat.NONE, new MemberSeat(Set.of("quality_manager"), true));
+
+            assertThatThrownBy(() -> userService.create(new UserDto.CreateRequest("kc-x", "x@acme.fr",
+                    Set.of("quality_manager")))).isInstanceOf(EditionExceptions.MemberLimitReached.class);
+            verify(userRepository, never()).save(any(AppUser.class));
+        }
+
+        @Test
+        @DisplayName("Réactiver un compte est présenté aux places de la licence, AVANT d'écrire")
         void reactiverCompteDansLePlafond() {
             sampleUser.setActive(false);
             given(userRepository.findById(USER_ID)).willReturn(Optional.of(sampleUser));
-            given(userRepository.countByTenantIdAndActiveTrue(TENANT_ID)).willReturn(25L);
-            willThrow(new EditionExceptions.MemberLimitReached(25)).given(memberLimit).ensureRoomForOneMore(25L);
+            willThrow(new EditionExceptions.MemberLimitReached(25)).given(seats).ensureRoomFor(TENANT_ID,
+                    new MemberSeat(Set.of("QUALITY_MANAGER"), false), new MemberSeat(Set.of("QUALITY_MANAGER"), true));
 
             assertThatThrownBy(() -> userService.update(USER_ID, new UserDto.UpdateRequest(null, true, null)))
                     .isInstanceOf(EditionExceptions.MemberLimitReached.class);
             verifyNoInteractions(identity);
+        }
+
+        @Test
+        @DisplayName("Donner un rôle d'écriture à un lecteur, licence pleine : refusé avant de toucher au compte (ADR 0162)")
+        void promotionDUnLecteur() {
+            sampleUser.setRoles(new java.util.HashSet<>(Set.of("auditor")));
+            given(userRepository.findById(USER_ID)).willReturn(Optional.of(sampleUser));
+            willThrow(new EditionExceptions.MemberLimitReached(25)).given(seats).ensureRoomFor(eq(TENANT_ID),
+                    eq(new MemberSeat(Set.of("auditor"), true)), eq(new MemberSeat(Set.of("user"), true)));
+
+            assertThatThrownBy(() -> userService.update(USER_ID, new UserDto.UpdateRequest(Set.of("user"), null, null)))
+                    .isInstanceOf(EditionExceptions.MemberLimitReached.class);
+            verifyNoInteractions(identity);
+            verify(userRepository, never()).save(any(AppUser.class));
         }
 
         @Test

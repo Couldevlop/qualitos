@@ -20,8 +20,9 @@ describe('LicenseComponent', () => {
 
   const onprem = (o: Partial<EditionView> = {}): EditionView => ({
     ...SAAS, edition: 'ONPREM', licenseStatus: 'VALID', customer: 'Hôpital Saint-Louis', licenseId: 'LIC-2026-001',
-    tier: 'ENTERPRISE', modules: ['dmaic', 'standards'], maxUsers: 40, activeUsers: 37,
-    expiresAt: '2027-10-01T00:00:00Z', graceEndsAt: '2027-10-31T00:00:00Z', daysLeft: 300, ...o
+    tier: 'ENTERPRISE', modules: ['dmaic', 'standards'], maxUsers: 40, activeUsers: 52,
+    expiresAt: '2027-10-01T00:00:00Z', graceEndsAt: '2027-10-31T00:00:00Z', daysLeft: 300,
+    contributors: 37, contributorMembers: 34, contributorConsultants: 3, readers: 18, ...o
   });
 
   async function setup(view: EditionView, catalogueEchoue = false): Promise<void> {
@@ -49,20 +50,44 @@ describe('LicenseComponent', () => {
     expect(q('etat')).toBeNull();
   });
 
-  it('montre le client, l’état, les places occupées et les modules nommés', async () => {
+  it('montre le client, l’état, les places de contributeurs et les modules nommés', async () => {
     await setup(onprem());
     expect(q('etat')!.textContent).toContain('Valide');
     expect(q('utilisateurs')!.textContent).toContain('37');
     expect(q('utilisateurs')!.textContent).toContain('40');
+    expect(q('utilisateurs')!.textContent).not.toContain('52');
     expect(q('modules')!.textContent).toContain('DMAIC + Poka-Yoke');
     expect(component.usage(onprem())).toBe(93);
+  });
+
+  it('sépare les membres des consultants, et dit les lecteurs illimités', async () => {
+    await setup(onprem());
+    expect(q('repartition')!.textContent).toContain('34');
+    expect(q('repartition')!.textContent).toContain('3');
+    expect(q('lecteurs')!.textContent).toContain('illimités');
+    expect(q('lecteurs')!.textContent).toContain('18');
+  });
+
+  it('la jauge suit les contributeurs, pas les membres actifs', async () => {
+    await setup(SAAS);
+    expect(component.usage(onprem({ contributors: 10, activeUsers: 200 }))).toBe(25);
+    expect(component.usage(onprem({ contributors: 80 }))).toBe(100);
+    expect(component.usage(onprem({ contributors: null }))).toBe(0);
   });
 
   it('une licence tous modules et sans plafond le dit simplement', async () => {
     await setup(onprem({ modules: ['*'], maxUsers: 0 }));
     expect(q('tous')).not.toBeNull();
     expect(q('illimite')).not.toBeNull();
+    expect(q('lecteurs')!.textContent).toContain('illimités');
     expect(component.usage(onprem({ maxUsers: 0 }))).toBe(0);
+  });
+
+  it('sans décompte, la répartition affiche zéro plutôt que rien', async () => {
+    await setup(onprem({ contributors: null, contributorMembers: null, contributorConsultants: null, readers: null }));
+    expect(q('utilisateurs')!.textContent).toContain('0');
+    expect(q('repartition')!.textContent).toContain('0');
+    expect(q('lecteurs')!.textContent).toContain('0');
   });
 
   it('une licence absente dit pourquoi l’installation est en lecture seule', async () => {

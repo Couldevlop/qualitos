@@ -1,7 +1,8 @@
 package com.openlab.qualitos.core.user;
 
 import com.openlab.qualitos.core.edition.EditionExceptions;
-import com.openlab.qualitos.core.edition.MemberLimit;
+import com.openlab.qualitos.core.contributor.application.ContributorSeats;
+import com.openlab.qualitos.core.contributor.domain.MemberSeat;
 import com.openlab.qualitos.core.identity.PlatformRoles;
 import com.openlab.qualitos.core.tenant.TenantRepository;
 import org.slf4j.Logger;
@@ -81,17 +82,17 @@ public class MemberProvisioning {
 
     private final UserRepository users;
     private final TenantRepository tenants;
-    private final MemberLimit memberLimit;
+    private final ContributorSeats seats;
     private final TransactionTemplate tx;
     private final Clock clock;
     private final Map<String, Seen> seen = new ConcurrentHashMap<>();
 
     @Autowired
-    public MemberProvisioning(UserRepository users, TenantRepository tenants, MemberLimit memberLimit,
+    public MemberProvisioning(UserRepository users, TenantRepository tenants, ContributorSeats seats,
                               PlatformTransactionManager transactions, Clock clock) {
         this.users = users;
         this.tenants = tenants;
-        this.memberLimit = memberLimit;
+        this.seats = seats;
         this.tx = new TransactionTemplate(transactions);
         // Sa propre transaction : la provision ne se mêle jamais à celle de la requête.
         this.tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -154,7 +155,7 @@ public class MemberProvisioning {
             return update(u, m);
         }
         try {
-            memberLimit.ensureRoomForOneMore(users.countByTenantIdAndActiveTrue(m.tenantId()));
+            seats.ensureRoomFor(m.tenantId(), MemberSeat.NONE, new MemberSeat(m.roles(), true));
         } catch (EditionExceptions.MemberLimitReached e) {
             log.warn("directory.provisioning.member-limit tenant_id={}", m.tenantId());
             return Outcome.LIMIT_REACHED;
@@ -172,6 +173,15 @@ public class MemberProvisioning {
     }
 
     private Outcome update(AppUser u, Member m) {
+        // Un rôle d'écriture arrivé par le jeton sur un lecteur prend une place :
+        // vérifiée sur l'état enregistré, avant toute écriture (ADR 0162).
+        try {
+            seats.ensureRoomFor(u.getTenantId(), new MemberSeat(u.getRoles(), u.isActive()),
+                    new MemberSeat(m.roles(), u.isActive()));
+        } catch (EditionExceptions.MemberLimitReached e) {
+            log.warn("directory.provisioning.member-limit tenant_id={} user_id={}", m.tenantId(), u.getId());
+            return Outcome.LIMIT_REACHED;
+        }
         boolean change = false;
         if (!m.email().equals(u.getEmail())) {
             u.setEmail(m.email());

@@ -5,7 +5,8 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.openlab.qualitos.core.edition.EditionExceptions;
-import com.openlab.qualitos.core.edition.MemberLimit;
+import com.openlab.qualitos.core.contributor.application.ContributorSeats;
+import com.openlab.qualitos.core.contributor.domain.MemberSeat;
 import com.openlab.qualitos.core.tenant.TenantRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -65,7 +66,7 @@ class MemberProvisioningTest {
 
     UserRepository users;
     TenantRepository tenants;
-    MemberLimit limit;
+    ContributorSeats limit;
     AtomicReference<Instant> now;
     MemberProvisioning provisioning;
     ListAppender<ILoggingEvent> journal;
@@ -74,7 +75,7 @@ class MemberProvisioningTest {
     void setUp() {
         users = mock(UserRepository.class);
         tenants = mock(TenantRepository.class);
-        limit = mock(MemberLimit.class);
+        limit = mock(ContributorSeats.class);
         now = new AtomicReference<>(Instant.parse("2026-10-15T08:00:00Z"));
         Clock clock = new Clock() {
             @Override public java.time.ZoneId getZone() { return ZoneOffset.UTC; }
@@ -153,7 +154,8 @@ class MemberProvisioningTest {
         assertThat(existant.getDisplayName()).isEqualTo("Nouveau");
         assertThat(existant.getRoles()).containsExactly("quality_manager");
         verify(users).saveAndFlush(existant);
-        verify(limit, never()).ensureRoomForOneMore(any(Long.class));
+        verify(limit).ensureRoomFor(TENANT, new MemberSeat(Set.of("user"), true),
+                new MemberSeat(Set.of("quality_manager"), true));
     }
 
     @Test
@@ -266,11 +268,40 @@ class MemberProvisioningTest {
     @Test
     void lePlafondDeLaLicenceEstRespecte() {
         given(users.findByKeycloakId(SUB.toString())).willReturn(Optional.empty());
-        given(users.countByTenantIdAndActiveTrue(TENANT)).willReturn(40L);
-        org.mockito.Mockito.doThrow(new EditionExceptions.MemberLimitReached(40)).when(limit).ensureRoomForOneMore(40L);
+        org.mockito.Mockito.doThrow(new EditionExceptions.MemberLimitReached(40)).when(limit)
+                .ensureRoomFor(TENANT, MemberSeat.NONE, new MemberSeat(Set.of("user"), true));
 
         assertThat(provisioning.provision(person("ana@acme.example", "Ana", "user")))
                 .isEqualTo(MemberProvisioning.Outcome.LIMIT_REACHED);
         verify(users, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void unLecteurPromuParLeJeton_licencePleine_resteLecteurEtRienNEstEcrit() {
+        AppUser lecteur = AppUser.builder().id(UUID.randomUUID()).tenantId(TENANT).keycloakId(SUB.toString())
+                .email("eve@acme.example").displayName("Eve").roles(new HashSet<>(Set.of("auditor"))).build();
+        given(users.findByKeycloakId(SUB.toString())).willReturn(Optional.of(lecteur));
+        org.mockito.Mockito.doThrow(new EditionExceptions.MemberLimitReached(40)).when(limit).ensureRoomFor(TENANT,
+                new MemberSeat(Set.of("auditor"), true), new MemberSeat(Set.of("quality_manager"), true));
+
+        assertThat(provisioning.provision(person("eve.new@acme.example", "Eve B.", "quality_manager")))
+                .isEqualTo(MemberProvisioning.Outcome.LIMIT_REACHED);
+        assertThat(lecteur.getRoles()).containsExactly("auditor");
+        assertThat(lecteur.getEmail()).isEqualTo("eve@acme.example");
+        verify(users, never()).saveAndFlush(any());
+        // Refusé : rien n'est retenu en cache, la requête suivante revérifie.
+        assertThat(provisioning.provision(person("eve.new@acme.example", "Eve B.", "quality_manager")))
+                .isEqualTo(MemberProvisioning.Outcome.LIMIT_REACHED);
+    }
+
+    @Test
+    void unLecteurEntreMemeLicencePleine() {
+        given(users.findByKeycloakId(SUB.toString())).willReturn(Optional.empty());
+        org.mockito.Mockito.doThrow(new EditionExceptions.MemberLimitReached(40)).when(limit)
+                .ensureRoomFor(TENANT, MemberSeat.NONE, new MemberSeat(Set.of("user"), true));
+
+        assertThat(provisioning.provision(person("eve@acme.example", "Eve", "auditor")))
+                .isEqualTo(MemberProvisioning.Outcome.CREATED);
+        verify(limit).ensureRoomFor(TENANT, MemberSeat.NONE, new MemberSeat(Set.of("auditor"), true));
     }
 }

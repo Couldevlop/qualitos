@@ -30,20 +30,47 @@ TRANSLATIONS = {
                             'فترة السماح حتى', '猶予期間の終了', '宽限期至'),
     'license.tier': ('Palier', 'Tier', 'Nivel', 'المستوى', 'プラン', '级别'),
     'license.reference': ('Référence', 'Reference', 'Referencia', 'المرجع', '参照番号', '编号'),
-    'license.users': ('Utilisateurs', 'Users', 'Usuarios', 'المستخدمون', 'ユーザー', '用户'),
-    'license.users-count': (
-        '{$ACTIVE} comptes actifs sur {$MAX}', '{$ACTIVE} active accounts out of {$MAX}',
-        '{$ACTIVE} cuentas activas de {$MAX}', '{$ACTIVE} حسابات نشطة من أصل {$MAX}',
-        '有効なアカウント {$ACTIVE} / {$MAX}', '活跃账户 {$ACTIVE} / {$MAX}'),
+    'license.contributors': ('Contributeurs', 'Contributors', 'Colaboradores', 'المساهمون', 'コントリビューター', '贡献者'),
+    'license.contributors-count': (
+        '{$USED} contributeurs sur {$MAX}', '{$USED} contributors out of {$MAX}',
+        '{$USED} colaboradores de {$MAX}', '{$USED} مساهمين من أصل {$MAX}',
+        'コントリビューター {$USED} / {$MAX}', '贡献者 {$USED} / {$MAX}'),
     'license.users-gauge': ('Places utilisées', 'Seats used', 'Plazas utilizadas', 'المقاعد المستخدمة',
                             '使用中の席数', '已用席位'),
-    'license.users-help': (
-        'Désactiver un compte libère une place.', 'Deactivating an account frees a seat.',
-        'Desactivar una cuenta libera una plaza.', 'تعطيل حساب يحرر مقعدًا.',
-        'アカウントを無効にすると席が空きます。', '停用账户即可释放一个席位。'),
-    'license.users-unlimited': (
-        "Nombre d'utilisateurs illimité.", 'Unlimited number of users.', 'Número de usuarios ilimitado.',
-        'عدد غير محدود من المستخدمين.', 'ユーザー数無制限。', '用户数量不限。'),
+    'license.contributors-unlimited': (
+        'Nombre de contributeurs illimité.', 'Unlimited number of contributors.',
+        'Número de colaboradores ilimitado.', 'عدد غير محدود من المساهمين.',
+        'コントリビューター数無制限。', '贡献者数量不限。'),
+    'license.contributors-split': (
+        '{$MEMBERS} membres du client · {$CONSULTANTS} consultants de cabinets partenaires',
+        '{$MEMBERS} customer members · {$CONSULTANTS} partner-firm consultants',
+        '{$MEMBERS} miembros del cliente · {$CONSULTANTS} consultores de firmas asociadas',
+        '{$MEMBERS} أعضاء لدى العميل · {$CONSULTANTS} مستشارون من مكاتب شريكة',
+        '顧客メンバー {$MEMBERS} 名 · パートナー企業のコンサルタント {$CONSULTANTS} 名',
+        '客户成员 {$MEMBERS} 名 · 合作机构顾问 {$CONSULTANTS} 名'),
+    'license.readers': (
+        "Lecteurs : illimités ({$READERS} aujourd'hui)", 'Readers: unlimited ({$READERS} today)',
+        'Lectores: ilimitados ({$READERS} hoy)', 'القرّاء: غير محدودين ({$READERS} اليوم)',
+        '閲覧者：無制限（現在 {$READERS} 名）', '读者：不限（今日 {$READERS} 名）'),
+    'license.contributors-help': (
+        "Un contributeur crée ou modifie : membre avec un rôle d'écriture, ou consultant d'un cabinet "
+        "autorisé à intervenir. Un auditeur, interne ou externe, est un lecteur et ne prend pas de place. "
+        "Passer un membre en lecture seule ou désactiver son compte libère une place.",
+        'A contributor creates or edits: a member with a writing role, or a consultant from a firm '
+        'allowed to intervene. An auditor, internal or external, is a reader and takes no seat. '
+        'Moving a member to read-only or deactivating their account frees a seat.',
+        'Un colaborador crea o modifica: un miembro con un rol de escritura, o un consultor de una firma '
+        'autorizada a intervenir. Un auditor, interno o externo, es un lector y no ocupa plaza. '
+        'Pasar a un miembro a solo lectura o desactivar su cuenta libera una plaza.',
+        'المساهم ينشئ أو يعدّل: عضو له دور كتابة، أو مستشار من مكتب مأذون له بالتدخل. '
+        'المدقق، داخليًا كان أو خارجيًا، قارئ ولا يشغل مقعدًا. '
+        'تحويل عضو إلى القراءة فقط أو تعطيل حسابه يحرر مقعدًا.',
+        'コントリビューターとは作成・編集を行う人です（書き込みロールを持つメンバー、または介入を許可された'
+        '企業のコンサルタント）。内部・外部の監査員は閲覧者であり、席を使用しません。'
+        'メンバーを読み取り専用にするか、アカウントを無効にすると席が空きます。',
+        '贡献者是进行创建或修改的人：拥有写入角色的成员，或获准介入的机构顾问。'
+        '审核员（内部或外部）属于读者，不占用席位。'
+        '将成员改为只读或停用其账户即可释放一个席位。'),
     'license.modules': ('Modules ouverts', 'Modules included', 'Módulos incluidos', 'الوحدات المتاحة',
                         '利用可能なモジュール', '已开通模块'),
     'license.modules-all': (

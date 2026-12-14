@@ -245,7 +245,8 @@ class PlatformAuditWiringTest {
             cote_editeur = new PartnerFirmService(cabinets, consultants, accords, tenants,
                     HORLOGE, auditTrail);
             cote_client = new PartnerAccessService(cabinets, consultants, accords, tenants,
-                    HORLOGE, auditTrail);
+                    HORLOGE, auditTrail, org.mockito.Mockito.mock(
+                            com.openlab.qualitos.core.contributor.application.ContributorSeats.class));
             when(cabinets.save(any(PartnerFirm.class))).thenAnswer(appel -> {
                 PartnerFirm cabinet = appel.getArgument(0);
                 if (cabinet.getId() == null) {

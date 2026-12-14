@@ -31,13 +31,14 @@ public final class EditionExceptions {
         }
     }
 
-    /** Le plafond d'utilisateurs de la licence est atteint : 409. */
+    /** Le plafond de contributeurs de la licence est atteint : 409 (ADR 0162). */
     public static class MemberLimitReached extends RuntimeException {
 
         private final int limit;
 
         public MemberLimitReached(int limit) {
-            super("La licence couvre " + limit + " utilisateurs actifs : désactivez un compte ou étendez la licence.");
+            super("La licence couvre " + limit + " contributeurs : passez un membre en lecture seule, "
+                    + "désactivez un compte ou étendez la licence. Les lecteurs ne sont pas limités.");
             this.limit = limit;
         }
 

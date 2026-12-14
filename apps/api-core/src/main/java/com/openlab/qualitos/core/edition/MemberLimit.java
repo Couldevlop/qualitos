@@ -4,10 +4,13 @@ import com.openlab.qualitos.licensing.application.Licensing;
 import com.openlab.qualitos.licensing.domain.License;
 
 /**
- * Le nombre d'utilisateurs actifs que couvre la licence (ADR 0082).
+ * Le nombre de contributeurs que couvre la licence (ADR 0082, ADR 0162).
  *
- * <p>Vérifié à chaque fois qu'un membre devient actif : invitation, création,
- * réactivation. Désactiver un compte libère une place. Sans plafond (SaaS, ou
+ * <p>Le champ {@code maxUsers} de la licence signée garde son nom, pour que les
+ * licences déjà émises restent valables ; il plafonne désormais les
+ * CONTRIBUTEURS (membres qui écrivent et consultants qui interviennent), les
+ * lecteurs n'étant pas limités. C'est {@code ContributorSeats} qui décide quand
+ * une place est prise et compte les contributeurs. Sans plafond (SaaS, ou
  * licence « sans limite »), rien n'est vérifié.
  */
 @FunctionalInterface
@@ -16,7 +19,7 @@ public interface MemberLimit {
     MemberLimit NONE = activeMembers -> { };
 
     /**
-     * @param activeMembers les membres actifs AVANT l'arrivée du nouveau
+     * @param activeMembers les contributeurs AVANT l'arrivée du nouveau
      * @throws EditionExceptions.MemberLimitReached si la place manque
      */
     void ensureRoomForOneMore(long activeMembers);

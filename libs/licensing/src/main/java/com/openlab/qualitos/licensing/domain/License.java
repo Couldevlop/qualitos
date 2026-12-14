@@ -17,7 +17,10 @@ import java.util.regex.Pattern;
  *                   d'une licence à la suivante
  * @param tier       le palier commercial (FREE, STANDARD, PRO, ENTERPRISE)
  * @param modules    les codes des modules ouverts ; {@code *} les ouvre tous
- * @param maxUsers   comptes actifs autorisés ; 0 = sans limite
+ * @param maxUsers   contributeurs autorisés (membres qui écrivent et consultants qui
+ *                   interviennent ; les lecteurs ne sont pas limités, ADR 0162) ;
+ *                   0 = sans limite. Le nom est gardé : il est signé dans les
+ *                   licences déjà émises
  * @param graceDays  jours pendant lesquels tout fonctionne encore après l'échéance
  */
 public record License(String licenseId, String customer, UUID tenantId, String tier, Set<String> modules,

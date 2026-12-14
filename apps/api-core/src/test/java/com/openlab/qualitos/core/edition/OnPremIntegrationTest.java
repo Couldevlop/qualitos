@@ -71,6 +71,8 @@ class OnPremIntegrationTest {
         assertThat(v.modules()).containsExactly("capa", "pdca");
         assertThat(v.maxUsers()).isEqualTo(40);
         assertThat(v.activeUsers()).isZero();
+        assertThat(v.contributors()).isZero();
+        assertThat(v.readers()).isZero();
         assertThat(v.daysLeft()).isEqualTo(335);
     }
 }

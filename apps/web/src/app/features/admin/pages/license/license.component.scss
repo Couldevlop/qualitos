@@ -122,6 +122,12 @@
     font-variant-numeric: tabular-nums;
   }
 
+  // La répartition des places et les lecteurs : des chiffres, alignés.
+  .repartition,
+  .lecteurs {
+    font-variant-numeric: tabular-nums;
+  }
+
   &--renouveler {
     max-width: 56rem;
     margin-top: var(--qos-space-4);

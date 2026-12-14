@@ -48,7 +48,10 @@ public interface UserRepository extends JpaRepository<AppUser, UUID> {
 
     boolean existsByKeycloakId(String keycloakId);
 
-    /** Les membres actifs d'un client : ce que compte le plafond de la licence (ADR 0082). */
+    /**
+     * Les membres actifs d'un client, lecteurs compris. Le plafond de la licence
+     * ne les compte plus tous : il compte les contributeurs (ADR 0162).
+     */
     long countByTenantIdAndActiveTrue(UUID tenantId);
 
     /**
