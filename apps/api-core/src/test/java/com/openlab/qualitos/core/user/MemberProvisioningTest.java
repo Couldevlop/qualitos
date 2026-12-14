@@ -154,7 +154,8 @@ class MemberProvisioningTest {
         assertThat(existant.getDisplayName()).isEqualTo("Nouveau");
         assertThat(existant.getRoles()).containsExactly("quality_manager");
         verify(users).saveAndFlush(existant);
-        verify(limit, never()).ensureRoomFor(any(), any(), any());
+        verify(limit).ensureRoomFor(TENANT, new MemberSeat(Set.of("user"), true),
+                new MemberSeat(Set.of("quality_manager"), true));
     }
 
     @Test
@@ -273,6 +274,24 @@ class MemberProvisioningTest {
         assertThat(provisioning.provision(person("ana@acme.example", "Ana", "user")))
                 .isEqualTo(MemberProvisioning.Outcome.LIMIT_REACHED);
         verify(users, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void unLecteurPromuParLeJeton_licencePleine_resteLecteurEtRienNEstEcrit() {
+        AppUser lecteur = AppUser.builder().id(UUID.randomUUID()).tenantId(TENANT).keycloakId(SUB.toString())
+                .email("eve@acme.example").displayName("Eve").roles(new HashSet<>(Set.of("auditor"))).build();
+        given(users.findByKeycloakId(SUB.toString())).willReturn(Optional.of(lecteur));
+        org.mockito.Mockito.doThrow(new EditionExceptions.MemberLimitReached(40)).when(limit).ensureRoomFor(TENANT,
+                new MemberSeat(Set.of("auditor"), true), new MemberSeat(Set.of("quality_manager"), true));
+
+        assertThat(provisioning.provision(person("eve.new@acme.example", "Eve B.", "quality_manager")))
+                .isEqualTo(MemberProvisioning.Outcome.LIMIT_REACHED);
+        assertThat(lecteur.getRoles()).containsExactly("auditor");
+        assertThat(lecteur.getEmail()).isEqualTo("eve@acme.example");
+        verify(users, never()).saveAndFlush(any());
+        // Refusé : rien n'est retenu en cache, la requête suivante revérifie.
+        assertThat(provisioning.provision(person("eve.new@acme.example", "Eve B.", "quality_manager")))
+                .isEqualTo(MemberProvisioning.Outcome.LIMIT_REACHED);
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.openlab.qualitos.core.partner;
 
+import com.openlab.qualitos.core.contributor.application.ContributorSeats;
 import com.openlab.qualitos.core.platformaudit.PlatformAuditAction;
 import com.openlab.qualitos.core.platformaudit.PlatformAuditService;
 import com.openlab.qualitos.core.tenant.Tenant;
@@ -57,11 +58,13 @@ public class PartnerAccessService {
     private final TenantRepository tenants;
     private final Clock clock;
     private final PlatformAuditService auditTrail;
+    private final ContributorSeats seats;
 
     public PartnerAccessService(PartnerFirmRepository firms, PartnerConsultantRepository consultants,
                                 PartnerEngagementRepository engagements, TenantRepository tenants,
-                                Clock clock, PlatformAuditService auditTrail) {
+                                Clock clock, PlatformAuditService auditTrail, ContributorSeats seats) {
         this.auditTrail = auditTrail;
+        this.seats = seats;
         this.firms = firms;
         this.consultants = consultants;
         this.engagements = engagements;
@@ -97,6 +100,11 @@ public class PartnerAccessService {
         PartnerEngagement accord = require(tenantId, engagementId);
         if (accord.getStatus() != EngagementStatus.PROPOSED) {
             throw new PartnerExceptions.EngagementNotDecidable(accord.getStatus());
+        }
+        // Avant d'accorder : un accord d'intervention fait entrer les consultants
+        // du cabinet dans les places de contributeurs de la licence (ADR 0162).
+        if (request.scope() == EngagementScope.INTERVENE) {
+            seats.ensureRoomForFirm(tenantId, accord.getFirmId());
         }
         accord.setScope(request.scope());
         accord.setStatus(EngagementStatus.GRANTED);

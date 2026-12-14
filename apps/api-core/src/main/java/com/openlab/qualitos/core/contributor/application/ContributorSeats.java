@@ -50,6 +50,22 @@ public class ContributorSeats {
                 + consultants.interveningConsultants(tenantId, today()));
     }
 
+    /**
+     * Refuse un accord {@code INTERVENE} accordé à ce cabinet s'il fait entrer
+     * plus de consultants que la licence n'a de places libres. À appeler AVANT
+     * d'accorder.
+     */
+    public void ensureRoomForFirm(UUID tenantId, UUID firmId) {
+        long arrivants = consultants.consultantsOpenedBy(firmId);
+        if (arrivants <= 0) {
+            return;
+        }
+        long avant = members.activeContributors(tenantId) + consultants.interveningConsultants(tenantId, today());
+        // Le plafond juge « avant l'arrivée d'un de plus » : le dernier arrivant
+        // trouve les autres déjà là.
+        limit.ensureRoomForOneMore(avant + arrivants - 1);
+    }
+
     private LocalDate today() {
         return LocalDate.now(clock);
     }

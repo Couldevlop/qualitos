@@ -30,4 +30,9 @@ class JpaContributorCensus implements MemberCensus, ConsultantCensus {
     public long interveningConsultants(UUID tenantId, LocalDate day) {
         return repository.countInterveningConsultants(tenantId, day);
     }
+
+    @Override
+    public long consultantsOpenedBy(UUID firmId) {
+        return repository.countConsultantsOpenedBy(firmId);
+    }
 }

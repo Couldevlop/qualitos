@@ -77,6 +77,18 @@ toute écriture (le refus ne laisse rien derrière lui, comme à l'ADR 0082) :
 | retirer un rôle d'écriture, désactiver | **jamais**, même au-delà du plafond |
 | première connexion d'un contributeur inconnu de l'annuaire | oui (`LIMIT_REACHED`, membre non créé) |
 | première connexion d'un lecteur | jamais |
+| jeton qui donne un rôle d'écriture à un lecteur de l'annuaire | oui, sur l'état enregistré (`LIMIT_REACHED`, rien n'est recopié) |
+| le client accorde un accord `INTERVENE` à un cabinet | oui, pour **toutes** les fiches actives du cabinet |
+| le client accorde un accord `READ` | jamais |
+
+Les autres chemins qui font grandir les consultants d'un client (inscrire ou réactiver
+une fiche dans un cabinet, réactiver un cabinet) passent tous par `PartnerFirmService`,
+appelé par le seul `PartnerFirmController`, qui est `@SaasOnly` : il répond 404 sur une
+installation on-premise (ADR 0082). Or le plafond ne s'applique qu'on-premise ; en SaaS,
+`MemberLimit` ne refuse rien. Ces chemins ne peuvent donc pas dépasser un plafond qui
+existe, et ne sont pas vérifiés. Si la console des cabinets devait un jour exister
+on-premise, ils devront appeler `ContributorSeats` pour chaque client sous accord
+`INTERVENE` du cabinet.
 
 Le refus reste celui de l'ADR 0082 : `EditionExceptions.MemberLimitReached`, **409**,
 type `license-member-limit`. Le décompte comparé au plafond est membres contributeurs +
@@ -121,13 +133,11 @@ et « Lecteurs : illimités ».
    au sens de la licence peut donc écrire aujourd'hui. Fermer cet écart (retirer ces
    droits par défaut à l'auditeur, ou refuser toute écriture aux rôles de lecture dans le
    moteur, comme le fait la session `READ`) est une décision produit distincte.
-2. **Le jeton fait foi à la première connexion.** Un rôle d'écriture donné à un lecteur
-   directement dans Keycloak est recopié dans l'annuaire sans vérification de place : le
-   plafond se vérifie là où QualitOS donne le rôle (`UserService`), pas sur la copie.
-3. **Accorder un accord `INTERVENE` n'est pas refusé au plafond** : le cabinet entre, et
-   ses consultants comptent dans les places prises, ce qui bloque l'arrivée du
-   contributeur suivant.
-4. **Décompte non verrouillé** : deux invitations simultanées peuvent dépasser le plafond
+2. **Un rôle donné directement dans Keycloak** à un lecteur, licence pleine, n'est pas
+   recopié dans l'annuaire (le membre y reste lecteur et ne compte pas), mais le jeton,
+   lui, porte le rôle : le moteur, qui lit le jeton, laisse écrire. Retirer le rôle dans
+   Keycloak, ou refuser la connexion, n'est pas du ressort d'api-core.
+3. **Décompte non verrouillé** : deux invitations simultanées peuvent dépasser le plafond
    d'une place, comme avant cette décision.
 
 ## Tests d'invariant

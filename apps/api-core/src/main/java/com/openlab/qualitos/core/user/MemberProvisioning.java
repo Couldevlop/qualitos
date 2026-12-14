@@ -172,13 +172,16 @@ public class MemberProvisioning {
         return Outcome.CREATED;
     }
 
-    /**
-     * Le jeton fait foi, y compris quand il donne un rôle d'écriture à un
-     * lecteur : le plafond de contributeurs se vérifie là où le rôle se donne
-     * dans QualitOS ({@code UserService}), pas sur la copie qu'on en tient ici
-     * (ADR 0162).
-     */
     private Outcome update(AppUser u, Member m) {
+        // Un rôle d'écriture arrivé par le jeton sur un lecteur prend une place :
+        // vérifiée sur l'état enregistré, avant toute écriture (ADR 0162).
+        try {
+            seats.ensureRoomFor(u.getTenantId(), new MemberSeat(u.getRoles(), u.isActive()),
+                    new MemberSeat(m.roles(), u.isActive()));
+        } catch (EditionExceptions.MemberLimitReached e) {
+            log.warn("directory.provisioning.member-limit tenant_id={} user_id={}", m.tenantId(), u.getId());
+            return Outcome.LIMIT_REACHED;
+        }
         boolean change = false;
         if (!m.email().equals(u.getEmail())) {
             u.setEmail(m.email());

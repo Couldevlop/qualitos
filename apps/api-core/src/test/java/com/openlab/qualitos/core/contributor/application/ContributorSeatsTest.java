@@ -50,6 +50,13 @@ class ContributorSeatsTest {
             days.add(day);
             return consultants;
         }
+
+        long firm;
+
+        @Override
+        public long consultantsOpenedBy(UUID firmId) {
+            return firm;
+        }
     }
 
     /** Un plafond de 10, qui note ce qu'on lui demande. */
@@ -111,6 +118,32 @@ class ContributorSeatsTest {
 
         seats.ensureRoomFor(TENANT, new MemberSeat(Set.of("auditor"), true), new MemberSeat(Set.of("user"), true));
 
+        assertThat(limit.asked).containsExactly(9L);
+    }
+
+    @Test
+    @DisplayName("un accord d'intervention fait entrer tout le cabinet : refusé s'il dépasse le plafond")
+    void firmOverTheLimit() {
+        census.contributors = 6;
+        census.consultants = 1;
+        census.firm = 4;
+
+        assertThatThrownBy(() -> seats.ensureRoomForFirm(TENANT, UUID.randomUUID()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(limit.asked).containsExactly(10L);
+    }
+
+    @Test
+    @DisplayName("un cabinet qui tient dans les places libres passe ; un cabinet sans consultant ne demande rien")
+    void firmFits() {
+        census.contributors = 6;
+        census.consultants = 1;
+        census.firm = 3;
+        seats.ensureRoomForFirm(TENANT, UUID.randomUUID());
+        assertThat(limit.asked).containsExactly(9L);
+
+        census.firm = 0;
+        seats.ensureRoomForFirm(TENANT, UUID.randomUUID());
         assertThat(limit.asked).containsExactly(9L);
     }
 

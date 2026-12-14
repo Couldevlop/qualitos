@@ -16,4 +16,11 @@ import java.util.UUID;
 public interface ConsultantCensus {
 
     long interveningConsultants(UUID tenantId, LocalDate day);
+
+    /**
+     * Les consultants qu'un accord {@code INTERVENE} avec ce cabinet ferait entrer
+     * aujourd'hui : ses fiches actives, si le cabinet est un PARTENAIRE actif ;
+     * zéro sinon.
+     */
+    long consultantsOpenedBy(UUID firmId);
 }

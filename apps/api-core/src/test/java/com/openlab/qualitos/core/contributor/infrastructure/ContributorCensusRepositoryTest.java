@@ -155,6 +155,11 @@ class ContributorCensusRepositoryTest {
         assertThat(census.interveningConsultants(globex, TODAY)).isEqualTo(2);
         assertThat(census.interveningConsultants(acme, TODAY.plusDays(1)))
                 .as("l'accord d'alpha s'est terminé, celui de futur commence").isEqualTo(1);
+
+        assertThat(census.consultantsOpenedBy(alpha.getId())).as("fiches actives d'alpha").isEqualTo(2);
+        assertThat(census.consultantsOpenedBy(suspendu.getId())).as("cabinet suspendu").isZero();
+        assertThat(census.consultantsOpenedBy(editeur.getId())).as("équipe éditeur").isZero();
+        assertThat(census.consultantsOpenedBy(UUID.randomUUID())).as("cabinet inconnu").isZero();
     }
 
     @Test

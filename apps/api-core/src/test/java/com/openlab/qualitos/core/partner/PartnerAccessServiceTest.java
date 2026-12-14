@@ -1,5 +1,7 @@
 package com.openlab.qualitos.core.partner;
 
+import com.openlab.qualitos.core.contributor.application.ContributorSeats;
+import com.openlab.qualitos.core.edition.EditionExceptions;
 import com.openlab.qualitos.core.tenant.Tenant;
 import com.openlab.qualitos.core.tenant.TenantRepository;
 import com.openlab.qualitos.core.platformaudit.PlatformAuditService;
@@ -17,6 +19,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -46,6 +49,7 @@ class PartnerAccessServiceTest {
     private TenantRepository tenants;
     private PlatformAuditService auditTrail;
     private PartnerAccessService service;
+    private ContributorSeats seats;
 
     @BeforeEach
     void setUp() {
@@ -55,7 +59,8 @@ class PartnerAccessServiceTest {
         tenants = mock(TenantRepository.class);
         auditTrail = mock(PlatformAuditService.class);
         Clock clock = Clock.fixed(AUJOURD_HUI.atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC);
-        service = new PartnerAccessService(firms, consultants, engagements, tenants, clock, auditTrail);
+        seats = mock(ContributorSeats.class);
+        service = new PartnerAccessService(firms, consultants, engagements, tenants, clock, auditTrail, seats);
         when(engagements.save(any(PartnerEngagement.class))).thenAnswer(i -> i.getArgument(0));
         when(tenants.findById(CLIENT)).thenReturn(Optional.of(
                 Tenant.builder().id(CLIENT).slug("client").name("Metalux").build()));
@@ -98,6 +103,33 @@ class PartnerAccessServiceTest {
         assertThat(rendu.endsOn()).isEqualTo(LocalDate.of(2026, 12, 31));
         assertThat(rendu.openToday()).isTrue();
         assertThat(rendu.purpose()).isEqualTo("Audit blanc");
+        // Un accord en lecture ne fait entrer aucun contributeur (ADR 0162).
+        verify(seats, never()).ensureRoomForFirm(any(), any());
+    }
+
+    @Test
+    void accorder_l_intervention_licence_pleine_est_refuse_sans_rien_ecrire() {
+        when(engagements.findById(ACCORD)).thenReturn(Optional.of(
+                accord(EngagementStatus.PROPOSED, EngagementScope.INTERVENE, null, null)));
+        doThrow(new EditionExceptions.MemberLimitReached(25)).when(seats).ensureRoomForFirm(CLIENT, CABINET);
+
+        assertThatThrownBy(() -> service.grant(CLIENT, ACCORD,
+                new PartnerDto.GrantRequest(EngagementScope.INTERVENE, LocalDate.of(2026, 12, 31), null), COMPTE))
+                .isInstanceOf(EditionExceptions.MemberLimitReached.class);
+        verify(engagements, never()).save(any());
+        org.mockito.Mockito.verifyNoInteractions(auditTrail);
+    }
+
+    @Test
+    void accorder_l_intervention_avec_des_places_libres_passe_par_la_licence() {
+        when(engagements.findById(ACCORD)).thenReturn(Optional.of(
+                accord(EngagementStatus.PROPOSED, EngagementScope.READ, null, null)));
+
+        PartnerDto.EngagementResponse rendu = service.grant(CLIENT, ACCORD,
+                new PartnerDto.GrantRequest(EngagementScope.INTERVENE, LocalDate.of(2026, 12, 31), null), COMPTE);
+
+        assertThat(rendu.scope()).isEqualTo(EngagementScope.INTERVENE);
+        verify(seats).ensureRoomForFirm(CLIENT, CABINET);
     }
 
     @Test

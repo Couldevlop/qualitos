@@ -46,4 +46,13 @@ public interface ContributorCensusJpaRepository extends Repository<AppUser, UUID
               and f.kind = com.openlab.qualitos.core.partner.FirmKind.PARTNER
             """)
     long countInterveningConsultants(@Param("tenantId") UUID tenantId, @Param("day") LocalDate day);
+
+    /** Les fiches actives d'un cabinet PARTENAIRE actif ; zéro pour un autre cabinet. */
+    @Query("""
+            select count(c.id) from PartnerConsultant c, PartnerFirm f
+            where c.firmId = f.id and f.id = :firmId
+              and c.active = true and f.active = true
+              and f.kind = com.openlab.qualitos.core.partner.FirmKind.PARTNER
+            """)
+    long countConsultantsOpenedBy(@Param("firmId") UUID firmId);
 }
