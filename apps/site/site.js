@@ -235,3 +235,44 @@
       .then(function () { bouton.disabled = false; });
   });
 })();
+
+/* ---------- tarifs : un onglet par type d'organisation ----------
+   Sans script, les panneaux se suivent sous leur titre. Ici on montre la liste
+   des onglets, on n'affiche que le panneau choisi, et le clavier suit le motif
+   des onglets ARIA : fleches gauche/droite, Debut, Fin. Le lien #tarifs-<cle>
+   ouvre directement l'onglet voulu. */
+(function () {
+  var section = document.getElementById('tarifs');
+  if (!section) return;
+  var liste = section.querySelector('.tarifs__onglets');
+  var onglets = Array.prototype.slice.call(liste.querySelectorAll('[role="tab"]'));
+  var panneaux = onglets.map(function (o) { return document.getElementById(o.getAttribute('aria-controls')); });
+
+  function choisir(i, focus) {
+    onglets.forEach(function (o, j) {
+      var actif = j === i;
+      o.setAttribute('aria-selected', actif ? 'true' : 'false');
+      o.tabIndex = actif ? 0 : -1;
+      panneaux[j].hidden = !actif;
+    });
+    if (focus) onglets[i].focus();
+  }
+
+  liste.hidden = false;
+  section.classList.add('tarifs--onglets');
+  onglets.forEach(function (o, i) {
+    o.addEventListener('click', function () { choisir(i, false); });
+    o.addEventListener('keydown', function (e) {
+      var n = onglets.length, cible = null;
+      if (e.key === 'ArrowRight') cible = (i + 1) % n;
+      else if (e.key === 'ArrowLeft') cible = (i - 1 + n) % n;
+      else if (e.key === 'Home') cible = 0;
+      else if (e.key === 'End') cible = n - 1;
+      if (cible !== null) { e.preventDefault(); choisir(cible, true); }
+    });
+  });
+
+  var depart = panneaux.map(function (p) { return '#' + p.id; }).indexOf(location.hash);
+  choisir(depart >= 0 ? depart : 0, false);
+  if (depart >= 0) section.scrollIntoView();
+})();

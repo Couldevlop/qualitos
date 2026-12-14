@@ -767,6 +767,60 @@ a[href^='tel:'] {
 .pied__barre p { margin: 0; }
 .pied__barre { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; justify-content: space-between; }
 .pied a { color: var(--encre-douce); }
+.pied__social { display: inline-flex; vertical-align: middle; margin-left: 0.9rem; padding: 0.2rem; border-radius: 4px; }
+.pied__social:hover, .pied__social:focus-visible { color: #0a66c2; }
+
+/* ==========================================================================
+   LES TARIFS — un onglet par type d'organisation, deux formules cote a cote
+   ========================================================================== */
+/* Sans script, les cinq panneaux se suivent, chacun sous son titre : la page
+   reste lisible et indexable. Le script masque la liste des titres et ouvre
+   les onglets. */
+.tarifs__onglets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--filet); }
+.tarifs__onglets button {
+  font: inherit; font-size: var(--t-s); font-weight: 600;
+  padding: 0.7rem 1rem; border: 0; border-bottom: 3px solid transparent;
+  background: none; color: var(--encre-douce); cursor: pointer; margin-bottom: -1px;
+}
+.tarifs__onglets button[aria-selected="true"] { color: var(--marine); border-bottom-color: var(--signal); }
+.tarifs__onglets button:hover { color: var(--marine); }
+.tarifs__panneau { margin-bottom: 2.5rem; }
+.tarifs--onglets .tarifs__segment { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.tarifs__segment { font-size: var(--t-l, 1.25rem); margin-bottom: 0.3rem; }
+.tarifs__meta { color: var(--encre-douce); font-size: var(--t-s); margin-bottom: 1rem; }
+.tarifs__avis { background: var(--bleu-clair); border-left: 3px solid var(--bleu); padding: 0.8rem 1rem; font-size: var(--t-s); margin: 0 0 1.25rem; }
+.tarifs__cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1.25rem; margin-bottom: 1.75rem; }
+.tarif { display: flex; flex-direction: column; border: 1px solid var(--filet); border-top: 3px solid var(--marine); padding: 1.4rem; background: var(--papier); }
+.tarif--ia { border-top-color: var(--signal); }
+.tarif__etiquette { font-size: var(--t-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--encre-douce); margin-bottom: 0.4rem; }
+.tarif h4 { font-size: var(--t-m); margin-bottom: 0.3rem; }
+.tarif h5 { font-size: var(--t-s); margin: 1.1rem 0 0.4rem; color: var(--marine); }
+.tarif__pour { font-size: var(--t-s); color: var(--encre-douce); }
+.tarif__prix { font-size: 1.9rem; font-weight: 700; color: var(--marine); margin: 0.9rem 0 0.1rem; }
+.tarif__prix span + span { font-size: var(--t-s); font-weight: 400; color: var(--encre-douce); }
+.tarif__note { font-size: var(--t-s); color: var(--encre-douce); margin-top: 0.4rem; }
+.tarif__liste { list-style: none; padding: 0; margin: 0; font-size: var(--t-s); }
+.tarif__liste li { padding: 0.2rem 0 0.2rem 1.3rem; position: relative; }
+.tarif__liste li::before { content: "✓"; position: absolute; left: 0; color: var(--bleu); font-weight: 700; }
+.tarif__liste--ia li::before { color: var(--signal-sombre); }
+.tarif__liste--non li { color: var(--encre-douce); }
+.tarif__liste--non li::before { content: "–"; color: var(--filet-fort); }
+.tarif .bouton { margin-top: auto; align-self: flex-start; }
+.tarif .tarif__liste:last-of-type { margin-bottom: 1.2rem; }
+.tarifs__services h4,
+.tarifs__inclus h3,
+.tarifs__options h3 { font-size: var(--t-m); margin-bottom: 0.5rem; }
+.tarifs__services p { font-size: var(--t-s); color: var(--encre-douce); margin-bottom: 0.6rem; max-width: var(--mesure); }
+.tarifs__services table,
+.tarifs__options table { width: 100%; border-collapse: collapse; font-size: var(--t-s); }
+.tarifs__services th, .tarifs__services td,
+.tarifs__options th, .tarifs__options td { text-align: left; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--filet); vertical-align: top; }
+.tarifs__services thead th,
+.tarifs__options thead th { font-size: var(--t-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--encre-douce); }
+.tarifs__inclus { margin: 2rem 0; }
+.tarifs__inclus ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem 1.5rem; font-size: var(--t-s); color: var(--encre-douce); }
+.tarifs__inclus b { display: block; color: var(--encre); }
+.tarifs__options { overflow-x: auto; }
 
 /* ---------- adaptation ---------- */
 
