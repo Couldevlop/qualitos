@@ -12426,6 +12426,42 @@ Portail clients</source>
         <source>Variable</source>
         <target state="translated">変数</target>
       </trans-unit>
+      <trans-unit id="anomaly.read.panel" datatype="html">
+        <source>Lecture du résultat</source>
+        <target state="translated">結果の読み方</target>
+      </trans-unit>
+      <trans-unit id="anomaly.read.none" datatype="html">
+        <source>Les <x id="n"/> relevés analysés restent homogènes : aucun n'atteint le seuil de <x id="threshold"/>, quand on regarde ensemble les <x id="features"/> variables.</source>
+        <target state="translated">分析した <x id="n"/> 件の測定値は均質です。<x id="features"/> 個の変数を合わせて見ても、しきい値 <x id="threshold"/> に達するものはありません。</target>
+      </trans-unit>
+      <trans-unit id="anomaly.read.some" datatype="html">
+        <source><x id="count"/> relevé(s) sur <x id="n"/> atteignent le seuil de <x id="threshold"/> : pris ensemble, leurs <x id="features"/> variables ne ressemblent pas à celles des autres relevés.</source>
+        <target state="translated"><x id="n"/> 件中 <x id="count"/> 件がしきい値 <x id="threshold"/> に達しています。<x id="features"/> 個の変数を合わせて見ると、他の測定値と似ていません。</target>
+      </trans-unit>
+      <trans-unit id="anomaly.read.period" datatype="html">
+        <source>Période du <x id="period"/></source>
+        <target state="translated"><x id="period"/> の期間</target>
+      </trans-unit>
+      <trans-unit id="anomaly.read.sample" datatype="html">
+        <source>Échantillon n° <x id="rank"/></source>
+        <target state="translated">サンプル <x id="rank"/></target>
+      </trans-unit>
+      <trans-unit id="anomaly.read.deviation" datatype="html">
+        <source><x id="name"/> à <x id="value"/> contre <x id="median"/> en médiane</source>
+        <target state="translated"><x id="name"/> は <x id="value"/>（中央値 <x id="median"/>）</target>
+      </trans-unit>
+      <trans-unit id="anomaly.read.point" datatype="html">
+        <source><x id="label"/> — score <x id="score"/> : <x id="deviations"/>.</source>
+        <target state="translated"><x id="label"/> — スコア <x id="score"/>：<x id="deviations"/>。</target>
+      </trans-unit>
+      <trans-unit id="anomaly.read.point-combination" datatype="html">
+        <source><x id="label"/> — score <x id="score"/> : chaque valeur reste dans l'ordinaire, c'est leur combinaison qui est inhabituelle.</source>
+        <target state="translated"><x id="label"/> — スコア <x id="score"/>：個々の値は通常の範囲内ですが、その組み合わせが異例です。</target>
+      </trans-unit>
+      <trans-unit id="anomaly.read.caution" datatype="html">
+        <source>Un relevé atypique n'est pas forcément un défaut : vérifiez d'abord la mesure, puis la cause. « Pourquoi ? » détaille la part de chaque variable dans le score.</source>
+        <target state="translated">特異な測定値が不良とは限りません。まず測定を、次に原因を確認してください。「なぜ？」で各変数のスコアへの寄与を確認できます。</target>
+      </trans-unit>
       <trans-unit id="anomaly.detect.variables-per-sample" datatype="html">
         <source><x id="count"/> variable(s) par échantillon</source>
         <target state="translated">サンプルあたり <x id="count"/> 変数</target>

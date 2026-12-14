@@ -39,13 +39,22 @@ describe('AnomalyDetectComponent — ouverture de CAPA', () => {
     anomaly = jasmine.createSpyObj<AnomalyService>('AnomalyService', ['detect', 'explain']);
     kpiService = jasmine.createSpyObj<KpisService>('KpisService', ['list', 'listMeasurements']);
     anomaly.detect.and.returnValue(of(response));
-    component = new AnomalyDetectComponent(new FormBuilder(), anomaly, kpiService);
+    component = new AnomalyDetectComponent(new FormBuilder(), anomaly, kpiService, 'en-US');
     component.form.patchValue({ matrixText: '1, 2\n2, 4\n12, -8' });
   });
 
   function lastRequest(): AnomalyDetectRequest {
     return anomaly.detect.calls.mostRecent().args[0];
   }
+
+  it('lit le résultat en clair : relevé atypique, score et variables qui s’écartent', () => {
+    component.detect();
+
+    expect(component.reading?.summary).toContain('1 relevé(s) sur 3');
+    expect(component.reading?.points).toEqual([
+      'Échantillon n° 3 — score 0.9 : Variable 1 à 12 contre 2 en médiane ; Variable 2 à -8 contre 2 en médiane.'
+    ]);
+  });
 
   it("n'envoie ni sujet ni demande de CAPA par défaut", () => {
     component.detect();
@@ -204,7 +213,7 @@ describe('AnomalyDetectComponent — matrice tirée des indicateurs', () => {
     anomaly = jasmine.createSpyObj<AnomalyService>('AnomalyService', ['detect', 'explain']);
     kpiService = jasmine.createSpyObj<KpisService>('KpisService', ['list', 'listMeasurements']);
     kpiService.list.and.returnValue(of({ content: [kpi('a', 'TRS'), kpi('b', 'REBUT')], totalElements: 2, totalPages: 1, number: 0, size: 2 }));
-    component = new AnomalyDetectComponent(new FormBuilder(), anomaly, kpiService);
+    component = new AnomalyDetectComponent(new FormBuilder(), anomaly, kpiService, 'en-US');
     component.ngOnInit();
   });
 
@@ -244,7 +253,7 @@ describe('AnomalyDetectComponent — matrice tirée des indicateurs', () => {
 
   it('reste utilisable si le catalogue ne répond pas', () => {
     kpiService.list.and.returnValue(throwError(() => new Error('down')));
-    const c = new AnomalyDetectComponent(new FormBuilder(), anomaly, kpiService);
+    const c = new AnomalyDetectComponent(new FormBuilder(), anomaly, kpiService, 'en-US');
     c.ngOnInit();
     expect(c.kpis).toEqual([]);
   });

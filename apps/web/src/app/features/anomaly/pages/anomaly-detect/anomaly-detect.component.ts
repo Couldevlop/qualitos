@@ -1,11 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit } from '@angular/core';
+import { formatNumber } from '@angular/common';
+import { Component, Inject, LOCALE_ID, OnInit } from '@angular/core';
 import { FormBuilder, FormControl, Validators } from '@angular/forms';
 import type { EChartsCoreOption } from 'echarts/core';
 import { forkJoin, of } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
 
 import { alignMatrix } from '../../../../shared/ai-sources/series';
+import { AnomalyReading, readAnomalies } from './anomaly-reading';
 import { KpisService } from '../../../kpis/kpis.service';
 import { KpiResponse } from '../../../kpis/kpis.types';
 
@@ -80,11 +82,16 @@ export class AnomalyDetectComponent implements OnInit {
   sourceInfo: string | null = null;
   /** Nom de chaque colonne quand la matrice vient du catalogue ; vide en saisie libre. */
   columnNames: string[] = [];
+  /** Période de chaque ligne quand la matrice vient des indicateurs. */
+  private periods: string[] = [];
+  /** Lecture en clair du dernier résultat. */
+  reading: AnomalyReading | null = null;
 
   constructor(
     private readonly fb: FormBuilder,
     private readonly anomaly: AnomalyService,
-    private readonly kpiService: KpisService
+    private readonly kpiService: KpisService,
+    @Inject(LOCALE_ID) private readonly locale: string
   ) {}
 
   ngOnInit(): void {
@@ -112,6 +119,7 @@ export class AnomalyDetectComponent implements OnInit {
         next: pages => {
           const aligned = alignMatrix(pages.map(p => p.content));
           this.columnNames = chosen.map(k => k.code);
+          this.periods = aligned.periods;
           this.form.patchValue({
             matrixText: aligned.rows.map(row => row.join(', ')).join('\n'),
             subject: this.form.value.subject?.trim()
@@ -143,11 +151,13 @@ export class AnomalyDetectComponent implements OnInit {
   /** Une saisie à la main ne porte plus les noms des indicateurs. */
   onManualEdit(): void {
     this.columnNames = [];
+    this.periods = [];
     this.sourceInfo = null;
   }
 
   loadExample(): void {
     this.columnNames = [];
+    this.periods = [];
     this.sourceInfo = null;
     this.form.patchValue({
       matrixText: this.example,
@@ -213,6 +223,7 @@ export class AnomalyDetectComponent implements OnInit {
     this.loading = true;
     this.error = null;
     this.result = null;
+    this.reading = null;
     this.chartOption = null;
     this.explanation = null;
     this.explainChartOption = null;
@@ -231,6 +242,12 @@ export class AnomalyDetectComponent implements OnInit {
     }).subscribe({
       next: res => {
         this.result = res;
+        this.reading = readAnomalies(res, {
+          matrix,
+          variableLabel: i => this.variableLabel(i),
+          periods: this.periods,
+          format: v => formatNumber(v, this.locale, '1.0-3')
+        });
         this.chartOption = this.buildChart(res);
         this.loading = false;
       },

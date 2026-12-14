@@ -12426,6 +12426,42 @@ Customer portal</target>
         <source>Variable</source>
         <target state="translated">Variable</target>
       </trans-unit>
+      <trans-unit id="anomaly.read.panel" datatype="html">
+        <source>Lecture du résultat</source>
+        <target state="translated">Reading the result</target>
+      </trans-unit>
+      <trans-unit id="anomaly.read.none" datatype="html">
+        <source>Les <x id="n"/> relevés analysés restent homogènes : aucun n'atteint le seuil de <x id="threshold"/>, quand on regarde ensemble les <x id="features"/> variables.</source>
+        <target state="translated">The <x id="n"/> readings analysed remain consistent: none reaches the threshold of <x id="threshold"/> when the <x id="features"/> variables are taken together.</target>
+      </trans-unit>
+      <trans-unit id="anomaly.read.some" datatype="html">
+        <source><x id="count"/> relevé(s) sur <x id="n"/> atteignent le seuil de <x id="threshold"/> : pris ensemble, leurs <x id="features"/> variables ne ressemblent pas à celles des autres relevés.</source>
+        <target state="translated"><x id="count"/> reading(s) out of <x id="n"/> reach the threshold of <x id="threshold"/>: taken together, their <x id="features"/> variables do not resemble those of the other readings.</target>
+      </trans-unit>
+      <trans-unit id="anomaly.read.period" datatype="html">
+        <source>Période du <x id="period"/></source>
+        <target state="translated">Period of <x id="period"/></target>
+      </trans-unit>
+      <trans-unit id="anomaly.read.sample" datatype="html">
+        <source>Échantillon n° <x id="rank"/></source>
+        <target state="translated">Sample no. <x id="rank"/></target>
+      </trans-unit>
+      <trans-unit id="anomaly.read.deviation" datatype="html">
+        <source><x id="name"/> à <x id="value"/> contre <x id="median"/> en médiane</source>
+        <target state="translated"><x id="name"/> at <x id="value"/> against a median of <x id="median"/></target>
+      </trans-unit>
+      <trans-unit id="anomaly.read.point" datatype="html">
+        <source><x id="label"/> — score <x id="score"/> : <x id="deviations"/>.</source>
+        <target state="translated"><x id="label"/> — score <x id="score"/>: <x id="deviations"/>.</target>
+      </trans-unit>
+      <trans-unit id="anomaly.read.point-combination" datatype="html">
+        <source><x id="label"/> — score <x id="score"/> : chaque valeur reste dans l'ordinaire, c'est leur combinaison qui est inhabituelle.</source>
+        <target state="translated"><x id="label"/> — score <x id="score"/>: each value is ordinary on its own; it is their combination that is unusual.</target>
+      </trans-unit>
+      <trans-unit id="anomaly.read.caution" datatype="html">
+        <source>Un relevé atypique n'est pas forcément un défaut : vérifiez d'abord la mesure, puis la cause. « Pourquoi ? » détaille la part de chaque variable dans le score.</source>
+        <target state="translated">An atypical reading is not necessarily a defect: check the measurement first, then the cause. “Why?” details each variable’s share of the score.</target>
+      </trans-unit>
       <trans-unit id="anomaly.detect.variables-per-sample" datatype="html">
         <source><x id="count"/> variable(s) par échantillon</source>
         <target state="translated"><x id="count"/> variable(s) per sample</target>
