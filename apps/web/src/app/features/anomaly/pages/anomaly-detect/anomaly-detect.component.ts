@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { formatNumber } from '@angular/common';
+import { formatDate, formatNumber } from '@angular/common';
 import { Component, Inject, LOCALE_ID, OnInit } from '@angular/core';
 import { FormBuilder, FormControl, Validators } from '@angular/forms';
 import type { EChartsCoreOption } from 'echarts/core';
@@ -77,6 +77,8 @@ export class AnomalyDetectComponent implements OnInit {
 
   /** Indicateurs actifs, proposés comme variables de la matrice. */
   kpis: KpiResponse[] = [];
+  /** Vrai tant que le catalogue n'a pas répondu : la liste vide n'est pas encore une réponse. */
+  kpisLoading = true;
   readonly kpiSelection = new FormControl<string[]>([], { nonNullable: true });
   sourceLoading = false;
   sourceInfo: string | null = null;
@@ -96,7 +98,7 @@ export class AnomalyDetectComponent implements OnInit {
 
   ngOnInit(): void {
     // Le catalogue est une aide : s'il ne répond pas, la saisie libre reste.
-    this.kpiService.list(0, 100, 'ACTIVE').pipe(catchError(() => of(null)))
+    this.kpiService.list(0, 100, 'ACTIVE').pipe(catchError(() => of(null)), finalize(() => (this.kpisLoading = false)))
       .subscribe(page => (this.kpis = page?.content ?? []));
   }
 
@@ -246,7 +248,8 @@ export class AnomalyDetectComponent implements OnInit {
           matrix,
           variableLabel: i => this.variableLabel(i),
           periods: this.periods,
-          format: v => formatNumber(v, this.locale, '1.0-3')
+          format: v => formatNumber(v, this.locale, '1.0-3'),
+          formatPeriod: p => formatDate(p.slice(0, 10), 'longDate', this.locale)
         });
         this.chartOption = this.buildChart(res);
         this.loading = false;

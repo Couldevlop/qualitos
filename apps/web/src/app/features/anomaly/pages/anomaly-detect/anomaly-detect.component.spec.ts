@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 
 import { SharedModule } from '../../../../shared/shared.module';
 import { UiModule } from '../../../../shared/ui/ui.module';
@@ -220,6 +220,17 @@ describe('AnomalyDetectComponent — matrice tirée des indicateurs', () => {
   it('propose les indicateurs actifs du catalogue', () => {
     expect(kpiService.list).toHaveBeenCalledWith(0, 100, 'ACTIVE');
     expect(component.kpis.map(k => k.code)).toEqual(['TRS', 'REBUT']);
+  });
+
+  it('ne dit pas le catalogue vide tant qu\'il n\'a pas répondu', () => {
+    const pending = new Subject<never>();
+    kpiService.list.and.returnValue(pending.asObservable());
+    const fresh = new AnomalyDetectComponent(new FormBuilder(), anomaly, kpiService, 'en-US');
+    fresh.ngOnInit();
+    expect(fresh.kpisLoading).toBeTrue();
+    pending.complete();
+    expect(fresh.kpisLoading).toBeFalse();
+    expect(component.kpisLoading).toBeFalse();
   });
 
   it('exige deux indicateurs : l\'analyse est multivariée', () => {

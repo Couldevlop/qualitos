@@ -14,13 +14,14 @@
         <!-- Source d'abord : les indicateurs du catalogue remplissent la
              matrice. La saisie libre reste en « Données manuelles ». -->
         <div class="source-row">
-          <mat-form-field appearance="outline" class="source-field">
+          <mat-form-field appearance="outline" class="source-field" subscriptSizing="dynamic">
             <mat-label i18n="@@anomaly.detect.source-label">Indicateurs à croiser</mat-label>
             <mat-select [formControl]="kpiSelection" multiple>
               <mat-option *ngFor="let k of kpis" [value]="k.id">{{ k.code }} — {{ k.name }}</mat-option>
             </mat-select>
             <mat-hint *ngIf="kpis.length" i18n="@@anomaly.detect.source-hint">Une ligne par période mesurée pour tous les indicateurs choisis.</mat-hint>
-            <mat-hint *ngIf="!kpis.length" i18n="@@anomaly.detect.source-none">Aucun indicateur actif au catalogue : saisissez la matrice.</mat-hint>
+            <mat-hint *ngIf="kpisLoading" i18n="@@anomaly.detect.source-loading">Chargement des indicateurs du catalogue…</mat-hint>
+            <mat-hint *ngIf="!kpisLoading && !kpis.length" i18n="@@anomaly.detect.source-none">Aucun indicateur actif au catalogue : saisissez la matrice.</mat-hint>
           </mat-form-field>
           <button mat-stroked-button type="button" (click)="loadFromKpis()"
                   [disabled]="sourceLoading || kpiSelection.value.length < 2">

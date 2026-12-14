@@ -28,6 +28,7 @@ function ctx(over: Partial<ReadingContext> = {}): ReadingContext {
     variableLabel: i => ['FPY', 'REBUT'][i],
     periods: PERIODS,
     format: v => String(Math.round(v * 1000) / 1000),
+    formatPeriod: p => p.slice(0, 10).split('-').reverse().join('/'),
     ...over
   };
 }
@@ -60,7 +61,7 @@ describe('anomaly-reading', () => {
     ]), ctx());
     expect(r.summary).toBe('1 relevé(s) sur 6 atteignent le seuil de 0.6 : pris ensemble, leurs 2 variables ne ressemblent pas à celles des autres relevés.');
     expect(r.points).toEqual([
-      'Période du 2026-04-01 — score 0.74 : REBUT à 4.2 contre 1.05 en médiane ; FPY à 82 contre 96 en médiane.'
+      'Période du 01/04/2026 — score 0.74 : REBUT à 4.2 contre 1.05 en médiane ; FPY à 82 contre 96 en médiane.'
     ]);
     expect(r.caution).toContain('pas forcément un défaut');
   });
@@ -87,6 +88,6 @@ describe('anomaly-reading', () => {
     const pts = [0, 1, 2, 3, 4].map(i => ({ index: i, score: 0.6 + i / 100, isAnomaly: true }));
     const r = readAnomalies(response(pts), ctx());
     expect(r.points.length).toBe(READ_POINTS);
-    expect(r.points[0]).toContain('2026-05-01');
+    expect(r.points[0]).toContain('01/05/2026');
   });
 });

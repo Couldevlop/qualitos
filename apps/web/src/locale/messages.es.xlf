@@ -12394,6 +12394,10 @@ Portal de clientes</target>
         <source>Une ligne par période mesurée pour tous les indicateurs choisis.</source>
         <target state="translated">Una fila por período medido para todos los indicadores elegidos.</target>
       </trans-unit>
+      <trans-unit id="anomaly.detect.source-loading" datatype="html">
+        <source>Chargement des indicateurs du catalogue…</source>
+        <target state="translated">Cargando los indicadores del catálogo…</target>
+      </trans-unit>
       <trans-unit id="anomaly.detect.source-none" datatype="html">
         <source>Aucun indicateur actif au catalogue : saisissez la matrice.</source>
         <target state="translated">Ningún indicador activo en el catálogo: introduzca la matriz.</target>
