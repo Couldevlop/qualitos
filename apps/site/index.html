@@ -107,7 +107,7 @@
           "availability": "https://schema.org/PreOrder",
           "priceCurrency": "EUR",
           "url": "https://qualitos.fr/#contact",
-          "description": "Tarification par module active. Demonstration sur demande."
+          "description": "Licence annuelle au perimetre (sites, contributeurs, modules du metier), lecteurs illimites, chiffree sur devis. Demonstration sur demande."
         }
       }
     </script>
@@ -162,7 +162,7 @@
             "name": "Combien ça coûte ?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Les prix sont affichés dans la section Tarifs, avant tout engagement. Ils suivent votre périmètre : sites, familles de modules et contributeurs. Tous les prix sont HT ; la licence est facturée annuellement d'avance, les services sur devis au forfait de jours : 30 % à la commande, le solde à la recette."
+              "text": "Chaque offre est chiffrée sur devis, d'après le nombre de sites et de contributeurs et les familles de modules retenues. La lecture ne coûte rien. La licence est annuelle et facturée d'avance ; la mise en route est chiffrée au forfait de jours, 30 % à la commande et le solde à la recette."
             }
           },
           {
@@ -178,15 +178,15 @@
             "name": "Que change vraiment l'IA ?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Elle ajoute des fonctions qui proposent et citent leurs sources : détection de dérive multivariée, regroupement des écarts semblables, brouillons de documents, et selon l'offre lecture des photos d'audit et questions en français sur vos données. Vous décidez, et chaque décision critique est signée. Sans IA, tout le système qualité fonctionne de la même façon."
+              "text": "Elle ajoute des fonctions qui proposent et citent leurs sources : détection de dérive multivariée, regroupement des écarts semblables, brouillons de documents, et selon l'offre lecture des photos d'audit et questions en français sur vos données. Les calculs statistiques classiques, eux, ne dépendent pas d'elle."
             }
           },
           {
             "@type": "Question",
-            "name": "Peut-on passer de la formule sans IA à la formule avec IA ?",
+            "name": "Et quand notre organisation grandit ?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Oui, à tout moment : à la prochaine échéance annuelle, ou en cours d'année au prorata, sans reprise de données ni nouveau déploiement."
+              "text": "L'offre grandit avec elle : un site, une norme ou une méthode de plus s'ajoutent à l'échéance ou en cours d'année, sans reprise de données ni nouveau déploiement. Vous partez d'un système complet pour votre métier, pas d'un outil à compléter."
             }
           },
           {
@@ -244,7 +244,7 @@
           <a href="#normes">Normes</a>
           <a href="#metiers">Votre métier</a>
           <a href="#securite">Sécurité</a>
-          <a href="#tarifs">Tarifs</a>
+          <a href="#offres">Offres</a>
           <a href="#equipe">L’équipe</a>
           <a href="#faq">Questions</a>
           <a class="bouton bouton--signal" href="#contact">Demander une démo</a>
@@ -608,7 +608,7 @@
                     >Un indicateur sous son objectif devient une alerte</strong
                   >
                   — le seuil n'est pas une couleur sur un tableau : il propose
-                  une CAPA au pilote, qui l'accepte ou la refuse en justifiant.
+                  une CAPA au pilote.
                 </li>
                 <li>
                   <strong
@@ -870,7 +870,7 @@
                 <tr>
                   <th scope="row">Prix</th>
                   <td>Licence négociée à l'année</td>
-                  <td>Par module activé, affiché avant l'engagement</td>
+                  <td>Au périmètre, chiffré sur devis ; les lecteurs ne coûtent rien</td>
                 </tr>
                 <tr>
                   <th scope="row">Mise en route</th>
@@ -888,7 +888,7 @@
           <div class="titre-section">
             <h2>Le reste du système de management, dans la même base</h2>
             <p>
-              Chaque module s'active à la demande : vous ne payez que ce que vous utilisez.
+              Votre offre réunit les modules de votre métier ; les autres s'ajoutent sans rien ressaisir.
             </p>
           </div>
 
@@ -1426,9 +1426,9 @@
             <article class="service">
               <h3>Licence logiciel</h3>
               <p>
-                Vous ne payez que les modules que vous activez. Service hébergé,
-                ou installation sur votre infrastructure ouverte par une licence
-                signée. Le prix est affiché avant l'engagement.
+                Une licence annuelle à la mesure de votre organisation : vos
+                sites, vos contributeurs, les modules de votre métier. Chiffrée
+                sur devis, sans frais par lecteur.
               </p>
             </article>
             <article class="service">
@@ -1453,196 +1453,186 @@
         </div>
       </section>
 
-      <!-- TARIFS:DEBUT — genere depuis docs/site/QualitOS — Tarifs.html ; regenerer plutot que retoucher. -->
-      <section class="section" id="tarifs">
+      <!-- TARIFS:DEBUT — genere depuis docs/strategie/QualitOS_Offre_Segmentation_Benchmark_2027 ; regenerer plutot que retoucher. -->
+      <section class="section" id="offres">
         <div class="enveloppe">
           <div class="titre-section">
-            <h2>Tarifs : deux formules, avec ou sans IA</h2>
+            <h2>Une offre par type d’organisation</h2>
             <p>
               Le prix suit votre périmètre, pas le nombre de lecteurs : consulter est gratuit et illimité.
             </p>
           </div>
 
-          <div class="tarifs__onglets" role="tablist" aria-label="Type d’organisation" hidden><button type="button" role="tab" id="onglet-pme" aria-controls="tarifs-pme" aria-selected="true">PME certifiées</button><button type="button" role="tab" id="onglet-industrie" aria-controls="tarifs-industrie" aria-selected="false" tabindex="-1">Industriels sous référentiel</button><button type="button" role="tab" id="onglet-eti" aria-controls="tarifs-eti" aria-selected="false" tabindex="-1">ETI multi-sites</button><button type="button" role="tab" id="onglet-cabinet" aria-controls="tarifs-cabinet" aria-selected="false" tabindex="-1">Cabinets de conseil QSE</button><button type="button" role="tab" id="onglet-petites" aria-controls="tarifs-petites" aria-selected="false" tabindex="-1">Petites structures</button></div>
+          <div class="tarifs__onglets" role="tablist" aria-label="Type d’organisation" hidden><button type="button" role="tab" id="onglet-site" aria-controls="offres-site" aria-selected="true">PME certifiées</button><button type="button" role="tab" id="onglet-industrie" aria-controls="offres-industrie" aria-selected="false" tabindex="-1">Industriels sous référentiel</button><button type="button" role="tab" id="onglet-groupe" aria-controls="offres-groupe" aria-selected="false" tabindex="-1">ETI multi-sites</button><button type="button" role="tab" id="onglet-cabinet" aria-controls="offres-cabinet" aria-selected="false" tabindex="-1">Cabinets de conseil QSE</button><button type="button" role="tab" id="onglet-petites" aria-controls="offres-petites" aria-selected="false" tabindex="-1">Petites structures</button></div>
 
-          <div class="tarifs__panneau" role="tabpanel" id="tarifs-pme" aria-labelledby="onglet-pme">
+          <div class="tarifs__panneau" role="tabpanel" id="offres-site" aria-labelledby="onglet-site">
             <h3 class="tarifs__segment">PME certifiées</h3>
-            <p class="tarifs__meta">50 à 250 salariés · ISO 9001 / 14001 / 45001 · offre Site</p>
-            <div class="tarifs__cartes">
-              <article class="tarif">
-                <p class="tarif__etiquette">Sans IA</p>
-                <h4>QualitOS Essentiel</h4>
-                <p class="tarif__pour">Le système qualité complet, sans fonction d’IA.</p>
-                <p class="tarif__prix"><span>12 000 €</span> <span>HT / an</span></p>
-                <p class="tarif__note">1 site inclus</p>
-                <h5>Licence annuelle</h5>
-                <ul class="tarif__liste"><li>1 site · 25 contributeurs inclus</li><li>Lecteurs illimités</li><li>Écarts et actions · Documents et preuves</li><li>Risques et tiers · Ressources et terrain</li><li>Support e-mail et visio</li></ul>
-                <p class="tarif__note">Amélioration continue et Pilotage en option (2 400 € / an par famille)</p><p class="tarif__note">Site supplémentaire : 6 000 € / an · contributeur : 300 € / an</p>
-                <h5>Sans intelligence artificielle</h5><ul class="tarif__liste tarif__liste--non"><li>Détection de dérive multivariée : non inclus</li><li>Regroupement automatique des écarts : non inclus</li><li>Brouillons et questions en langage naturel : non inclus</li></ul>
-                <a class="bouton bouton--trait" href="#contact">Demander un devis</a>
-              </article>
+            <p class="tarifs__meta">50 à 250 salariés, une équipe qualité · ISO 9001, 14001, 45001</p>
+            <div class="tarifs__cartes tarifs__cartes--une">
               <article class="tarif tarif--ia">
-                <p class="tarif__etiquette">IA incluse</p>
-                <h4>QualitOS + IA</h4>
-                <p class="tarif__pour">Le système qualité, plus une IA qui montre son raisonnement.</p>
-                <p class="tarif__prix"><span>14 400 €</span> <span>HT / an</span></p>
-                <p class="tarif__note">1 site inclus</p>
-                <h5>Licence annuelle</h5>
-                <ul class="tarif__liste"><li>1 site · 25 contributeurs inclus</li><li>Lecteurs illimités</li><li>Écarts et actions · Documents et preuves</li><li>Risques et tiers · Ressources et terrain</li><li>Support e-mail et visio</li></ul>
-                <p class="tarif__note">Amélioration continue et Pilotage en option (2 400 € / an par famille)</p><p class="tarif__note">Site supplémentaire : 7 200 € / an · contributeur : 360 € / an</p>
-                <h5>Intelligence artificielle</h5><ul class="tarif__liste tarif__liste--ia"><li><b>IA standard</b></li><li>Détection de dérive multivariée sur les cartes de contrôle</li><li>Regroupement automatique des écarts semblables</li><li>Brouillons de procédures et de comptes rendus</li></ul>
+                <p class="tarif__etiquette">PME certifiées</p>
+                <h4>Offre Site</h4>
+                <p class="tarif__prix">Sur devis</p>
+                <p class="tarif__note">Licence annuelle, chiffrée selon votre périmètre.</p>
+                <div class="tarif__colonnes">
+                  <div>
+                    <h5>Périmètre</h5>
+                    <ul class="tarif__liste"><li>1 site</li><li>25 contributeurs</li><li>Sites et contributeurs supplémentaires possibles</li></ul>
+                    <h5>Modules inclus</h5>
+                    <ul class="tarif__liste"><li>Écarts et actions : NC, CAPA, dérogations, réclamations</li><li>Documents et preuves : GED, signature, audits</li><li>Risques et tiers : risques, AMDEC, fournisseurs</li><li>Ressources et terrain : compétences, métrologie, SSE</li></ul>
+                    <p class="tarif__note">Amélioration continue et Pilotage en option, par famille.</p>
+                  </div>
+                  <div>
+                    <h5>Intelligence artificielle : ia standard</h5>
+                    <ul class="tarif__liste tarif__liste--ia"><li>Détection de dérive sur les cartes de contrôle</li><li>Regroupement automatique des écarts semblables</li><li>Brouillons de procédures et de comptes rendus</li></ul>
+                    <h5>Accompagnement</h5>
+                    <p class="tarif__note">Support par e-mail et visio</p>
+                  </div>
+                </div>
                 <a class="bouton bouton--signal" href="#contact">Demander un devis</a>
               </article>
             </div>
             <div class="tarifs__services">
               <h4>Mise en route : facturée à part, sur devis</h4>
-              <p>Paramétrage, formation et reprise de données sont assurés par l’équipe QualitOS et chiffrés sur devis, selon votre périmètre et le volume de données à reprendre. Les volumes de jours ci-dessous sont indicatifs.</p>
+              
               <table>
-                <thead><tr><th scope="col">Service</th><th scope="col">Volume</th><th scope="col">Montant HT</th></tr></thead>
-                <tbody><tr><td>Mise en service et paramétrage</td><td>8 jours</td><td>sur devis</td></tr><tr><td>Formation (administrateurs, utilisateurs clés, auditeurs)</td><td>3 jours</td><td>sur devis</td></tr><tr><td>Reprise de données (documents, 2 ans d’historique, audits)</td><td>selon volume</td><td>sur devis</td></tr></tbody>
+                <thead><tr><th scope="col">Service</th><th scope="col">Volume indicatif</th><th scope="col">Montant HT</th></tr></thead>
+                <tbody><tr><td>Mise en service et paramétrage</td><td>8 jours</td><td>sur devis</td></tr><tr><td>Formation (administrateurs, utilisateurs clés, auditeurs)</td><td>3 jours</td><td>sur devis</td></tr><tr><td>Reprise de données (documents, 2 ans d’historique, audits)</td><td>forfait</td><td>sur devis</td></tr></tbody>
               </table>
             </div>
           </div>
-          <div class="tarifs__panneau" role="tabpanel" id="tarifs-industrie" aria-labelledby="onglet-industrie">
+          <div class="tarifs__panneau" role="tabpanel" id="offres-industrie" aria-labelledby="onglet-industrie">
             <h3 class="tarifs__segment">Industriels sous référentiel</h3>
-            <p class="tarifs__meta">EN 9100, IATF 16949, ISO 13485 · offre Industrie</p>
-            <div class="tarifs__cartes">
-              <article class="tarif">
-                <p class="tarif__etiquette">Sans IA</p>
-                <h4>QualitOS Essentiel</h4>
-                <p class="tarif__pour">Le système qualité complet, sans fonction d’IA.</p>
-                <p class="tarif__prix"><span>18 500 €</span> <span>HT / an</span></p>
-                <p class="tarif__note">1 site inclus</p>
-                <h5>Licence annuelle</h5>
-                <ul class="tarif__liste"><li>1 site · 50 contributeurs inclus</li><li>Lecteurs illimités</li><li>Les 6 familles de modules, dont Amélioration continue et Pilotage (APQP/PPAP)</li><li>Référent nommé</li></ul>
-                <p class="tarif__note">Site supplémentaire : 6 000 € / an · contributeur : 300 € / an</p>
-                <h5>Sans intelligence artificielle</h5><ul class="tarif__liste tarif__liste--non"><li>Détection de dérive multivariée : non inclus</li><li>Regroupement automatique des écarts : non inclus</li><li>Brouillons et questions en langage naturel : non inclus</li></ul>
-                <a class="bouton bouton--trait" href="#contact">Demander un devis</a>
-              </article>
+            <p class="tarifs__meta">Sous-traitants aéronautiques, automobiles, dispositifs médicaux · EN 9100, IATF 16949, ISO 13485</p>
+            <div class="tarifs__cartes tarifs__cartes--une">
               <article class="tarif tarif--ia">
-                <p class="tarif__etiquette">IA incluse</p>
-                <h4>QualitOS + IA</h4>
-                <p class="tarif__pour">Le système qualité, plus une IA qui montre son raisonnement.</p>
-                <p class="tarif__prix"><span>22 000 €</span> <span>HT / an</span></p>
-                <p class="tarif__note">1 site inclus</p>
-                <h5>Licence annuelle</h5>
-                <ul class="tarif__liste"><li>1 site · 50 contributeurs inclus</li><li>Lecteurs illimités</li><li>Les 6 familles de modules, dont Amélioration continue et Pilotage (APQP/PPAP)</li><li>Référent nommé</li></ul>
-                <p class="tarif__note">Site supplémentaire : 7 200 € / an · contributeur : 360 € / an</p>
-                <h5>Intelligence artificielle</h5><ul class="tarif__liste tarif__liste--ia"><li><b>IA complète</b></li><li>Détection de dérive multivariée sur les cartes de contrôle</li><li>Regroupement automatique des écarts semblables</li><li>Brouillons de procédures et de comptes rendus</li><li>Lecture des photos d’audit 5S</li><li>Questions en français sur vos données, requête visible</li><li>Causes suggérées et prévision, sources citées</li></ul>
+                <p class="tarif__etiquette">Industriels sous référentiel</p>
+                <h4>Offre Industrie</h4>
+                <p class="tarif__prix">Sur devis</p>
+                <p class="tarif__note">Licence annuelle, chiffrée selon votre périmètre.</p>
+                <div class="tarif__colonnes">
+                  <div>
+                    <h5>Périmètre</h5>
+                    <ul class="tarif__liste"><li>1 site</li><li>50 contributeurs</li><li>Sites et contributeurs supplémentaires possibles</li></ul>
+                    <h5>Modules inclus</h5>
+                    <ul class="tarif__liste"><li>Écarts et actions : NC, CAPA, dérogations, réclamations</li><li>Documents et preuves : GED, signature, audits</li><li>Risques et tiers : risques, AMDEC, fournisseurs</li><li>Ressources et terrain : compétences, métrologie, SSE</li><li>Amélioration continue : SPC, DMAIC, 5S, 8D</li><li>Pilotage : APQP/PPAP, coûts de non-qualité</li></ul>
+                    
+                  </div>
+                  <div>
+                    <h5>Intelligence artificielle : ia complète</h5>
+                    <ul class="tarif__liste tarif__liste--ia"><li>Détection de dérive sur les cartes de contrôle</li><li>Regroupement automatique des écarts semblables</li><li>Brouillons de procédures et de comptes rendus</li><li>Lecture des photos d’audit 5S</li><li>Questions en français sur vos données, requête visible</li><li>Causes suggérées et prévision, sources citées</li></ul>
+                    <h5>Accompagnement</h5>
+                    <p class="tarif__note">Un référent nommé</p>
+                  </div>
+                </div>
                 <a class="bouton bouton--signal" href="#contact">Demander un devis</a>
               </article>
             </div>
             <div class="tarifs__services">
               <h4>Mise en route : facturée à part, sur devis</h4>
-              <p>Paramétrage, formation et reprise de données sont assurés par l’équipe QualitOS et chiffrés sur devis, selon votre périmètre et le volume de données à reprendre. Les volumes de jours ci-dessous sont indicatifs.</p>
+              
               <table>
-                <thead><tr><th scope="col">Service</th><th scope="col">Volume</th><th scope="col">Montant HT</th></tr></thead>
-                <tbody><tr><td>Mise en service et paramétrage</td><td>12 jours</td><td>sur devis</td></tr><tr><td>Formation</td><td>4 jours</td><td>sur devis</td></tr><tr><td>Reprise de données</td><td>selon volume</td><td>sur devis</td></tr></tbody>
+                <thead><tr><th scope="col">Service</th><th scope="col">Volume indicatif</th><th scope="col">Montant HT</th></tr></thead>
+                <tbody><tr><td>Mise en service et paramétrage</td><td>12 jours</td><td>sur devis</td></tr><tr><td>Formation</td><td>4 jours</td><td>sur devis</td></tr><tr><td>Reprise de données (documents, historique, audits, AMDEC)</td><td>forfait</td><td>sur devis</td></tr></tbody>
               </table>
             </div>
           </div>
-          <div class="tarifs__panneau" role="tabpanel" id="tarifs-eti" aria-labelledby="onglet-eti">
+          <div class="tarifs__panneau" role="tabpanel" id="offres-groupe" aria-labelledby="onglet-groupe">
             <h3 class="tarifs__segment">ETI multi-sites</h3>
-            <p class="tarifs__meta">250 à 2 000 salariés · 2 à 6 sites · offre Groupe</p><p class="tarifs__avis"><b>Offre Groupe ouverte après la certification ISO 27001</b> (visée début 2028). Inscrivez-vous pour être prévenu et réserver votre déploiement.</p>
-            <div class="tarifs__cartes">
-              <article class="tarif">
-                <p class="tarif__etiquette">Sans IA</p>
-                <h4>QualitOS Essentiel</h4>
-                <p class="tarif__pour">Le système qualité complet, sans fonction d’IA.</p>
-                <p class="tarif__prix"><span>dès 25 000 €</span> <span>HT / an</span></p>
-                <p class="tarif__note">2 sites inclus</p>
-                <h5>Licence annuelle</h5>
-                <ul class="tarif__liste"><li>2 sites · contributeurs illimités</li><li>Lecteurs illimités</li><li>Les 6 familles de modules, dont Amélioration continue et Pilotage (APQP/PPAP)</li><li>SSO et consolidation groupe</li><li>Référent + revue trimestrielle</li></ul>
-                <p class="tarif__note">Site supplémentaire : 6 000 € / an</p>
-                <h5>Sans intelligence artificielle</h5><ul class="tarif__liste tarif__liste--non"><li>Détection de dérive multivariée : non inclus</li><li>Regroupement automatique des écarts : non inclus</li><li>Brouillons et questions en langage naturel : non inclus</li></ul>
-                <a class="bouton bouton--trait" href="#contact">Rejoindre la liste d’attente</a>
-              </article>
+            <p class="tarifs__meta">250 à 2 000 salariés, 2 à 6 sites · secteurs régulés</p>
+            <div class="tarifs__cartes tarifs__cartes--une">
               <article class="tarif tarif--ia">
-                <p class="tarif__etiquette">IA incluse</p>
-                <h4>QualitOS + IA</h4>
-                <p class="tarif__pour">Le système qualité, plus une IA qui montre son raisonnement.</p>
-                <p class="tarif__prix"><span>dès 30 000 €</span> <span>HT / an</span></p>
-                <p class="tarif__note">2 sites inclus</p>
-                <h5>Licence annuelle</h5>
-                <ul class="tarif__liste"><li>2 sites · contributeurs illimités</li><li>Lecteurs illimités</li><li>Les 6 familles de modules, dont Amélioration continue et Pilotage (APQP/PPAP)</li><li>SSO et consolidation groupe</li><li>Référent + revue trimestrielle</li></ul>
-                <p class="tarif__note">Site supplémentaire : 7 200 € / an</p>
-                <h5>Intelligence artificielle</h5><ul class="tarif__liste tarif__liste--ia"><li><b>IA complète</b></li><li>Détection de dérive multivariée sur les cartes de contrôle</li><li>Regroupement automatique des écarts semblables</li><li>Brouillons de procédures et de comptes rendus</li><li>Lecture des photos d’audit 5S</li><li>Questions en français sur vos données, requête visible</li><li>Causes suggérées et prévision, sources citées</li><li>IA souveraine (modèles chez vous) en option</li></ul>
-                <a class="bouton bouton--signal" href="#contact">Rejoindre la liste d’attente</a>
+                <p class="tarif__etiquette">ETI multi-sites</p>
+                <h4>Offre Groupe</h4>
+                <p class="tarif__prix">Sur devis</p>
+                <p class="tarif__note">Licence annuelle, chiffrée selon votre périmètre.</p>
+                <div class="tarif__colonnes">
+                  <div>
+                    <h5>Périmètre</h5>
+                    <ul class="tarif__liste"><li>2 sites</li><li>Contributeurs illimités</li><li>SSO et consolidation groupe</li><li>Sites supplémentaires possibles</li></ul>
+                    <h5>Modules inclus</h5>
+                    <ul class="tarif__liste"><li>Écarts et actions : NC, CAPA, dérogations, réclamations</li><li>Documents et preuves : GED, signature, audits</li><li>Risques et tiers : risques, AMDEC, fournisseurs</li><li>Ressources et terrain : compétences, métrologie, SSE</li><li>Amélioration continue : SPC, DMAIC, 5S, 8D</li><li>Pilotage : APQP/PPAP, coûts de non-qualité</li></ul>
+                    
+                  </div>
+                  <div>
+                    <h5>Intelligence artificielle : ia complète</h5>
+                    <ul class="tarif__liste tarif__liste--ia"><li>Détection de dérive sur les cartes de contrôle</li><li>Regroupement automatique des écarts semblables</li><li>Brouillons de procédures et de comptes rendus</li><li>Lecture des photos d’audit 5S</li><li>Questions en français sur vos données, requête visible</li><li>Causes suggérées et prévision, sources citées</li><li>IA souveraine, modèles exécutés chez vous, en option</li></ul>
+                    <h5>Accompagnement</h5>
+                    <p class="tarif__note">Un référent et une revue trimestrielle</p>
+                  </div>
+                </div>
+                <a class="bouton bouton--signal" href="#contact">Demander un devis</a>
               </article>
             </div>
             <div class="tarifs__services">
               <h4>Mise en route : facturée à part, sur devis</h4>
-              <p>Paramétrage, formation et reprise de données sont assurés par l’équipe QualitOS et chiffrés sur devis, selon votre périmètre et le volume de données à reprendre. Les volumes de jours ci-dessous sont indicatifs. Exemple pour 3 sites.</p>
+              <p>Exemple pour 3 sites.</p>
               <table>
-                <thead><tr><th scope="col">Service</th><th scope="col">Volume</th><th scope="col">Montant HT</th></tr></thead>
-                <tbody><tr><td>Mise en service (site pilote, puis site par site)</td><td>20 jours</td><td>sur devis</td></tr><tr><td>Formation</td><td>7 jours</td><td>sur devis</td></tr><tr><td>Reprise de données</td><td>selon volume</td><td>sur devis</td></tr></tbody>
+                <thead><tr><th scope="col">Service</th><th scope="col">Volume indicatif</th><th scope="col">Montant HT</th></tr></thead>
+                <tbody><tr><td>Mise en service (site pilote, puis site par site)</td><td>20 jours</td><td>sur devis</td></tr><tr><td>Formation</td><td>7 jours</td><td>sur devis</td></tr><tr><td>Reprise de données</td><td>forfait</td><td>sur devis</td></tr></tbody>
               </table>
             </div>
           </div>
-          <div class="tarifs__panneau" role="tabpanel" id="tarifs-cabinet" aria-labelledby="onglet-cabinet">
+          <div class="tarifs__panneau" role="tabpanel" id="offres-cabinet" aria-labelledby="onglet-cabinet">
             <h3 class="tarifs__segment">Cabinets de conseil QSE</h3>
-            <p class="tarifs__meta">Console cabinet + un espace par client géré, refacturés dans vos missions</p>
-            <div class="tarifs__cartes">
-              <article class="tarif">
-                <p class="tarif__etiquette">Sans IA</p>
-                <h4>QualitOS Essentiel</h4>
-                <p class="tarif__pour">Le système qualité complet, sans fonction d’IA.</p>
-                <p class="tarif__prix"><span>3 000 €</span> <span>HT / an</span></p>
-                <p class="tarif__note">Console · 3 consultants</p>
-                <h5>Licence annuelle</h5>
-                <ul class="tarif__liste"><li>Vue multi-clients et bascule entre espaces</li><li>Modèles d’audit et rapports à la marque du cabinet</li><li>Espace client : 1 site, 10 contributeurs, écarts et actions · documents et preuves</li></ul>
-                <p class="tarif__note">+ 240 € HT / mois par client géré (ex. 8 clients : 26 040 € / an)</p>
-                <h5>Sans intelligence artificielle</h5><ul class="tarif__liste tarif__liste--non"><li>Détection de dérive multivariée : non inclus</li><li>Regroupement automatique des écarts : non inclus</li><li>Brouillons et questions en langage naturel : non inclus</li></ul>
-                <a class="bouton bouton--trait" href="#contact">Devenir cabinet partenaire</a>
-              </article>
+            <p class="tarifs__meta">5 à 20 clients en certification · facturée au cabinet, refacturée dans vos missions</p>
+            <div class="tarifs__cartes tarifs__cartes--une">
               <article class="tarif tarif--ia">
-                <p class="tarif__etiquette">IA incluse</p>
-                <h4>QualitOS + IA</h4>
-                <p class="tarif__pour">Le système qualité, plus une IA qui montre son raisonnement.</p>
-                <p class="tarif__prix"><span>3 600 €</span> <span>HT / an</span></p>
-                <p class="tarif__note">Console · 3 consultants</p>
-                <h5>Licence annuelle</h5>
-                <ul class="tarif__liste"><li>Vue multi-clients et bascule entre espaces</li><li>Modèles d’audit et rapports à la marque du cabinet</li><li>Espace client : 1 site, 10 contributeurs, écarts et actions · documents et preuves</li></ul>
-                <p class="tarif__note">+ 290 € HT / mois par client géré (ex. 8 clients : 31 440 € / an)</p>
-                <h5>Intelligence artificielle</h5><ul class="tarif__liste tarif__liste--ia"><li><b>Assistant IA du cabinet</b></li><li>Brouillons de rapports et de procédures</li><li>Regroupement des écarts sur chaque espace client</li></ul>
-                <a class="bouton bouton--signal" href="#contact">Devenir cabinet partenaire</a>
+                <p class="tarif__etiquette">Cabinets de conseil QSE</p>
+                <h4>Console Cabinet</h4>
+                <p class="tarif__prix">Sur devis</p>
+                <p class="tarif__note">Licence annuelle, chiffrée selon votre périmètre.</p>
+                <div class="tarif__colonnes">
+                  <div>
+                    <h5>Périmètre</h5>
+                    <ul class="tarif__liste"><li>Console : 3 consultants</li><li>Vue multi-clients et bascule entre espaces</li><li>Modèles d’audit et rapports à la marque du cabinet</li><li>Un espace par client géré : 1 site, 10 contributeurs</li></ul>
+                    <h5>Dans chaque espace client</h5>
+                    <ul class="tarif__liste"><li>Écarts et actions : NC, CAPA, dérogations, réclamations</li><li>Documents et preuves : GED, signature, audits</li></ul>
+                    
+                  </div>
+                  <div>
+                    <h5>Intelligence artificielle : assistant ia</h5>
+                    <ul class="tarif__liste tarif__liste--ia"><li>Brouillons de rapports et de procédures</li><li>Regroupement des écarts sur chaque espace client</li></ul>
+                    <h5>Accompagnement</h5>
+                    <p class="tarif__note">Intégration du cabinet : formation de 2 jours, bibliothèque de modèles, premier client accompagné</p>
+                  </div>
+                </div>
+                <a class="bouton bouton--signal" href="#contact">Demander un devis</a>
               </article>
             </div>
             <div class="tarifs__services">
               <h4>Mise en route : facturée à part, sur devis</h4>
-              <p>Paramétrage, formation et reprise de données sont assurés par l’équipe QualitOS et chiffrés sur devis, selon votre périmètre et le volume de données à reprendre. Les volumes de jours ci-dessous sont indicatifs.</p>
+              
               <table>
-                <thead><tr><th scope="col">Service</th><th scope="col">Volume</th><th scope="col">Montant HT</th></tr></thead>
-                <tbody><tr><td>Intégration du cabinet (formation 2 jours, modèles, 1er client accompagné)</td><td>forfait</td><td>sur devis</td></tr></tbody>
+                <thead><tr><th scope="col">Service</th><th scope="col">Volume indicatif</th><th scope="col">Montant HT</th></tr></thead>
+                <tbody><tr><td>Intégration du cabinet (formation 2 jours, modèles, premier client accompagné)</td><td>forfait</td><td>sur devis</td></tr></tbody>
               </table>
             </div>
           </div>
-          <div class="tarifs__panneau" role="tabpanel" id="tarifs-petites" aria-labelledby="onglet-petites">
+          <div class="tarifs__panneau" role="tabpanel" id="offres-petites" aria-labelledby="onglet-petites">
             <h3 class="tarifs__segment">Petites structures</h3>
-            <p class="tarifs__meta">TPE, organismes Qualiopi, PME sans équipe qualité · via votre cabinet</p>
-            <div class="tarifs__cartes">
-              <article class="tarif">
-                <p class="tarif__etiquette">Sans IA</p>
-                <h4>QualitOS Essentiel</h4>
-                <p class="tarif__pour">Le système qualité complet, sans fonction d’IA.</p>
-                <p class="tarif__prix"><span>240 €</span> <span>HT / mois</span></p>
-                <p class="tarif__note">Payé par votre cabinet</p>
-                <h5>Licence annuelle</h5>
-                <ul class="tarif__liste"><li>1 site · 10 contributeurs</li><li>Écarts et actions · Documents et preuves</li><li>Accompagnement par votre cabinet QSE</li></ul>
-                <p class="tarif__note">Refacturé dans la mission de votre cabinet</p>
-                <h5>Sans intelligence artificielle</h5><ul class="tarif__liste tarif__liste--non"><li>Détection de dérive multivariée : non inclus</li><li>Regroupement automatique des écarts : non inclus</li><li>Brouillons et questions en langage naturel : non inclus</li></ul>
-                <a class="bouton bouton--trait" href="#contact">Trouver un cabinet partenaire</a>
-              </article>
+            <p class="tarifs__meta">TPE, organismes Qualiopi, PME sans équipe qualité · servies par un cabinet partenaire</p>
+            <div class="tarifs__cartes tarifs__cartes--une">
               <article class="tarif tarif--ia">
-                <p class="tarif__etiquette">IA incluse</p>
-                <h4>QualitOS + IA</h4>
-                <p class="tarif__pour">Le système qualité, plus une IA qui montre son raisonnement.</p>
-                <p class="tarif__prix"><span>290 €</span> <span>HT / mois</span></p>
-                <p class="tarif__note">Payé par votre cabinet</p>
-                <h5>Licence annuelle</h5>
-                <ul class="tarif__liste"><li>1 site · 10 contributeurs</li><li>Écarts et actions · Documents et preuves</li><li>Accompagnement par votre cabinet QSE</li></ul>
-                <p class="tarif__note">Refacturé dans la mission de votre cabinet</p>
-                <h5>Intelligence artificielle</h5><ul class="tarif__liste tarif__liste--ia"><li><b>Assistant IA</b></li><li>Brouillons de procédures et de comptes rendus</li><li>Regroupement des écarts semblables</li></ul>
+                <p class="tarif__etiquette">Petites structures</p>
+                <h4>Espace géré par votre cabinet</h4>
+                <p class="tarif__prix">Sur devis</p>
+                <p class="tarif__note">Licence annuelle, chiffrée selon votre périmètre.</p>
+                <div class="tarif__colonnes">
+                  <div>
+                    <h5>Périmètre</h5>
+                    <ul class="tarif__liste"><li>1 site</li><li>10 contributeurs</li><li>Accompagnement par votre cabinet QSE</li><li>Payé par votre cabinet, refacturé dans sa mission</li></ul>
+                    <h5>Modules inclus</h5>
+                    <ul class="tarif__liste"><li>Écarts et actions : NC, CAPA, dérogations, réclamations</li><li>Documents et preuves : GED, signature, audits</li></ul>
+                    
+                  </div>
+                  <div>
+                    <h5>Intelligence artificielle : assistant ia</h5>
+                    <ul class="tarif__liste tarif__liste--ia"><li>Brouillons de procédures et de comptes rendus</li><li>Regroupement des écarts semblables</li></ul>
+                    <h5>Accompagnement</h5>
+                    <p class="tarif__note">Votre cabinet ouvre et paramètre l’espace</p>
+                  </div>
+                </div>
                 <a class="bouton bouton--signal" href="#contact">Trouver un cabinet partenaire</a>
               </article>
             </div>
@@ -1650,11 +1640,12 @@
               <h4>Mise en route : facturée à part, sur devis</h4>
               <p>Votre cabinet ouvre et paramètre votre espace : vous n’avez pas de déploiement à commander à QualitOS.</p>
               <table>
-                <thead><tr><th scope="col">Service</th><th scope="col">Volume</th><th scope="col">Montant HT</th></tr></thead>
+                <thead><tr><th scope="col">Service</th><th scope="col">Volume indicatif</th><th scope="col">Montant HT</th></tr></thead>
                 <tbody><tr><td colspan="3">La mise en route est assurée par votre cabinet partenaire, dans le cadre de sa mission.</td></tr></tbody>
               </table>
             </div>
           </div>
+          <p class="tarifs__lead">Mise en service, formation et reprise de données sont assurées par l’équipe QualitOS et chiffrées sur devis, selon votre périmètre et le volume de données à reprendre. Les volumes de jours indiqués dans chaque offre sont indicatifs.</p>
 
           <p class="tarifs__avis">
             <b>Premières références :</b> les premières organisations qui nous rejoignent bénéficient de
@@ -1662,30 +1653,30 @@
           </p>
 
           <div class="tarifs__inclus">
-            <h3>Inclus dans toutes les formules</h3>
+            <h3>Dans toutes les offres</h3>
             <ul>
               <li><b>Lecteurs illimités</b> Auditeurs, direction, opérateurs : consulter ne coûte rien.</li>
               <li><b>Un référentiel unique</b> Écarts, causes, actions, indicateurs, preuves et normes liés en base.</li>
-              <li><b>Hébergé, chez vous, ou hybride</b> Installation sur votre infrastructure : +30 % sur la licence.</li>
+              <li><b>Hébergé, chez vous, ou hybride</b> L’installation sur votre infrastructure est chiffrée dans le devis.</li>
               <li><b>Réversibilité écrite au contrat</b> Export de vos données en formats ouverts, lisibles sans nous.</li>
-              <li><b>Journal inaltérable</b> Chaque lecture, écriture, export et action d’IA est tracé et scellé.</li>
-              <li><b>Cartes de contrôle et règles de Nelson</b> Les calculs statistiques classiques ne dépendent pas de l’IA.</li>
             </ul>
           </div>
 
           <div class="tarifs__options">
-            <h3>Options</h3>
+            <h3>Options, sur devis</h3>
             <table>
-              <thead><tr><th scope="col">Option</th><th scope="col">Prix HT</th><th scope="col">Pour qui</th></tr></thead>
+              <thead><tr><th scope="col">Option</th><th scope="col">Pour qui</th></tr></thead>
               <tbody>
-                <tr><td>IA souveraine (modèles exécutés en local) — formule avec IA</td><td>sur devis</td><td>Défense, santé, données sensibles</td></tr>
-                <tr><td>Support premium (délai garanti, revue trimestrielle)</td><td class="num">+ 15 %</td><td>Organisations critiques</td></tr>
-                <tr><td>Engagement de 3 ans</td><td class="num">− 5 % par an</td><td>Prix bloqué, indexation Syntec ensuite</td></tr>
+                <tr><td>Famille de modules supplémentaire (offre Site)</td><td>PME qui ajoute le SPC ou l’APQP</td></tr>
+                <tr><td>Hébergement dédié ou installation sur votre infrastructure</td><td>Secteurs régulés, réseaux isolés</td></tr>
+                <tr><td>IA souveraine, modèles exécutés en local</td><td>Défense, santé, données sensibles</td></tr>
+                <tr><td>Support premium : délai garanti, revue trimestrielle</td><td>Organisations critiques</td></tr>
+                <tr><td>Engagement de 3 ans</td><td>Prix bloqué, indexation Syntec ensuite</td></tr>
               </tbody>
             </table>
             <p class="tarif__note">
               Personnalisation (rapports, connecteur ERP, workflows) et conseil (audit à blanc, préparation de
-              certification) : sur devis. Prix en euros HT, licence annuelle facturée d’avance.
+              certification) : sur devis. Prix HT, licence annuelle facturée d’avance.
             </p>
           </div>
         </div>
@@ -1868,11 +1859,11 @@
             <details>
               <summary>Combien ça coûte ?</summary>
               <p>
-                Les prix sont affichés dans la section Tarifs, avant tout
-                engagement. Ils suivent votre périmètre : sites, familles de
-                modules et contributeurs. Tous les prix sont HT ; la licence est
-                facturée annuellement d'avance, les services sur devis au
-                forfait de jours : 30 % à la commande, le solde à la recette.
+                Chaque offre est chiffrée sur devis, d'après le nombre de sites et
+                de contributeurs et les familles de modules retenues. La lecture
+                ne coûte rien. La licence est annuelle et facturée
+                d'avance ; la mise en route est chiffrée au forfait de jours,
+                30 % à la commande et le solde à la recette.
               </p>
             </details>
 
@@ -1891,20 +1882,18 @@
                 Elle ajoute des fonctions qui proposent et citent leurs sources :
                 détection de dérive multivariée, regroupement des écarts
                 semblables, brouillons de documents, et selon l'offre lecture des
-                photos d'audit et questions en français sur vos données. Vous
-                décidez, et chaque décision critique est signée. Sans IA, tout le
-                système qualité fonctionne de la même façon.
+                photos d'audit et questions en français sur vos données. Les calculs
+                statistiques classiques, eux, ne dépendent pas d'elle.
               </p>
             </details>
 
             <details>
-              <summary>
-                Peut-on passer de la formule sans IA à la formule avec IA ?
-              </summary>
+              <summary>Et quand notre organisation grandit ?</summary>
               <p>
-                Oui, à tout moment : à la prochaine échéance annuelle, ou en cours
-                d'année au prorata, sans reprise de données ni nouveau
-                déploiement.
+                L'offre grandit avec elle : un site, une norme ou une méthode de
+                plus s'ajoutent à l'échéance ou en cours d'année, sans reprise de
+                données ni nouveau déploiement. Vous partez d'un système complet
+                pour votre métier, pas d'un outil à compléter.
               </p>
             </details>
 
@@ -2103,7 +2092,7 @@
           <a href="#metiers">Selon votre poste</a>
           <a href="#securite">Déploiement et sécurité</a>
           <a href="#services">Licence, formation, reprise des données</a>
-          <a href="#tarifs">Tarifs</a>
+          <a href="#offres">Offres</a>
           <a href="#comparatif">Face à un QMS traditionnel</a>
           <a href="#equipe">L’équipe</a>
           <a href="#faq">Questions fréquentes</a>

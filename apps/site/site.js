@@ -239,10 +239,10 @@
 /* ---------- tarifs : un onglet par type d'organisation ----------
    Sans script, les panneaux se suivent sous leur titre. Ici on montre la liste
    des onglets, on n'affiche que le panneau choisi, et le clavier suit le motif
-   des onglets ARIA : fleches gauche/droite, Debut, Fin. Le lien #tarifs-<cle>
+   des onglets ARIA : fleches gauche/droite, Debut, Fin. Le lien #offres-<cle>
    ouvre directement l'onglet voulu. */
 (function () {
-  var section = document.getElementById('tarifs');
+  var section = document.getElementById('offres');
   if (!section) return;
   var liste = section.querySelector('.tarifs__onglets');
   var onglets = Array.prototype.slice.call(liste.querySelectorAll('[role="tab"]'));

@@ -315,6 +315,8 @@ qualitos/
 
 12. **Clean Architecture, sans exception.** Tout module backend se range en quatre couches — `domain`, `application`, `infrastructure`, `web` — selon §18.3. Un paquet plat qui mélange entité JPA, service, contrôleur et adaptateurs est un **refus de revue**, même si un module voisin le fait déjà : les modules antérieurs à cette règle sont une dette à reprendre, pas un gabarit à copier. Motif : c’est la seule structure où une règle métier se teste sans démarrer Spring, et où changer de base, de cadre web ou de messagerie ne touche pas la règle.
 
+13. **Aucune invention, aucune initiative sans accord préalable.** Rien n'est affirmé qui ne repose sur une source vérifiable (document du dépôt, décision écrite, donnée mesurée) : pas de chiffre, de citation, de comparaison ni de promesse inventés, sur le site comme dans le produit ou la documentation. Et rien n'est entrepris qui n'ait été demandé : une action, une reformulation ou une modification que la demande n'appelle pas se PROPOSE d'abord et attend l'accord explicite du fondateur. Motif : une affirmation inventée décrédibilise l'entreprise, et une initiative non validée défait des décisions déjà prises.
+
 ### 18.3 Architecture d’un module backend (Clean Architecture + SOLID)
 
 La dépendance va **vers l’intérieur** : `web` → `application` → `domain`, et `infrastructure` → `domain`. Jamais l’inverse.
@@ -405,6 +407,8 @@ Quand tu génères du code ou de la documentation pour ce projet, **respecte ces
 
 16. **Architecture avant gabarit.** La règle 18.2 #12 et la §18.3 s’appliquent à toi en premier, et elles passent AVANT le voisinage : avant d’écrire le premier fichier d’un module backend, tu poses `domain/`, `application/`, `infrastructure/`, `web/`. Tu ne déduis jamais l’architecture du module le plus proche ou le plus récent — la moitié du moteur est en paquet plat et constitue une dette, pas une convention. Si un chantier t’amène dans un paquet plat, tu le replies ou tu le signales selon ce qui a été arbitré ; tu ne t’y conformes jamais.
 
+
+17. **Ni invention ni initiative** : la règle 18.2 #13 s'applique à toi en premier. Tu n'affirmes que ce qu'une source du dépôt, une décision écrite ou une mesure établit ; tout ce que la demande n'appelle pas — action, reformulation, ajout, nettoyage — tu le proposes et tu attends l'accord explicite avant de le faire.
 ---
 
 ## 23. Conclusion
