@@ -21,6 +21,8 @@ export interface ReadingContext {
   /** Période de chaque ligne quand la matrice vient des indicateurs ; vide sinon. */
   periods: string[];
   format: (value: number) => string;
+  /** Date de début de période, écrite dans la langue de l'utilisateur. */
+  formatPeriod: (period: string) => string;
 }
 
 /** Nombre de relevés décrits un par un : au-delà, le tableau prend le relais. */
@@ -67,7 +69,7 @@ export function readAnomalies(res: AnomalyDetectResponse, ctx: ReadingContext): 
   const points = abnormal.slice(0, READ_POINTS).map(p => {
     const period = ctx.periods[p.index];
     const label = period
-      ? $localize`:@@anomaly.read.period:Période du ${period.slice(0, 10)}:period:`
+      ? $localize`:@@anomaly.read.period:Période du ${ctx.formatPeriod(period)}:period:`
       : $localize`:@@anomaly.read.sample:Échantillon n° ${p.index + 1}:rank:`;
     const score = ctx.format(p.score);
     const ecarts = deviations(ctx.matrix, p.index)

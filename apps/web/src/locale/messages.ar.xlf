@@ -12394,6 +12394,10 @@ Portail clients</source>
         <source>Une ligne par période mesurée pour tous les indicateurs choisis.</source>
         <target state="translated">صف لكل فترة مقيسة لجميع المؤشرات المختارة.</target>
       </trans-unit>
+      <trans-unit id="anomaly.detect.source-loading" datatype="html">
+        <source>Chargement des indicateurs du catalogue…</source>
+        <target state="translated">جارٍ تحميل مؤشرات الكتالوج…</target>
+      </trans-unit>
       <trans-unit id="anomaly.detect.source-none" datatype="html">
         <source>Aucun indicateur actif au catalogue : saisissez la matrice.</source>
         <target state="translated">لا يوجد مؤشر نشط في الكتالوج: أدخل المصفوفة.</target>
