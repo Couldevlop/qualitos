@@ -2,6 +2,20 @@
 # CVE Critique/Haute ne franchit la CI ; toute entrée ici doit citer le correctif
 # attendu et une date de revue).
 #
+# ÉTAT AU 2026-12-14 : CE FICHIER NE PORTE PLUS AUCUNE EXCEPTION.
+#
+# REVUE DU 2026-12-14 — CVE-2026-111943 RETIRÉE, non reconduite. Le test exigé
+# par la revue a été refait : onnxruntime 1.32.0 (dernière version sur PyPI) ne
+# publie toujours de roues que de cp311 à cp314, donc ai-vision-5s et
+# infra/edge/inference restent en Python 3.14 et gardent la base vulnérable.
+# Mais l'entrée ne servait à rien : aucun scan d'image ne porte sur ces deux
+# images (matrices de ci.yml, cd-preprod.yml et release.yml : api-core,
+# api-quality-engine, api-iot-hub, ai-service, web, blockchain-service, site,
+# site-contact), et l'échéance du 2026-11-21 était passée sans qu'aucun pipeline
+# ne casse. La reconduire aurait donné l'apparence d'un risque maîtrisé. Si ces
+# images entrent un jour dans un scan, la CVE y sera signalée : c'est voulu.
+# Prochaine action : relever leur base dès qu'onnxruntime publie une roue cp315.
+#
 # ÉTAT AU 2026-10-21 : TROIS EXCEPTIONS — les deux de Spring Framework 6.2.19
 # (ci-dessous, 2026-10-10) et une sur la base Chainguard Python.
 #
@@ -39,7 +53,6 @@
 # d'infra/edge/inference et du job CI « Vision 5S tests » (ai-service est déjà
 # en 3.15) si onnxruntime s'installe en 3.15, et retirer cette entrée. Ne pas
 # reconduire sans avoir refait ce test.
-CVE-2026-111943 exp:2026-11-21
 #
 # 2026-10-24 — exceptions CVE-2026-47884 et CVE-2026-47890 (Spring Framework
 # 6.2.19, spring-webmvc) retirées : passage à Spring Boot 4.0.9 / Spring
