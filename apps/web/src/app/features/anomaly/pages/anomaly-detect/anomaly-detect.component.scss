@@ -172,3 +172,13 @@
   .source-field { flex: 1 1 260px; min-width: 0; }
   button { margin-top: var(--qos-space-2); }
 }
+
+/* Lecture du résultat : un paragraphe, une ligne par relevé, une réserve. */
+.reading {
+  display: grid;
+  gap: var(--qos-space-2);
+
+  .reading__summary { margin: 0; font-weight: 600; }
+  .reading__points { margin: 0; padding-left: var(--qos-space-4, 1.25rem); display: grid; gap: var(--qos-space-1, 0.25rem); }
+  .reading__caution { margin: 0; color: var(--qos-text-muted, inherit); font-size: 0.9em; }
+}

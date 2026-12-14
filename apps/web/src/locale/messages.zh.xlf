@@ -12426,6 +12426,42 @@ Portail clients</source>
         <source>Variable</source>
         <target state="translated">变量</target>
       </trans-unit>
+      <trans-unit id="anomaly.read.panel" datatype="html">
+        <source>Lecture du résultat</source>
+        <target state="translated">结果解读</target>
+      </trans-unit>
+      <trans-unit id="anomaly.read.none" datatype="html">
+        <source>Les <x id="n"/> relevés analysés restent homogènes : aucun n'atteint le seuil de <x id="threshold"/>, quand on regarde ensemble les <x id="features"/> variables.</source>
+        <target state="translated">分析的 <x id="n"/> 条读数保持一致：综合 <x id="features"/> 个变量来看，没有一条达到阈值 <x id="threshold"/>。</target>
+      </trans-unit>
+      <trans-unit id="anomaly.read.some" datatype="html">
+        <source><x id="count"/> relevé(s) sur <x id="n"/> atteignent le seuil de <x id="threshold"/> : pris ensemble, leurs <x id="features"/> variables ne ressemblent pas à celles des autres relevés.</source>
+        <target state="translated"><x id="n"/> 条中有 <x id="count"/> 条达到阈值 <x id="threshold"/>：综合来看，其 <x id="features"/> 个变量与其他读数不同。</target>
+      </trans-unit>
+      <trans-unit id="anomaly.read.period" datatype="html">
+        <source>Période du <x id="period"/></source>
+        <target state="translated"><x id="period"/> 周期</target>
+      </trans-unit>
+      <trans-unit id="anomaly.read.sample" datatype="html">
+        <source>Échantillon n° <x id="rank"/></source>
+        <target state="translated">样本 <x id="rank"/></target>
+      </trans-unit>
+      <trans-unit id="anomaly.read.deviation" datatype="html">
+        <source><x id="name"/> à <x id="value"/> contre <x id="median"/> en médiane</source>
+        <target state="translated"><x id="name"/> 为 <x id="value"/>，中位数为 <x id="median"/></target>
+      </trans-unit>
+      <trans-unit id="anomaly.read.point" datatype="html">
+        <source><x id="label"/> — score <x id="score"/> : <x id="deviations"/>.</source>
+        <target state="translated"><x id="label"/> — 得分 <x id="score"/>：<x id="deviations"/>。</target>
+      </trans-unit>
+      <trans-unit id="anomaly.read.point-combination" datatype="html">
+        <source><x id="label"/> — score <x id="score"/> : chaque valeur reste dans l'ordinaire, c'est leur combinaison qui est inhabituelle.</source>
+        <target state="translated"><x id="label"/> — 得分 <x id="score"/>：每个值单独看都正常，异常的是它们的组合。</target>
+      </trans-unit>
+      <trans-unit id="anomaly.read.caution" datatype="html">
+        <source>Un relevé atypique n'est pas forcément un défaut : vérifiez d'abord la mesure, puis la cause. « Pourquoi ? » détaille la part de chaque variable dans le score.</source>
+        <target state="translated">异常读数不一定是缺陷：请先核实测量，再查找原因。“为什么？”会详细说明每个变量对得分的贡献。</target>
+      </trans-unit>
       <trans-unit id="anomaly.detect.variables-per-sample" datatype="html">
         <source><x id="count"/> variable(s) par échantillon</source>
         <target state="translated">每个样本 <x id="count"/> 个变量</target>

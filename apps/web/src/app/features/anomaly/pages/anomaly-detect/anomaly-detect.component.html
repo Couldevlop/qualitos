@@ -130,6 +130,17 @@
     </qos-kpi-card>
   </div>
 
+  <!-- Lecture du résultat : des phrases, et les chiffres qui les fondent. -->
+  <qos-panel i18n-title="@@anomaly.read.panel" title="Lecture du résultat" icon="article" *ngIf="reading as rd">
+    <div class="reading" data-test="lecture">
+      <p class="reading__summary">{{ rd.summary }}</p>
+      <ul class="reading__points" *ngIf="rd.points.length">
+        <li *ngFor="let line of rd.points">{{ line }}</li>
+      </ul>
+      <p class="reading__caution">{{ rd.caution }}</p>
+    </div>
+  </qos-panel>
+
   <!-- Suite donnée au constat. Le lien évite d'avoir à retrouver le dossier
        à la main dans la liste des CAPA. -->
   <div class="capa-banner" *ngIf="result?.capaId as capaId">
