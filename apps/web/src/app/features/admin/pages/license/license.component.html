@@ -38,16 +38,18 @@
 
     <div class="colonnes" *ngIf="p.view.licenseId">
       <section class="bloc" aria-labelledby="licence-utilisateurs">
-        <h3 id="licence-utilisateurs" i18n="@@license.users">Utilisateurs</h3>
+        <h3 id="licence-utilisateurs" i18n="@@license.contributors">Contributeurs</h3>
         <ng-container *ngIf="p.view.maxUsers; else illimite">
-          <p class="jauge__texte" data-test="utilisateurs" i18n="@@license.users-count">{{ p.view.activeUsers ?? 0 // i18n(ph="active") }} comptes actifs sur {{ p.view.maxUsers // i18n(ph="max") }}</p>
+          <p class="jauge__texte" data-test="utilisateurs" i18n="@@license.contributors-count">{{ p.view.contributors ?? 0 // i18n(ph="used") }} contributeurs sur {{ p.view.maxUsers // i18n(ph="max") }}</p>
           <div class="jauge" role="progressbar" [attr.aria-valuenow]="usage(p.view)" aria-valuemin="0" aria-valuemax="100"
                i18n-aria-label="@@license.users-gauge" aria-label="Places utilisées">
             <span class="jauge__plein" [style.width.%]="usage(p.view)" [class.jauge__plein--plein]="usage(p.view) >= 90"></span>
           </div>
-          <p class="aide" i18n="@@license.users-help">Désactiver un compte libère une place.</p>
         </ng-container>
-        <ng-template #illimite><p class="jauge__texte" data-test="illimite" i18n="@@license.users-unlimited">Nombre d'utilisateurs illimité.</p></ng-template>
+        <ng-template #illimite><p class="jauge__texte" data-test="illimite" i18n="@@license.contributors-unlimited">Nombre de contributeurs illimité.</p></ng-template>
+        <p class="repartition" data-test="repartition" i18n="@@license.contributors-split">{{ p.view.contributorMembers ?? 0 // i18n(ph="members") }} membres du client · {{ p.view.contributorConsultants ?? 0 // i18n(ph="consultants") }} consultants de cabinets partenaires</p>
+        <p class="lecteurs" data-test="lecteurs" i18n="@@license.readers">Lecteurs : illimités ({{ p.view.readers ?? 0 // i18n(ph="readers") }} aujourd'hui)</p>
+        <p class="aide" i18n="@@license.contributors-help">Un contributeur crée ou modifie : membre avec un rôle d'écriture, ou consultant d'un cabinet autorisé à intervenir. Un auditeur, interne ou externe, est un lecteur et ne prend pas de place. Passer un membre en lecture seule ou désactiver son compte libère une place.</p>
       </section>
 
       <section class="bloc" aria-labelledby="licence-modules">

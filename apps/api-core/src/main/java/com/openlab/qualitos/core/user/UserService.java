@@ -1,7 +1,8 @@
 package com.openlab.qualitos.core.user;
 
 import com.openlab.qualitos.core.common.MissingTenantContextException;
-import com.openlab.qualitos.core.edition.MemberLimit;
+import com.openlab.qualitos.core.contributor.application.ContributorSeats;
+import com.openlab.qualitos.core.contributor.domain.MemberSeat;
 import com.openlab.qualitos.core.externalaccess.domain.ExternalAccessDeadline;
 import com.openlab.qualitos.core.identity.IdentityProvider;
 import com.openlab.qualitos.core.identity.PlatformRoles;
@@ -41,18 +42,13 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final IdentityProvider identity;
-    private final MemberLimit memberLimit;
+    private final ContributorSeats seats;
     private Clock clock = Clock.systemUTC();
 
-    public UserService(UserRepository userRepository, IdentityProvider identity) {
-        this(userRepository, identity, MemberLimit.NONE);
-    }
-
-    @Autowired
-    public UserService(UserRepository userRepository, IdentityProvider identity, MemberLimit memberLimit) {
+    public UserService(UserRepository userRepository, IdentityProvider identity, ContributorSeats seats) {
         this.userRepository = userRepository;
         this.identity = identity;
-        this.memberLimit = memberLimit;
+        this.seats = seats;
     }
 
     /**
@@ -107,7 +103,8 @@ public class UserService {
         if (userRepository.existsByKeycloakId(request.keycloakId())) {
             throw new UserAlreadyExistsException(request.keycloakId());
         }
-        memberLimit.ensureRoomForOneMore(userRepository.countByTenantIdAndActiveTrue(tenantId));
+        // Un lecteur n'est jamais refusé ; un contributeur, si la licence est pleine (ADR 0162).
+        seats.ensureRoomFor(tenantId, MemberSeat.NONE, new MemberSeat(roles, true));
 
         AppUser user = AppUser.builder()
                 .tenantId(tenantId)
@@ -132,7 +129,8 @@ public class UserService {
         UUID tenantId = resolveTenantId();
         Set<String> roles = PlatformRoles.validated(request.roles());
         // Avant de créer le compte : un refus ne laisse rien derrière lui (ADR 0082).
-        memberLimit.ensureRoomForOneMore(userRepository.countByTenantIdAndActiveTrue(tenantId));
+        // Un lecteur n'est jamais refusé ; un contributeur, si la licence est pleine (ADR 0162).
+        seats.ensureRoomFor(tenantId, MemberSeat.NONE, new MemberSeat(roles, true));
         // Avant de créer le compte, comme la limite : un auditeur externe sans
         // date de fin est refusé sans rien laisser derrière lui (ADR 0159).
         Instant echeance = ExternalAccessDeadline.resolve(roles, request.accessEndsOn(), null,
@@ -175,6 +173,11 @@ public class UserService {
         // d'auditeur externe sans date de fin ne doit rien changer (ADR 0159).
         Instant echeance = ExternalAccessDeadline.resolve(roles != null ? roles : user.getRoles(),
                 request.accessEndsOn(), user.getAccessUntil(), LocalDate.now(clock)).orElse(null);
+        // Avant d'écrire, comme l'échéance : un rôle d'écriture donné à un
+        // lecteur, ou un contributeur réactivé, prend une place (ADR 0162).
+        seats.ensureRoomFor(user.getTenantId(), new MemberSeat(user.getRoles(), user.isActive()),
+                new MemberSeat(roles != null ? roles : user.getRoles(),
+                        request.active() != null ? request.active() : user.isActive()));
         if (roles != null) {
             identity.setRoles(user.getKeycloakId(), roles);
             user.setRoles(roles);
@@ -184,9 +187,6 @@ public class UserService {
             user.setAccessUntil(echeance);
         }
         if (request.active() != null && request.active() != user.isActive()) {
-            if (request.active()) {
-                memberLimit.ensureRoomForOneMore(userRepository.countByTenantIdAndActiveTrue(user.getTenantId()));
-            }
             identity.setEnabled(user.getKeycloakId(), request.active());
             user.setActive(request.active());
             if (!request.active()) {

@@ -16,7 +16,7 @@ export interface LicensePage {
 
 /**
  * La licence de l'installation on-premise (ADR 0082) : pour qui, jusqu'à quand,
- * quels modules, combien d'utilisateurs — et comment la renouveler.
+ * quels modules, combien de contributeurs (ADR 0162) — et comment la renouveler.
  */
 @Component({
   selector: 'qos-license',
@@ -61,9 +61,9 @@ export class LicenseComponent implements OnInit {
     return s === 'GRACE' ? 'warning' : 'blocked';
   }
 
-  /** La part des places occupées, de 0 à 100, pour la jauge des utilisateurs. */
+  /** La part des places de contributeurs occupées, de 0 à 100 ; les lecteurs n'en prennent pas. */
   usage(v: EditionView): number {
-    if (!v.maxUsers || v.activeUsers === null) return 0;
-    return Math.min(100, Math.round(100 * v.activeUsers / v.maxUsers));
+    if (!v.maxUsers || v.contributors === null) return 0;
+    return Math.min(100, Math.round(100 * v.contributors / v.maxUsers));
   }
 }

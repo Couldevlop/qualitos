@@ -139,7 +139,7 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
-    /** 409 : le plafond d'utilisateurs actifs de la licence est atteint. */
+    /** 409 : le plafond de contributeurs de la licence est atteint (ADR 0162). */
     @ExceptionHandler(com.openlab.qualitos.core.edition.EditionExceptions.MemberLimitReached.class)
     public ProblemDetail handleMemberLimit(com.openlab.qualitos.core.edition.EditionExceptions.MemberLimitReached ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());

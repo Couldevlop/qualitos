@@ -14032,25 +14032,33 @@ Datos de contacto profesionales</target>
         <source>Référence</source>
         <target state="translated">Referencia</target>
       </trans-unit>
-      <trans-unit id="license.users" datatype="html">
-        <source>Utilisateurs</source>
-        <target state="translated">Usuarios</target>
+      <trans-unit id="license.contributors" datatype="html">
+        <source>Contributeurs</source>
+        <target state="translated">Colaboradores</target>
       </trans-unit>
-      <trans-unit id="license.users-count" datatype="html">
-        <source><x id="ACTIVE"/> comptes actifs sur <x id="MAX"/></source>
-        <target state="translated"><x id="ACTIVE"/> cuentas activas de <x id="MAX"/></target>
+      <trans-unit id="license.contributors-count" datatype="html">
+        <source><x id="USED"/> contributeurs sur <x id="MAX"/></source>
+        <target state="translated"><x id="USED"/> colaboradores de <x id="MAX"/></target>
       </trans-unit>
       <trans-unit id="license.users-gauge" datatype="html">
         <source>Places utilisées</source>
         <target state="translated">Plazas utilizadas</target>
       </trans-unit>
-      <trans-unit id="license.users-help" datatype="html">
-        <source>Désactiver un compte libère une place.</source>
-        <target state="translated">Desactivar una cuenta libera una plaza.</target>
+      <trans-unit id="license.contributors-unlimited" datatype="html">
+        <source>Nombre de contributeurs illimité.</source>
+        <target state="translated">Número de colaboradores ilimitado.</target>
       </trans-unit>
-      <trans-unit id="license.users-unlimited" datatype="html">
-        <source>Nombre d'utilisateurs illimité.</source>
-        <target state="translated">Número de usuarios ilimitado.</target>
+      <trans-unit id="license.contributors-split" datatype="html">
+        <source><x id="MEMBERS"/> membres du client · <x id="CONSULTANTS"/> consultants de cabinets partenaires</source>
+        <target state="translated"><x id="MEMBERS"/> miembros del cliente · <x id="CONSULTANTS"/> consultores de firmas asociadas</target>
+      </trans-unit>
+      <trans-unit id="license.readers" datatype="html">
+        <source>Lecteurs : illimités (<x id="READERS"/> aujourd'hui)</source>
+        <target state="translated">Lectores: ilimitados (<x id="READERS"/> hoy)</target>
+      </trans-unit>
+      <trans-unit id="license.contributors-help" datatype="html">
+        <source>Un contributeur crée ou modifie : membre avec un rôle d'écriture, ou consultant d'un cabinet autorisé à intervenir. Un auditeur, interne ou externe, est un lecteur et ne prend pas de place. Passer un membre en lecture seule ou désactiver son compte libère une place.</source>
+        <target state="translated">Un colaborador crea o modifica: un miembro con un rol de escritura, o un consultor de una firma autorizada a intervenir. Un auditor, interno o externo, es un lector y no ocupa plaza. Pasar a un miembro a solo lectura o desactivar su cuenta libera una plaza.</target>
       </trans-unit>
       <trans-unit id="license.modules" datatype="html">
         <source>Modules ouverts</source>

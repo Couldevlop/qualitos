@@ -14032,25 +14032,33 @@ Coordonnées professionnelles</source>
         <source>Référence</source>
         <target state="translated">参照番号</target>
       </trans-unit>
-      <trans-unit id="license.users" datatype="html">
-        <source>Utilisateurs</source>
-        <target state="translated">ユーザー</target>
+      <trans-unit id="license.contributors" datatype="html">
+        <source>Contributeurs</source>
+        <target state="translated">コントリビューター</target>
       </trans-unit>
-      <trans-unit id="license.users-count" datatype="html">
-        <source><x id="ACTIVE"/> comptes actifs sur <x id="MAX"/></source>
-        <target state="translated">有効なアカウント <x id="ACTIVE"/> / <x id="MAX"/></target>
+      <trans-unit id="license.contributors-count" datatype="html">
+        <source><x id="USED"/> contributeurs sur <x id="MAX"/></source>
+        <target state="translated">コントリビューター <x id="USED"/> / <x id="MAX"/></target>
       </trans-unit>
       <trans-unit id="license.users-gauge" datatype="html">
         <source>Places utilisées</source>
         <target state="translated">使用中の席数</target>
       </trans-unit>
-      <trans-unit id="license.users-help" datatype="html">
-        <source>Désactiver un compte libère une place.</source>
-        <target state="translated">アカウントを無効にすると席が空きます。</target>
+      <trans-unit id="license.contributors-unlimited" datatype="html">
+        <source>Nombre de contributeurs illimité.</source>
+        <target state="translated">コントリビューター数無制限。</target>
       </trans-unit>
-      <trans-unit id="license.users-unlimited" datatype="html">
-        <source>Nombre d'utilisateurs illimité.</source>
-        <target state="translated">ユーザー数無制限。</target>
+      <trans-unit id="license.contributors-split" datatype="html">
+        <source><x id="MEMBERS"/> membres du client · <x id="CONSULTANTS"/> consultants de cabinets partenaires</source>
+        <target state="translated">顧客メンバー <x id="MEMBERS"/> 名 · パートナー企業のコンサルタント <x id="CONSULTANTS"/> 名</target>
+      </trans-unit>
+      <trans-unit id="license.readers" datatype="html">
+        <source>Lecteurs : illimités (<x id="READERS"/> aujourd'hui)</source>
+        <target state="translated">閲覧者：無制限（現在 <x id="READERS"/> 名）</target>
+      </trans-unit>
+      <trans-unit id="license.contributors-help" datatype="html">
+        <source>Un contributeur crée ou modifie : membre avec un rôle d'écriture, ou consultant d'un cabinet autorisé à intervenir. Un auditeur, interne ou externe, est un lecteur et ne prend pas de place. Passer un membre en lecture seule ou désactiver son compte libère une place.</source>
+        <target state="translated">コントリビューターとは作成・編集を行う人です（書き込みロールを持つメンバー、または介入を許可された企業のコンサルタント）。内部・外部の監査員は閲覧者であり、席を使用しません。メンバーを読み取り専用にするか、アカウントを無効にすると席が空きます。</target>
       </trans-unit>
       <trans-unit id="license.modules" datatype="html">
         <source>Modules ouverts</source>

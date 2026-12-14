@@ -14032,25 +14032,33 @@ Coordonnées professionnelles</source>
         <source>Référence</source>
         <target state="translated">编号</target>
       </trans-unit>
-      <trans-unit id="license.users" datatype="html">
-        <source>Utilisateurs</source>
-        <target state="translated">用户</target>
+      <trans-unit id="license.contributors" datatype="html">
+        <source>Contributeurs</source>
+        <target state="translated">贡献者</target>
       </trans-unit>
-      <trans-unit id="license.users-count" datatype="html">
-        <source><x id="ACTIVE"/> comptes actifs sur <x id="MAX"/></source>
-        <target state="translated">活跃账户 <x id="ACTIVE"/> / <x id="MAX"/></target>
+      <trans-unit id="license.contributors-count" datatype="html">
+        <source><x id="USED"/> contributeurs sur <x id="MAX"/></source>
+        <target state="translated">贡献者 <x id="USED"/> / <x id="MAX"/></target>
       </trans-unit>
       <trans-unit id="license.users-gauge" datatype="html">
         <source>Places utilisées</source>
         <target state="translated">已用席位</target>
       </trans-unit>
-      <trans-unit id="license.users-help" datatype="html">
-        <source>Désactiver un compte libère une place.</source>
-        <target state="translated">停用账户即可释放一个席位。</target>
+      <trans-unit id="license.contributors-unlimited" datatype="html">
+        <source>Nombre de contributeurs illimité.</source>
+        <target state="translated">贡献者数量不限。</target>
       </trans-unit>
-      <trans-unit id="license.users-unlimited" datatype="html">
-        <source>Nombre d'utilisateurs illimité.</source>
-        <target state="translated">用户数量不限。</target>
+      <trans-unit id="license.contributors-split" datatype="html">
+        <source><x id="MEMBERS"/> membres du client · <x id="CONSULTANTS"/> consultants de cabinets partenaires</source>
+        <target state="translated">客户成员 <x id="MEMBERS"/> 名 · 合作机构顾问 <x id="CONSULTANTS"/> 名</target>
+      </trans-unit>
+      <trans-unit id="license.readers" datatype="html">
+        <source>Lecteurs : illimités (<x id="READERS"/> aujourd'hui)</source>
+        <target state="translated">读者：不限（今日 <x id="READERS"/> 名）</target>
+      </trans-unit>
+      <trans-unit id="license.contributors-help" datatype="html">
+        <source>Un contributeur crée ou modifie : membre avec un rôle d'écriture, ou consultant d'un cabinet autorisé à intervenir. Un auditeur, interne ou externe, est un lecteur et ne prend pas de place. Passer un membre en lecture seule ou désactiver son compte libère une place.</source>
+        <target state="translated">贡献者是进行创建或修改的人：拥有写入角色的成员，或获准介入的机构顾问。审核员（内部或外部）属于读者，不占用席位。将成员改为只读或停用其账户即可释放一个席位。</target>
       </trans-unit>
       <trans-unit id="license.modules" datatype="html">
         <source>Modules ouverts</source>

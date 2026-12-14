@@ -14032,25 +14032,33 @@ Coordonnées professionnelles</source>
         <source>Référence</source>
         <target state="translated">المرجع</target>
       </trans-unit>
-      <trans-unit id="license.users" datatype="html">
-        <source>Utilisateurs</source>
-        <target state="translated">المستخدمون</target>
+      <trans-unit id="license.contributors" datatype="html">
+        <source>Contributeurs</source>
+        <target state="translated">المساهمون</target>
       </trans-unit>
-      <trans-unit id="license.users-count" datatype="html">
-        <source><x id="ACTIVE"/> comptes actifs sur <x id="MAX"/></source>
-        <target state="translated"><x id="ACTIVE"/> حسابات نشطة من أصل <x id="MAX"/></target>
+      <trans-unit id="license.contributors-count" datatype="html">
+        <source><x id="USED"/> contributeurs sur <x id="MAX"/></source>
+        <target state="translated"><x id="USED"/> مساهمين من أصل <x id="MAX"/></target>
       </trans-unit>
       <trans-unit id="license.users-gauge" datatype="html">
         <source>Places utilisées</source>
         <target state="translated">المقاعد المستخدمة</target>
       </trans-unit>
-      <trans-unit id="license.users-help" datatype="html">
-        <source>Désactiver un compte libère une place.</source>
-        <target state="translated">تعطيل حساب يحرر مقعدًا.</target>
+      <trans-unit id="license.contributors-unlimited" datatype="html">
+        <source>Nombre de contributeurs illimité.</source>
+        <target state="translated">عدد غير محدود من المساهمين.</target>
       </trans-unit>
-      <trans-unit id="license.users-unlimited" datatype="html">
-        <source>Nombre d'utilisateurs illimité.</source>
-        <target state="translated">عدد غير محدود من المستخدمين.</target>
+      <trans-unit id="license.contributors-split" datatype="html">
+        <source><x id="MEMBERS"/> membres du client · <x id="CONSULTANTS"/> consultants de cabinets partenaires</source>
+        <target state="translated"><x id="MEMBERS"/> أعضاء لدى العميل · <x id="CONSULTANTS"/> مستشارون من مكاتب شريكة</target>
+      </trans-unit>
+      <trans-unit id="license.readers" datatype="html">
+        <source>Lecteurs : illimités (<x id="READERS"/> aujourd'hui)</source>
+        <target state="translated">القرّاء: غير محدودين (<x id="READERS"/> اليوم)</target>
+      </trans-unit>
+      <trans-unit id="license.contributors-help" datatype="html">
+        <source>Un contributeur crée ou modifie : membre avec un rôle d'écriture, ou consultant d'un cabinet autorisé à intervenir. Un auditeur, interne ou externe, est un lecteur et ne prend pas de place. Passer un membre en lecture seule ou désactiver son compte libère une place.</source>
+        <target state="translated">المساهم ينشئ أو يعدّل: عضو له دور كتابة، أو مستشار من مكتب مأذون له بالتدخل. المدقق، داخليًا كان أو خارجيًا، قارئ ولا يشغل مقعدًا. تحويل عضو إلى القراءة فقط أو تعطيل حسابه يحرر مقعدًا.</target>
       </trans-unit>
       <trans-unit id="license.modules" datatype="html">
         <source>Modules ouverts</source>

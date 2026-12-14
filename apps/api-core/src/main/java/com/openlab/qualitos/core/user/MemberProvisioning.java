@@ -1,7 +1,8 @@
 package com.openlab.qualitos.core.user;
 
 import com.openlab.qualitos.core.edition.EditionExceptions;
-import com.openlab.qualitos.core.edition.MemberLimit;
+import com.openlab.qualitos.core.contributor.application.ContributorSeats;
+import com.openlab.qualitos.core.contributor.domain.MemberSeat;
 import com.openlab.qualitos.core.identity.PlatformRoles;
 import com.openlab.qualitos.core.tenant.TenantRepository;
 import org.slf4j.Logger;
@@ -81,17 +82,17 @@ public class MemberProvisioning {
 
     private final UserRepository users;
     private final TenantRepository tenants;
-    private final MemberLimit memberLimit;
+    private final ContributorSeats seats;
     private final TransactionTemplate tx;
     private final Clock clock;
     private final Map<String, Seen> seen = new ConcurrentHashMap<>();
 
     @Autowired
-    public MemberProvisioning(UserRepository users, TenantRepository tenants, MemberLimit memberLimit,
+    public MemberProvisioning(UserRepository users, TenantRepository tenants, ContributorSeats seats,
                               PlatformTransactionManager transactions, Clock clock) {
         this.users = users;
         this.tenants = tenants;
-        this.memberLimit = memberLimit;
+        this.seats = seats;
         this.tx = new TransactionTemplate(transactions);
         // Sa propre transaction : la provision ne se mêle jamais à celle de la requête.
         this.tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -154,7 +155,7 @@ public class MemberProvisioning {
             return update(u, m);
         }
         try {
-            memberLimit.ensureRoomForOneMore(users.countByTenantIdAndActiveTrue(m.tenantId()));
+            seats.ensureRoomFor(m.tenantId(), MemberSeat.NONE, new MemberSeat(m.roles(), true));
         } catch (EditionExceptions.MemberLimitReached e) {
             log.warn("directory.provisioning.member-limit tenant_id={}", m.tenantId());
             return Outcome.LIMIT_REACHED;
@@ -171,6 +172,12 @@ public class MemberProvisioning {
         return Outcome.CREATED;
     }
 
+    /**
+     * Le jeton fait foi, y compris quand il donne un rôle d'écriture à un
+     * lecteur : le plafond de contributeurs se vérifie là où le rôle se donne
+     * dans QualitOS ({@code UserService}), pas sur la copie qu'on en tient ici
+     * (ADR 0162).
+     */
     private Outcome update(AppUser u, Member m) {
         boolean change = false;
         if (!m.email().equals(u.getEmail())) {
