@@ -787,7 +787,7 @@ a[href^='tel:'] {
 .tarifs__panneau { margin-bottom: 2.5rem; }
 .tarifs--onglets .tarifs__segment { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .tarifs__segment { font-size: var(--t-l, 1.25rem); margin-bottom: 0.3rem; }
-.tarifs__meta { color: var(--encre-douce); font-size: var(--t-s); margin-bottom: 1rem; }
+.tarifs__meta { color: var(--encre-douce); font-size: var(--t-s); margin-bottom: 1rem; max-width: none; }
 .tarifs__avis { background: var(--bleu-clair); border-left: 3px solid var(--bleu); padding: 0.8rem 1rem; font-size: var(--t-s); margin: 0 0 1.25rem; }
 .tarifs__cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1.25rem; margin-bottom: 1.75rem; }
 .tarif { display: flex; flex-direction: column; border: 1px solid var(--filet); border-top: 3px solid var(--marine); padding: 1.4rem; background: var(--papier); }
@@ -958,3 +958,8 @@ a[href^='tel:'] {
   :root { --t-xxl: 2.1rem; --t-xl: 1.65rem; }
   .enveloppe { width: min(100% - 1.75rem, 1200px); }
 }
+
+/* Une seule offre par onglet : la carte prend la largeur, ses listes en deux colonnes. */
+.tarifs__cartes--une { grid-template-columns: 1fr; }
+.tarif__colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 2rem; margin-bottom: 1.2rem; }
+.tarifs__lead { color: var(--encre-douce); font-size: var(--t-s); max-width: none; margin: 1.5rem 0; }
