@@ -88,6 +88,6 @@ describe('anomaly-reading', () => {
     const pts = [0, 1, 2, 3, 4].map(i => ({ index: i, score: 0.6 + i / 100, isAnomaly: true }));
     const r = readAnomalies(response(pts), ctx());
     expect(r.points.length).toBe(READ_POINTS);
-    expect(r.points[0]).toContain('2026-05-01');
+    expect(r.points[0]).toContain('01/05/2026');
   });
 });
