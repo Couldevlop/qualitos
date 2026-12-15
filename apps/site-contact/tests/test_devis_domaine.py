@@ -58,7 +58,7 @@ def test_le_budget_est_facultatif_mais_borne_a_sa_liste():
 
 
 @pytest.mark.parametrize("champ, table", [
-    ("certifications", d.NORMES), ("visees", d.NORMES), ("modules", d.MODULES),
+    ("certifications", d.NORMES), ("visees", d.NORMES),
     ("reprise_types", d.REPRISES), ("formations", d.FORMATIONS),
 ])
 def test_chaque_liste_multiple_accepte_ses_cles_et_refuse_le_reste(champ, table):
@@ -71,9 +71,9 @@ def test_chaque_liste_multiple_accepte_ses_cles_et_refuse_le_reste(champ, table)
 
 
 def test_une_valeur_unique_ou_repetee_est_lue_comme_une_liste():
-    assert DemandeDevis.depuis(avec(modules="pilotage")).modules == ("pilotage",)
-    assert DemandeDevis.depuis(avec(modules=["pilotage", "pilotage"])).modules == ("pilotage",)
-    assert DemandeDevis.depuis(avec(modules=None)).modules == ()
+    assert DemandeDevis.depuis(avec(formations="auditeurs")).formations == ("auditeurs",)
+    assert DemandeDevis.depuis(avec(formations=["auditeurs", "auditeurs"])).formations == ("auditeurs",)
+    assert DemandeDevis.depuis(avec(formations=None)).formations == ()
 
 
 @pytest.mark.parametrize("champ", ["nom", "fonction", "courriel", "organisation", "pays"])
@@ -212,13 +212,22 @@ def test_une_section_vide_n_apparait_pas_dans_le_courriel():
     assert "COMMENTAIRES" not in corps
 
 
+def test_les_familles_de_modules_ne_sont_plus_demandees():
+    # Décision des fondateurs : la question a été retirée. Une clé envoyée par
+    # une page restée en cache est ignorée, ni stockée ni envoyée.
+    demande = DemandeDevis.depuis(avec(modules=["pilotage"]))
+    assert "modules" not in demande.en_dict()
+    assert "modules" not in demande.corps().lower()
+    assert not hasattr(d, "MODULES")
+
+
 def test_la_forme_stockee_se_relit_a_l_identique():
     demande = DemandeDevis.depuis(DEVIS)
     assert DemandeDevis.relue(demande.en_dict()) == demande
 
 
 def test_chaque_intitule_de_liste_est_unique():
-    for table in (d.OFFRES, d.SECTEURS, d.NORMES, d.MODULES, d.STATUTS, d.EFFECTIFS, d.SITES):
+    for table in (d.OFFRES, d.SECTEURS, d.NORMES, d.STATUTS, d.EFFECTIFS, d.SITES):
         assert len(set(table.values())) == len(table)
 
 

@@ -7,8 +7,7 @@ le navigateur envoie. Une clé ajoutée d'un côté sans l'autre se voit aux tes
 
 Les listes reprennent ce que le site affiche déjà : offres (panneaux
 `offres-<clé>`), secteurs (formulaire de démonstration), normes (section
-« Normes »), familles de modules (section « Modules ») et modes de déploiement
-(section « Sécurité »). Rien n'y est ajouté qui ne soit pas sur la page.
+« Normes ») et modes de déploiement (section « Sécurité »). Rien n'y est ajouté qui ne soit pas sur la page.
 """
 
 from __future__ import annotations
@@ -101,16 +100,6 @@ ECHEANCES = {
     "6-12": "6 à 12 mois",
     "plus12": "Plus de 12 mois",
     "nondecide": "Pas encore décidé",
-}
-
-# Les six familles de la section « Modules » du site.
-MODULES = {
-    "pilotage": "Pilotage",
-    "amelioration": "Amélioration continue",
-    "ecarts": "Écarts et actions",
-    "documents": "Documents et preuves",
-    "risques": "Risques et tiers",
-    "ressources": "Ressources et terrain",
 }
 
 DEPLOIEMENTS = {
@@ -278,7 +267,6 @@ class DemandeDevis:
     visees_autre: str = ""
     echeance: str = ""
     lecteurs: int | None = None
-    modules: tuple[str, ...] = ()
     reprise_types: tuple[str, ...] = ()
     reprise_volume: str = ""
     formations: tuple[str, ...] = ()
@@ -359,7 +347,6 @@ class DemandeDevis:
             offre=_choix(brut, "offre", OFFRES, True),
             contributeurs=_entier(brut, "contributeurs", 1, CONTRIBUTEURS_MAX, True) or 1,
             lecteurs=_entier(brut, "lecteurs", 0, LECTEURS_MAX, False),
-            modules=_choix_multiples(brut, "modules", MODULES),
             deploiement=_choix(brut, "deploiement", DEPLOIEMENTS, True),
             reprise=reprise, reprise_types=reprise_types, reprise_volume=t["reprise_volume"],
             formations=_choix_multiples(brut, "formations", FORMATIONS),
@@ -412,7 +399,6 @@ class DemandeDevis:
                 ("Offre", OFFRES[self.offre]),
                 ("Contributeurs", nombre(self.contributeurs)),
                 ("Lecteurs (approximatif)", nombre(self.lecteurs)),
-                ("Familles de modules", liste(self.modules, MODULES)),
                 ("Déploiement", DEPLOIEMENTS[self.deploiement]),
             ]),
             ("Mise en route", [
@@ -464,7 +450,7 @@ class DemandeDevis:
             "visees": list(self.visees), "visees_autre": self.visees_autre,
             "echeance": self.echeance, "offre": self.offre,
             "contributeurs": self.contributeurs, "lecteurs": self.lecteurs,
-            "modules": list(self.modules), "deploiement": self.deploiement,
+            "deploiement": self.deploiement,
             "reprise": self.reprise, "reprise_types": list(self.reprise_types),
             "reprise_volume": self.reprise_volume, "formations": list(self.formations),
             "outils": self.outils, "sso": self.sso, "demarrage": self.demarrage,
@@ -476,7 +462,7 @@ class DemandeDevis:
     def relue(donnees: dict[str, object]) -> "DemandeDevis":
         """Reconstruit une demande stockée, sans la revalider (elle l'a été)."""
         d = dict(donnees)
-        for cle in ("certifications", "visees", "modules", "reprise_types",
+        for cle in ("certifications", "visees", "reprise_types",
                     "formations", "soupcons"):
             d[cle] = tuple(d.get(cle) or ())  # type: ignore[arg-type]
         return DemandeDevis(**d)  # type: ignore[arg-type]

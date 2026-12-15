@@ -15,7 +15,7 @@
   if (!form || !retour || !boite) return;
 
   var ADRESSE = 'contact@qualitos.fr';
-  var MULTIPLES = ['certifications', 'visees', 'modules', 'reprise_types', 'formations'];
+  var MULTIPLES = ['certifications', 'visees', 'reprise_types', 'formations'];
 
   // ---------- l'offre venue du bouton « Demander un devis » ----------
   var offre = new URLSearchParams(window.location.search).get('offre');

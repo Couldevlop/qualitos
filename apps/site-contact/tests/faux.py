@@ -32,7 +32,6 @@ DEVIS = {
     "offre": "industrie",
     "contributeurs": "40",
     "lecteurs": "300",
-    "modules": ["ecarts", "documents"],
     "deploiement": "heberge",
     "reprise": "oui",
     "reprise_types": ["documents", "audits"],

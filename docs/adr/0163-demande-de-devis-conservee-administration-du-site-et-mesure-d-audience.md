@@ -36,8 +36,9 @@ présélectionner l'offre (`devis.html?offre=<clé>`, mêmes clés que les panne
 `offres-<clé>`) et fonctionne sans script pour y arriver.
 
 Les listes de choix reprennent **ce que le site affiche déjà** : les cinq offres, les
-secteurs du formulaire de démonstration, les normes de la section « Normes », les six
-familles de modules, les trois modes de déploiement. Le service les applique en **listes
+secteurs du formulaire de démonstration, les normes de la section « Normes », les trois modes de
+déploiement. La question des familles de modules souhaitées a été retirée par décision
+des fondateurs. Le service les applique en **listes
 blanches** (`apps/site-contact/app/devis/domaine.py`) ; une valeur hors liste est refusée
 en nommant le champ. Les champs conditionnels (certifications si certifié, échéance si
 une certification est visée, détail de reprise si reprise) sont exigés ou ignorés côté
