@@ -76,9 +76,9 @@ public final class FootprintPlanner {
             Counter params = new Counter();
             String predicate = predicate(e.getKey(), nodes, 0, params);
             scopes.put(e.getKey(), new TableScope(e.getKey(), e.getValue().reach, predicate,
-                    params.value, e.getValue().retained, List.of()));
+                    params.value, e.getValue().retained, List.of(), List.of()));
         }
-        return order(scopes, fks);
+        return order(scopes, fks, catalog.foreignKeys());
     }
 
     // ------------------------------------------------------------ rattachement
@@ -165,7 +165,8 @@ public final class FootprintPlanner {
 
     // ------------------------------------------------------------ ordre
 
-    private static Footprint order(Map<String, TableScope> scopes, List<Catalog.ForeignKey> fks) {
+    private static Footprint order(Map<String, TableScope> scopes, List<Catalog.ForeignKey> fks,
+                                   List<Catalog.ForeignKey> allFks) {
         Set<String> erased = new TreeSet<>();
         scopes.values().stream().filter(s -> !s.retained()).forEach(s -> erased.add(s.table()));
 
@@ -174,6 +175,24 @@ public final class FootprintPlanner {
                     && erased.contains(fk.parent())) {
                 throw new FootprintException("la table conservée " + fk.child()
                         + " désigne la table effacée " + fk.parent() + " (" + fk.name() + ")");
+            }
+        }
+
+        // Une clé à effet venant d'une table que le plan n'efface pas (ignorée,
+        // conservée, hors empreinte) emporterait ou modifierait, par cascade,
+        // des lignes qui ne sont pas au client : on refuse le plan.
+        for (Catalog.ForeignKey fk : allFks) {
+            if (erased.contains(fk.parent()) && !erased.contains(fk.child()) && effectful(fk)) {
+                throw new FootprintException("la table " + fk.child() + ", hors de l'effacement, suit la table effacée "
+                        + fk.parent() + " par " + fk.onDelete() + " (" + fk.name()
+                        + ") : l'effacement toucherait des lignes qui ne sont pas au client");
+            }
+        }
+
+        Map<String, List<TableScope.CascadeGuard>> guards = new HashMap<>();
+        for (Catalog.ForeignKey fk : fks) {
+            if (erased.contains(fk.parent()) && erased.contains(fk.child()) && effectful(fk)) {
+                guards.computeIfAbsent(fk.parent(), k -> new ArrayList<>()).add(guard(fk, scopes));
             }
         }
 
@@ -217,7 +236,7 @@ public final class FootprintPlanner {
         List<TableScope> all = new ArrayList<>();
         for (TableScope s : scopes.values()) {
             all.add(new TableScope(s.table(), s.reach(), s.predicate(), s.parameterCount(), s.retained(),
-                    preNulls.getOrDefault(s.table(), List.of())));
+                    preNulls.getOrDefault(s.table(), List.of()), guards.getOrDefault(s.table(), List.of())));
         }
         Map<String, TableScope> byName = new LinkedHashMap<>();
         all.forEach(s -> byName.put(s.table(), s));
@@ -240,6 +259,30 @@ public final class FootprintPlanner {
             }
         }
         throw new FootprintException("cycle de clés étrangères impossible à dénouer entre " + remaining);
+    }
+
+    private static boolean effectful(Catalog.ForeignKey fk) {
+        return fk.onDelete() == Catalog.OnDelete.CASCADE || fk.onDelete() == Catalog.OnDelete.SET_NULL
+                || fk.onDelete() == Catalog.OnDelete.SET_DEFAULT;
+    }
+
+    /**
+     * Compte les lignes de l'enfant qui désignent encore une ligne du client
+     * au moment d'effacer le parent. Les lignes de l'enfant qui sont au client
+     * sont déjà effacées ; pour une clé vers sa propre table, on écarte les
+     * lignes du client, effacées dans la même instruction.
+     */
+    private static TableScope.CascadeGuard guard(Catalog.ForeignKey fk, Map<String, TableScope> scopes) {
+        TableScope parent = scopes.get(fk.parent());
+        String sql = "SELECT count(*) FROM \"" + fk.child() + "\" g WHERE " + columns("g", fk.childColumns())
+                + " IN (SELECT " + columnList(TableScope.ALIAS, fk.parentColumns()) + " FROM \"" + fk.parent()
+                + "\" " + TableScope.ALIAS + " WHERE " + parent.predicate() + ")";
+        int params = parent.parameterCount();
+        if (fk.selfReference()) {
+            sql += " AND NOT COALESCE((" + parent.predicate().replace(TableScope.ALIAS + ".", "g.") + "), false)";
+            params *= 2;
+        }
+        return new TableScope.CascadeGuard(fk.name(), fk.child(), sql, params);
     }
 
     private static void requireNullable(Catalog.ForeignKey fk, String why) {

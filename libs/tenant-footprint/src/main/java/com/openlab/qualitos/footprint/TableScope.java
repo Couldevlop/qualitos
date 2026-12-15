@@ -19,7 +19,7 @@ import java.util.Objects;
  *                  suppression
  */
 public record TableScope(String table, Reach reach, String predicate, int parameterCount,
-                         boolean retained, List<Catalog.ForeignKey> preNulls) {
+                         boolean retained, List<Catalog.ForeignKey> preNulls, List<CascadeGuard> guards) {
 
     /** L'alias sous lequel {@link #predicate()} désigne la table. */
     public static final String ALIAS = "f0";
@@ -29,6 +29,24 @@ public record TableScope(String table, Reach reach, String predicate, int parame
         Objects.requireNonNull(reach, "reach");
         Objects.requireNonNull(predicate, "predicate");
         preNulls = List.copyOf(preNulls);
+        guards = List.copyOf(guards);
+    }
+
+    /**
+     * Vérification faite juste avant d'effacer la table : aucune ligne HORS de
+     * l'empreinte du client ne doit encore désigner une de ses lignes par une
+     * clé à effet ({@code CASCADE}, {@code SET NULL}, {@code SET DEFAULT}).
+     * Les lignes du client qui la désignaient sont déjà effacées (les enfants
+     * passent avant) ; s'il en reste, ce sont celles d'un autre client ou de la
+     * plateforme, que la cascade effacerait ou modifierait. {@link #sql()}
+     * compte ces lignes ; le compte doit être nul, sinon l'effacement s'arrête.
+     */
+    public record CascadeGuard(String foreignKey, String child, String sql, int parameterCount) {
+        public CascadeGuard {
+            Objects.requireNonNull(foreignKey, "foreignKey");
+            Catalog.requireIdentifier(child);
+            Objects.requireNonNull(sql, "sql");
+        }
     }
 
     /** Comment une table se rattache au client. */

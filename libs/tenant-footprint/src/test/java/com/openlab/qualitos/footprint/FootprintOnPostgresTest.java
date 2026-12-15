@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Le catalogue se lit, l'export se lit sans QualitOS, et l'effacement ne touche
@@ -49,6 +50,8 @@ class FootprintOnPostgresTest {
                     CREATE TABLE standards (id uuid PRIMARY KEY, owner_tenant_id uuid, code text);
                     CREATE TABLE standard_sections (id uuid PRIMARY KEY,
                         standard_id uuid NOT NULL REFERENCES standards(id) ON DELETE CASCADE);
+                    CREATE TABLE cross_ref (id uuid PRIMARY KEY, tenant_id uuid NOT NULL,
+                        capa_id uuid REFERENCES capa(id) ON DELETE CASCADE);
                     CREATE TABLE invoices (id uuid PRIMARY KEY, tenant_id uuid NOT NULL, total bigint);
                     CREATE TABLE parted (id int, tenant_id uuid NOT NULL) PARTITION BY RANGE (id);
                     CREATE TABLE parted_1 PARTITION OF parted FOR VALUES FROM (0) TO (100);
@@ -161,6 +164,28 @@ class FootprintOnPostgresTest {
             assertThat(count(c, "SELECT count(*) FROM standards WHERE owner_tenant_id IS NULL")).isEqualTo(1);
             assertThat(count(c, "SELECT count(*) FROM standard_sections")).isEqualTo(2);
             assertThat(count(c, "SELECT count(*) FROM invoices")).isEqualTo(2);
+        }
+    }
+
+    @Test
+    void erase_stops_when_another_tenant_row_would_be_carried_away_by_a_cascade() throws SQLException {
+        String c3 = "33333333-3333-3333-3333-333333333333";
+        try (Connection c = connect(); Statement st = c.createStatement()) {
+            st.execute("INSERT INTO capa VALUES ('33333333-0000-0000-0000-000000000001', '" + c3 + "', 'c')");
+            st.execute("INSERT INTO cross_ref VALUES ('33333333-0000-0000-0000-000000000009', '" + B
+                    + "', '33333333-0000-0000-0000-000000000001')");
+        }
+        try (Connection c = connect()) {
+            c.setAutoCommit(false);
+            Footprint footprint = plan(c);
+            assertThatThrownBy(() -> FootprintEraser.erase(c, footprint, c3))
+                    .isInstanceOf(FootprintException.class)
+                    .hasMessageContaining("cross_ref").hasMessageContaining("capa");
+            c.rollback();
+        }
+        try (Connection c = connect()) {
+            assertThat(count(c, "SELECT count(*) FROM cross_ref WHERE tenant_id = '" + B + "'")).isEqualTo(1);
+            assertThat(count(c, "SELECT count(*) FROM capa WHERE tenant_id = '" + c3 + "'")).isEqualTo(1);
         }
     }
 

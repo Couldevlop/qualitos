@@ -141,6 +141,61 @@ class FootprintPlannerTest {
     }
 
     @Test
+    void an_ignored_table_following_an_erased_one_by_cascade_or_set_null_is_refused() {
+        for (Catalog.OnDelete action : List.of(Catalog.OnDelete.CASCADE, Catalog.OnDelete.SET_NULL,
+                Catalog.OnDelete.SET_DEFAULT)) {
+            Catalog catalog = new Catalog(List.of(tenant("capa"), plain("platform_log")),
+                    List.of(fk("platform_log", "capa_id", "capa", action, true)));
+
+            assertThatThrownBy(() -> FootprintPlanner.plan(catalog,
+                    new FootprintRules(Map.of(), Set.of(), Set.of("platform_log"))))
+                    .isInstanceOf(FootprintException.class)
+                    .hasMessageContaining("platform_log").hasMessageContaining("capa");
+        }
+    }
+
+    @Test
+    void an_ignored_table_following_an_erased_one_without_effect_is_left_to_the_database() {
+        Catalog catalog = new Catalog(List.of(tenant("capa"), plain("platform_log")),
+                List.of(fk("platform_log", "capa_id", "capa", Catalog.OnDelete.NO_ACTION, true)));
+
+        Footprint footprint = FootprintPlanner.plan(catalog,
+                new FootprintRules(Map.of(), Set.of(), Set.of("platform_log")));
+
+        assertThat(names(footprint.erasureOrder())).containsExactly("capa");
+        assertThat(footprint.table("capa").orElseThrow().guards()).isEmpty();
+    }
+
+    @Test
+    void a_cascade_from_a_child_with_its_own_tenant_column_is_guarded_at_erase_time() {
+        Catalog catalog = new Catalog(List.of(tenant("capa"), tenant("evidence")),
+                List.of(fk("evidence", "capa_id", "capa", Catalog.OnDelete.CASCADE, false)));
+
+        TableScope capa = FootprintPlanner.plan(catalog, FootprintRules.none()).table("capa").orElseThrow();
+
+        assertThat(capa.guards()).singleElement().satisfies(g -> {
+            assertThat(g.foreignKey()).isEqualTo("fk_evidence_capa_id");
+            assertThat(g.child()).isEqualTo("evidence");
+            assertThat(g.parameterCount()).isEqualTo(1);
+            assertThat(g.sql()).isEqualTo("SELECT count(*) FROM \"evidence\" g WHERE g.\"capa_id\" IN "
+                    + "(SELECT f0.\"id\" FROM \"capa\" f0 WHERE f0.\"tenant_id\" = CAST(? AS uuid))");
+        });
+    }
+
+    @Test
+    void a_cascade_self_reference_is_guarded_against_rows_of_other_tenants() {
+        Catalog catalog = new Catalog(List.of(tenant("graph")),
+                List.of(fk("graph", "parent_id", "graph", Catalog.OnDelete.SET_NULL, true)));
+
+        TableScope graph = FootprintPlanner.plan(catalog, FootprintRules.none()).table("graph").orElseThrow();
+
+        assertThat(graph.guards()).singleElement().satisfies(g -> {
+            assertThat(g.parameterCount()).isEqualTo(2);
+            assertThat(g.sql()).endsWith(" AND NOT COALESCE((g.\"tenant_id\" = CAST(? AS uuid)), false)");
+        });
+    }
+
+    @Test
     void erasure_order_is_children_first_then_alphabetical_and_stable() {
         Catalog catalog = new Catalog(List.of(tenant("zeta"), tenant("alpha"), tenant("mid")),
                 List.of(fk("alpha", "zeta_id", "zeta", Catalog.OnDelete.NO_ACTION, true),
