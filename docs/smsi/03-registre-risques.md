@@ -107,8 +107,14 @@ ce que les clients demandent, et c'est ce qui doit être traité avant.
   (`apps/api-core/src/main/java/com/openlab/qualitos/core/tenant/TenantService.java`) ;
   le module `retention` tient un registre de règles mais n'efface rien
   (`apps/api-quality-engine/src/main/java/com/openlab/qualitos/quality/retention/application/RetentionRuleService.java`).
-- **Traitement** : export complet d'un client, purge certifiée, règle écrite
-  pour les sauvegardes (14 jours glissants). **Annexe A** : 8.10, 5.33.
+- **Traitement en cours** (ADR 0163, non encore en production) : export complet
+  d'un client dans une archive ZIP signée, puis effacement, pas avant trente
+  jours, des trois bases, du stockage objet, des comptes Keycloak et de la
+  collection vectorielle, avec certificat d'effacement signé et ancré
+  (`apps/api-core/src/main/java/com/openlab/qualitos/core/offboarding/`). Restent :
+  les factures et le profil de facturation (conservation légale), le journal de
+  la plateforme, et les sauvegardes jusqu'à seize jours après l'effacement
+  (rotation `find -mtime +14`, `infra/k8s/deps/60-backup.yaml`). **Annexe A** : 8.10, 5.33.
 - **Propriétaire** : responsable technique.
 
 ### R-08 — Sous-traitants non contractualisés
