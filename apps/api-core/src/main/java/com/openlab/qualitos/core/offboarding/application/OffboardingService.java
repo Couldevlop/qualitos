@@ -36,8 +36,16 @@ import java.util.UUID;
  */
 public class OffboardingService {
 
-    /** Les sauvegardes quotidiennes sont gardées quatorze jours (infra/k8s/deps/60-backup.yaml). */
-    public static final Duration BACKUP_RETENTION = Duration.ofDays(14);
+    /**
+     * Après quel délai plus aucune sauvegarde ne contient le client. La
+     * sauvegarde tourne chaque nuit à 2 h et supprime ses dossiers par
+     * {@code find -mtime +14} (infra/k8s/deps/60-backup.yaml) : un dossier
+     * n'est retiré que lorsque son âge, arrondi au jour inférieur, dépasse
+     * quatorze jours, soit au passage qui suit ses quinze jours révolus. La
+     * dernière sauvegarde prise avant la fin de l'effacement disparaît donc au
+     * plus tard seize jours après elle : c'est la borne énoncée.
+     */
+    public static final Duration BACKUP_RETENTION = Duration.ofDays(16);
 
     static final List<String> SURVIVORS = List.of(
             "Les factures et leurs lignes, la fiche du client qu'elles désignent (identifiant, nom, identifiant "
