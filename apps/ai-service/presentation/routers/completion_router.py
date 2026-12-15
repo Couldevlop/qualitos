@@ -30,7 +30,7 @@ _container = Container.build_default()
     response_model=CompletionResponseSchema,
     summary="Generate a guarded completion via the AIProvider port",
 )
-async def complete(
+def complete(
     payload: CompletionRequestSchema,
     user: UserContext = Depends(current_user),
 ) -> CompletionResponseSchema:

@@ -29,7 +29,7 @@ _container = Container.build_default()
     response_model=RagQueryResponseSchema,
     summary="RAG over the tenant's quality corpus",
 )
-async def query(
+def query(
     payload: RagQueryRequestSchema,
     user: UserContext = Depends(current_user),
 ) -> RagQueryResponseSchema:
@@ -65,7 +65,7 @@ async def query(
     response_model=RagIngestResponseSchema,
     summary="Index real tenant documents into the tenant's corpus",
 )
-async def ingest(
+def ingest(
     payload: RagIngestRequestSchema,
     user: UserContext = Depends(current_user),
 ) -> RagIngestResponseSchema:

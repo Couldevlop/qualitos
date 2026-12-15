@@ -49,7 +49,7 @@ _container = Container.build_default()
     response_model=GenerateNormDocResponseSchema,
     summary="Generate a complete multi-section normative document draft (§8.8)",
 )
-async def generate_document(
+def generate_document(
     payload: GenerateNormDocRequestSchema,
     user: UserContext = Depends(current_user),
 ) -> GenerateNormDocResponseSchema:
@@ -99,7 +99,7 @@ async def generate_document(
     response_model=MockAuditResponseSchema,
     summary="Audit blanc IA — questions ciblées + gap analysis (§8.4 onglet 7)",
 )
-async def mock_audit(
+def mock_audit(
     payload: MockAuditRequestSchema,
     user: UserContext = Depends(current_user),
 ) -> MockAuditResponseSchema:
