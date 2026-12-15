@@ -727,6 +727,35 @@ a[href^='tel:'] {
 }
 .retour[hidden] { display: none; }
 
+/* ---------- questionnaire de devis (devis.html) ---------- */
+.entete__retour { font-size: var(--t-s); font-weight: 500; color: var(--marine); min-height: 44px; display: inline-flex; align-items: center; }
+.devis h1 { font-size: var(--t-xl); font-weight: 700; margin-bottom: 0.6rem; }
+.devis__formulaire { border: 1px solid var(--filet); max-width: 60rem; }
+.devis__bloc { border: 0; border-top: 1px solid var(--filet); margin: 0; padding: 1.5rem 0 0.5rem; min-width: 0; }
+.devis__bloc:first-of-type { border-top: 0; padding-top: 0; }
+.devis__bloc > legend { font-family: var(--police-titre); font-size: var(--t-m); font-weight: 600; color: var(--marine); padding: 0; margin-bottom: 1rem; }
+.devis__condition { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; }
+.devis__condition[hidden] { display: none; }
+.choix { border: 0; margin: 0; padding: 0; min-width: 0; }
+.choix > legend { font-size: var(--t-s); font-weight: 600; color: var(--marine); padding: 0; margin-bottom: 0.5rem; }
+.choix .aide { font-size: var(--t-xs); color: var(--encre-douce); font-weight: 400; }
+.choix__groupe { font-size: var(--t-xs); font-weight: 600; color: var(--encre-douce); text-transform: uppercase; letter-spacing: 0.06em; margin: 0.75rem 0 0.25rem; }
+.choix__options { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; }
+.choix__options--grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
+/* 44 px : la cible d'un doigt, case comprise (WCAG 2.2, 2.5.8). */
+.choix__option { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; font-size: var(--t-s); color: var(--encre); cursor: pointer; }
+.choix__option input { width: 1.15rem; height: 1.15rem; flex: none; accent-color: var(--marine); }
+.devis__consentement { margin-top: 1.5rem; }
+.devis__consentement .choix__option { align-items: flex-start; }
+.devis__consentement .choix__option input { margin-top: 0.2rem; }
+.devis__erreurs { margin-bottom: 1.5rem; padding: 0.9rem 1.1rem; border-left: 3px solid #a40e26; background: #fdf0f2; font-size: var(--t-s); }
+.devis__erreurs[hidden] { display: none; }
+.devis__erreurs ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+.devis__erreurs a { color: #a40e26; }
+.devis [aria-invalid="true"] { border-color: #a40e26 !important; }
+fieldset[aria-invalid="true"] { border-left: 3px solid #a40e26; padding-left: 0.75rem; }
+@media (max-width: 1040px) { .devis__condition { grid-template-columns: 1fr; } }
+
 /* ---------- pied ---------- */
 .pied {
   border-top: 1px solid var(--filet);
