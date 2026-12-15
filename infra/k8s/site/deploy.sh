@@ -45,11 +45,31 @@ MANQUE
   exit 1
 fi
 
+# La base du site et la mesure d'audience (ADR 0163) attendent leurs secrets,
+# créés à la main une fois (cf. docs/runbooks/site-qualitos-fr.md). Tant
+# qu'ils manquent, on le dit et on continue : le site et le formulaire de
+# démonstration n'en dépendent pas, le questionnaire de devis répond
+# « indisponible » et l'administration n'existe pas.
+DONNEES=1
+for secret in site-postgres site-umami; do
+  if ! kubectl -n "$NS" get secret "$secret" >/dev/null 2>&1; then
+    log "secret $secret absent : base du site et mesure d'audience NON déployées (cf. runbook)"
+    DONNEES=0
+  fi
+done
+
 log "application des manifestes au tag $TAG"
 sed "s|__TAG__|$TAG|g" "$ICI/site.yaml" | kubectl apply -f -
+if [ "$DONNEES" = 1 ]; then
+  kubectl apply -f "$ICI/audience-et-donnees.yaml"
+fi
 
 log "attente du déploiement"
 kubectl -n "$NS" rollout status deployment/site         --timeout=180s
 kubectl -n "$NS" rollout status deployment/site-contact --timeout=180s
+if [ "$DONNEES" = 1 ]; then
+  kubectl -n "$NS" rollout status deployment/site-postgres --timeout=180s
+  kubectl -n "$NS" rollout status deployment/umami        --timeout=300s
+fi
 
 log "site déployé en $TAG"
