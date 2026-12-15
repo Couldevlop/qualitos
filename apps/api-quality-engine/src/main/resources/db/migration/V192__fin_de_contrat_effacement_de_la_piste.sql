@@ -18,6 +18,9 @@
 --    (txid_current) : une autre transaction, un autre client, ou une
 --    suppression ordinaire restent refusés comme avant.
 --
+--    La fonction refuse en outre tout client qui n'a pas, au registre
+--    ci-dessus, un export abouti depuis trente jours et un effacement en cours.
+--
 --    Ce que cela ne fait pas : le rôle applicatif peut appeler la fonction (il
 --    le doit, c'est lui qui exécute la purge). La levée n'est donc pas
 --    interdite au rôle applicatif ; elle est rendue explicite, limitée à un
@@ -91,6 +94,18 @@ BEGIN
     IF p_tenant IS NULL OR p_actor IS NULL OR length(trim(p_actor)) = 0 THEN
         RAISE EXCEPTION 'Effacement de piste d''audit : client et acteur obligatoires'
             USING ERRCODE = '22023';
+    END IF;
+
+    -- La levée n'est accordée qu'à une fin de contrat en cours d'effacement :
+    -- un export abouti depuis au moins trente jours ET un effacement en cours,
+    -- tous deux inscrits au registre des travaux. Sans cela, refus.
+    IF NOT EXISTS (SELECT 1 FROM public.tenant_offboarding_jobs
+                    WHERE target_tenant_id = p_tenant AND kind = 'EXPORT' AND status = 'DONE'
+                      AND finished_at <= now() - INTERVAL '30 days')
+       OR NOT EXISTS (SELECT 1 FROM public.tenant_offboarding_jobs
+                       WHERE target_tenant_id = p_tenant AND kind = 'PURGE' AND status = 'RUNNING') THEN
+        RAISE EXCEPTION 'Effacement de piste d''audit refuse : aucune fin de contrat en cours d''effacement pour le client %', p_tenant
+            USING ERRCODE = '42501';
     END IF;
 
     INSERT INTO audit_guard.audit_trail_erasures (target_tenant_id, txid, actor)

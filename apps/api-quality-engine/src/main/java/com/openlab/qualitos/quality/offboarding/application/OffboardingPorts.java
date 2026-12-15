@@ -44,6 +44,9 @@ public final class OffboardingPorts {
     /** Efface les fichiers du client et ses archives d'export ; vérifie qu'il n'en reste aucun. */
     public interface TenantFilesEraser {
         FilesErasure erase(UUID tenantId);
+
+        /** Vrai s'il ne reste aucun objet sous les préfixes du client. */
+        boolean nothingLeft(UUID tenantId);
     }
 
     /** Le résultat de l'effacement des fichiers. */

@@ -32,6 +32,15 @@ public class StorageTenantFilesEraser implements OffboardingPorts.TenantFilesEra
         return new OffboardingPorts.FilesErasure(files, archives);
     }
 
+    @Override
+    public boolean nothingLeft(UUID tenantId) {
+        if (storage == null) {
+            return true;
+        }
+        return storage.list(ZipTenantArchiveAdapter.filesPrefix(tenantId), null, 1).isEmpty()
+                && storage.list(ZipTenantArchiveAdapter.archivePrefix(tenantId), null, 1).isEmpty();
+    }
+
     private long eraseAll(String prefix) {
         long deleted = 0;
         List<ObjectStorage.StoredObject> page;

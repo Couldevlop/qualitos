@@ -50,6 +50,8 @@ public class PlatformOffboardingController {
     @Operation(summary = "Start building the export archive (body: api-core part as a ZIP)")
     public OffboardingWebDto.Job startExport(@PathVariable UUID tenantId, HttpServletRequest request)
             throws IOException {
+        // L'archive porte toutes les données du client : même exigence que l'effacement.
+        stepUp.require("exporter les données d'un client");
         return OffboardingWebDto.Job.of(service.startExport(tenantId, request.getInputStream()));
     }
 
@@ -63,6 +65,7 @@ public class PlatformOffboardingController {
     @GetMapping("/export/link")
     @Operation(summary = "Short-lived download link of the export archive")
     public OffboardingService.ArchiveLinkView exportLink(@PathVariable UUID tenantId) {
+        stepUp.require("télécharger l'export d'un client");
         return service.exportLink(tenantId);
     }
 

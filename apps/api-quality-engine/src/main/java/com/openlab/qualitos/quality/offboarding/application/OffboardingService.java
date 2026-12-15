@@ -88,8 +88,8 @@ public class OffboardingService {
      */
     public OffboardingJob startExport(UUID tenantId, InputStream satellitePart) {
         requireTenant(tenantId);
-        jobs.findLatest(tenantId, OffboardingJob.Kind.PURGE).filter(OffboardingJob::done).ifPresent(j -> {
-            throw new OffboardingStateException("les données de ce client sont déjà effacées");
+        jobs.findLatest(tenantId, OffboardingJob.Kind.PURGE).ifPresent(j -> {
+            throw new OffboardingStateException("un effacement de ce client a été engagé : plus d'export possible");
         });
         jobs.findLatest(tenantId, OffboardingJob.Kind.EXPORT).filter(OffboardingJob::running).ifPresent(j -> {
             throw new OffboardingStateException("un export de ce client est déjà en cours");
@@ -170,14 +170,19 @@ public class OffboardingService {
                 job.recordPurgeProgress(report);
                 jobs.save(job);
             }
-            if (!report.filesDone()) {
-                OffboardingPorts.FilesErasure files = filesEraser.erase(tenant);
-                report = report.withFiles(files.files(), files.archives());
-                job.recordPurgeProgress(report);
-                jobs.save(job);
-            }
+            // Toujours rejoué, même après une reprise : un objet déposé entre-temps
+            // (ou une archive) ne doit pas survivre. Les comptes s'additionnent.
+            OffboardingPorts.FilesErasure files = filesEraser.erase(tenant);
+            report = report.filesDone()
+                    ? report.withFiles(report.filesDeleted() + files.files(), report.archivesDeleted() + files.archives())
+                    : report.withFiles(files.files(), files.archives());
+            job.recordPurgeProgress(report);
+            jobs.save(job);
             if (!report.ragDone()) {
                 report = report.withRag(ragEraser.forget(tenant));
+            }
+            if (!filesEraser.nothingLeft(tenant)) {
+                throw new IllegalStateException("des objets du client subsistent au stockage après l'effacement");
             }
             job.completePurge(report, Instant.now(clock));
         } catch (RuntimeException e) {
@@ -201,6 +206,9 @@ public class OffboardingService {
         }
         jobs.findLatest(tenantId, OffboardingJob.Kind.PURGE).filter(OffboardingJob::done).orElseThrow(() ->
                 new OffboardingStateException("l'effacement de ce client n'est pas terminé"));
+        if (!filesEraser.nothingLeft(tenantId)) {
+            throw new OffboardingStateException("des objets du client subsistent au stockage : pas de certificat");
+        }
         String envelope = signer.sign(CERTIFICATE_CONTEXT, sha256Hex.getBytes(StandardCharsets.UTF_8)).encode();
         String anchorRef = anchor.anchor(sha256Hex);
         return new CertificateSeal(envelope, anchorRef, Instant.now(clock));
