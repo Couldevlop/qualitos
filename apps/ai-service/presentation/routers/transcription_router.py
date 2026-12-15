@@ -10,6 +10,7 @@ JWT/``current_user`` (jamais du body, règle 18.2 #2).
 """
 from __future__ import annotations
 
+from fastapi.concurrency import run_in_threadpool
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 
 from domain.model.tenant import UserContext
@@ -44,7 +45,9 @@ async def transcribe(
             detail=f"audio too large (max {_MAX_AUDIO_BYTES} bytes)",
         )
     try:
-        result = _container.transcribe().execute(audio, user.tenant, language=language)
+        result = await run_in_threadpool(
+            _container.transcribe().execute, audio, user.tenant, language=language
+        )
     except MlBackendUnavailableError as exc:
         # Aucun chemin par défaut léger pour l'audio → 501 (non implémenté ici).
         raise HTTPException(

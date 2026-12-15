@@ -28,7 +28,7 @@ _container = Container.build_default()
     response_model=NlqResponseSchema,
     summary="Natural Language Query â€” generates a validated, read-only SELECT",
 )
-async def ask(
+def ask(
     payload: NlqRequestSchema,
     user: UserContext = Depends(current_user),
 ) -> NlqResponseSchema:
