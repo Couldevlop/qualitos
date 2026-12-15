@@ -30,6 +30,10 @@ class UserContext:
     tenant: TenantContext
     roles: frozenset[str]
     correlation_id: str
+    # True only for a `client_credentials` token of a service client declared
+    # trusted (TRUSTED_SERVICE_AZP), whose tenant came from X-Tenant-Id
+    # (ADR 0048). A person's token, whatever its roles, is never one.
+    service_client: bool = False
 
     def has_role(self, role: str) -> bool:
         return role in self.roles

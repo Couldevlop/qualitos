@@ -114,7 +114,18 @@ def forget(user: UserContext = Depends(current_user)) -> RagCollectionErasureSch
     erase the corpus it is authenticated for. The answer is 200 only once the
     store has confirmed the collection is gone, because the end-of-contract
     certificate quotes it; otherwise 503.
+
+    Only the trusted service client of the quality engine may call it (its
+    `client_credentials` token, tenant from X-Tenant-Id, ADR 0048): the engine
+    calls it once, at the certified end-of-contract purge. A tenant user's
+    token, admin roles included, is refused with 403 before anything is erased
+    — otherwise any member could wipe the corpus of the whole organisation.
     """
+    if not user.service_client:
+        raise HTTPException(
+            status_code=403,
+            detail="reserved to the trusted service client (end-of-contract purge)",
+        )
     try:
         erasure = _container.rag_ingest().forget_tenant(user)
     except VectorStoreUnavailableError as exc:

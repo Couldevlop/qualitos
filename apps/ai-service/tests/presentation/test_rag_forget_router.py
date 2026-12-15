@@ -21,7 +21,19 @@ USER = "22222222-2222-2222-2222-222222222222"
 
 
 def _header() -> dict[str, str]:
-    return {"X-Dev-Claims": json.dumps({"sub": USER, "tid": TENANT, "roles": ["super_admin"]})}
+    return {
+        "X-Dev-Claims": json.dumps(
+            {"sub": USER, "tid": TENANT, "roles": [], "service_client": True}
+        )
+    }
+
+
+def _user_header() -> dict[str, str]:
+    return {
+        "X-Dev-Claims": json.dumps(
+            {"sub": USER, "tid": TENANT, "roles": ["admin_tenant", "admin", "super_admin"]}
+        )
+    }
 
 
 class _Ingest:
@@ -72,4 +84,13 @@ def test_requires_authentication(monkeypatch):
         r = client.delete("/v1/ai/rag/collection")
 
     assert r.status_code == 401
+    assert ingest.tenants == []
+
+
+def test_a_tenant_user_even_admin_is_refused_and_nothing_is_erased(monkeypatch):
+    ingest = _patch(monkeypatch, CollectionErasure(collection="c", existed=True))
+    with TestClient(create_app()) as client:
+        r = client.delete("/v1/ai/rag/collection", headers=_user_header())
+
+    assert r.status_code == 403
     assert ingest.tenants == []
