@@ -62,6 +62,7 @@ COPY libs/security-commons-crypto/pom.xml libs/security-commons-crypto/
 # construction s'arrete sur « Child module does not exist ».
 COPY libs/licensing/pom.xml libs/licensing/
 COPY libs/mail-commons/pom.xml libs/mail-commons/
+COPY libs/tenant-footprint/pom.xml libs/tenant-footprint/
 COPY libs/keycloak-spi-ldap/pom.xml libs/keycloak-spi-ldap/
 COPY apps/api-iot-hub/pom.xml apps/api-iot-hub/
 COPY apps/blockchain-service/pom.xml apps/blockchain-service/
@@ -70,6 +71,7 @@ RUN mvn -B -ntp -pl apps/api-iot-hub -am dependency:go-offline || true
 
 # -am construit aussi industry-commons (Domain Adapter Layer) : sources requises.
 COPY libs/industry-commons/src libs/industry-commons/src
+COPY libs/tenant-footprint/src libs/tenant-footprint/src
 COPY apps/api-iot-hub/src apps/api-iot-hub/src
 # -DskipTests: image built from a tested JAR (CI runs tests separately).
 # `-U` FORCE LA RETENTATIVE D'UNE RESOLUTION DEJA ECHOUEE.
