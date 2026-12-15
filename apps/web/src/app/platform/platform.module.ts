@@ -8,6 +8,7 @@ import { PersonNameModule } from '../shared/person-name/person-name.module';
 import { SharedModule } from '../shared/shared.module';
 import { UiModule } from '../shared/ui/ui.module';
 import { ClientEditDialogComponent } from './pages/client-edit-dialog/client-edit-dialog.component';
+import { ClientOffboardingComponent } from './pages/client-offboarding/client-offboarding.component';
 import { ClientsComponent } from './pages/clients/clients.component';
 import { FirmEditDialogComponent } from './pages/firm-edit-dialog/firm-edit-dialog.component';
 import { MailSettingsModule } from '../features/admin/mail/mail-settings.module';
@@ -57,6 +58,8 @@ const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'clients' },
       { path: 'clients', component: ClientsComponent },
+      // Fin de contrat d'un client : export complet puis effacement certifie (ADR 0163).
+      { path: 'clients/:tenantId/offboarding', component: ClientOffboardingComponent },
       { path: 'modules', component: PlatformModulesComponent },
       { path: 'cabinets', component: PartnerFirmsComponent },
       { path: 'piste-audit', component: PlatformAuditComponent },
@@ -72,7 +75,7 @@ const routes: Routes = [
   declarations: [PlatformShellComponent, ClientsComponent, ClientEditDialogComponent,
     PlatformModulesComponent, PartnerFirmsComponent, FirmEditDialogComponent,
     FirmMailDialogComponent,
-    PlatformAuditComponent],
+    PlatformAuditComponent, ClientOffboardingComponent],
   // PersonNameModule : la piste d'audit garde l'identifiant de compte de
   // l'auteur d'un acte (un nom change, un acte consigné ne doit pas changer
   // avec lui) et l'écran le résout dans l'annuaire pour l'afficher.

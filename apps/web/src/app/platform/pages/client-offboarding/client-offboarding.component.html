@@ -1,0 +1,182 @@
+<div class="qos-page fin">
+  <qos-page-header
+    title="Fin de contrat" i18n-title="@@platform.offboarding.title"
+    subtitle="Export complet des données du client, puis effacement certifié."
+    i18n-subtitle="@@platform.offboarding.subtitle">
+    <ng-container qosActions>
+      <a mat-stroked-button routerLink="/platform/clients" data-test="retour-clients">
+        <mat-icon aria-hidden="true">arrow_back</mat-icon>
+        <span i18n="@@platform.offboarding.back">Clients</span>
+      </a>
+    </ng-container>
+  </qos-page-header>
+
+  <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+
+  <p class="bandeau bandeau--erreur" *ngIf="loadError" role="alert" data-test="echec-chargement">
+    <span>{{ loadError }}</span>
+    <button mat-button type="button" (click)="load()" i18n="@@common.retry">Réessayer</button>
+  </p>
+
+  <ng-container *ngIf="!loading && !loadError">
+    <!-- ===== État ===== -->
+    <section class="etat" aria-labelledby="etat-titre">
+      <div class="etat__client">
+        <span class="etat__monogramme" aria-hidden="true">{{ clientName.charAt(0) }}</span>
+        <h2 class="etat__nom" id="etat-titre">{{ clientName }}</h2>
+      </div>
+      <p class="etat__statut" role="status" aria-live="polite" data-test="statut"
+         [class.etat__statut--fini]="view?.status === 'PURGED'"
+         [class.etat__statut--echec]="view?.status === 'EXPORT_FAILED'">
+        {{ statusLabel(view?.status ?? null) }}
+      </p>
+    </section>
+
+    <p class="bandeau bandeau--erreur" *ngIf="actionError" role="alert" data-test="erreur-action">{{ actionError }}</p>
+
+    <!-- ===== Étape 1 : export ===== -->
+    <section class="etape" aria-labelledby="etape-export-titre" data-test="etape-export">
+      <header class="etape__tete">
+        <span class="etape__num" aria-hidden="true">1</span>
+        <h3 id="etape-export-titre" i18n="@@platform.offboarding.export-title">Exporter et geler</h3>
+      </header>
+      <p class="etape__aide" i18n="@@platform.offboarding.export-help">Une archive ZIP rassemble toutes les données du client : un fichier JSON par table, ses fichiers déposés, son logo et un manifeste qui donne l'empreinte SHA-256 de chaque fichier, signé par la plateforme. Elle se lit sans QualitOS. Le client est gelé au lancement : il est désactivé et ses comptes utilisateurs sont désactivés et déconnectés.</p>
+
+      <div class="etape__gestes" *ngIf="notStarted || view?.status === 'EXPORT_FAILED'">
+        <p class="echec" *ngIf="view?.status === 'EXPORT_FAILED'" role="alert" data-test="raison-echec">
+          <span i18n="@@platform.offboarding.export-failed-reason">L'export a échoué :</span>
+          <span>{{ view?.failureReason }}</span>
+        </p>
+        <button mat-flat-button color="warn" type="button" (click)="confirmExport()" [disabled]="busy"
+                data-test="lancer-export">
+          <mat-icon aria-hidden="true">inventory_2</mat-icon>
+          <span *ngIf="notStarted" i18n="@@platform.offboarding.export-start">Lancer l'export</span>
+          <span *ngIf="!notStarted" i18n="@@platform.offboarding.export-retry">Relancer l'export</span>
+        </button>
+      </div>
+
+      <div class="etape__cours" *ngIf="view?.status === 'EXPORTING'" data-test="export-en-cours">
+        <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+        <p i18n="@@platform.offboarding.export-running">L'archive est en cours de construction. Cette page se met à jour d'elle-même.</p>
+      </div>
+
+      <ng-container *ngIf="view?.archive as archive">
+        <dl class="faits" data-test="archive">
+          <div>
+            <dt i18n="@@platform.offboarding.exported-at">Export terminé le</dt>
+            <dd>{{ view?.exportedAt | date: 'medium' }}</dd>
+          </div>
+          <div>
+            <dt i18n="@@platform.offboarding.archive-size">Taille</dt>
+            <dd>{{ formatBytes(archive.sizeBytes) }}</dd>
+          </div>
+          <div>
+            <dt i18n="@@platform.offboarding.archive-files">Fichiers</dt>
+            <dd>{{ archive.fileCount | number }}</dd>
+          </div>
+          <div class="faits__large">
+            <dt i18n="@@platform.offboarding.archive-sha">Empreinte SHA-256 de l'archive</dt>
+            <dd><code>{{ archive.sha256 }}</code></dd>
+          </div>
+          <div class="faits__large">
+            <dt i18n="@@platform.offboarding.manifest-sha">Empreinte SHA-256 du manifeste signé</dt>
+            <dd><code>{{ archive.manifestSha256 }}</code></dd>
+          </div>
+        </dl>
+        <button mat-stroked-button type="button" (click)="downloadArchive()" [disabled]="busy"
+                *ngIf="view?.status === 'EXPORT_READY' || view?.status === 'PURGING'" data-test="telecharger-archive">
+          <mat-icon aria-hidden="true">download</mat-icon>
+          <span i18n="@@platform.offboarding.download-archive">Télécharger l'archive</span>
+        </button>
+      </ng-container>
+    </section>
+
+    <!-- ===== Étape 2 : effacement ===== -->
+    <section class="etape" aria-labelledby="etape-effacement-titre" data-test="etape-effacement"
+             *ngIf="view && view.status !== 'EXPORTING' && view.status !== 'EXPORT_FAILED'">
+      <header class="etape__tete">
+        <span class="etape__num" aria-hidden="true">2</span>
+        <h3 id="etape-effacement-titre" i18n="@@platform.offboarding.purge-title">Effacer</h3>
+      </header>
+
+      <ng-container *ngIf="view.status === 'EXPORT_READY'">
+        <div class="delai" data-test="delai">
+          <mat-icon aria-hidden="true">event</mat-icon>
+          <div>
+            <p class="delai__date">
+              <span i18n="@@platform.offboarding.purge-not-before">Effacement possible à partir du</span>
+              <strong>{{ view.purgeNotBefore | date: 'medium' }}</strong>
+            </p>
+            <p class="delai__reste" *ngIf="!purgeAllowedByDate" data-test="jours-restants">{{ daysLabel }}</p>
+            <p class="delai__reste" *ngIf="purgeAllowedByDate" i18n="@@platform.offboarding.purge-open">Le délai de trente jours est écoulé.</p>
+          </div>
+        </div>
+      </ng-container>
+
+      <form class="effacer" *ngIf="view.status === 'EXPORT_READY' || view.status === 'PURGING'"
+            (ngSubmit)="purge()" novalidate data-test="formulaire-effacement">
+        <p class="etape__aide" i18n="@@platform.offboarding.purge-help">L'effacement est irréversible. Il supprime les données du client dans chaque service, ses fichiers, ses comptes de connexion, son index de recherche IA et l'archive d'export elle-même. Il exige votre second facteur d'authentification.</p>
+        <mat-form-field appearance="outline" class="effacer__champ">
+          <mat-label i18n="@@platform.offboarding.retype-label">Retapez le nom exact du client</mat-label>
+          <input matInput name="typedName" [(ngModel)]="typedName" autocomplete="off"
+                 [attr.aria-describedby]="'nom-attendu'" data-test="nom-retape">
+          <mat-hint id="nom-attendu">{{ view.tenantName }}</mat-hint>
+        </mat-form-field>
+        <button mat-flat-button color="warn" type="submit" [disabled]="!canPurge" data-test="effacer">
+          <mat-icon aria-hidden="true">delete_forever</mat-icon>
+          <span *ngIf="view.status === 'EXPORT_READY'" i18n="@@platform.offboarding.purge-start">Effacer définitivement</span>
+          <span *ngIf="view.status === 'PURGING'" i18n="@@platform.offboarding.purge-resume">Reprendre l'effacement</span>
+        </button>
+      </form>
+
+      <ol class="parts" *ngIf="view.steps.length" data-test="parts" aria-live="polite">
+        <li *ngFor="let s of view.steps" class="part" [class.part--faite]="s.done">
+          <mat-icon aria-hidden="true">{{ s.done ? 'check_circle' : 'pending' }}</mat-icon>
+          <span class="part__nom">{{ stepLabel(s.step) }}</span>
+          <span class="part__chiffres" *ngIf="s.done">
+            <span>{{ s.rows | number }}</span>
+            <span i18n="@@platform.offboarding.rows">lignes</span>
+            <span aria-hidden="true">·</span>
+            <span>{{ s.items | number }}</span>
+            <span i18n="@@platform.offboarding.items">éléments</span>
+          </span>
+          <span class="part__etat" *ngIf="!s.done" i18n="@@platform.offboarding.step-pending">En attente</span>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ===== Certificat ===== -->
+    <section class="etape etape--certificat" *ngIf="view?.status === 'PURGED'" aria-labelledby="certificat-titre"
+             data-test="certificat">
+      <header class="etape__tete">
+        <mat-icon aria-hidden="true">verified</mat-icon>
+        <h3 id="certificat-titre" i18n="@@platform.offboarding.certificate-title">Certificat d'effacement</h3>
+      </header>
+      <dl class="faits">
+        <div>
+          <dt i18n="@@platform.offboarding.purged-at">Effacement terminé le</dt>
+          <dd>{{ view?.purgedAt | date: 'medium' }}</dd>
+        </div>
+        <div class="faits__large" *ngIf="view?.certificateSha256">
+          <dt i18n="@@platform.offboarding.certificate-sha">Empreinte SHA-256 du certificat</dt>
+          <dd><code>{{ view?.certificateSha256 }}</code></dd>
+        </div>
+      </dl>
+      <button mat-flat-button color="primary" type="button" (click)="downloadCertificate()"
+              [disabled]="busy || !view?.certificateAvailable" data-test="telecharger-certificat">
+        <mat-icon aria-hidden="true">picture_as_pdf</mat-icon>
+        <span i18n="@@platform.offboarding.download-certificate">Télécharger le certificat</span>
+      </button>
+    </section>
+
+    <!-- ===== Ce qui subsiste ===== -->
+    <aside class="subsiste" aria-labelledby="subsiste-titre">
+      <h3 id="subsiste-titre" i18n="@@platform.offboarding.survives-title">Ce qui subsiste après l'effacement</h3>
+      <ul>
+        <li i18n="@@platform.offboarding.survives-invoices">Les factures du client et son profil de facturation, conservés dix ans au titre de l'obligation légale de conservation des pièces comptables.</li>
+        <li i18n="@@platform.offboarding.survives-platform-audit">La piste d'audit de la plateforme, qui consigne l'export et l'effacement.</li>
+        <li i18n="@@platform.offboarding.survives-backups">Les sauvegardes quotidiennes, qui contiennent encore le client pendant quatorze jours après l'effacement.</li>
+      </ul>
+    </aside>
+  </ng-container>
+</div>
