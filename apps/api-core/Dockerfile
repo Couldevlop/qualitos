@@ -131,4 +131,6 @@ EXPOSE 8081
 # ce que Kubernetes vérifie pour `runAsNonRoot`.
 USER 65532:65532
 
-ENTRYPOINT ["/usr/bin/java", "-XX:+UseZGC", "-XX:MaxRAMPercentage=75.0", "-jar", "/app/app.jar"]
+# -XX:UseAVX=2 : AVX-512 désactivé, le décodeur Base64 de l'OpenJDK 17.0.6+ est
+# fautif sur les processeurs AVX-512 VBMI (Ice Lake, Zen 4 et suivants). Image x86-64 seulement.
+ENTRYPOINT ["/usr/bin/java", "-XX:UseAVX=2", "-XX:+UseZGC", "-XX:MaxRAMPercentage=75.0", "-jar", "/app/app.jar"]
