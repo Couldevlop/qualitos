@@ -145,6 +145,12 @@
             <artifactId>mail-commons</artifactId>
             <version>0.1.0-SNAPSHOT</version>
         </dependency>
+        <!-- Empreinte d'un client en base : export et effacement de fin de contrat (ADR 0163). -->
+        <dependency>
+            <groupId>com.openlab.qualitos</groupId>
+            <artifactId>tenant-footprint</artifactId>
+            <version>0.1.0-SNAPSHOT</version>
+        </dependency>
         <dependency>
             <groupId>com.openlab.qualitos</groupId>
             <artifactId>licensing</artifactId>
