@@ -1,9 +1,14 @@
-"""La surface HTTP du formulaire de contact : une seule route utile.
+"""La surface HTTP du site : demande de démonstration, demande de devis, administration.
 
-Ce service ne stocke rien, ne lit aucune base, n'a aucun compte. Il reçoit une
-demande, en fait un courriel, et l'oublie. C'est délibérément le service le plus
-ennuyeux du dépôt : il est public et sans authentification, donc tout ce qu'il
-ne fait pas est une surface qu'il n'offre pas.
+La demande de démonstration ne stocke rien : elle reçoit, en fait un courriel,
+et l'oublie. Elle ne dépend d'aucune base et doit continuer de fonctionner si
+la base tombe.
+
+La demande de devis (ADR 0163) est conservée, pour que l'équipe prépare une
+proposition chiffrée ; elle n'est ouverte que si la base est configurée. La page
+d'administration qui la consulte n'est ouverte que si la base ET le compte
+(identifiant, empreinte Argon2id, secret TOTP) le sont. Sans configuration, ces
+routes n'existent pas : le service reste celui d'avant.
 """
 
 from __future__ import annotations
@@ -11,12 +16,21 @@ from __future__ import annotations
 import json
 import logging
 import os
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, FastAPI, Request, Response, status
 from fastapi.responses import JSONResponse
 
+from .admin.application import ServiceConnexion, Sessions
+from .admin.infrastructure import DepotSecuritePostgres, OtpPyotp, ReglagesAdmin, VerificateurArgon2
+from .admin.web import routes_admin
+from .base import Base, ReglagesBase
 from .courriel import EnvoiImpossible, Expediteur, ExpediteurSmtp, ReglagesSmtp
 from .debit import Debit, DebitGlobal
+from .devis.application import ServiceDevis
+from .devis.infrastructure import DepotDevisPostgres
+from .devis.web import routes_devis
 from .domaine import Demande, DemandeInvalide
 from .jeton import JetonRefuse, Jetons
 
@@ -69,13 +83,59 @@ def adresse_appelante(requete: Request) -> str:
     return requete.client.host if requete.client else "inconnue"
 
 
+def maintenant() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _entier_positif(nom: str) -> int | None:
+    valeur = os.environ.get(nom, "").strip()
+    return int(valeur) if valeur.isdigit() and int(valeur) > 0 else None
+
+
+@dataclass(frozen=True)
+class Administration:
+    connexion: ServiceConnexion
+    sessions: Sessions
+    stats: str = ""
+
+
+def depuis_environnement(envoi: Expediteur) -> tuple[ServiceDevis | None, Administration | None]:
+    """Le devis et l'administration, s'ils sont configurés ; sinon (None, None)."""
+    reglages = ReglagesBase.depuis_environnement()
+    if reglages is None:
+        journal.warning("base non configurée : questionnaire de devis et administration fermés")
+        return None, None
+    base = Base(reglages)
+    conservation = _entier_positif("DEVIS_CONSERVATION_JOURS")
+    if conservation is None:
+        # Aucune durée n'est inventée ici : elle revient au responsable du
+        # traitement (ADR 0163). Tant qu'elle manque, rien n'est effacé.
+        journal.warning("DEVIS_CONSERVATION_JOURS non fixée : aucune demande de devis n'est effacée")
+    devis = ServiceDevis(DepotDevisPostgres(base), envoi, maintenant, conservation)
+
+    compte = ReglagesAdmin.depuis_environnement()
+    if compte is None:
+        journal.warning("compte d'administration non configuré : administration fermée")
+        return devis, None
+    connexion = ServiceConnexion(compte.identifiant, VerificateurArgon2(compte.hache),
+                                 OtpPyotp(compte.secret_otp), DepotSecuritePostgres(base), maintenant)
+    sessions = Sessions(maintenant,
+                        inactivite=timedelta(minutes=_entier_positif("ADMIN_INACTIVITE_MINUTES") or 15),
+                        duree_max=timedelta(hours=_entier_positif("ADMIN_DUREE_MAX_HEURES") or 4))
+    stats = os.environ.get("SITE_STATS_URL", "")
+    return devis, Administration(connexion, sessions, stats if stats.startswith("https://") else "")
+
+
 def construis(expediteur: Expediteur | None = None, debit: Debit | None = None,
-               global_: DebitGlobal | None = None, jetons: Jetons | None = None) -> FastAPI:
+               global_: DebitGlobal | None = None, jetons: Jetons | None = None,
+               devis: ServiceDevis | None = None, admin: Administration | None = None) -> FastAPI:
     """Assemble l'application. L'injection sert d'abord aux tests."""
     envoi = expediteur if expediteur is not None else ExpediteurSmtp(ReglagesSmtp.depuis_environnement())
     compteur = debit if debit is not None else Debit(DEBIT_MAX, DEBIT_PERIODE_S)
     plafond = global_ if global_ is not None else DebitGlobal(DEBIT_GLOBAL_MAX, DEBIT_PERIODE_S)
     sceau = jetons if jetons is not None else Jetons()
+    if devis is None and admin is None:
+        devis, admin = depuis_environnement(envoi)
 
     app = FastAPI(title="QualitOS — formulaire de contact", docs_url=None, redoc_url=None, openapi_url=None)
     routes = APIRouter()
@@ -205,4 +265,8 @@ def construis(expediteur: Expediteur | None = None, debit: Debit | None = None,
         return JSONResponse({"message": "Demande reçue."}, status_code=status.HTTP_202_ACCEPTED)
 
     app.include_router(routes)
+    app.include_router(routes_devis(devis, compteur, plafond, sceau, adresse_appelante))
+    if devis is not None and admin is not None:
+        app.include_router(routes_admin(admin.connexion, admin.sessions, devis,
+                                        adresse_appelante, admin.stats))
     return app

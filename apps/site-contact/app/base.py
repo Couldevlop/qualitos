@@ -1,0 +1,107 @@
+"""La base PostgreSQL du site : demandes de devis et sécurité de l'administration.
+
+Le formulaire de démonstration n'en dépend PAS : il fonctionnait sans base et
+doit continuer de fonctionner si elle tombe. C'est pourquoi la connexion est
+ouverte à la demande, jamais au démarrage, et pourquoi l'absence de
+configuration désactive le devis et l'administration au lieu d'empêcher le
+service de démarrer.
+
+Une connexion par opération : le site reçoit quelques demandes par jour, un
+groupe de connexions ne protégerait de rien et garderait des sockets ouverts.
+"""
+
+from __future__ import annotations
+
+import os
+import threading
+from contextlib import contextmanager
+from dataclasses import dataclass
+from typing import Iterator
+
+import psycopg
+
+from .erreurs import DepotIndisponible
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS demandes_devis (
+    id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    recue_le    timestamptz NOT NULL,
+    statut      text NOT NULL DEFAULT 'nouveau',
+    note        text NOT NULL DEFAULT '',
+    maj_le      timestamptz,
+    offre       text NOT NULL,
+    reponses    jsonb NOT NULL
+);
+CREATE INDEX IF NOT EXISTS demandes_devis_recue_le ON demandes_devis (recue_le DESC);
+
+CREATE TABLE IF NOT EXISTS admin_otp (
+    id          smallint PRIMARY KEY CHECK (id = 1),
+    dernier_pas bigint NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS admin_echecs (
+    cle         text NOT NULL,
+    instant     timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS admin_echecs_cle ON admin_echecs (cle, instant);
+
+CREATE TABLE IF NOT EXISTS admin_journal (
+    id          bigserial PRIMARY KEY,
+    instant     timestamptz NOT NULL,
+    evenement   text NOT NULL,
+    resultat    text NOT NULL,
+    adresse     text NOT NULL,
+    objet       text NOT NULL DEFAULT ''
+);
+"""
+
+
+@dataclass(frozen=True)
+class ReglagesBase:
+    hote: str
+    base: str
+    utilisateur: str
+    mot_de_passe: str
+    port: int = 5432
+
+    @staticmethod
+    def depuis_environnement() -> "ReglagesBase | None":
+        """Rend None si la base n'est pas configurée : le devis est alors fermé."""
+        noms = ("SITE_PG_HOTE", "SITE_PG_BASE", "SITE_PG_UTILISATEUR", "SITE_PG_MOT_DE_PASSE")
+        if not all(os.environ.get(n) for n in noms):
+            return None
+        return ReglagesBase(
+            hote=os.environ["SITE_PG_HOTE"],
+            base=os.environ["SITE_PG_BASE"],
+            utilisateur=os.environ["SITE_PG_UTILISATEUR"],
+            mot_de_passe=os.environ["SITE_PG_MOT_DE_PASSE"],
+            port=int(os.environ.get("SITE_PG_PORT", "5432")),
+        )
+
+
+class Base:
+    def __init__(self, reglages: ReglagesBase) -> None:
+        self._reglages = reglages
+        self._schema_pose = False
+        self._verrou = threading.Lock()
+
+    @contextmanager
+    def connexion(self) -> Iterator[psycopg.Connection]:
+        """Une connexion, transaction validée à la sortie, annulée sur erreur.
+
+        Toute erreur de la base devient `DepotIndisponible` : les couches au-dessus
+        n'ont pas à connaître psycopg pour décider quoi répondre.
+        """
+        r = self._reglages
+        try:
+            with psycopg.connect(host=r.hote, port=r.port, dbname=r.base, user=r.utilisateur,
+                                 password=r.mot_de_passe, connect_timeout=5) as cnx:
+                if not self._schema_pose:
+                    with self._verrou:
+                        cnx.execute(SCHEMA)
+                        cnx.execute("INSERT INTO admin_otp (id, dernier_pas) VALUES (1, 0) "
+                                    "ON CONFLICT (id) DO NOTHING")
+                        self._schema_pose = True
+                yield cnx
+        except (psycopg.Error, OSError) as echec:
+            raise DepotIndisponible(type(echec).__name__) from echec
