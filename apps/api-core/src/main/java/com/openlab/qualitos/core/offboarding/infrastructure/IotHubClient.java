@@ -63,9 +63,10 @@ public class IotHubClient implements OffboardingPorts.IotHub {
         String bearer = BearerToken.current();
         JsonNode body;
         try {
-            body = client.post().uri(uri(tenantId, "/purge"))
+            String raw = client.post().uri(uri(tenantId, "/purge"))
                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + bearer)
-                    .retrieve().body(JsonNode.class);
+                    .retrieve().body(String.class);
+            body = raw == null || raw.isBlank() ? null : QualityEngineOffboardingAdapter.parse(raw);
         } catch (RestClientException e) {
             throw new RemoteServiceException("le hub IoT a refusé l'effacement : " + e.getMessage(), e);
         }

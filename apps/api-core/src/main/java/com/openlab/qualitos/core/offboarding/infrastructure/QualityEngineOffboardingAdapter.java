@@ -27,6 +27,8 @@ import java.util.UUID;
 public class QualityEngineOffboardingAdapter implements OffboardingPorts.QualityEngine {
 
     static final String PROPERTY = "qualitos.quality-engine.base-url";
+    private static final com.fasterxml.jackson.databind.ObjectMapper JSON =
+            new com.fasterxml.jackson.databind.ObjectMapper();
 
     private final String baseUrl;
     private final RestClient client;
@@ -47,7 +49,7 @@ public class QualityEngineOffboardingAdapter implements OffboardingPorts.Quality
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + bearer)
                 .contentType(MediaType.parseMediaType("application/zip"))
                 .body((StreamingHttpOutputMessage.Body) satellitePart::writeTo)
-                .retrieve().body(JsonNode.class), "le lancement de l'export");
+                .retrieve().body(String.class), "le lancement de l'export");
         return exportJob(job);
     }
 
@@ -61,7 +63,7 @@ public class QualityEngineOffboardingAdapter implements OffboardingPorts.Quality
         String bearer = BearerToken.current();
         JsonNode link = call(() -> client.get().uri(uri(tenantId, "/export/link"))
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + bearer)
-                .retrieve().body(JsonNode.class), "le lien de téléchargement");
+                .retrieve().body(String.class), "le lien de téléchargement");
         return new OffboardingPorts.DownloadLink(link.path("url").asText(), Instant.parse(link.path("expiresAt").asText()));
     }
 
@@ -70,7 +72,7 @@ public class QualityEngineOffboardingAdapter implements OffboardingPorts.Quality
         String bearer = BearerToken.current();
         JsonNode job = call(() -> client.post().uri(uri(tenantId, "/purge"))
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + bearer)
-                .retrieve().body(JsonNode.class), "le lancement de l'effacement");
+                .retrieve().body(String.class), "le lancement de l'effacement");
         return purgeJob(job);
     }
 
@@ -86,7 +88,7 @@ public class QualityEngineOffboardingAdapter implements OffboardingPorts.Quality
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + bearer)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("sha256", sha256Hex))
-                .retrieve().body(JsonNode.class), "le scellement du certificat");
+                .retrieve().body(String.class), "le scellement du certificat");
         return new OffboardingPorts.Seal(seal.path("signatureEnvelope").asText(), seal.path("anchorRef").asText());
     }
 
@@ -95,7 +97,8 @@ public class QualityEngineOffboardingAdapter implements OffboardingPorts.Quality
         try {
             return Optional.ofNullable(client.get().uri(uri)
                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + bearer)
-                    .retrieve().body(JsonNode.class));
+                    .retrieve().body(String.class)).filter(b -> !b.isBlank())
+                    .map(QualityEngineOffboardingAdapter::parse);
         } catch (HttpClientErrorException.NotFound e) {
             return Optional.empty();
         } catch (RestClientException e) {
@@ -103,15 +106,28 @@ public class QualityEngineOffboardingAdapter implements OffboardingPorts.Quality
         }
     }
 
-    private static JsonNode call(java.util.function.Supplier<JsonNode> request, String what) {
+    private static JsonNode call(java.util.function.Supplier<String> request, String what) {
+        String body;
         try {
-            JsonNode body = request.get();
-            if (body == null) {
-                throw new RemoteServiceException("le moteur qualité n'a rien répondu pour " + what);
-            }
-            return body;
+            body = request.get();
         } catch (RestClientException e) {
             throw remote(what, e);
+        }
+        if (body == null || body.isBlank()) {
+            throw new RemoteServiceException("le moteur qualité n'a rien répondu pour " + what);
+        }
+        return parse(body);
+    }
+
+    /**
+     * Le corps est lu en texte puis analysé ici : la réponse ne dépend pas du
+     * convertisseur JSON que porte le {@link RestClient} reçu.
+     */
+    static JsonNode parse(String body) {
+        try {
+            return JSON.readTree(body);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new RemoteServiceException("réponse illisible : " + e.getOriginalMessage(), e);
         }
     }
 

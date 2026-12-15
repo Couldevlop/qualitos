@@ -29,6 +29,7 @@ public class PdfBoxCertificateRenderer implements OffboardingPorts.CertificateRe
     private static final float MARGIN = 50;
     private static final float LEADING = 13;
     private static final int WRAP = 95;
+    private static final String CONTINUATION = "    ";
 
     private static final Map<String, String> STEP_TITLES = Map.of(
             "QUALITY_ENGINE", "Moteur qualite : lignes par table, piste d'audit, fichiers, archives",
@@ -93,12 +94,14 @@ public class PdfBoxCertificateRenderer implements OffboardingPorts.CertificateRe
         List<String> out = new ArrayList<>();
         String rest = s;
         while (rest.length() > WRAP) {
+            // Pas d'espace utile au-delà du retrait de continuation : coupe franche,
+            // sinon le retrait seul serait coupé et la ligne ne raccourcirait jamais.
             int cut = rest.lastIndexOf(' ', WRAP);
-            if (cut <= 0) {
+            if (cut <= CONTINUATION.length()) {
                 cut = WRAP;
             }
             out.add(rest.substring(0, cut));
-            rest = "    " + rest.substring(cut).trim();
+            rest = CONTINUATION + rest.substring(cut).trim();
         }
         out.add(rest);
         return out;
