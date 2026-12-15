@@ -27762,9 +27762,13 @@ declared income
         <source>L'effacement n'a pas pu être lancé.</source>
         <target state="translated">The erasure could not be started.</target>
       </trans-unit>
+      <trans-unit id="platform.offboarding.purge-failed-reason" datatype="html">
+        <source>Une étape de l'effacement a échoué ; relancez l'effacement pour la reprendre :</source>
+        <target state="translated">An erasure step failed; run the erasure again to resume it:</target>
+      </trans-unit>
       <trans-unit id="platform.offboarding.step-up" datatype="html">
-        <source>L'effacement exige votre code à usage unique.</source>
-        <target state="translated">Erasure requires your one-time code.</target>
+        <source>Cette action exige votre code à usage unique.</source>
+        <target state="translated">This action requires your one-time code.</target>
       </trans-unit>
       <trans-unit id="platform.offboarding.too-early" datatype="html">
         <source>L'effacement n'est permis que trente jours après l'export.</source>
@@ -27839,8 +27843,8 @@ declared income
         <target state="translated">The platform audit trail, which records the export and the erasure.</target>
       </trans-unit>
       <trans-unit id="platform.offboarding.survives-backups" datatype="html">
-        <source>Les sauvegardes quotidiennes, qui contiennent encore le client pendant quatorze jours après l'effacement.</source>
-        <target state="translated">The daily backups, which still contain the client for fourteen days after the erasure.</target>
+        <source>Les sauvegardes quotidiennes des bases, qui contiennent encore le client jusqu'à seize jours après l'effacement.</source>
+        <target state="translated">The daily database backups, which still contain the client for up to sixteen days after the erasure.</target>
       </trans-unit>
       <trans-unit id="pokayoke.type.prevention" datatype="html">
         <source>Prévention</source>

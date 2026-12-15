@@ -27761,9 +27761,13 @@ historique 12 mois</source>
         <source>L'effacement n'a pas pu être lancé.</source>
         <target state="translated">消去を開始できませんでした。</target>
       </trans-unit>
+      <trans-unit id="platform.offboarding.purge-failed-reason" datatype="html">
+        <source>Une étape de l'effacement a échoué ; relancez l'effacement pour la reprendre :</source>
+        <target state="translated">消去の手順が失敗しました。消去を再実行して再開してください:</target>
+      </trans-unit>
       <trans-unit id="platform.offboarding.step-up" datatype="html">
-        <source>L'effacement exige votre code à usage unique.</source>
-        <target state="translated">消去にはワンタイムコードが必要です。</target>
+        <source>Cette action exige votre code à usage unique.</source>
+        <target state="translated">この操作にはワンタイムコードが必要です。</target>
       </trans-unit>
       <trans-unit id="platform.offboarding.too-early" datatype="html">
         <source>L'effacement n'est permis que trente jours après l'export.</source>
@@ -27838,8 +27842,8 @@ historique 12 mois</source>
         <target state="translated">エクスポートと消去を記録するプラットフォームの監査証跡。</target>
       </trans-unit>
       <trans-unit id="platform.offboarding.survives-backups" datatype="html">
-        <source>Les sauvegardes quotidiennes, qui contiennent encore le client pendant quatorze jours après l'effacement.</source>
-        <target state="translated">日次バックアップには、消去後 14 日間は顧客のデータが残ります。</target>
+        <source>Les sauvegardes quotidiennes des bases, qui contiennent encore le client jusqu'à seize jours après l'effacement.</source>
+        <target state="translated">データベースの日次バックアップには、消去後最大 16 日間は顧客のデータが残ります。</target>
       </trans-unit>
       <trans-unit id="pokayoke.type.prevention" datatype="html">
         <source>Prévention</source>

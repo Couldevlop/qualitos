@@ -131,7 +131,7 @@ journal de la plateforme.
 - Les sauvegardes quotidiennes des bases (`infra/k8s/deps/60-backup.yaml`, 2 h,
   rotation `find -mtime +14`) : un dossier n'est retiré qu'au passage qui suit ses
   quinze jours révolus ; le certificat donne donc la fin de l'effacement plus seize
-  jours. Aucune copie hors serveur n'est configurée.
+  jours. Sur la plateforme hébergée, aucune copie hors serveur n'est configurée.
 
 ## Limites connues (à arbitrer, non traitées ici)
 
@@ -147,6 +147,12 @@ journal de la plateforme.
   moteur ; elle se borne elle-même par le registre des travaux (§4).
 - Les clés étrangères qui traversent deux schémas ne sont pas lues par la
   bibliothèque d'empreinte.
+- La borne de seize jours vaut pour la sauvegarde du chart Kubernetes. Une
+  installation sur site sauvegarde par `backup.sh` (rétention propre au site) et
+  peut activer la copie hors serveur (`backup-offsite`, profil « hors-site »), qui
+  emporte aussi les pièces jointes : le certificat ne connaît pas ces durées.
+- Le stockage objet (MinIO) et l'index vectoriel ne sont pas dans les sauvegardes
+  quotidiennes des bases (R-05) ; le certificat ne parle donc que des bases.
 
 ## Tests d'invariant
 

@@ -191,10 +191,17 @@ TRANSLATIONS = {
         "L'effacement n'a pas pu être lancé.", 'The erasure could not be started.',
         'No se pudo iniciar el borrado.', 'تعذر بدء المحو.',
         '消去を開始できませんでした。', '无法启动删除。'),
+    'platform.offboarding.purge-failed-reason': (
+        "Une étape de l'effacement a échoué ; relancez l'effacement pour la reprendre :",
+        'An erasure step failed; run the erasure again to resume it:',
+        'Un paso del borrado ha fallado; vuelva a lanzar el borrado para reanudarlo:',
+        'فشلت خطوة من المحو؛ أعد تشغيل المحو لاستئنافها:',
+        '消去の手順が失敗しました。消去を再実行して再開してください:',
+        '删除的某一步骤失败；请重新执行删除以继续：'),
     'platform.offboarding.step-up': (
-        "L'effacement exige votre code à usage unique.", 'Erasure requires your one-time code.',
-        'El borrado requiere su código de un solo uso.', 'يتطلب المحو رمزك لمرة واحدة.',
-        '消去にはワンタイムコードが必要です。', '删除需要您的一次性验证码。'),
+        "Cette action exige votre code à usage unique.", 'This action requires your one-time code.',
+        'Esta acción requiere su código de un solo uso.', 'يتطلب هذا الإجراء رمزك لمرة واحدة.',
+        'この操作にはワンタイムコードが必要です。', '此操作需要您的一次性验证码。'),
     'platform.offboarding.too-early': (
         "L'effacement n'est permis que trente jours après l'export.",
         'Erasure is only allowed thirty days after the export.',
@@ -275,11 +282,11 @@ TRANSLATIONS = {
         'エクスポートと消去を記録するプラットフォームの監査証跡。',
         '记录导出和删除的平台审计轨迹。'),
     'platform.offboarding.survives-backups': (
-        "Les sauvegardes quotidiennes, qui contiennent encore le client pendant quatorze jours après "
-        "l'effacement.",
-        'The daily backups, which still contain the client for fourteen days after the erasure.',
-        'Las copias de seguridad diarias, que aún contienen al cliente durante catorce días tras el borrado.',
-        'النسخ الاحتياطية اليومية، التي تظل تحتوي على العميل لمدة أربعة عشر يومًا بعد المحو.',
-        '日次バックアップには、消去後 14 日間は顧客のデータが残ります。',
-        '每日备份在删除后的十四天内仍包含该客户。'),
+        "Les sauvegardes quotidiennes des bases, qui contiennent encore le client jusqu'à seize jours "
+        "après l'effacement.",
+        'The daily database backups, which still contain the client for up to sixteen days after the erasure.',
+        'Las copias de seguridad diarias de las bases, que aún contienen al cliente hasta dieciséis días tras el borrado.',
+        'النسخ الاحتياطية اليومية لقواعد البيانات، التي تظل تحتوي على العميل حتى ستة عشر يومًا بعد المحو.',
+        'データベースの日次バックアップには、消去後最大 16 日間は顧客のデータが残ります。',
+        '数据库每日备份在删除后最多十六天内仍包含该客户。'),
 }

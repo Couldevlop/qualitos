@@ -27762,9 +27762,13 @@ historique 12 mois</source>
         <source>L'effacement n'a pas pu être lancé.</source>
         <target state="translated">تعذر بدء المحو.</target>
       </trans-unit>
+      <trans-unit id="platform.offboarding.purge-failed-reason" datatype="html">
+        <source>Une étape de l'effacement a échoué ; relancez l'effacement pour la reprendre :</source>
+        <target state="translated">فشلت خطوة من المحو؛ أعد تشغيل المحو لاستئنافها:</target>
+      </trans-unit>
       <trans-unit id="platform.offboarding.step-up" datatype="html">
-        <source>L'effacement exige votre code à usage unique.</source>
-        <target state="translated">يتطلب المحو رمزك لمرة واحدة.</target>
+        <source>Cette action exige votre code à usage unique.</source>
+        <target state="translated">يتطلب هذا الإجراء رمزك لمرة واحدة.</target>
       </trans-unit>
       <trans-unit id="platform.offboarding.too-early" datatype="html">
         <source>L'effacement n'est permis que trente jours après l'export.</source>
@@ -27839,8 +27843,8 @@ historique 12 mois</source>
         <target state="translated">سجل تدقيق المنصة، الذي يوثق التصدير والمحو.</target>
       </trans-unit>
       <trans-unit id="platform.offboarding.survives-backups" datatype="html">
-        <source>Les sauvegardes quotidiennes, qui contiennent encore le client pendant quatorze jours après l'effacement.</source>
-        <target state="translated">النسخ الاحتياطية اليومية، التي تظل تحتوي على العميل لمدة أربعة عشر يومًا بعد المحو.</target>
+        <source>Les sauvegardes quotidiennes des bases, qui contiennent encore le client jusqu'à seize jours après l'effacement.</source>
+        <target state="translated">النسخ الاحتياطية اليومية لقواعد البيانات، التي تظل تحتوي على العميل حتى ستة عشر يومًا بعد المحو.</target>
       </trans-unit>
       <trans-unit id="pokayoke.type.prevention" datatype="html">
         <source>Prévention</source>

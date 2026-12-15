@@ -27762,9 +27762,13 @@ historique 12 mois</source>
         <source>L'effacement n'a pas pu être lancé.</source>
         <target state="translated">无法启动删除。</target>
       </trans-unit>
+      <trans-unit id="platform.offboarding.purge-failed-reason" datatype="html">
+        <source>Une étape de l'effacement a échoué ; relancez l'effacement pour la reprendre :</source>
+        <target state="translated">删除的某一步骤失败；请重新执行删除以继续：</target>
+      </trans-unit>
       <trans-unit id="platform.offboarding.step-up" datatype="html">
-        <source>L'effacement exige votre code à usage unique.</source>
-        <target state="translated">删除需要您的一次性验证码。</target>
+        <source>Cette action exige votre code à usage unique.</source>
+        <target state="translated">此操作需要您的一次性验证码。</target>
       </trans-unit>
       <trans-unit id="platform.offboarding.too-early" datatype="html">
         <source>L'effacement n'est permis que trente jours après l'export.</source>
@@ -27839,8 +27843,8 @@ historique 12 mois</source>
         <target state="translated">记录导出和删除的平台审计轨迹。</target>
       </trans-unit>
       <trans-unit id="platform.offboarding.survives-backups" datatype="html">
-        <source>Les sauvegardes quotidiennes, qui contiennent encore le client pendant quatorze jours après l'effacement.</source>
-        <target state="translated">每日备份在删除后的十四天内仍包含该客户。</target>
+        <source>Les sauvegardes quotidiennes des bases, qui contiennent encore le client jusqu'à seize jours après l'effacement.</source>
+        <target state="translated">数据库每日备份在删除后最多十六天内仍包含该客户。</target>
       </trans-unit>
       <trans-unit id="pokayoke.type.prevention" datatype="html">
         <source>Prévention</source>

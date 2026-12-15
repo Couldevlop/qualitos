@@ -27762,9 +27762,13 @@ historial de 12 meses</target>
         <source>L'effacement n'a pas pu être lancé.</source>
         <target state="translated">No se pudo iniciar el borrado.</target>
       </trans-unit>
+      <trans-unit id="platform.offboarding.purge-failed-reason" datatype="html">
+        <source>Une étape de l'effacement a échoué ; relancez l'effacement pour la reprendre :</source>
+        <target state="translated">Un paso del borrado ha fallado; vuelva a lanzar el borrado para reanudarlo:</target>
+      </trans-unit>
       <trans-unit id="platform.offboarding.step-up" datatype="html">
-        <source>L'effacement exige votre code à usage unique.</source>
-        <target state="translated">El borrado requiere su código de un solo uso.</target>
+        <source>Cette action exige votre code à usage unique.</source>
+        <target state="translated">Esta acción requiere su código de un solo uso.</target>
       </trans-unit>
       <trans-unit id="platform.offboarding.too-early" datatype="html">
         <source>L'effacement n'est permis que trente jours après l'export.</source>
@@ -27839,8 +27843,8 @@ historial de 12 meses</target>
         <target state="translated">La pista de auditoría de la plataforma, que registra la exportación y el borrado.</target>
       </trans-unit>
       <trans-unit id="platform.offboarding.survives-backups" datatype="html">
-        <source>Les sauvegardes quotidiennes, qui contiennent encore le client pendant quatorze jours après l'effacement.</source>
-        <target state="translated">Las copias de seguridad diarias, que aún contienen al cliente durante catorce días tras el borrado.</target>
+        <source>Les sauvegardes quotidiennes des bases, qui contiennent encore le client jusqu'à seize jours après l'effacement.</source>
+        <target state="translated">Las copias de seguridad diarias de las bases, que aún contienen al cliente hasta dieciséis días tras el borrado.</target>
       </trans-unit>
       <trans-unit id="pokayoke.type.prevention" datatype="html">
         <source>Prévention</source>

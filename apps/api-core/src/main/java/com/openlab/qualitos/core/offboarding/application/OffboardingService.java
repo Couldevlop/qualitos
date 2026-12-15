@@ -114,7 +114,6 @@ public class OffboardingService {
             tenants.deactivate(tenantId);
         }
         int frozen = accounts.freeze(tenantId);
-        engine.startExport(tenantId, satellite.writerFor(tenantId));
         Offboarding offboarding = existing.orElse(null);
         if (offboarding == null) {
             offboarding = Offboarding.requestExport(UUID.randomUUID(), tenantId, tenant.name(), tenant.slug(), by,
@@ -122,12 +121,20 @@ public class OffboardingService {
         } else {
             offboarding.restartExport(by, clock);
         }
-        repository.save(offboarding);
         journal.record(OffboardingPorts.OffboardingEvent.EXPORT_REQUESTED, tenantId,
                 "Fin de contrat : export demande, client gele (" + tenant.name() + ", " + frozen + " compte(s) "
                         + "desactive(s))",
                 null);
-        return offboarding;
+        // Le gel est déjà fait : un refus du moteur ne doit pas l'effacer de la
+        // mémoire. L'échec est enregistré (EXPORT_FAILED, relançable) au lieu
+        // d'être levé, ce qui annulerait le dossier et laisserait des comptes
+        // désactivés sans trace.
+        try {
+            engine.startExport(tenantId, satellite.writerFor(tenantId));
+        } catch (RuntimeException e) {
+            offboarding.exportFailed(e.getMessage());
+        }
+        return repository.save(offboarding);
     }
 
     public OffboardingPorts.DownloadLink exportLink(UUID tenantId) {
@@ -173,10 +180,14 @@ public class OffboardingService {
         if (offboarding.stepDone(Offboarding.Step.QUALITY_ENGINE)) {
             return;
         }
-        engine.purgeJob(offboarding.tenantId())
-                .filter(job -> job.status() == OffboardingPorts.JobStatus.DONE)
-                .ifPresent(job -> offboarding.recordStep(Offboarding.Step.QUALITY_ENGINE,
-                        new StepReport(job.counts(), job.ragCollection(), job.finishedAt())));
+        engine.purgeJob(offboarding.tenantId()).ifPresent(job -> {
+            if (job.status() == OffboardingPorts.JobStatus.DONE) {
+                offboarding.recordStep(Offboarding.Step.QUALITY_ENGINE,
+                        new StepReport(job.counts(), job.ragCollection(), job.finishedAt()));
+            } else if (job.status() == OffboardingPorts.JobStatus.FAILED) {
+                offboarding.purgeStepFailed("moteur qualité : " + job.failureReason());
+            }
+        });
     }
 
     // ------------------------------------------------------------ effacement
@@ -198,6 +209,22 @@ public class OffboardingService {
             journal.record(OffboardingPorts.OffboardingEvent.PURGE_STARTED, tenantId,
                     "Fin de contrat : effacement confirme (" + offboarding.tenantName() + ")", null);
         }
+        try {
+            runPurgeSteps(offboarding, tenantId);
+        } catch (RuntimeException e) {
+            // L'étape en échec est nommée dans le dossier ; les étapes faites restent faites.
+            offboarding.purgeStepFailed(e.getMessage());
+            repository.save(offboarding);
+            throw e;
+        }
+        if (offboarding.allStepsDone()) {
+            issueCertificate(offboarding);
+            repository.save(offboarding);
+        }
+        return offboarding;
+    }
+
+    private void runPurgeSteps(Offboarding offboarding, UUID tenantId) {
         if (!offboarding.stepDone(Offboarding.Step.QUALITY_ENGINE)) {
             // Un effacement du moteur encore en cours (ou fini) n'est pas relancé :
             // le moteur refuserait, et la reprise des autres étapes avec lui.
@@ -228,11 +255,6 @@ public class OffboardingService {
             offboarding.recordStep(Offboarding.Step.CORE, new StepReport(rows, null, Instant.now(clock)));
             repository.save(offboarding);
         }
-        if (offboarding.allStepsDone()) {
-            issueCertificate(offboarding);
-            repository.save(offboarding);
-        }
-        return offboarding;
     }
 
     private void issueCertificate(Offboarding offboarding) {

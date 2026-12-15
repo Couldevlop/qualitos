@@ -148,12 +148,20 @@ public final class Offboarding {
             throw new PurgeTooEarlyException(purgeNotBefore);
         }
         if (status == Status.PURGING) {
+            this.failureReason = null;
             return false;
         }
         this.status = Status.PURGING;
         this.purgeStartedAt = now;
         this.purgeStartedBy = actor;
         return true;
+    }
+
+    /** Une étape de l'effacement a échoué : l'état reste PURGING, la cause s'affiche jusqu'à la reprise. */
+    public void purgeStepFailed(String reason) {
+        require(Status.PURGING, "enregistrer l'échec d'une étape d'effacement");
+        String r = reason == null || reason.isBlank() ? "cause inconnue" : reason;
+        this.failureReason = r.length() > MAX_REASON ? r.substring(0, MAX_REASON) : r;
     }
 
     public boolean stepDone(Step step) {

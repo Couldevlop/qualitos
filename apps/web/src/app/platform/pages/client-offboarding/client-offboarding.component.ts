@@ -128,8 +128,14 @@ export class ClientOffboardingComponent implements OnInit, OnDestroy {
       .pipe(finalize(() => (this.busy = false)))
       .subscribe({
         next: link => this.openUrl(link.url),
-        error: err => (this.actionError = safeErrorMessage(err,
-          $localize`:@@platform.offboarding.link-failed:Le lien de téléchargement n'a pas pu être obtenu.`))
+        error: err => {
+          if (this.problemType(err) === OFFBOARDING_ERRORS.stepUpRequired) {
+            this.askForSecondFactor();
+            return;
+          }
+          this.actionError = safeErrorMessage(err,
+            $localize`:@@platform.offboarding.link-failed:Le lien de téléchargement n'a pas pu être obtenu.`);
+        }
       });
   }
 
@@ -292,7 +298,13 @@ export class ClientOffboardingComponent implements OnInit, OnDestroy {
     this.busy = true;
     call.pipe(finalize(() => (this.busy = false))).subscribe({
       next: v => this.apply(v),
-      error: err => (this.actionError = safeErrorMessage(err, fallback))
+      error: err => {
+        if (this.problemType(err) === OFFBOARDING_ERRORS.stepUpRequired) {
+          this.askForSecondFactor();
+          return;
+        }
+        this.actionError = safeErrorMessage(err, fallback);
+      }
     });
   }
 
@@ -314,6 +326,10 @@ export class ClientOffboardingComponent implements OnInit, OnDestroy {
         next: v => this.apply(v),
         error: err => {
           this.poll = null;
+          if (this.problemType(err) === OFFBOARDING_ERRORS.stepUpRequired) {
+            this.askForSecondFactor();
+            return;
+          }
           this.actionError = safeErrorMessage(err,
             $localize`:@@platform.offboarding.sync-failed:Le point d'avancement n'a pas pu être fait. Rechargez la page.`);
         }
@@ -329,10 +345,10 @@ export class ClientOffboardingComponent implements OnInit, OnDestroy {
     return (err?.error as { type?: string } | null)?.type;
   }
 
-  /** L'effacement exige un second facteur : on redemande le palier, sans déconnecter. */
+  /** Export, lien, scellement et effacement exigent un second facteur : on redemande le palier, sans déconnecter. */
   private askForSecondFactor(): void {
     const ref = this.snack.open(
-      $localize`:@@platform.offboarding.step-up:L'effacement exige votre code à usage unique.`,
+      $localize`:@@platform.offboarding.step-up:Cette action exige votre code à usage unique.`,
       $localize`:@@stepup.reauthenticate:Se réauthentifier`,
       { duration: 10000 });
     ref.onAction().subscribe(() => {

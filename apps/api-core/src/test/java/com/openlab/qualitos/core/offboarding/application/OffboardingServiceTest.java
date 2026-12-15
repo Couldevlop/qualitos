@@ -282,6 +282,7 @@ class OffboardingServiceTest {
         Instant now = T0.plus(Duration.ofDays(30));
         assertThatThrownBy(() -> service(now).startPurge(TENANT, "Acme")).isInstanceOf(RemoteServiceException.class);
         Offboarding partial = repository.findByTenant(TENANT).orElseThrow();
+        assertThat(partial.failureReason()).isEqualTo("keycloak indisponible");
         assertThat(partial.stepDone(Offboarding.Step.QUALITY_ENGINE)).isTrue();
         assertThat(partial.stepDone(Offboarding.Step.IOT_HUB)).isTrue();
         assertThat(partial.stepDone(Offboarding.Step.IDENTITY)).isFalse();
@@ -315,6 +316,36 @@ class OffboardingServiceTest {
         when(engine.startPurge(TENANT)).thenReturn(purgeJob(OffboardingPorts.JobStatus.DONE));
         assertThat(service(now).startPurge(TENANT, "Acme").status()).isEqualTo(Offboarding.Status.PURGED);
         verify(engine, times(2)).startPurge(TENANT);
+    }
+
+    @Test
+    void an_engine_refusal_at_export_keeps_the_freeze_on_record_as_a_failed_export() {
+        when(engine.startExport(TENANT, writer)).thenThrow(new RemoteServiceException("moteur absent"));
+        Offboarding o = service(T0).startExport(TENANT);
+        assertThat(o.status()).isEqualTo(Offboarding.Status.EXPORT_FAILED);
+        assertThat(o.failureReason()).isEqualTo("moteur absent");
+        assertThat(repository.findByTenant(TENANT)).containsSame(o);
+        verify(accounts).freeze(TENANT);
+        verify(journal).record(eq(OffboardingPorts.OffboardingEvent.EXPORT_REQUESTED), eq(TENANT), anyString(),
+                isNull());
+    }
+
+    @Test
+    void a_failed_step_is_named_in_the_file_until_the_resume() {
+        exportedAndReady();
+        when(engine.startPurge(TENANT)).thenReturn(purgeJob(OffboardingPorts.JobStatus.RUNNING));
+        Instant now = T0.plus(Duration.ofDays(30));
+        service(now).startPurge(TENANT, "Acme");
+        when(engine.purgeJob(TENANT)).thenReturn(Optional.of(
+                new OffboardingPorts.PurgeJob(OffboardingPorts.JobStatus.FAILED, T0, "stockage", Map.of(), null)));
+        Offboarding failed = service(now).sync(TENANT);
+        assertThat(failed.status()).isEqualTo(Offboarding.Status.PURGING);
+        assertThat(failed.failureReason()).contains("stockage");
+
+        when(engine.startPurge(TENANT)).thenReturn(purgeJob(OffboardingPorts.JobStatus.DONE));
+        Offboarding done = service(now).startPurge(TENANT, "Acme");
+        assertThat(done.status()).isEqualTo(Offboarding.Status.PURGED);
+        assertThat(done.failureReason()).isNull();
     }
 
     @Test

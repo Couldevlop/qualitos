@@ -129,6 +129,11 @@
         </button>
       </form>
 
+      <p class="echec" *ngIf="view.status === 'PURGING' && view.failureReason" role="alert"
+         data-test="raison-echec-effacement">
+        <span i18n="@@platform.offboarding.purge-failed-reason">Une étape de l'effacement a échoué ; relancez l'effacement pour la reprendre :</span>
+        <span>{{ view.failureReason }}</span>
+      </p>
       <ol class="parts" *ngIf="view.steps.length" data-test="parts" aria-live="polite">
         <li *ngFor="let s of view.steps" class="part" [class.part--faite]="s.done">
           <mat-icon aria-hidden="true">{{ s.done ? 'check_circle' : 'pending' }}</mat-icon>
@@ -175,7 +180,7 @@
       <ul>
         <li i18n="@@platform.offboarding.survives-invoices">Les factures du client et son profil de facturation, conservés dix ans au titre de l'obligation légale de conservation des pièces comptables.</li>
         <li i18n="@@platform.offboarding.survives-platform-audit">La piste d'audit de la plateforme, qui consigne l'export et l'effacement.</li>
-        <li i18n="@@platform.offboarding.survives-backups">Les sauvegardes quotidiennes, qui contiennent encore le client pendant quatorze jours après l'effacement.</li>
+        <li i18n="@@platform.offboarding.survives-backups">Les sauvegardes quotidiennes des bases, qui contiennent encore le client jusqu'à seize jours après l'effacement.</li>
       </ul>
     </aside>
   </ng-container>

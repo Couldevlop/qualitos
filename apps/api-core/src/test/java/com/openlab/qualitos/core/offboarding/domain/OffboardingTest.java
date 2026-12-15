@@ -135,6 +135,21 @@ class OffboardingTest {
     }
 
     @Test
+    void a_purge_step_failure_is_kept_bounded_and_cleared_on_resume() {
+        Offboarding o = exported();
+        assertThatThrownBy(() -> o.purgeStepFailed("x")).isInstanceOf(OffboardingStateException.class);
+        Clock late = at(T0.plus(Duration.ofDays(30)));
+        o.startPurge("Acme", ACTOR, late);
+        o.purgeStepFailed("y".repeat(900));
+        assertThat(o.failureReason()).hasSize(Offboarding.MAX_REASON);
+        o.purgeStepFailed(null);
+        assertThat(o.failureReason()).isEqualTo("cause inconnue");
+        o.startPurge("Acme", ACTOR, late);
+        assertThat(o.failureReason()).isNull();
+        assertThat(o.status()).isEqualTo(Offboarding.Status.PURGING);
+    }
+
+    @Test
     void restore_rebuilds_every_field() {
         Map<Offboarding.Step, StepReport> steps = new LinkedHashMap<>();
         steps.put(Offboarding.Step.CORE, report());
