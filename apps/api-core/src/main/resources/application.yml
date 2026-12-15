@@ -133,6 +133,12 @@ qualitos:
     file: ${QUALITOS_LICENSE_FILE:}
   quality-engine:
     base-url: ${QUALITY_ENGINE_BASE_URL:}
+  # Hub IoT, atteint par la fin de contrat (ADR 0163) pour exporter puis
+  # effacer les données IoT d'un client. VIDE par défaut, même raison que
+  # ci-dessus : sans URL, la fin de contrat échoue au lieu de prétendre avoir
+  # exporté ou effacé ce qu'elle n'a pas atteint.
+  iot-hub:
+    base-url: ${IOT_HUB_BASE_URL:}
   # Comptes de connexion (ADR 0079) : compte de service « qualitos-provisioner »,
   # droits de gestion des utilisateurs du realm seulement. URL INTERNE au cluster :
   # le WAF de l'ingress refuse les écritures de l'API d'administration Keycloak.
