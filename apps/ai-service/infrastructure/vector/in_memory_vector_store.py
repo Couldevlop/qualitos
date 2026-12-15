@@ -5,7 +5,7 @@ import math
 from uuid import UUID
 
 from domain.model.rag import RagDocument
-from domain.port.vector_store import VectorStore
+from domain.port.vector_store import CollectionErasure, VectorStore
 
 
 class InMemoryVectorStore(VectorStore):
@@ -54,8 +54,9 @@ class InMemoryVectorStore(VectorStore):
         scored.sort(key=lambda x: x[1], reverse=True)
         return scored[:top_k]
 
-    def delete_collection(self, tenant_id: UUID) -> None:
-        self._docs.pop(tenant_id, None)
+    def delete_collection(self, tenant_id: UUID) -> CollectionErasure:
+        existed = self._docs.pop(tenant_id, None) is not None
+        return CollectionErasure(collection=f"memory:{tenant_id}", existed=existed)
 
 
 def _cosine(a: list[float], b: list[float]) -> float:

@@ -37,3 +37,10 @@ class CrossTenantAccessError(DomainError):
 class RateLimitExceededError(DomainError):
     code = "rate-limit-exceeded"
     http_status = 429
+
+
+class VectorStoreUnavailableError(DomainError):
+    """The vector store could not perform or confirm an operation."""
+
+    code = "vector-store-unavailable"
+    http_status = 503

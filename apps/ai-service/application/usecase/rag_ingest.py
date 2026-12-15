@@ -19,7 +19,7 @@ from domain.model.rag import RagDocument
 from domain.model.tenant import UserContext
 from domain.port.embedder import Embedder
 from domain.port.pii_filter import PiiFilter
-from domain.port.vector_store import VectorStore
+from domain.port.vector_store import CollectionErasure, VectorStore
 
 #: Licences cleared for indexing (ADR 0046). `tenant-owned` covers the client's
 #: own quality records; the others are public texts whose reuse is granted.
@@ -140,9 +140,13 @@ class RagIngestUseCase:
         indexed = self._store.upsert(user.tenant.tenant_id, fragments, embeddings)
         return IngestResult(len(sources), indexed, skipped)
 
-    def forget_tenant(self, user: UserContext) -> None:
-        """RGPD art. 17 — drop the whole tenant collection."""
-        self._store.delete_collection(user.tenant.tenant_id)
+    def forget_tenant(self, user: UserContext) -> CollectionErasure:
+        """RGPD art. 17 — drop the whole tenant collection.
+
+        Returns what the store observed; raises `VectorStoreUnavailableError`
+        when the erasure cannot be confirmed.
+        """
+        return self._store.delete_collection(user.tenant.tenant_id)
 
 
 def _chunk(text: str) -> list[str]:

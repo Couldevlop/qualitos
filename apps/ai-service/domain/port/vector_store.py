@@ -2,9 +2,25 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from uuid import UUID
 
 from domain.model.rag import RagDocument
+
+
+@dataclass(frozen=True)
+class CollectionErasure:
+    """What the store observed when erasing a tenant's collection.
+
+    `existed` says whether there was anything to erase; the absence of the
+    collection AFTERWARDS is what the adapter guarantees by returning at all.
+    An adapter that cannot establish it raises `VectorStoreUnavailableError`
+    instead of returning: an erasure certificate must not assert a deletion
+    nobody checked.
+    """
+
+    collection: str
+    existed: bool
 
 
 class VectorStore(ABC):
@@ -42,5 +58,9 @@ class VectorStore(ABC):
         """Search the tenant's collection. Returns (doc, score) pairs."""
 
     @abstractmethod
-    def delete_collection(self, tenant_id: UUID) -> None:
-        """Tenant offboarding (GDPR right-to-erasure)."""
+    def delete_collection(self, tenant_id: UUID) -> CollectionErasure:
+        """Tenant offboarding (GDPR right-to-erasure).
+
+        Returns only once the collection is verifiably gone; raises
+        `VectorStoreUnavailableError` when that cannot be established.
+        """

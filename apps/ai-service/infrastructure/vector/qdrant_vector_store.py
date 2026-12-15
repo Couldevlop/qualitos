@@ -10,7 +10,8 @@ from datetime import datetime, timezone
 from uuid import UUID
 
 from domain.model.rag import RagDocument
-from domain.port.vector_store import VectorStore
+from domain.model.errors import VectorStoreUnavailableError
+from domain.port.vector_store import CollectionErasure, VectorStore
 from .in_memory_vector_store import InMemoryVectorStore
 
 
@@ -116,12 +117,26 @@ class QdrantVectorStore(VectorStore):
             out.append((doc, float(h.score)))
         return out
 
-    def delete_collection(self, tenant_id: UUID) -> None:
+    def delete_collection(self, tenant_id: UUID) -> CollectionErasure:
+        # Without a reachable Qdrant client, nothing can be said about the
+        # collection held by the server: answering "deleted" from the in-memory
+        # fallback would put an unverified erasure in a certificate.
         if self._client is None:
-            self._fallback.delete_collection(tenant_id)
-            return
+            raise VectorStoreUnavailableError(
+                "Qdrant client unavailable: the tenant collection cannot be erased"
+            )
         coll = _collection_name(tenant_id)
-        try:  # pragma: no cover
-            self._client.delete_collection(coll)  # type: ignore[union-attr]
-        except Exception:
-            pass
+        try:
+            existed = bool(self._client.collection_exists(coll))  # type: ignore[union-attr]
+            if existed:
+                self._client.delete_collection(coll)  # type: ignore[union-attr]
+            still_there = bool(self._client.collection_exists(coll))  # type: ignore[union-attr]
+        except Exception as exc:
+            raise VectorStoreUnavailableError(
+                f"Qdrant refused or failed to erase collection {coll}: {type(exc).__name__}"
+            ) from exc
+        if still_there:
+            raise VectorStoreUnavailableError(
+                f"Qdrant collection {coll} still exists after deletion"
+            )
+        return CollectionErasure(collection=coll, existed=existed)

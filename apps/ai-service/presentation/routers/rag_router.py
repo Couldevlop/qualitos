@@ -8,10 +8,12 @@ from application.usecase.rag_query import RagQueryRequest
 from domain.model.errors import (
     PromptInjectionError,
     ProviderUnavailableError,
+    VectorStoreUnavailableError,
 )
 from domain.model.tenant import UserContext
 from presentation.container import Container
 from presentation.schemas.rag import (
+    RagCollectionErasureSchema,
     RagDocumentSchema,
     RagIngestRequestSchema,
     RagIngestResponseSchema,
@@ -97,4 +99,26 @@ def ingest(
         documents_read=result.documents_read,
         fragments_indexed=result.fragments_indexed,
         skipped_empty=result.skipped_empty,
+    )
+
+
+@router.delete(
+    "/collection",
+    response_model=RagCollectionErasureSchema,
+    summary="Erase the caller's tenant corpus (end of contract, GDPR art. 17)",
+)
+def forget(user: UserContext = Depends(current_user)) -> RagCollectionErasureSchema:
+    """Drop the whole collection of the tenant named by the validated token.
+
+    The tenant is never read from a path or a body (§18.2 #2): a caller can only
+    erase the corpus it is authenticated for. The answer is 200 only once the
+    store has confirmed the collection is gone, because the end-of-contract
+    certificate quotes it; otherwise 503.
+    """
+    try:
+        erasure = _container.rag_ingest().forget_tenant(user)
+    except VectorStoreUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return RagCollectionErasureSchema(
+        collection=erasure.collection, deleted=True, existed=erasure.existed
     )
