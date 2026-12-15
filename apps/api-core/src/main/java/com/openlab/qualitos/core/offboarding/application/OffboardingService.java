@@ -199,7 +199,11 @@ public class OffboardingService {
                     "Fin de contrat : effacement confirme (" + offboarding.tenantName() + ")", null);
         }
         if (!offboarding.stepDone(Offboarding.Step.QUALITY_ENGINE)) {
-            OffboardingPorts.PurgeJob job = engine.startPurge(tenantId);
+            // Un effacement du moteur encore en cours (ou fini) n'est pas relancé :
+            // le moteur refuserait, et la reprise des autres étapes avec lui.
+            OffboardingPorts.PurgeJob job = engine.purgeJob(tenantId)
+                    .filter(j -> j.status() != OffboardingPorts.JobStatus.FAILED)
+                    .orElseGet(() -> engine.startPurge(tenantId));
             if (job.status() == OffboardingPorts.JobStatus.DONE) {
                 offboarding.recordStep(Offboarding.Step.QUALITY_ENGINE,
                         new StepReport(job.counts(), job.ragCollection(), job.finishedAt()));

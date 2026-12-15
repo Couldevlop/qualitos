@@ -296,6 +296,28 @@ class OffboardingServiceTest {
     }
 
     @Test
+    void a_resume_does_not_restart_an_engine_purge_still_running_but_restarts_a_failed_one() {
+        exportedAndReady();
+        when(engine.startPurge(TENANT)).thenReturn(purgeJob(OffboardingPorts.JobStatus.RUNNING));
+        when(accounts.erase(TENANT)).thenThrow(new RemoteServiceException("keycloak indisponible"));
+        Instant now = T0.plus(Duration.ofDays(30));
+        assertThatThrownBy(() -> service(now).startPurge(TENANT, "Acme")).isInstanceOf(RemoteServiceException.class);
+
+        org.mockito.Mockito.reset(accounts);
+        when(accounts.erase(TENANT)).thenReturn(new OffboardingPorts.AccountsErasure(1, 0));
+        when(engine.purgeJob(TENANT)).thenReturn(Optional.of(purgeJob(OffboardingPorts.JobStatus.RUNNING)));
+        Offboarding resumed = service(now).startPurge(TENANT, "Acme");
+        assertThat(resumed.stepDone(Offboarding.Step.IDENTITY)).isTrue();
+        assertThat(resumed.status()).isEqualTo(Offboarding.Status.PURGING);
+        verify(engine, times(1)).startPurge(TENANT);
+
+        when(engine.purgeJob(TENANT)).thenReturn(Optional.of(purgeJob(OffboardingPorts.JobStatus.FAILED)));
+        when(engine.startPurge(TENANT)).thenReturn(purgeJob(OffboardingPorts.JobStatus.DONE));
+        assertThat(service(now).startPurge(TENANT, "Acme").status()).isEqualTo(Offboarding.Status.PURGED);
+        verify(engine, times(2)).startPurge(TENANT);
+    }
+
+    @Test
     void the_purge_and_the_certificate_without_an_offboarding_are_not_found() {
         assertThatThrownBy(() -> service(T0).startPurge(TENANT, "Acme"))
                 .isInstanceOf(OffboardingNotFoundException.class);
