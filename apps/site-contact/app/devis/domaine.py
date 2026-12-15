@@ -27,7 +27,6 @@ OFFRES = {
     "groupe": "Offre Groupe — ETI multi-sites",
     "cabinet": "Console Cabinet — cabinets de conseil QSE",
     "petites": "Espace géré par votre cabinet — petites structures",
-    "indecis": "Je ne sais pas encore",
 }
 
 TYPES_ORGANISATION = {
@@ -106,7 +105,6 @@ DEPLOIEMENTS = {
     "heberge": "Service hébergé",
     "infrastructure": "Sur votre infrastructure",
     "hybride": "Hybride",
-    "indecis": "Je ne sais pas encore",
 }
 
 REPRISES = {

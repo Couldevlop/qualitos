@@ -404,7 +404,9 @@ le script : il remplace le secret.
 ### 9.5 Umami : premier accès
 
 1. Ouvrir `https://stats.qualitos.fr` et se connecter avec le compte par défaut
-   d'Umami ; **changer son mot de passe immédiatement** : il est public.
+   d'Umami, `admin` / `umami` (créé par sa première migration,
+   `prisma/migrations/01_init`) ; **changer son mot de passe immédiatement** :
+   il est public.
 2. Déclarer le site, domaine `qualitos.fr`. Umami lui attribue un identifiant.
 3. Le publier pour le site :
 

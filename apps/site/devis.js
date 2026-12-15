@@ -228,6 +228,7 @@
           retour.hidden = true;
           return;
         }
+        if (reponse.statut === 400) demandeJeton();
         if (reponse.statut >= 400 && reponse.statut < 500) {
           dire(reponse.corps.message || 'La demande n’a pas été acceptée.');
           retour.focus();

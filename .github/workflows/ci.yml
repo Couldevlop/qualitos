@@ -600,10 +600,12 @@ jobs:
             '
 
   # ---------------------------------------------------------------------------
-  # Tests du formulaire de contact du site (apps/site-contact). Il est PUBLIC et
-  # SANS AUTHENTIFICATION : c'est précisément le genre de service dont une
-  # régression ne se voit pas — un piège à robots qui cesse de piéger, une
-  # limite de débit qui laisse tout passer, une injection d'en-tête qui rouvre.
+  # Tests des formulaires du site (apps/site-contact). La demande de démonstration
+  # et le devis sont PUBLICS et SANS AUTHENTIFICATION : c'est précisément le
+  # genre de service dont une régression ne se voit pas — un piège à robots qui
+  # cesse de piéger, une limite de débit qui laisse tout passer, une injection
+  # d'en-tête qui rouvre. La page d'administration (ADR 0163) y ajoute deux
+  # facteurs, un verrou et des sessions, testés ici aussi.
   # ---------------------------------------------------------------------------
   site-contact-tests:
     name: Formulaire de contact (pytest)

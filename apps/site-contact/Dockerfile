@@ -1,11 +1,13 @@
 # syntax=docker/dockerfile:1.7
 #
-# Formulaire de contact du site : un service, une route.
+# Formulaires du site : demande de démonstration, demande de devis, et la page
+# d'administration qui consulte les demandes de devis (ADR 0163).
 #
-# Il est public et sans authentification. Tout ce qu'il ne fait pas — base de
-# données, session, fichier, page de documentation — est une surface qu'il
-# n'offre pas. C'est pourquoi il vit à part de l'API du produit plutôt que d'y
-# ajouter une adresse ouverte.
+# La demande de démonstration est publique, sans authentification et sans base.
+# Le devis et l'administration n'existent que si leur base et leur compte sont
+# configurés ; la page d'administration exige mot de passe ET code TOTP. Le
+# service vit à part de l'API du produit plutôt que d'y ajouter une adresse
+# ouverte.
 #
 # BASE CHAINGUARD, MÊME MOTIF QUE apps/ai-service (CLAUDE.md §10.2 autorise
 # « distroless OU Chainguard »), et pour une raison mesurée plutôt que par
