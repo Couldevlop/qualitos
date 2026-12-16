@@ -17,16 +17,34 @@ Aucun logo client, aucun témoignage, aucun chiffre de référence client : il n
 pas. Les valeurs chiffrées affichées sont des **cibles de spécification** du produit,
 et la page le dit à chaque fois.
 
-## Le formulaire de contact
+## Les formulaires
 
-Il n'y a pas encore de serveur. `site.js` lit `data-endpoint` sur le formulaire :
+Deux formulaires, reçus par le service `apps/site-contact` :
 
-- **endpoint renseigné** → envoi `POST` en JSON, message de confirmation dans la page ;
-- **endpoint vide** (cas actuel) → le formulaire compose un courriel vers
-  `contact@qualitos.fr` avec les champs saisis et ouvre le client de messagerie.
+- **« Demander une démonstration »** (`index.html`, `#formulaire-contact`, `site.js`) →
+  `POST /api/contact`. Le service envoie un courriel et ne conserve rien.
+- **« Demander un devis »** (`devis.html`, `devis.js`, ADR 0164) → `POST /api/contact/devis`.
+  Chaque bouton « Demander un devis » des offres y mène avec `?offre=<clé>` (clé du
+  panneau `offres-<clé>`), qui présélectionne l'offre. Le service conserve la demande et
+  envoie un courriel de synthèse ; l'équipe la consulte sur la page d'administration du
+  site, qui n'est liée depuis aucune page.
 
-Dans les deux cas le bouton fait quelque chose. Un formulaire qui ne part nulle part
-est pire que pas de formulaire.
+Les listes de `devis.html` sont celles de `apps/site-contact/app/devis/domaine.py`, qui
+refuse toute autre valeur : une option ajoutée d'un côté doit l'être de l'autre.
+
+Si le service ne répond pas, chaque formulaire ouvre la messagerie du visiteur avec la
+demande déjà rédigée : rien de ce qui a été écrit n'est perdu.
+
+## Les offres
+
+Le bloc entre `<!-- TARIFS:DEBUT` et `<!-- TARIFS:FIN -->` est généré : le régénérer
+plutôt que le retoucher, y compris pour les liens « Demander un devis ».
+
+## La mesure d'audience
+
+`audience.js` charge le script d'Umami servi par le domaine lui-même (`/script.js`), avec
+l'identifiant publié sous `/audience/identifiant` par la ConfigMap `site-audience`.
+Sans elle, rien n'est chargé ni mesuré. Aucun cookie ; « Do Not Track » respecté.
 
 ## Les images
 

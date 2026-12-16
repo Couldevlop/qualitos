@@ -339,3 +339,106 @@ kubectl -n qualitos-site logs deployment/site --tail=50
 Le repli reste en place côté navigateur : si le service ne répond pas, le
 formulaire ouvre la messagerie du visiteur avec la demande déjà rédigée. Rien de
 ce qui a été écrit n'est perdu.
+
+---
+
+## 9. Questionnaire de devis, administration et audience (ADR 0164)
+
+Tout ce qui suit est **facultatif pour le site** : sans ces secrets, `deploy.sh` le
+dit et continue ; le questionnaire de devis répond « indisponible » et la page
+d'administration n'existe pas. Le formulaire de démonstration n'en dépend pas.
+
+### 9.1 DNS
+
+Un enregistrement `A` **`stats.qualitos.fr`** vers le nœud, chez OVH, comme pour
+`qualitos.fr` (§1). Le certificat du sous-domaine est demandé par cert-manager à
+l'application de `audience-et-donnees.yaml`.
+
+### 9.2 Secrets, sur le nœud
+
+Les mots de passe sont tirés au hasard sur le nœud et ne sont jamais saisis ni
+affichés. En hexadécimal : le mot de passe d'Umami entre dans une adresse
+`postgresql://`, où un caractère spécial casserait la lecture.
+
+```bash
+kubectl -n qualitos-site create secret generic site-postgres \
+  --from-literal=POSTGRES_PASSWORD="$(openssl rand -hex 32)" \
+  --from-literal=SITE_CONTACT_PG_MOT_DE_PASSE="$(openssl rand -hex 32)" \
+  --from-literal=UMAMI_PG_MOT_DE_PASSE="$(openssl rand -hex 32)"
+
+kubectl -n qualitos-site create secret generic site-umami \
+  --from-literal=APP_SECRET="$(openssl rand -hex 32)"
+```
+
+Le secret `site-postgres` n'est lu qu'au **premier** démarrage de la base, qui crée
+les deux bases et leurs comptes. Le changer ensuite ne change pas les mots de passe
+déjà en base.
+
+### 9.3 Le compte d'administration
+
+Le titulaire le crée lui-même, et personne d'autre ne connaît son mot de passe :
+
+```bash
+python -m pip install argon2-cffi pyotp qrcode
+python apps/site-contact/outils/compte_admin.py --identifiant <identifiant choisi> --creer
+```
+
+Le script demande le mot de passe deux fois sans l'afficher, montre une seule fois
+le QR code à scanner dans l'application d'authentification, puis crée le secret
+`site-admin` (identifiant, empreinte Argon2id, secret TOTP) sans rien laisser dans
+l'historique du shell. Ensuite :
+
+```bash
+kubectl -n qualitos-site rollout restart deployment/site-contact
+```
+
+La page est à `https://qualitos.fr/api/contact/admin/connexion`. Elle n'est liée
+depuis aucune page du site. Pour changer de mot de passe ou de téléphone, relancer
+le script : il remplace le secret.
+
+### 9.4 Durée de conservation des demandes de devis
+
+**À fixer par le responsable du traitement** : `DEVIS_CONSERVATION_JOURS` dans
+`infra/k8s/site/site.yaml`, en jours. Vide, aucune demande n'est effacée.
+
+### 9.5 Umami : premier accès
+
+1. Ouvrir `https://stats.qualitos.fr` et se connecter avec le compte par défaut
+   d'Umami, `admin` / `umami` (créé par sa première migration,
+   `prisma/migrations/01_init`) ; **changer son mot de passe immédiatement** :
+   il est public.
+2. Déclarer le site, domaine `qualitos.fr`. Umami lui attribue un identifiant.
+3. Le publier pour le site :
+
+   ```bash
+   kubectl -n qualitos-site create configmap site-audience \
+     --from-literal=identifiant=<identifiant du site dans Umami>
+   ```
+
+   Le pod du site voit la ConfigMap en une à deux minutes, sans redémarrage.
+   `https://qualitos.fr/audience/identifiant` doit alors répondre l'identifiant.
+
+Les visites par pays, par jour et par mois se lisent sur la page du site dans ce
+tableau de bord, en choisissant la période. La page d'administration du site y
+renvoie.
+
+### 9.6 Vérifications
+
+```bash
+# Le questionnaire est ouvert (400 attendu : pas de jeton).
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://qualitos.fr/api/contact/devis \
+  -H 'Content-Type: application/json' -d '{}'
+# L'administration existe et n'est pas indexable.
+curl -sI https://qualitos.fr/api/contact/admin/connexion | grep -iE 'x-robots-tag|content-security'
+# Le script d'audience est servi par le domaine.
+curl -sI https://qualitos.fr/script.js | head -1
+```
+
+| Symptôme | Cause la plus probable |
+| --- | --- |
+| Le devis répond **503** | secret `site-postgres` absent, ou base pas encore prête |
+| `404` sur `/api/contact/admin/connexion` | secret `site-admin` absent ou incomplet — le service le dit au démarrage |
+| Connexion « Trop de tentatives » | verrou de 15 minutes après 5 échecs (1 heure après 20 pour le compte) |
+| Code refusé alors qu'il est juste | heure du téléphone décalée de plus de 30 s, ou code déjà utilisé : attendre le suivant |
+| Aucune visite dans Umami | ConfigMap `site-audience` absente, ou identifiant différent de celui du site déclaré |
+

@@ -15,11 +15,23 @@ from dataclasses import dataclass
 from email.message import EmailMessage
 from typing import Protocol
 
-from .domaine import Demande
+class Courrier(Protocol):
+    """Ce qu'un message doit savoir dire de lui-même pour partir.
+
+    La demande de démonstration et la demande de devis le savent toutes deux :
+    le relais n'a pas à connaître la différence.
+    """
+
+    nom: str
+    courriel: str
+
+    def sujet(self) -> str: ...
+
+    def corps(self) -> str: ...
 
 
 class Expediteur(Protocol):
-    def envoie(self, demande: Demande) -> None: ...
+    def envoie(self, demande: Courrier) -> None: ...
 
 
 class EnvoiImpossible(RuntimeError):
@@ -71,7 +83,7 @@ class ReglagesSmtp:
         )
 
 
-def compose(demande: Demande, reglages: ReglagesSmtp) -> EmailMessage:
+def compose(demande: Courrier, reglages: ReglagesSmtp) -> EmailMessage:
     message = EmailMessage()
     message["Subject"] = demande.sujet()
 
@@ -90,7 +102,7 @@ class ExpediteurSmtp:
     def __init__(self, reglages: ReglagesSmtp) -> None:
         self._reglages = reglages
 
-    def envoie(self, demande: Demande) -> None:
+    def envoie(self, demande: Courrier) -> None:
         r = self._reglages
         message = compose(demande, r)
         contexte = ssl.create_default_context()

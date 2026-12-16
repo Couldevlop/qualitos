@@ -600,15 +600,32 @@ jobs:
             '
 
   # ---------------------------------------------------------------------------
-  # Tests du formulaire de contact du site (apps/site-contact). Il est PUBLIC et
-  # SANS AUTHENTIFICATION : c'est précisément le genre de service dont une
-  # régression ne se voit pas — un piège à robots qui cesse de piéger, une
-  # limite de débit qui laisse tout passer, une injection d'en-tête qui rouvre.
+  # Tests des formulaires du site (apps/site-contact). La demande de démonstration
+  # et le devis sont PUBLICS et SANS AUTHENTIFICATION : c'est précisément le
+  # genre de service dont une régression ne se voit pas — un piège à robots qui
+  # cesse de piéger, une limite de débit qui laisse tout passer, une injection
+  # d'en-tête qui rouvre. La page d'administration (ADR 0164) y ajoute deux
+  # facteurs, un verrou et des sessions, testés ici aussi.
   # ---------------------------------------------------------------------------
   site-contact-tests:
     name: Formulaire de contact (pytest)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+
+    # Le questionnaire de devis et l'administration écrivent dans PostgreSQL
+    # (ADR 0164). Leurs adaptateurs se testent contre une vraie base, de la même
+    # version que celle du namespace qualitos-site : une doublure de curseur
+    # ferait passer la couverture sans rien prouver des requêtes.
+    services:
+      postgres:
+        image: postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
+        env:
+          POSTGRES_PASSWORD: essai
+          POSTGRES_DB: essai
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
 
     steps:
       - name: Checkout
@@ -618,7 +635,7 @@ jobs:
       # l'interpréteur testé est celui qui sera livré.
       - name: Tests (dans l'image de base du runtime)
         run: |
-          docker run --rm --user root --entrypoint /bin/sh             -v "$PWD/apps/site-contact:/src:ro"             cgr.dev/chainguard/python:latest-dev@sha256:79cf63d11b9c9b0858e6b73eeff5a80d258ee590b99407cb4dd4690a90b257fc -c '
+          docker run --rm --user root --entrypoint /bin/sh --network host             -e SITE_PG_TEST_HOTE=127.0.0.1 -e SITE_PG_TEST_PORT=5432             -v "$PWD/apps/site-contact:/src:ro"             cgr.dev/chainguard/python:latest-dev@sha256:79cf63d11b9c9b0858e6b73eeff5a80d258ee590b99407cb4dd4690a90b257fc -c '
               set -eu
               python -V
               mkdir -p /w && cd /w && cp -r /src/. . && rm -rf .pytest_cache

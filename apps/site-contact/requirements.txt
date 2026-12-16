@@ -17,3 +17,18 @@ starlette==1.10.0
 # de fichier de configuration. Chaque paquet retiré est une CVE qu'on n'aura
 # pas à traiter.
 uvicorn==0.54.0
+
+# Questionnaire de devis et administration du site (ADR 0164).
+#
+# psycopg avec ses roues binaires : l'étage d'exécution n'a ni compilateur ni
+# libpq, et --only-binary=:all: (Dockerfile) refuse toute compilation.
+psycopg==3.3.10
+psycopg-binary==3.3.10
+# Argon2id, l'empreinte du mot de passe d'administration. argon2-cffi-bindings
+# et cffi sont tirés par lui et publiés en roues pour la mineure servie.
+argon2-cffi==25.1.0
+argon2-cffi-bindings==26.2.0
+cffi==2.1.1
+pycparser==3.12
+# TOTP (RFC 6238), le second facteur obligatoire. Pur Python, sans dépendance.
+pyotp==2.12.5

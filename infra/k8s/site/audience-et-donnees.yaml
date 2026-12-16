@@ -1,0 +1,274 @@
+# =============================================================================
+# qualitos.fr — la base du site et la mesure d'audience (ADR 0164).
+#
+#   - site-postgres : UNE petite instance PostgreSQL, deux bases et deux
+#     comptes séparés — `site_contact` (demandes de devis, sécurité de la page
+#     d'administration) et `umami` (mesure d'audience). Aucun des deux comptes
+#     ne lit la base de l'autre.
+#   - umami : mesure d'audience auto-hébergée, sans cookie, sans conservation
+#     de l'adresse IP. Son script et sa collecte sont servis par qualitos.fr
+#     lui-même (/script.js, /api/send) : la politique de contenu du site reste
+#     « 'self' ». Son tableau de bord est sur stats.qualitos.fr.
+#
+# Appliqué par infra/k8s/site/deploy.sh SEULEMENT si les secrets site-postgres
+# et site-umami existent : sans eux, le site et le formulaire de démonstration
+# se déploient comme avant, et ce fichier attend.
+#
+# Prérequis du sous-domaine du tableau de bord : un enregistrement DNS
+# stats.qualitos.fr vers le nœud (cf. docs/runbooks/site-qualitos-fr.md).
+# =============================================================================
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: site-postgres-data
+  namespace: qualitos-site
+  labels: { app: site-postgres }
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: site-postgres-init
+  namespace: qualitos-site
+data:
+  # Exécuté UNE SEULE FOIS, au premier démarrage sur un volume vide. Les mots
+  # de passe viennent du secret site-postgres, passés à psql en variables :
+  # ils n'apparaissent ni dans ce fichier ni dans la ligne de commande.
+  init.sh: |
+    #!/bin/sh
+    set -eu
+    psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres \
+      -v contact_mdp="$SITE_CONTACT_PG_MOT_DE_PASSE" \
+      -v umami_mdp="$UMAMI_PG_MOT_DE_PASSE" <<'SQL'
+    CREATE ROLE site_contact LOGIN PASSWORD :'contact_mdp';
+    CREATE DATABASE site_contact OWNER site_contact;
+    REVOKE ALL ON DATABASE site_contact FROM PUBLIC;
+    CREATE ROLE umami LOGIN PASSWORD :'umami_mdp';
+    CREATE DATABASE umami OWNER umami;
+    REVOKE ALL ON DATABASE umami FROM PUBLIC;
+    SQL
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: site-postgres
+  namespace: qualitos-site
+  labels: { app: site-postgres }
+spec:
+  replicas: 1
+  # Un volume ReadWriteOnce : deux pods ne peuvent pas coexister.
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: site-postgres }
+  template:
+    metadata:
+      labels: { app: site-postgres }
+    spec:
+      # Même choix que infra/k8s/deps/10-postgres.yaml : l'UID 70 de l'image
+      # alpine dès le départ, l'entrypoint saute alors son chown.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: postgres
+          # Même version que la base de la plateforme, épinglée par empreinte.
+          image: postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
+          imagePullPolicy: IfNotPresent
+          ports: [{ name: postgres, containerPort: 5432 }]
+          envFrom:
+            - secretRef: { name: site-postgres }
+          env:
+            - { name: POSTGRES_USER, value: postgres }
+            - { name: POSTGRES_DB, value: postgres }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: init, mountPath: /docker-entrypoint-initdb.d }
+            # Système de fichiers racine en lecture seule : la socket et les
+            # fichiers temporaires vont dans des volumes éphémères.
+            - { name: run, mountPath: /var/run/postgresql }
+            - { name: tmp, mountPath: /tmp }
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d postgres"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d postgres"]
+            initialDelaySeconds: 45
+            periodSeconds: 20
+            failureThreshold: 6
+          resources:
+            # Quelques demandes de devis par jour et les visites du site : très
+            # peu. Les bornes protègent la préproduction, sur la même machine.
+            requests: { cpu: 20m, memory: 96Mi }
+            limits:   { cpu: 500m, memory: 384Mi }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: site-postgres-data }
+        - name: init
+          configMap: { name: site-postgres-init, defaultMode: 0755 }
+        - { name: run, emptyDir: {} }
+        - { name: tmp, emptyDir: {} }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: site-postgres
+  namespace: qualitos-site
+spec:
+  selector: { app: site-postgres }
+  ports: [{ name: postgres, port: 5432, targetPort: postgres }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: umami
+  namespace: qualitos-site
+  labels: { app: umami }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: umami }
+  template:
+    metadata:
+      labels: { app: umami }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        # 1001 = l'utilisateur `nextjs` créé par le Dockerfile officiel d'Umami.
+        runAsUser: 1001
+        runAsGroup: 1001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: umami
+          # Image officielle, publiée sur GitHub Packages par le projet Umami
+          # (la v3 ne fonctionne qu'avec PostgreSQL). Étiquette ET empreinte :
+          # l'étiquette se lit, l'empreinte garantit ce qui tourne.
+          image: ghcr.io/umami-software/umami:3.5.1@sha256:3a7d6bc4a873db874c0674fd38cddb2507d416dc7beccacd19e2d196d02222a0
+          imagePullPolicy: IfNotPresent
+          ports: [{ name: http, containerPort: 3000 }]
+          env:
+            - name: UMAMI_PG_MOT_DE_PASSE
+              valueFrom: { secretKeyRef: { name: site-postgres, key: UMAMI_PG_MOT_DE_PASSE } }
+            - name: DATABASE_URL
+              value: postgresql://umami:$(UMAMI_PG_MOT_DE_PASSE)@site-postgres:5432/umami
+            - name: APP_SECRET
+              valueFrom: { secretKeyRef: { name: site-umami, key: APP_SECRET } }
+            # Aucun envoi de télémétrie vers les serveurs du projet Umami.
+            - { name: DISABLE_TELEMETRY, value: "1" }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            # COLLECT_API_ENDPOINT n'est PAS posé : sinon le démarrage réécrit
+            # public/script.js, impossible sur une racine en lecture seule.
+            - { name: tmp, mountPath: /tmp }
+            - { name: cache, mountPath: /app/.next/cache }
+          readinessProbe:
+            httpGet: { path: /api/heartbeat, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /api/heartbeat, port: http }
+            # Le premier démarrage applique les migrations de la base.
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            requests: { cpu: 20m, memory: 160Mi }
+            limits:   { cpu: 500m, memory: 512Mi }
+      volumes:
+        - { name: tmp, emptyDir: {} }
+        - { name: cache, emptyDir: {} }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: umami
+  namespace: qualitos-site
+spec:
+  selector: { app: umami }
+  ports: [{ name: http, port: 80, targetPort: http }]
+---
+# Le script et la collecte, servis par qualitos.fr. Deux chemins EXACTS, sans
+# réécriture : une règle à expression régulière changerait la façon dont
+# l'hôte entier est apparié. La politique de contenu du site est reposée ici,
+# comme sur toute ingress de cet hôte : sinon celle, globale, du contrôleur
+# partagé l'emporterait.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: qualitos-site-audience
+  namespace: qualitos-site
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: 16k
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      more_set_headers "Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [qualitos.fr]
+      secretName: qualitos-fr-tls
+  rules:
+    - host: qualitos.fr
+      http:
+        paths:
+          - path: /script.js
+            pathType: Exact
+            backend:
+              service: { name: umami, port: { name: http } }
+          - path: /api/send
+            pathType: Exact
+            backend:
+              service: { name: umami, port: { name: http } }
+---
+# Le tableau de bord, sur son propre sous-domaine : l'image officielle ne se
+# sert pas sous un sous-chemin (BASE_PATH est fixé à la construction de
+# l'image). Certificat propre, pour qu'un retard de DNS sur stats ne gêne
+# jamais celui de qualitos.fr.
+#
+# La politique de contenu reposée ici est CELLE QU'UMAMI POSE LUI-MÊME
+# (src/lib/csp.ts, v3.5.1), reprise telle quelle : la politique globale du
+# contrôleur, faite pour d'autres projets, l'écraserait sinon et casserait
+# l'interface. Seul frame-ancestors est resserré.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: stats-qualitos-fr
+  namespace: qualitos-site
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-body-size: 1m
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      more_set_headers "Content-Security-Policy: default-src 'self'; img-src 'self' https: data: blob:; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https:; frame-src 'self' http: https:; frame-ancestors 'none'";
+      more_set_headers "X-Robots-Tag: noindex, nofollow";
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [stats.qualitos.fr]
+      secretName: stats-qualitos-fr-tls
+  rules:
+    - host: stats.qualitos.fr
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: umami, port: { name: http } }
