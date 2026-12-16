@@ -21,7 +21,7 @@ MOT_DE_PASSE = "phrase de passe longue"
 
 
 class Banc:
-    def __init__(self, stats="https://stats.qualitos.fr"):
+    def __init__(self, stats="https://stats.qualitos.openlabconsulting.com"):
         self.horloge = HorlogeUtc()
         self.depot = DepotDevisMemoire()
         self.securite = DepotSecuriteMemoire()
@@ -199,7 +199,7 @@ def test_la_liste_montre_les_demandes_et_le_lien_vers_l_audience(banc):
     banc.connecte()
     r = banc.client.get(f"{PREFIXE}/")
     assert "Fonderie du Nord" in r.text
-    assert 'href="https://stats.qualitos.fr"' in r.text
+    assert 'href="https://stats.qualitos.openlabconsulting.com"' in r.text
     assert "1 demande(s)" in r.text
 
 

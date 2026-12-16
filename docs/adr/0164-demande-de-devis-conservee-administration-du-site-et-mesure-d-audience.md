@@ -122,7 +122,7 @@ dans Umami n'existe qu'après sa déclaration : il est publié par une ConfigMap
 (`site-audience`) sous `/audience/identifiant`, lu par `audience.js` ; absent, rien n'est
 chargé.
 
-Le tableau de bord est sur **stats.qualitos.fr** : l'image officielle ne se sert pas sous
+Le tableau de bord est sur **stats.qualitos.openlabconsulting.com**, nom d'hôte distinct de qualitos.fr (la zone de qualitos.fr n'est pas administrable, celle d'openlabconsulting.com l'est chez Cloudflare) : l'image officielle ne se sert pas sous
 un sous-chemin (`BASE_PATH` est fixé à la construction de l'image). Les visites par pays,
 par jour et par mois se lisent sur la page du site dans ce tableau de bord, en choisissant
 la période.
@@ -140,7 +140,7 @@ Mots de passe dans le secret `site-postgres`, jamais dans le dépôt. Les tables
   après la déclaration du site dans Umami, la ConfigMap `site-audience`
   (`docs/runbooks/site-qualitos-fr.md`, §9). `deploy.sh` n'applique la base et Umami
   qu'une fois leurs secrets présents.
-- Un enregistrement DNS `stats.qualitos.fr` est nécessaire au tableau de bord.
+- Un enregistrement DNS `stats.qualitos.openlabconsulting.com` (zone Cloudflare d'openlabconsulting.com) est nécessaire au tableau de bord.
 - Au premier accès au tableau de bord, le compte par défaut d'Umami doit être changé
   aussitôt : il est connu de tous.
 - La durée de conservation des demandes reste **à décider** (§2).
