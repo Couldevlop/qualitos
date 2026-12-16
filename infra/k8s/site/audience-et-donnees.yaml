@@ -8,14 +8,15 @@
 #   - umami : mesure d'audience auto-hébergée, sans cookie, sans conservation
 #     de l'adresse IP. Son script et sa collecte sont servis par qualitos.fr
 #     lui-même (/script.js, /api/send) : la politique de contenu du site reste
-#     « 'self' ». Son tableau de bord est sur stats.qualitos.fr.
+#     « 'self' ». Son tableau de bord est sur stats.qualitos.openlabconsulting.com.
 #
 # Appliqué par infra/k8s/site/deploy.sh SEULEMENT si les secrets site-postgres
 # et site-umami existent : sans eux, le site et le formulaire de démonstration
 # se déploient comme avant, et ce fichier attend.
 #
-# Prérequis du sous-domaine du tableau de bord : un enregistrement DNS
-# stats.qualitos.fr vers le nœud (cf. docs/runbooks/site-qualitos-fr.md).
+# Prérequis du tableau de bord : un enregistrement DNS
+# stats.qualitos.openlabconsulting.com vers le nœud, dans la zone Cloudflare
+# d'openlabconsulting.com (cf. docs/runbooks/site-qualitos-fr.md).
 # =============================================================================
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -238,8 +239,8 @@ spec:
             backend:
               service: { name: umami, port: { name: http } }
 ---
-# Le tableau de bord, sur son propre sous-domaine : l'image officielle ne se
-# sert pas sous un sous-chemin (BASE_PATH est fixé à la construction de
+# Le tableau de bord, sur son propre nom d'hôte, distinct de qualitos.fr :
+# l'image officielle ne se sert pas sous un sous-chemin (BASE_PATH est fixé à la construction de
 # l'image). Certificat propre, pour qu'un retard de DNS sur stats ne gêne
 # jamais celui de qualitos.fr.
 #
@@ -250,7 +251,7 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: stats-qualitos-fr
+  name: qualitos-site-stats
   namespace: qualitos-site
   annotations:
     nginx.ingress.kubernetes.io/ssl-redirect: "true"
@@ -262,10 +263,10 @@ metadata:
 spec:
   ingressClassName: nginx
   tls:
-    - hosts: [stats.qualitos.fr]
-      secretName: stats-qualitos-fr-tls
+    - hosts: [stats.qualitos.openlabconsulting.com]
+      secretName: qualitos-site-stats-tls
   rules:
-    - host: stats.qualitos.fr
+    - host: stats.qualitos.openlabconsulting.com
       http:
         paths:
           - path: /

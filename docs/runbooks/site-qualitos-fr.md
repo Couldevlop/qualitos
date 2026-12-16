@@ -350,8 +350,9 @@ d'administration n'existe pas. Le formulaire de démonstration n'en dépend pas.
 
 ### 9.1 DNS
 
-Un enregistrement `A` **`stats.qualitos.fr`** vers le nœud, chez OVH, comme pour
-`qualitos.fr` (§1). Le certificat du sous-domaine est demandé par cert-manager à
+Un enregistrement `A` **`stats.qualitos.openlabconsulting.com`** vers le nœud (`62.238.11.20`),
+dans la zone Cloudflare d'`openlabconsulting.com`, en « DNS only » (sans proxy),
+comme pour la préprod. Le certificat de ce nom est demandé par cert-manager à
 l'application de `audience-et-donnees.yaml`.
 
 ### 9.2 Secrets, sur le nœud
@@ -403,7 +404,7 @@ le script : il remplace le secret.
 
 ### 9.5 Umami : premier accès
 
-1. Ouvrir `https://stats.qualitos.fr` et se connecter avec le compte par défaut
+1. Ouvrir `https://stats.qualitos.openlabconsulting.com` et se connecter avec le compte par défaut
    d'Umami, `admin` / `umami` (créé par sa première migration,
    `prisma/migrations/01_init`) ; **changer son mot de passe immédiatement** :
    il est public.
