@@ -173,6 +173,7 @@ services:
       QUALITOS_EDITION: onprem
       QUALITOS_LICENSE_FILE: /etc/qualitos/license/license.lic
       QUALITY_ENGINE_BASE_URL: http://api-quality-engine:8082
+      IOT_HUB_BASE_URL: http://api-iot-hub:8083
     volumes:
       # Le DOSSIER, pas le fichier : remplacer la licence se voit sans redémarrage.
       - ./license:/etc/qualitos/license:ro

@@ -60,6 +60,7 @@ COPY libs/security-commons-crypto/pom.xml libs/security-commons-crypto/
 # construction s'arrete sur « Child module does not exist ».
 COPY libs/licensing/pom.xml libs/licensing/
 COPY libs/mail-commons/pom.xml libs/mail-commons/
+COPY libs/tenant-footprint/pom.xml libs/tenant-footprint/
 COPY libs/keycloak-spi-ldap/pom.xml libs/keycloak-spi-ldap/
 COPY apps/api-iot-hub/pom.xml apps/api-iot-hub/
 COPY apps/blockchain-service/pom.xml apps/blockchain-service/
@@ -72,6 +73,7 @@ COPY libs/security-commons-crypto/src libs/security-commons-crypto/src
 # Édition et licence on-premise (ADR 0082), avec ses clés publiques épinglées.
 COPY libs/licensing/src libs/licensing/src
 COPY libs/mail-commons/src libs/mail-commons/src
+COPY libs/tenant-footprint/src libs/tenant-footprint/src
 COPY apps/api-quality-engine/src apps/api-quality-engine/src
 # `-U` FORCE LA RETENTATIVE D'UNE RESOLUTION DEJA ECHOUEE.
 # Le pre-telechargement ci-dessus est TOLERANT (`|| true`) : s'il ne joint pas
@@ -131,4 +133,6 @@ EXPOSE 8082
 # ce que Kubernetes vérifie pour `runAsNonRoot`.
 USER 65532:65532
 
-ENTRYPOINT ["/usr/bin/java", "-XX:+UseZGC", "-XX:MaxRAMPercentage=75.0", "-jar", "/app/app.jar"]
+# -XX:UseAVX=2 : AVX-512 désactivé, le décodeur Base64 de l'OpenJDK 17.0.6+ est
+# fautif sur les processeurs AVX-512 VBMI (Ice Lake, Zen 4 et suivants). Image x86-64 seulement.
+ENTRYPOINT ["/usr/bin/java", "-XX:UseAVX=2", "-XX:+UseZGC", "-XX:MaxRAMPercentage=75.0", "-jar", "/app/app.jar"]

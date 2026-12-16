@@ -254,6 +254,20 @@ public class KeycloakIdentityProvider implements IdentityProvider {
         }
     }
 
+    @Override
+    public boolean erase(String accountId) {
+        try {
+            http.delete().uri(admin("/users/" + accountId))
+                    .headers(h -> h.setBearerAuth(bearer()))
+                    .retrieve().toBodilessEntity();
+            return true;
+        } catch (org.springframework.web.client.HttpClientErrorException.NotFound e) {
+            return false;
+        } catch (RestClientException e) {
+            throw new IdentityProviderException("Le fournisseur d'identité a refusé la suppression du compte.", e);
+        }
+    }
+
     // ---------- interne ----------
 
     private List<JsonNode> list(RestClient.RequestHeadersSpec<?> requete, String quoi) {

@@ -26,6 +26,12 @@ public enum PlatformAuditAction {
     TENANT_UPDATED,
     /** Un client est désactivé : ses comptes ne passent plus. */
     TENANT_DEACTIVATED,
+    // Fin de contrat (ADR 0163) : export demandé, archive prête, effacement
+    // confirmé, effacement terminé et certificat émis.
+    TENANT_EXPORT_REQUESTED,
+    TENANT_EXPORTED,
+    TENANT_PURGE_STARTED,
+    TENANT_PURGED,
 
     // ---- ce que le client peut utiliser ----
     /** Un module est ouvert à un client (et lui sera facturé). */

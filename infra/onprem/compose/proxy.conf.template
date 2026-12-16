@@ -65,6 +65,8 @@ server {
   location /api/v1/directory { proxy_pass $core; }
   location /api/v1/edition { proxy_pass $core; }
   location /api/v1/admin   { proxy_pass $core; }
+  # Fin de contrat (ADR 0163) : le délai de lecture global de 300 s suffit.
+  location /api/v1/offboarding { proxy_pass $core; }
   location /api/v1/iot     { proxy_pass $iot; }
   location /api/           { proxy_pass $engine; }
 

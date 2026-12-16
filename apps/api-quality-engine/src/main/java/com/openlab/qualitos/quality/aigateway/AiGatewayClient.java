@@ -684,6 +684,35 @@ public class AiGatewayClient {
     }
 
     /**
+     * Supprime la collection vectorielle d'un client désigné
+     * ({@code DELETE /v1/ai/rag/collection}), en fin de contrat (ADR 0163).
+     * Le client vient de l'argument et non du contexte : c'est l'éditeur qui
+     * agit, depuis une tâche de fond sans client fixé. Ce n'est pas un appel de
+     * modèle : ni garde-fou de débit, ni routage. Rend le nom de la collection
+     * dont ai-service confirme la suppression ; toute autre réponse échoue.
+     */
+    @SuppressWarnings("unchecked")
+    public String forgetRagCollection(UUID tenantId) {
+        if (tenantId == null) {
+            throw new AiGatewayException("Client désigné absent");
+        }
+        Consumer<HttpHeaders> auth = authHeaders(tenantId);
+        try {
+            Map<String, Object> resp = client.delete()
+                    .uri("/v1/ai/rag/collection")
+                    .headers(auth)
+                    .retrieve()
+                    .body(Map.class);
+            if (resp == null || !Boolean.TRUE.equals(resp.get("deleted")) || resp.get("collection") == null) {
+                throw new AiGatewayException("ai-service n'a pas confirmé la suppression de la collection");
+            }
+            return String.valueOf(resp.get("collection"));
+        } catch (RestClientException e) {
+            throw new AiGatewayException("Passerelle IA indisponible (rag/collection) : " + e.getMessage(), e);
+        }
+    }
+
+    /**
      * En-têtes d'authentification de l'appel, selon le mode configuré. Centralisé ici :
      * chaque point d'appel posait auparavant {@code X-Dev-Claims} en dur, si bien
      * qu'aucun n'était utilisable en configuration de production.

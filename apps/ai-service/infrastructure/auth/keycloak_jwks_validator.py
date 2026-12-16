@@ -10,6 +10,8 @@ Hardening (OWASP A07):
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
 import os
 import time
 from dataclasses import dataclass
@@ -122,7 +124,13 @@ class DevTokenValidator:
             claims = json.loads(raw_claims_json)
         except Exception as exc:
             raise CrossTenantAccessError(f"invalid dev claims: {exc}") from exc
-        return _build_context(claims, self._issuer, correlation_id)
+        context = _build_context(claims, self._issuer, correlation_id)
+        # Dev/test only: X-Dev-Claims is trusted as a whole in this mode (it
+        # replaces the token), so it may declare the caller a trusted service
+        # client with `"service_client": true`. Never wired in production.
+        if claims.get("service_client") is True:
+            return replace(context, service_client=True)
+        return context
 
 
 def _resolve_tenant(
@@ -167,6 +175,9 @@ def _build_context(
     if not sub_raw:
         raise CrossTenantAccessError("JWT missing 'sub'")
     tenant_id = _resolve_tenant(claims, tenant_header, trusted_azp)
+    # The tenant came from the header only for a trusted service token: that is
+    # exactly what makes the caller a service client.
+    service_client = not (claims.get("tid") or claims.get("tenant_id"))
     try:
         user_id = UUID(str(sub_raw))
     except ValueError as exc:
@@ -177,4 +188,5 @@ def _build_context(
         tenant=TenantContext(tenant_id=tenant_id, issuer=issuer),
         roles=roles,
         correlation_id=correlation_id,
+        service_client=service_client,
     )

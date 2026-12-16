@@ -78,5 +78,34 @@ public interface ObjectStorage {
      * orphelin d'un objet tout juste écrit par une transaction encore ouverte.
      * Sans cette date, le balayage supprimerait des preuves en cours de dépôt.
      */
+    /**
+     * Ouvre un objet en lecture, tel qu'il est stocké : un objet déposé
+     * compressé ({@code Content-Encoding: gzip}, ADR 0094) est rendu compressé,
+     * et {@link StoredContent#contentEncoding()} le dit. L'appelant ferme le flux.
+     *
+     * <p>Ajouté pour l'export de fin de contrat (ADR 0163) ; un stockage qui ne
+     * sait pas relire ses objets le refuse.
+     */
+    default StoredContent open(String key) {
+        throw new UnsupportedOperationException("ce stockage ne relit pas ses objets");
+    }
+
+    /**
+     * Dépose un fichier local sans le charger en mémoire : l'archive de fin de
+     * contrat d'un client peut dépasser ce qu'on tient en tas (ADR 0163).
+     */
+    default void putFile(String key, String contentType, java.nio.file.Path file) {
+        throw new UnsupportedOperationException("ce stockage ne dépose pas de fichier");
+    }
+
+    /** Le contenu d'un objet ouvert en lecture. */
+    record StoredContent(java.io.InputStream body, String contentEncoding, long sizeBytes)
+            implements java.io.Closeable {
+        @Override
+        public void close() throws java.io.IOException {
+            body.close();
+        }
+    }
+
     record StoredObject(String key, Instant lastModified, long sizeBytes) {}
 }

@@ -27609,6 +27609,242 @@ historique 12 mois</source>
         <source>Ouverts, essayés ou fermés client par client, selon l'offre.</source>
         <target state="translated">プランに応じて、顧客ごとに開放・試用・終了します。</target>
       </trans-unit>
+      <trans-unit id="platform.clients.offboarding" datatype="html">
+        <source>Fin de contrat</source>
+        <target state="translated">契約終了</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.title" datatype="html">
+        <source>Fin de contrat</source>
+        <target state="translated">契約終了</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.subtitle" datatype="html">
+        <source>Export complet des données du client, puis effacement certifié.</source>
+        <target state="translated">顧客データの完全なエクスポートと、その後の証明付き消去。</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.back" datatype="html">
+        <source>Clients</source>
+        <target state="translated">顧客</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.load-failed" datatype="html">
+        <source>L'état de la fin de contrat n'a pas pu être chargé.</source>
+        <target state="translated">契約終了の状況を読み込めませんでした。</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.status-none" datatype="html">
+        <source>Aucune fin de contrat engagée</source>
+        <target state="translated">契約終了は開始されていません</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.status-exporting" datatype="html">
+        <source>Export en cours</source>
+        <target state="translated">エクスポート中</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.status-export-failed" datatype="html">
+        <source>Export échoué</source>
+        <target state="translated">エクスポート失敗</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.status-export-ready" datatype="html">
+        <source>Export prêt</source>
+        <target state="translated">エクスポート完了</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.status-purging" datatype="html">
+        <source>Effacement en cours</source>
+        <target state="translated">消去中</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.status-purged" datatype="html">
+        <source>Données effacées</source>
+        <target state="translated">データ消去済み</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.export-title" datatype="html">
+        <source>Exporter et geler</source>
+        <target state="translated">エクスポートと凍結</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.export-help" datatype="html">
+        <source>Une archive ZIP rassemble toutes les données du client : un fichier JSON par table, ses fichiers déposés, son logo et un manifeste qui donne l'empreinte SHA-256 de chaque fichier, signé par la plateforme. Elle se lit sans QualitOS. Le client est gelé au lancement : il est désactivé et ses comptes utilisateurs sont désactivés et déconnectés.</source>
+        <target state="translated">ZIP アーカイブに顧客の全データをまとめます。テーブルごとの JSON ファイル、登録済みファイル、ロゴ、各ファイルの SHA-256 フィンガープリントを記載しプラットフォームが署名したマニフェストです。QualitOS なしで読めます。開始時に顧客は凍結されます。顧客は無効化され、ユーザーアカウントは無効化されてログアウトされます。</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.export-start" datatype="html">
+        <source>Lancer l'export</source>
+        <target state="translated">エクスポートを開始</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.export-retry" datatype="html">
+        <source>Relancer l'export</source>
+        <target state="translated">エクスポートを再実行</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.export-failed-reason" datatype="html">
+        <source>L'export a échoué :</source>
+        <target state="translated">エクスポートに失敗しました:</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.export-running" datatype="html">
+        <source>L'archive est en cours de construction. Cette page se met à jour d'elle-même.</source>
+        <target state="translated">アーカイブを作成中です。このページは自動的に更新されます。</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.export-confirm-title" datatype="html">
+        <source>Lancer la fin de contrat ?</source>
+        <target state="translated">契約終了を開始しますか?</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.export-confirm-message" datatype="html">
+        <source>Le client est désactivé et tous ses comptes utilisateurs sont désactivés et déconnectés, pour que ses données ne changent plus pendant l'export. Ses données ne sont pas effacées à cette étape.</source>
+        <target state="translated">エクスポート中にデータが変わらないよう、顧客は無効化され、すべてのユーザーアカウントが無効化されてログアウトされます。この段階ではデータは消去されません。</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.export-confirm-action" datatype="html">
+        <source>Geler et exporter</source>
+        <target state="translated">凍結してエクスポート</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.export-failed" datatype="html">
+        <source>L'export n'a pas pu être lancé.</source>
+        <target state="translated">エクスポートを開始できませんでした。</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.exported-at" datatype="html">
+        <source>Export terminé le</source>
+        <target state="translated">エクスポート完了日時</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.archive-size" datatype="html">
+        <source>Taille</source>
+        <target state="translated">サイズ</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.archive-files" datatype="html">
+        <source>Fichiers</source>
+        <target state="translated">ファイル数</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.archive-sha" datatype="html">
+        <source>Empreinte SHA-256 de l'archive</source>
+        <target state="translated">アーカイブの SHA-256 フィンガープリント</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.manifest-sha" datatype="html">
+        <source>Empreinte SHA-256 du manifeste signé</source>
+        <target state="translated">署名済みマニフェストの SHA-256 フィンガープリント</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.download-archive" datatype="html">
+        <source>Télécharger l'archive</source>
+        <target state="translated">アーカイブをダウンロード</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.link-failed" datatype="html">
+        <source>Le lien de téléchargement n'a pas pu être obtenu.</source>
+        <target state="translated">ダウンロードリンクを取得できませんでした。</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.sync-failed" datatype="html">
+        <source>Le point d'avancement n'a pas pu être fait. Rechargez la page.</source>
+        <target state="translated">進捗を確認できませんでした。ページを再読み込みしてください。</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.purge-not-before" datatype="html">
+        <source>Effacement possible à partir du</source>
+        <target state="translated">消去可能になる日時</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.days-left" datatype="html">
+        <source>Encore <x id="days"/> jour(s) avant l'effacement possible.</source>
+        <target state="translated">消去可能になるまで残り <x id="days"/> 日。</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.purge-open" datatype="html">
+        <source>Le délai de trente jours est écoulé.</source>
+        <target state="translated">30 日間の期間が経過しました。</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.purge-title" datatype="html">
+        <source>Effacer</source>
+        <target state="translated">消去</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.purge-help" datatype="html">
+        <source>L'effacement est irréversible. Il supprime les données du client dans chaque service, ses fichiers, ses comptes de connexion, son index de recherche IA et l'archive d'export elle-même. Il exige votre second facteur d'authentification.</source>
+        <target state="translated">消去は元に戻せません。各サービス内の顧客データ、ファイル、ログインアカウント、AI 検索インデックス、そしてエクスポートアーカイブ自体を削除します。第二認証要素が必要です。</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.retype-label" datatype="html">
+        <source>Retapez le nom exact du client</source>
+        <target state="translated">顧客の正確な名前を再入力してください</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.purge-start" datatype="html">
+        <source>Effacer définitivement</source>
+        <target state="translated">完全に消去</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.purge-resume" datatype="html">
+        <source>Reprendre l'effacement</source>
+        <target state="translated">消去を再開</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.purge-failed" datatype="html">
+        <source>L'effacement n'a pas pu être lancé.</source>
+        <target state="translated">消去を開始できませんでした。</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.purge-failed-reason" datatype="html">
+        <source>Une étape de l'effacement a échoué ; relancez l'effacement pour la reprendre :</source>
+        <target state="translated">消去の手順が失敗しました。消去を再実行して再開してください:</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.step-up" datatype="html">
+        <source>Cette action exige votre code à usage unique.</source>
+        <target state="translated">この操作にはワンタイムコードが必要です。</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.too-early" datatype="html">
+        <source>L'effacement n'est permis que trente jours après l'export.</source>
+        <target state="translated">消去はエクスポートの 30 日後からのみ可能です。</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.name-mismatch" datatype="html">
+        <source>Le nom saisi ne correspond pas au nom du client.</source>
+        <target state="translated">入力された名前が顧客名と一致しません。</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.wrong-state" datatype="html">
+        <source>La fin de contrat n'est pas à une étape qui permet l'effacement.</source>
+        <target state="translated">契約終了は消去が可能な段階にありません。</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.step-quality-engine" datatype="html">
+        <source>Données qualité, fichiers et index IA</source>
+        <target state="translated">品質データ、ファイル、AI インデックス</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.step-iot-hub" datatype="html">
+        <source>Données IoT</source>
+        <target state="translated">IoT データ</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.step-identity" datatype="html">
+        <source>Comptes de connexion</source>
+        <target state="translated">ログインアカウント</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.step-core" datatype="html">
+        <source>Données du socle</source>
+        <target state="translated">基盤データ</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.step-pending" datatype="html">
+        <source>En attente</source>
+        <target state="translated">待機中</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.rows" datatype="html">
+        <source>lignes</source>
+        <target state="translated">行</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.items" datatype="html">
+        <source>éléments</source>
+        <target state="translated">項目</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.certificate-title" datatype="html">
+        <source>Certificat d'effacement</source>
+        <target state="translated">消去証明書</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.purged-at" datatype="html">
+        <source>Effacement terminé le</source>
+        <target state="translated">消去完了日時</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.certificate-sha" datatype="html">
+        <source>Empreinte SHA-256 du certificat</source>
+        <target state="translated">証明書の SHA-256 フィンガープリント</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.download-certificate" datatype="html">
+        <source>Télécharger le certificat</source>
+        <target state="translated">証明書をダウンロード</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.certificate-failed" datatype="html">
+        <source>Le certificat n'a pas pu être téléchargé.</source>
+        <target state="translated">証明書をダウンロードできませんでした。</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.survives-title" datatype="html">
+        <source>Ce qui subsiste après l'effacement</source>
+        <target state="translated">消去後に残るもの</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.survives-invoices" datatype="html">
+        <source>Les factures du client et son profil de facturation, conservés dix ans au titre de l'obligation légale de conservation des pièces comptables.</source>
+        <target state="translated">顧客の請求書と請求プロファイルは、会計書類の法定保存義務に基づき 10 年間保存されます。</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.survives-platform-audit" datatype="html">
+        <source>La piste d'audit de la plateforme, qui consigne l'export et l'effacement.</source>
+        <target state="translated">エクスポートと消去を記録するプラットフォームの監査証跡。</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.survives-backups" datatype="html">
+        <source>Les sauvegardes quotidiennes des bases, qui contiennent encore le client jusqu'à seize jours après l'effacement.</source>
+        <target state="translated">データベースの日次バックアップには、消去後最大 16 日間は顧客のデータが残ります。</target>
+      </trans-unit>
       <trans-unit id="pokayoke.type.prevention" datatype="html">
         <source>Prévention</source>
         <target state="translated">予防</target>

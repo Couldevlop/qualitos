@@ -1,0 +1,90 @@
+/* Fin de contrat d'un client.
+   Une colonne, deux étapes numérotées dans l'ordre où elles se jouent, puis le
+   certificat. Les gestes irréversibles portent la couleur d'alerte ; tout le
+   reste reste sobre, sur les tokens de la console. */
+
+.fin { display: flex; flex-direction: column; gap: 16px; max-width: 920px; }
+
+.bandeau { padding: 10px 14px; border-radius: 8px; font-size: 13px; margin: 0;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.bandeau--erreur { background: #fbe9e7; color: #b71c1c; }
+
+.etat {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 16px 20px;
+  background: var(--qos-bg-elevated);
+  border: 1px solid var(--qos-border-subtle);
+  border-radius: var(--qos-radius-lg);
+}
+.etat__client { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.etat__monogramme {
+  width: 40px; height: 40px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--qos-border-subtle); font-weight: 600; text-transform: uppercase;
+}
+.etat__nom { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+.etat__statut {
+  margin: 0; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  background: #e3f2fd; color: #0d47a1;
+}
+.etat__statut--fini { background: #e8f5e9; color: #1b5e20; }
+.etat__statut--echec { background: #fbe9e7; color: #b71c1c; }
+
+.etape {
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 20px;
+  background: var(--qos-bg-elevated);
+  border: 1px solid var(--qos-border-subtle);
+  border-radius: var(--qos-radius-lg);
+}
+.etape__tete { display: flex; align-items: center; gap: 10px; }
+.etape__tete h3 { margin: 0; font-size: 16px; }
+.etape__num {
+  width: 26px; height: 26px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--qos-border-subtle); font-size: 13px; font-weight: 600;
+}
+.etape__aide { margin: 0; color: var(--qos-text-secondary); font-size: 13px; line-height: 1.5; max-width: 72ch; }
+.etape__gestes { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.etape__cours p { margin: 8px 0 0; font-size: 13px; color: var(--qos-text-secondary); }
+.etape--certificat { border-color: #a5d6a7; }
+
+.echec { margin: 0; font-size: 13px; color: #b71c1c; display: flex; gap: 6px; flex-wrap: wrap; }
+
+.faits {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px 24px; margin: 0;
+}
+.faits div { min-width: 0; }
+.faits__large { grid-column: 1 / -1; }
+.faits dt { font-size: 12px; color: var(--qos-text-secondary); margin-bottom: 2px; }
+.faits dd { margin: 0; font-size: 14px; }
+.faits code {
+  font-family: 'IBM Plex Mono', 'Fira Code', monospace; font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.delai { display: flex; align-items: flex-start; gap: 10px; }
+.delai p { margin: 0; font-size: 14px; }
+.delai__date { display: flex; gap: 6px; flex-wrap: wrap; }
+.delai__reste { color: var(--qos-text-secondary); font-size: 13px; margin-top: 4px !important; }
+
+.effacer { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.effacer__champ { width: min(100%, 420px); }
+
+.parts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.part {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 8px 12px; border-radius: 8px; border: 1px solid var(--qos-border-subtle); font-size: 13px;
+}
+.part mat-icon { color: var(--qos-text-secondary); }
+.part--faite mat-icon { color: #2e7d32; }
+.part__nom { font-weight: 600; flex: 1 1 200px; }
+.part__chiffres, .part__etat { display: inline-flex; gap: 4px; color: var(--qos-text-secondary); }
+
+.subsiste {
+  padding: 16px 20px; border-radius: var(--qos-radius-lg);
+  border: 1px dashed var(--qos-border-subtle);
+}
+.subsiste h3 { margin: 0 0 8px; font-size: 14px; }
+.subsiste ul { margin: 0; padding-inline-start: 20px; font-size: 13px; color: var(--qos-text-secondary); line-height: 1.6; }

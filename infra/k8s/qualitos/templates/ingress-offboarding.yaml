@@ -1,0 +1,37 @@
+{{- if .Values.ingress.enabled }}
+# Fin de contrat d'un client (ADR 0163), console de l'éditeur.
+#
+# POURQUOI UN INGRESS SÉPARÉ. Le délai de lecture se déclare par ressource
+# Ingress, pas par chemin. Le lancement de l'export (part d'api-core et du hub
+# IoT transmise au moteur) et l'effacement (hub IoT, comptes, base d'api-core)
+# peuvent durer jusqu'à 90 s pour un gros client, au-delà de la minute par
+# défaut. Relever le délai de l'ingress principal le relèverait pour toute
+# l'API ; ici il ne vaut que pour /api/v1/offboarding, réservé au
+# super-administrateur. Les clients HTTP d'api-core vers le moteur et le hub
+# IoT s'arrêtent à 75 s, sous cette borne.
+#
+# Le certificat de l'hôte vient de l'ingress principal ; l'émetteur n'est pas
+# repris ici, deux ressources revendiquant le même secret TLS se le disputeraient.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: qualitos-offboarding
+  labels:
+    {{- include "qualitos.labels" . | nindent 4 }}
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "90"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "90"
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - host: {{ .Values.ingress.host | quote }}
+      http:
+        paths:
+          - path: /api/v1/offboarding
+            pathType: Prefix
+            backend:
+              service:
+                name: api-core
+                port: { name: http }
+{{- end }}

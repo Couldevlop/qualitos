@@ -52,6 +52,9 @@ public class SecurityConfig {
             // couvrait pas : elles recevaient 401 et le pod ne passait jamais Ready.
             .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
             .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+            // Fin de contrat d'un client designe par le chemin (ADR 0163) : editeur
+            // seul. Verrou d'URL en plus du @PreAuthorize de classe.
+            .requestMatchers("/api/v1/platform/**").hasRole("SUPER_ADMIN")
             .anyRequest().authenticated())
         .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(rolesDuRealm())));
     return http.build();

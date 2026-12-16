@@ -62,6 +62,10 @@ class TenantColumnCoverageTest {
             // Référentiels de plateforme : aucune donnée de client.
             "IndustryPack",
             "MarketplacePackJpaEntity",
+            // Registre des travaux de fin de contrat (ADR 0163) : tenu par
+            // l'éditeur, il porte target_tenant_id et non tenant_id pour rester
+            // hors de l'empreinte du client qu'il efface, et lui survivre.
+            "OffboardingJobJpaEntity",
             "NormClauseMappingEntity",
             // `standards` porte un owner_tenant_id — qui possède une norme
             // sur-mesure — et non un tenant_id : la sémantique diffère, et la

@@ -108,4 +108,23 @@ public class InMemoryObjectStorage implements ObjectStorage {
     public int size() { return objects.size(); }
 
     public Stored get(String key) { return objects.get(key); }
+
+    @Override
+    public StoredContent open(String key) {
+        Stored stored = objects.get(key);
+        if (stored == null) {
+            throw new IllegalArgumentException("objet absent : " + key);
+        }
+        return new StoredContent(new java.io.ByteArrayInputStream(stored.content()), encodings.get(key),
+                stored.content().length);
+    }
+
+    @Override
+    public void putFile(String key, String contentType, java.nio.file.Path file) {
+        try {
+            put(key, contentType, java.nio.file.Files.readAllBytes(file));
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
 }

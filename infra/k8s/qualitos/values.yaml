@@ -134,6 +134,7 @@ services:
       # 502 plutot que d'enregistrer un abonnement dont le module resterait
       # ferme (QualityEngineActivationAdapter, fail-closed).
       QUALITY_ENGINE_BASE_URL: http://api-quality-engine.qualitos.svc.cluster.local:8082
+      IOT_HUB_BASE_URL: http://api-iot-hub.qualitos.svc.cluster.local:8083
     resources:
       requests: { cpu: 250m, memory: 512Mi }
       limits: { cpu: "1", memory: 1Gi }
