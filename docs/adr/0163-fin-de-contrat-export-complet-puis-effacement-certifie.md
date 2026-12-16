@@ -47,7 +47,7 @@ schéma `public`.
 
 ### 2. Étape 1 : l'export, après gel du client
 
-`POST /api/v1/tenants/{tenantId}/offboarding/export` (api-core, `SUPER_ADMIN`, second
+`POST /api/v1/offboarding/tenants/{tenantId}/export` (api-core, `SUPER_ADMIN`, second
 facteur) :
 
 1. **gèle le client** : `TenantService.deactivate`, puis chaque compte de `app_users`
@@ -133,6 +133,31 @@ journal de la plateforme.
   quinze jours révolus ; le certificat donne donc la fin de l'effacement plus seize
   jours. Sur la plateforme hébergée, aucune copie hors serveur n'est configurée.
 
+### 7. Le délai de 90 s, pour ces routes seulement
+
+Décision du fondateur : pour un gros client, le lancement de l'export (part
+d'api-core et du hub IoT transmise au moteur) et l'effacement (hub IoT, comptes,
+base d'api-core) peuvent durer jusqu'à 90 s, au-delà de la minute par défaut de
+l'ingress. Le délai global n'est pas touché :
+
+- la fin de contrat est servie sous `/api/v1/offboarding/tenants/{tenantId}`,
+  hors de `/api/v1/tenants`, pour qu'un ingress dédié
+  (`templates/ingress-offboarding.yaml`, préfixe simple, sans motif à joker) porte
+  `proxy-read-timeout` et `proxy-send-timeout` à 90 s ; le chart est commun à la
+  préproduction, à la production et au déploiement sur site ;
+- les appels d'api-core au moteur et au hub IoT s'arrêtent à 75 s (connexion
+  5 s), pour qu'api-core enregistre l'échec et réponde avant que le proxy ne
+  coupe ;
+- l'installation sur site par docker compose passe par un proxy dont le délai
+  global est déjà de 300 s : la route y est seulement nommée vers api-core ;
+- l'appel du moteur à ai-service a lieu dans le travail de fond du moteur, hors
+  de la requête du navigateur : son délai n'est pas concerné ;
+- la console n'a pas de délai HTTP propre.
+
+L'effacement enchaîne plusieurs appels bornés chacun à 75 s ; si leur somme
+dépasse 90 s, le proxy coupe la réponse, mais les étapes faites restent
+enregistrées et un nouvel appel reprend où l'effacement s'est arrêté.
+
 ## Limites connues (à arbitrer, non traitées ici)
 
 - La désactivation d'un client reste un drapeau qui ne bloque ni la connexion ni les
@@ -148,9 +173,10 @@ journal de la plateforme.
 - Les clés étrangères qui traversent deux schémas ne sont pas lues par la
   bibliothèque d'empreinte.
 - La borne de seize jours vaut pour la sauvegarde du chart Kubernetes. Une
-  installation sur site sauvegarde par `backup.sh` (rétention propre au site) et
-  peut activer la copie hors serveur (`backup-offsite`, profil « hors-site »), qui
-  emporte aussi les pièces jointes : le certificat ne connaît pas ces durées.
+  installation sur site garde ses vidages quatorze jours par `backup.sh` (même
+  règle), mais peut activer la copie hors serveur (`backup-offsite`, profil
+  « hors-site »), qui emporte aussi les pièces jointes : le certificat ne connaît
+  pas la durée de cette copie.
 - Le stockage objet (MinIO) et l'index vectoriel ne sont pas dans les sauvegardes
   quotidiennes des bases (R-05) ; le certificat ne parle donc que des bases.
 

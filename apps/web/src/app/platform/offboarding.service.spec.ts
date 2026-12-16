@@ -7,7 +7,7 @@ import { OffboardingService } from './offboarding.service';
 
 /** La fin de contrat d'un client : chaque geste vise la ressource du client désigné. */
 describe('OffboardingService', () => {
-  const base = `${environment.apiBaseUrl}/api/v1/tenants/t-1/offboarding`;
+  const base = `${environment.apiBaseUrl}/api/v1/offboarding/tenants/t-1`;
   let service: OffboardingService;
   let http: HttpTestingController;
 
@@ -67,6 +67,6 @@ describe('OffboardingService', () => {
 
   it('encode l\'identifiant du client dans le chemin', () => {
     service.get('a/b').subscribe();
-    http.expectOne(`${environment.apiBaseUrl}/api/v1/tenants/a%2Fb/offboarding`).flush({});
+    http.expectOne(`${environment.apiBaseUrl}/api/v1/offboarding/tenants/a%2Fb`).flush({});
   });
 });

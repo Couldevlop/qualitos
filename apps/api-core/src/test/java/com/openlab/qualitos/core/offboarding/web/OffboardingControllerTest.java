@@ -48,7 +48,7 @@ class OffboardingControllerTest {
 
     private static final UUID TENANT = UUID.randomUUID();
     private static final Instant T0 = Instant.parse("2026-12-01T10:00:00Z");
-    private static final String BASE = "/api/v1/tenants/" + TENANT + "/offboarding";
+    private static final String BASE = "/api/v1/offboarding/tenants/" + TENANT;
 
     @Autowired
     private MockMvc mvc;

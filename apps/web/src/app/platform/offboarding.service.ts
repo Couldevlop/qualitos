@@ -8,7 +8,7 @@ import { OffboardingExportLink, OffboardingView } from './offboarding.types';
 /**
  * La fin de contrat d'un client, côté éditeur (super administrateur).
  *
- * L'ingress route `/api/v1/tenants` vers api-core, qui orchestre l'export et
+ * L'ingress route `/api/v1/offboarding` vers api-core, qui orchestre l'export et
  * l'effacement dans les autres services. Le serveur réserve ces appels au super
  * administrateur et exige un second facteur pour l'effacement : l'écran ne fait
  * que les rendre accessibles.
@@ -16,7 +16,7 @@ import { OffboardingExportLink, OffboardingView } from './offboarding.types';
 @Injectable({ providedIn: 'root' })
 export class OffboardingService {
 
-  private readonly endpoint = `${environment.apiBaseUrl}/api/v1/tenants`;
+  private readonly endpoint = `${environment.apiBaseUrl}/api/v1/offboarding/tenants`;
 
   constructor(private readonly http: HttpClient) {}
 
@@ -51,6 +51,6 @@ export class OffboardingService {
   }
 
   private base(tenantId: string): string {
-    return `${this.endpoint}/${encodeURIComponent(tenantId)}/offboarding`;
+    return `${this.endpoint}/${encodeURIComponent(tenantId)}`;
   }
 }

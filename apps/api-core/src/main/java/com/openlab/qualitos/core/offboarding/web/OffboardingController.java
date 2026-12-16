@@ -23,7 +23,7 @@ import java.util.UUID;
 
 /**
  * La fin de contrat d'un client, depuis la console de l'éditeur (ADR 0163).
- * {@code SUPER_ADMIN} seul, ici et par la règle d'URL {@code /api/v1/tenants/**}.
+ * {@code SUPER_ADMIN} seul, ici et par la règle d'URL {@code /api/v1/offboarding/**}.
  *
  * <p>L'effacement n'est pas {@code @Transactional}, par exception à §18.3
  * règle 5 : il enchaîne quatre services, et chaque étape faite doit rester
@@ -31,7 +31,7 @@ import java.util.UUID;
  * l'oublierait, et la reprise recompterait à zéro ce qui est déjà effacé.
  */
 @RestController
-@RequestMapping("/api/v1/tenants/{tenantId}/offboarding")
+@RequestMapping("/api/v1/offboarding/tenants/{tenantId}")
 @PreAuthorize("hasRole('SUPER_ADMIN')")
 @Tag(name = "Tenant Offboarding", description = "End of contract: export then certified erasure — Super Admin only")
 public class OffboardingController {
