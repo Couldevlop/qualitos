@@ -1,5 +1,5 @@
 /* ==========================================================================
-   QualitOS — mesure d'audience (Umami, auto-hébergé, ADR 0163)
+   QualitOS — mesure d'audience (Umami, auto-hébergé, ADR 0164)
    Le script de mesure est servi par NOTRE domaine (/script.js) et envoie à
    NOTRE domaine (/api/send) : la politique de contenu reste « 'self' ».
    Umami ne dépose aucun cookie et ne conserve pas l'adresse IP ; on lui

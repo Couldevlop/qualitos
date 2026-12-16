@@ -53,7 +53,7 @@ spec:
             initialDelaySeconds: 10
             periodSeconds: 30
           # L'identifiant du site dans Umami, publié sous /audience/identifiant
-          # pour audience.js (ADR 0163). Il n'existe qu'une fois le site déclaré
+          # pour audience.js (ADR 0164). Il n'existe qu'une fois le site déclaré
           # dans Umami : la ConfigMap est donc FACULTATIVE, et son absence laisse
           # un dossier vide, donc aucune mesure.
           volumeMounts:
@@ -146,7 +146,7 @@ spec:
             # laisse a sa valeur par defaut, pour qu'on puisse le resserrer
             # sans reconstruire l'image.
             - { name: CONTACT_DEBIT_GLOBAL_MAX, value: "60" }
-            # Questionnaire de devis et page d'administration (ADR 0163). Tout
+            # Questionnaire de devis et page d'administration (ADR 0164). Tout
             # est FACULTATIF : sans le secret site-postgres, la route de devis
             # répond « indisponible » et l'administration n'existe pas ; le
             # formulaire de démonstration, lui, ne dépend de rien de tout cela.
@@ -158,7 +158,7 @@ spec:
                 secretKeyRef: { name: site-postgres, key: SITE_CONTACT_PG_MOT_DE_PASSE, optional: true }
             # Durée de conservation des demandes de devis, en jours. LAISSÉE
             # VIDE À DESSEIN : elle revient au responsable du traitement (ADR
-            # 0163, RGPD art. 5.1.e). Vide, rien n'est effacé et le service le
+            # 0164, RGPD art. 5.1.e). Vide, rien n'est effacé et le service le
             # signale au démarrage.
             - { name: DEVIS_CONSERVATION_JOURS, value: "" }
             # Session d'administration : 15 minutes d'inactivité, 4 heures au plus.
@@ -267,7 +267,7 @@ metadata:
     nginx.ingress.kubernetes.io/proxy-body-size: 16k
     # 30 requêtes par minute et par adresse : largement assez pour consulter
     # et annoter des demandes, trop peu pour essayer des mots de passe. Le
-    # verrou applicatif (ADR 0163) tient derrière.
+    # verrou applicatif (ADR 0164) tient derrière.
     nginx.ingress.kubernetes.io/limit-rpm: "30"
     nginx.ingress.kubernetes.io/limit-burst-multiplier: "2"
     nginx.ingress.kubernetes.io/configuration-snippet: |

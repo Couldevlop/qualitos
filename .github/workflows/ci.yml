@@ -604,7 +604,7 @@ jobs:
   # et le devis sont PUBLICS et SANS AUTHENTIFICATION : c'est précisément le
   # genre de service dont une régression ne se voit pas — un piège à robots qui
   # cesse de piéger, une limite de débit qui laisse tout passer, une injection
-  # d'en-tête qui rouvre. La page d'administration (ADR 0163) y ajoute deux
+  # d'en-tête qui rouvre. La page d'administration (ADR 0164) y ajoute deux
   # facteurs, un verrou et des sessions, testés ici aussi.
   # ---------------------------------------------------------------------------
   site-contact-tests:
@@ -613,7 +613,7 @@ jobs:
     timeout-minutes: 10
 
     # Le questionnaire de devis et l'administration écrivent dans PostgreSQL
-    # (ADR 0163). Leurs adaptateurs se testent contre une vraie base, de la même
+    # (ADR 0164). Leurs adaptateurs se testent contre une vraie base, de la même
     # version que celle du namespace qualitos-site : une doublure de curseur
     # ferait passer la couverture sans rien prouver des requêtes.
     services:

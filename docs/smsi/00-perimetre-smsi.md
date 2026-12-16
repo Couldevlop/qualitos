@@ -17,7 +17,7 @@
 | --- | --- | --- |
 | Service SaaS QualitOS | Frontend Angular, API Spring (`api-core`, `api-quality-engine`), passerelle IA (`ai-service`), Keycloak, PostgreSQL, MinIO, Qdrant, Ollama | `infra/k8s/qualitos/`, `infra/k8s/deps/` |
 | Environnement de préproduction | Seul environnement servi. Cluster k3s à **nœud unique**, espace de noms `qualitos-preprod` | `infra/k8s/qualitos/values-preprod.yaml`, `docs/runbooks/README.md` |
-| Site de présentation, formulaires de contact et de devis, page d'administration du site, mesure d'audience (Umami) | Espace de noms `qualitos-site`, sur le même nœud, avec sa propre base PostgreSQL | `apps/site/`, `apps/site-contact/`, `infra/k8s/site/`, `docs/adr/0163-demande-de-devis-conservee-administration-du-site-et-mesure-d-audience.md` |
+| Site de présentation, formulaires de contact et de devis, page d'administration du site, mesure d'audience (Umami) | Espace de noms `qualitos-site`, sur le même nœud, avec sa propre base PostgreSQL | `apps/site/`, `apps/site-contact/`, `infra/k8s/site/`, `docs/adr/0164-demande-de-devis-conservee-administration-du-site-et-mesure-d-audience.md` |
 | Chaîne CI/CD | GitHub Actions (tests, SAST, SCA, scan d'image, DAST, secrets), registre `ghcr.io`, déploiement tiré par le cluster | `.github/workflows/`, `infra/k8s/auto-deploy.sh` |
 | Code source | Dépôt GitHub du monorepo (public à ce jour) | — |
 | Hébergement | Hetzner, Allemagne. **Question ouverte** : centre de données et région exacts | Déclaration de la direction |

@@ -23,7 +23,7 @@ Deux formulaires, reçus par le service `apps/site-contact` :
 
 - **« Demander une démonstration »** (`index.html`, `#formulaire-contact`, `site.js`) →
   `POST /api/contact`. Le service envoie un courriel et ne conserve rien.
-- **« Demander un devis »** (`devis.html`, `devis.js`, ADR 0163) → `POST /api/contact/devis`.
+- **« Demander un devis »** (`devis.html`, `devis.js`, ADR 0164) → `POST /api/contact/devis`.
   Chaque bouton « Demander un devis » des offres y mène avec `?offre=<clé>` (clé du
   panneau `offres-<clé>`), qui présélectionne l'offre. Le service conserve la demande et
   envoie un courriel de synthèse ; l'équipe la consulte sur la page d'administration du

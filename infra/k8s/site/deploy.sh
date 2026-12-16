@@ -45,7 +45,7 @@ MANQUE
   exit 1
 fi
 
-# La base du site et la mesure d'audience (ADR 0163) attendent leurs secrets,
+# La base du site et la mesure d'audience (ADR 0164) attendent leurs secrets,
 # créés à la main une fois (cf. docs/runbooks/site-qualitos-fr.md). Tant
 # qu'ils manquent, on le dit et on continue : le site et le formulaire de
 # démonstration n'en dépendent pas, le questionnaire de devis répond

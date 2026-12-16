@@ -4,7 +4,7 @@ La demande de démonstration ne stocke rien : elle reçoit, en fait un courriel,
 et l'oublie. Elle ne dépend d'aucune base et doit continuer de fonctionner si
 la base tombe.
 
-La demande de devis (ADR 0163) est conservée, pour que l'équipe prépare une
+La demande de devis (ADR 0164) est conservée, pour que l'équipe prépare une
 proposition chiffrée ; elle n'est ouverte que si la base est configurée. La page
 d'administration qui la consulte n'est ouverte que si la base ET le compte
 (identifiant, empreinte Argon2id, secret TOTP) le sont. Sans configuration, ces
@@ -109,7 +109,7 @@ def depuis_environnement(envoi: Expediteur) -> tuple[ServiceDevis | None, Admini
     conservation = _entier_positif("DEVIS_CONSERVATION_JOURS")
     if conservation is None:
         # Aucune durée n'est inventée ici : elle revient au responsable du
-        # traitement (ADR 0163). Tant qu'elle manque, rien n'est effacé.
+        # traitement (ADR 0164). Tant qu'elle manque, rien n'est effacé.
         journal.warning("DEVIS_CONSERVATION_JOURS non fixée : aucune demande de devis n'est effacée")
     devis = ServiceDevis(DepotDevisPostgres(base), envoi, maintenant, conservation)
 
