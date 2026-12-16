@@ -187,6 +187,22 @@ class KeycloakIdentityProviderTest {
         server.verify();
     }
 
+    /** L'effacement de fin de contrat dit ce qu'il a fait : supprimé, déjà absent, ou refusé. */
+    @Test
+    void lEffacementDistingueSupprimeAbsentEtRefuse() {
+        jeton();
+        server.expect(requestTo(ADMIN + "/users/kc-1")).andExpect(method(HttpMethod.DELETE))
+                .andRespond(withStatus(HttpStatus.NO_CONTENT));
+        server.expect(requestTo(ADMIN + "/users/kc-2")).andExpect(method(HttpMethod.DELETE))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND));
+        server.expect(requestTo(ADMIN + "/users/kc-3")).andExpect(method(HttpMethod.DELETE))
+                .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
+        assertThat(provider.erase("kc-1")).isTrue();
+        assertThat(provider.erase("kc-2")).isFalse();
+        assertThatThrownBy(() -> provider.erase("kc-3")).isInstanceOf(IdentityProviderException.class);
+        server.verify();
+    }
+
     /**
      * LA FERMETURE DES SESSIONS PART BIEN, ET DIT QUAND ELLE ECHOUE.
      *

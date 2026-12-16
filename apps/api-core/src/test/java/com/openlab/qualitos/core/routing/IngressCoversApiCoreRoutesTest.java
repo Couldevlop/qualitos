@@ -35,9 +35,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class IngressCoversApiCoreRoutesTest {
 
-    /** Le gabarit est hors du module : le banc tourne depuis `apps/api-core`. */
-    private static final Path INGRESS =
-            Path.of("..", "..", "infra", "k8s", "qualitos", "templates", "ingress.yaml");
+    /**
+     * Les gabarits sont hors du module : le banc tourne depuis `apps/api-core`.
+     * Tous les {@code ingress*.yaml} comptent : une route qui demande ses
+     * propres annotations (délai, taille de corps) vit dans un ingress à part.
+     */
+    private static final Path TEMPLATES = Path.of("..", "..", "infra", "k8s", "qualitos", "templates");
     private static final Path SOURCES = Path.of("src", "main", "java");
 
     private static final String MARQUE = "@RequestMapping(" + '"';
@@ -143,15 +146,22 @@ class IngressCoversApiCoreRoutesTest {
      * voisinage dans le fichier.
      */
     private static List<String> reglesVersApiCore() throws IOException {
+        List<Path> gabarits;
+        try (Stream<Path> fichiers = Files.list(TEMPLATES)) {
+            gabarits = fichiers.filter(f -> f.getFileName().toString().startsWith("ingress")
+                    && f.getFileName().toString().endsWith(".yaml")).sorted().toList();
+        }
         List<String> regles = new ArrayList<>();
-        String enCours = null;
-        for (String ligne : Files.readAllLines(INGRESS, StandardCharsets.UTF_8)) {
-            String nette = ligne.trim();
-            if (nette.startsWith("- path: ")) {
-                enCours = nette.substring("- path: ".length()).trim();
-            } else if (nette.equals("name: api-core") && enCours != null) {
-                regles.add(enCours);
-                enCours = null;
+        for (Path gabarit : gabarits) {
+            String enCours = null;
+            for (String ligne : Files.readAllLines(gabarit, StandardCharsets.UTF_8)) {
+                String nette = ligne.trim();
+                if (nette.startsWith("- path: ")) {
+                    enCours = nette.substring("- path: ".length()).trim();
+                } else if (nette.equals("name: api-core") && enCours != null) {
+                    regles.add(enCours);
+                    enCours = null;
+                }
             }
         }
         return regles;

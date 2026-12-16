@@ -94,6 +94,8 @@ def test_jeton_de_service_de_confiance_est_accepte(monkeypatch, keypair):
 
     assert str(user.tenant.tenant_id) == TENANT
     assert user.correlation_id == "corr-test"
+    # Seul ce cas fait de l'appelant un client de service de confiance.
+    assert user.service_client is True
 
 
 def test_jeton_de_service_d_un_client_inconnu_est_refuse(monkeypatch, keypair):
@@ -125,3 +127,5 @@ def test_jeton_utilisateur_garde_le_tenant_de_sa_claim(monkeypatch, keypair):
     user = _appelle(_signe(private_key, tid=TENANT), AUTRE_TENANT)
 
     assert str(user.tenant.tenant_id) == TENANT
+    # Un jeton de personne n'est jamais un client de service, même d'un azp connu.
+    assert user.service_client is False

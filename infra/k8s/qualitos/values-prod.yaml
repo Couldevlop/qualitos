@@ -111,6 +111,7 @@ services:
     replicas: 2
     env:
       QUALITY_ENGINE_BASE_URL: http://api-quality-engine.qualitos.svc.cluster.local:8082
+      IOT_HUB_BASE_URL: http://api-iot-hub.qualitos.svc.cluster.local:8083
       # Comptes de connexion (ADR 0079) : API d'administration Keycloak en interne.
       IDENTITY_KEYCLOAK_URL: http://keycloak.qualitos.svc.cluster.local:8080/auth
     # qualitos-api-core-secrets : QUALITOS_SECRET_KEY, la cle des secrets

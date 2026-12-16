@@ -69,6 +69,18 @@ public final class RlsSchema {
         ddl(owner, "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO %I", role);
         ddl(owner, "GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO %I", role);
         ddl(owner, "GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO %I", role);
+        // L'effacement de la piste d'audit d'un client en fin de contrat (V192,
+        // ADR 0163) : retiré à PUBLIC par la migration, accordé au seul rôle
+        // applicatif, qui exécute la purge.
+        try (Statement st = owner.createStatement();
+             ResultSet rs = st.executeQuery(
+                     "SELECT to_regprocedure('audit_guard.erase_tenant_audit_trail(uuid, text)') IS NOT NULL")) {
+            rs.next();
+            if (rs.getBoolean(1)) {
+                ddl(owner, "GRANT USAGE ON SCHEMA audit_guard TO %I", role);
+                ddl(owner, "GRANT EXECUTE ON FUNCTION audit_guard.erase_tenant_audit_trail(uuid, text) TO %I", role);
+            }
+        }
         // L'historique des migrations n'appartient qu'au propriétaire.
         try (Statement st = owner.createStatement();
              ResultSet rs = st.executeQuery("SELECT to_regclass('public.flyway_schema_history') IS NOT NULL")) {

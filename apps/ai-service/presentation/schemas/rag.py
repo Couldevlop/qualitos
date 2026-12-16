@@ -54,3 +54,14 @@ class RagIngestResponseSchema(BaseModel):
     documents_read: int
     fragments_indexed: int
     skipped_empty: int
+
+
+class RagCollectionErasureSchema(BaseModel):
+    """Outcome of erasing the caller's tenant collection.
+
+    `deleted` is only ever true: the route answers 503 when the erasure cannot
+    be confirmed.
+    """
+
+    collection: str
+    deleted: bool

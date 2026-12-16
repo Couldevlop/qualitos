@@ -27610,6 +27610,242 @@ declared income
         <source>Ouverts, essayés ou fermés client par client, selon l'offre.</source>
         <target state="translated">Opened, trialled or closed client by client, according to the plan.</target>
       </trans-unit>
+      <trans-unit id="platform.clients.offboarding" datatype="html">
+        <source>Fin de contrat</source>
+        <target state="translated">End of contract</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.title" datatype="html">
+        <source>Fin de contrat</source>
+        <target state="translated">End of contract</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.subtitle" datatype="html">
+        <source>Export complet des données du client, puis effacement certifié.</source>
+        <target state="translated">Full export of the client's data, then certified erasure.</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.back" datatype="html">
+        <source>Clients</source>
+        <target state="translated">Clients</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.load-failed" datatype="html">
+        <source>L'état de la fin de contrat n'a pas pu être chargé.</source>
+        <target state="translated">The end-of-contract status could not be loaded.</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.status-none" datatype="html">
+        <source>Aucune fin de contrat engagée</source>
+        <target state="translated">No end of contract started</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.status-exporting" datatype="html">
+        <source>Export en cours</source>
+        <target state="translated">Export in progress</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.status-export-failed" datatype="html">
+        <source>Export échoué</source>
+        <target state="translated">Export failed</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.status-export-ready" datatype="html">
+        <source>Export prêt</source>
+        <target state="translated">Export ready</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.status-purging" datatype="html">
+        <source>Effacement en cours</source>
+        <target state="translated">Erasure in progress</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.status-purged" datatype="html">
+        <source>Données effacées</source>
+        <target state="translated">Data erased</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.export-title" datatype="html">
+        <source>Exporter et geler</source>
+        <target state="translated">Export and freeze</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.export-help" datatype="html">
+        <source>Une archive ZIP rassemble toutes les données du client : un fichier JSON par table, ses fichiers déposés, son logo et un manifeste qui donne l'empreinte SHA-256 de chaque fichier, signé par la plateforme. Elle se lit sans QualitOS. Le client est gelé au lancement : il est désactivé et ses comptes utilisateurs sont désactivés et déconnectés.</source>
+        <target state="translated">A ZIP archive gathers all of the client's data: one JSON file per table, its uploaded files, its logo and a manifest giving the SHA-256 fingerprint of each file, signed by the platform. It can be read without QualitOS. The client is frozen at launch: it is deactivated and its user accounts are disabled and signed out.</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.export-start" datatype="html">
+        <source>Lancer l'export</source>
+        <target state="translated">Start the export</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.export-retry" datatype="html">
+        <source>Relancer l'export</source>
+        <target state="translated">Restart the export</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.export-failed-reason" datatype="html">
+        <source>L'export a échoué :</source>
+        <target state="translated">The export failed:</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.export-running" datatype="html">
+        <source>L'archive est en cours de construction. Cette page se met à jour d'elle-même.</source>
+        <target state="translated">The archive is being built. This page updates itself.</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.export-confirm-title" datatype="html">
+        <source>Lancer la fin de contrat ?</source>
+        <target state="translated">Start the end of contract?</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.export-confirm-message" datatype="html">
+        <source>Le client est désactivé et tous ses comptes utilisateurs sont désactivés et déconnectés, pour que ses données ne changent plus pendant l'export. Ses données ne sont pas effacées à cette étape.</source>
+        <target state="translated">The client is deactivated and all its user accounts are disabled and signed out, so that its data no longer changes during the export. Its data is not erased at this step.</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.export-confirm-action" datatype="html">
+        <source>Geler et exporter</source>
+        <target state="translated">Freeze and export</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.export-failed" datatype="html">
+        <source>L'export n'a pas pu être lancé.</source>
+        <target state="translated">The export could not be started.</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.exported-at" datatype="html">
+        <source>Export terminé le</source>
+        <target state="translated">Export completed on</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.archive-size" datatype="html">
+        <source>Taille</source>
+        <target state="translated">Size</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.archive-files" datatype="html">
+        <source>Fichiers</source>
+        <target state="translated">Files</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.archive-sha" datatype="html">
+        <source>Empreinte SHA-256 de l'archive</source>
+        <target state="translated">SHA-256 fingerprint of the archive</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.manifest-sha" datatype="html">
+        <source>Empreinte SHA-256 du manifeste signé</source>
+        <target state="translated">SHA-256 fingerprint of the signed manifest</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.download-archive" datatype="html">
+        <source>Télécharger l'archive</source>
+        <target state="translated">Download the archive</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.link-failed" datatype="html">
+        <source>Le lien de téléchargement n'a pas pu être obtenu.</source>
+        <target state="translated">The download link could not be obtained.</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.sync-failed" datatype="html">
+        <source>Le point d'avancement n'a pas pu être fait. Rechargez la page.</source>
+        <target state="translated">The progress could not be checked. Reload the page.</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.purge-not-before" datatype="html">
+        <source>Effacement possible à partir du</source>
+        <target state="translated">Erasure possible from</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.days-left" datatype="html">
+        <source>Encore <x id="days"/> jour(s) avant l'effacement possible.</source>
+        <target state="translated"><x id="days"/> day(s) left before erasure is possible.</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.purge-open" datatype="html">
+        <source>Le délai de trente jours est écoulé.</source>
+        <target state="translated">The thirty-day period has elapsed.</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.purge-title" datatype="html">
+        <source>Effacer</source>
+        <target state="translated">Erase</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.purge-help" datatype="html">
+        <source>L'effacement est irréversible. Il supprime les données du client dans chaque service, ses fichiers, ses comptes de connexion, son index de recherche IA et l'archive d'export elle-même. Il exige votre second facteur d'authentification.</source>
+        <target state="translated">Erasure is irreversible. It deletes the client's data in every service, its files, its sign-in accounts, its AI search index and the export archive itself. It requires your second authentication factor.</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.retype-label" datatype="html">
+        <source>Retapez le nom exact du client</source>
+        <target state="translated">Retype the client's exact name</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.purge-start" datatype="html">
+        <source>Effacer définitivement</source>
+        <target state="translated">Erase permanently</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.purge-resume" datatype="html">
+        <source>Reprendre l'effacement</source>
+        <target state="translated">Resume the erasure</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.purge-failed" datatype="html">
+        <source>L'effacement n'a pas pu être lancé.</source>
+        <target state="translated">The erasure could not be started.</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.purge-failed-reason" datatype="html">
+        <source>Une étape de l'effacement a échoué ; relancez l'effacement pour la reprendre :</source>
+        <target state="translated">An erasure step failed; run the erasure again to resume it:</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.step-up" datatype="html">
+        <source>Cette action exige votre code à usage unique.</source>
+        <target state="translated">This action requires your one-time code.</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.too-early" datatype="html">
+        <source>L'effacement n'est permis que trente jours après l'export.</source>
+        <target state="translated">Erasure is only allowed thirty days after the export.</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.name-mismatch" datatype="html">
+        <source>Le nom saisi ne correspond pas au nom du client.</source>
+        <target state="translated">The name entered does not match the client's name.</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.wrong-state" datatype="html">
+        <source>La fin de contrat n'est pas à une étape qui permet l'effacement.</source>
+        <target state="translated">The end of contract is not at a stage that allows erasure.</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.step-quality-engine" datatype="html">
+        <source>Données qualité, fichiers et index IA</source>
+        <target state="translated">Quality data, files and AI index</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.step-iot-hub" datatype="html">
+        <source>Données IoT</source>
+        <target state="translated">IoT data</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.step-identity" datatype="html">
+        <source>Comptes de connexion</source>
+        <target state="translated">Sign-in accounts</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.step-core" datatype="html">
+        <source>Données du socle</source>
+        <target state="translated">Core platform data</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.step-pending" datatype="html">
+        <source>En attente</source>
+        <target state="translated">Pending</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.rows" datatype="html">
+        <source>lignes</source>
+        <target state="translated">rows</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.items" datatype="html">
+        <source>éléments</source>
+        <target state="translated">items</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.certificate-title" datatype="html">
+        <source>Certificat d'effacement</source>
+        <target state="translated">Erasure certificate</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.purged-at" datatype="html">
+        <source>Effacement terminé le</source>
+        <target state="translated">Erasure completed on</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.certificate-sha" datatype="html">
+        <source>Empreinte SHA-256 du certificat</source>
+        <target state="translated">SHA-256 fingerprint of the certificate</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.download-certificate" datatype="html">
+        <source>Télécharger le certificat</source>
+        <target state="translated">Download the certificate</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.certificate-failed" datatype="html">
+        <source>Le certificat n'a pas pu être téléchargé.</source>
+        <target state="translated">The certificate could not be downloaded.</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.survives-title" datatype="html">
+        <source>Ce qui subsiste après l'effacement</source>
+        <target state="translated">What remains after erasure</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.survives-invoices" datatype="html">
+        <source>Les factures du client et son profil de facturation, conservés dix ans au titre de l'obligation légale de conservation des pièces comptables.</source>
+        <target state="translated">The client's invoices and billing profile, kept for ten years under the legal obligation to retain accounting records.</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.survives-platform-audit" datatype="html">
+        <source>La piste d'audit de la plateforme, qui consigne l'export et l'effacement.</source>
+        <target state="translated">The platform audit trail, which records the export and the erasure.</target>
+      </trans-unit>
+      <trans-unit id="platform.offboarding.survives-backups" datatype="html">
+        <source>Les sauvegardes quotidiennes des bases, qui contiennent encore le client jusqu'à seize jours après l'effacement.</source>
+        <target state="translated">The daily database backups, which still contain the client for up to sixteen days after the erasure.</target>
+      </trans-unit>
       <trans-unit id="pokayoke.type.prevention" datatype="html">
         <source>Prévention</source>
         <target state="translated">Prevention</target>

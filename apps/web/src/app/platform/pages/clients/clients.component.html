@@ -294,6 +294,12 @@
             <span *ngIf="c.active" i18n="@@platform.clients.suspend">Suspendre</span>
             <span *ngIf="!c.active" i18n="@@platform.clients.resume">Réactiver</span>
           </button>
+          <a mat-stroked-button [routerLink]="['/platform/clients', c.id, 'offboarding']"
+             [state]="{ tenantName: c.name, tenantSlug: c.slug }"
+             [attr.data-test]="'fin-de-contrat-' + c.slug">
+            <mat-icon aria-hidden="true">logout</mat-icon>
+            <span i18n="@@platform.clients.offboarding">Fin de contrat</span>
+          </a>
         </span>
       </span>
     </li>

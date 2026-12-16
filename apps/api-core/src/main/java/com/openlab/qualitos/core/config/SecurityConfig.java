@@ -120,6 +120,10 @@ public class SecurityConfig {
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 // Gestion des tenants : Super Admin uniquement
                 .requestMatchers("/api/v1/tenants/**").hasRole("SUPER_ADMIN")
+                // Fin de contrat d'un client (ADR 0163) : l'éditeur seul. Hors de
+                // /api/v1/tenants pour qu'un ingress dédié lui donne son propre
+                // délai de lecture sans motif à joker.
+                .requestMatchers("/api/v1/offboarding/**").hasRole("SUPER_ADMIN")
                 // Piste d'audit de la plateforme : l'éditeur, et lui seul. Nommée
                 // ici et pas laissée au « reste » : c'est le journal des actes de
                 // l'éditeur sur les dossiers de TOUS les clients, et le jour où

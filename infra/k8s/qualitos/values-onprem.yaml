@@ -35,6 +35,7 @@ services:
     env:
       DB_URL: jdbc:postgresql://postgres:5432/qualitos_core
       QUALITY_ENGINE_BASE_URL: http://api-quality-engine:8082
+      IOT_HUB_BASE_URL: http://api-iot-hub:8083
       # Les comptes se créent par l'API d'administration de Keycloak, jointe à
       # l'intérieur du cluster (jamais par l'URL publique, ni le WAF).
       IDENTITY_KEYCLOAK_URL: http://keycloak:8080/auth

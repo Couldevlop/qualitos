@@ -175,4 +175,18 @@ public class S3ObjectStorage implements ObjectStorage {
         } while (continuationToken != null);
         return List.copyOf(out);
     }
+
+    @Override
+    public StoredContent open(String key) {
+        software.amazon.awssdk.core.ResponseInputStream<software.amazon.awssdk.services.s3.model.GetObjectResponse> in =
+                client.getObject(GetObjectRequest.builder().bucket(bucket).key(key).build());
+        Long length = in.response().contentLength();
+        return new StoredContent(in, in.response().contentEncoding(), length == null ? -1 : length);
+    }
+
+    @Override
+    public void putFile(String key, String contentType, java.nio.file.Path file) {
+        client.putObject(PutObjectRequest.builder().bucket(bucket).key(key).contentType(contentType).build(),
+                RequestBody.fromFile(file));
+    }
 }

@@ -30,6 +30,9 @@
         <!-- Gabarit commun des courriels sortants : partage par api-core et le
              moteur qualite, qui envoient tous deux. -->
         <module>libs/mail-commons</module>
+        <!-- Empreinte d un client en base (fin de contrat, ADR 0163) : partagee par
+             api-core, le moteur qualite et le hub IoT. -->
+        <module>libs/tenant-footprint</module>
         <!-- JAR Keycloak SPI (déployé dans /opt/keycloak/providers/) — module sœur,
              jamais une dépendance des services Spring. Validé par le réacteur
              (placeholder COPY requis dans les Dockerfiles core/engine/iot). -->

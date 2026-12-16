@@ -58,6 +58,15 @@ public interface IdentityProvider {
     /** Compensation : supprime un compte qu'on vient de créer quand la suite a échoué. */
     void delete(String accountId);
 
+    /**
+     * Supprime un compte et dit ce qu'il en est, à la différence de
+     * {@link #delete}, compensation qui tait ses échecs : vrai s'il est
+     * supprimé, faux s'il n'existait déjà plus ; tout autre refus lève
+     * {@link IdentityProviderException}. Sert à l'effacement de fin de contrat,
+     * dont le certificat ne compte que ce qui est vérifié (ADR 0163).
+     */
+    boolean erase(String accountId);
+
     /** Le compte à créer. Le client vient toujours du serveur (jeton ou création du client), jamais du corps. */
     record NewAccount(UUID tenantId, String email, String firstName, String lastName, Set<String> roles) {}
 
