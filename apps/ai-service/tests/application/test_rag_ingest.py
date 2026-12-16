@@ -297,7 +297,7 @@ def test_le_droit_a_l_effacement_vide_le_corpus_du_tenant(
 
     erasure = usecase.forget_tenant(user_for(TENANT))
 
-    assert erasure.existed is True
+    assert erasure.collection
     vector = embedder.embed(["contrôle"])[0]
     assert store.search(TENANT, vector, 5, 0.0) == []
     # L'effacement d'un tenant ne touche pas les autres.

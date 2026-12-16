@@ -55,8 +55,8 @@ class InMemoryVectorStore(VectorStore):
         return scored[:top_k]
 
     def delete_collection(self, tenant_id: UUID) -> CollectionErasure:
-        existed = self._docs.pop(tenant_id, None) is not None
-        return CollectionErasure(collection=f"memory:{tenant_id}", existed=existed)
+        self._docs.pop(tenant_id, None)
+        return CollectionErasure(collection=f"memory:{tenant_id}")
 
 
 def _cosine(a: list[float], b: list[float]) -> float:

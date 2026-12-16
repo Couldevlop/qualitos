@@ -35,15 +35,14 @@ def test_existing_collection_is_deleted_and_checked_gone():
     erasure = QdrantVectorStore(client=client).delete_collection(TENANT)
 
     assert erasure.collection == NAME
-    assert erasure.existed is True
     assert client.deleted == [NAME]
 
 
-def test_absent_collection_is_reported_as_absent_without_delete_call():
+def test_absent_collection_is_confirmed_gone_without_delete_call():
     client = _Client(exists=False)
     erasure = QdrantVectorStore(client=client).delete_collection(TENANT)
 
-    assert erasure.existed is False
+    assert erasure.collection == NAME
     assert client.deleted == []
 
 

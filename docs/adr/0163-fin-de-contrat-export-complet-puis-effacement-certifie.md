@@ -1,6 +1,6 @@
 # ADR 0163 — Fin de contrat : export complet, puis effacement certifié
 
-- **Statut** : Proposé
+- **Statut** : Accepté
 - **Date** : 2026-12-15
 - **Portée** : `libs/tenant-footprint` (nouvelle bibliothèque), `api-core` (module
   `offboarding`, V19), `api-quality-engine` (module `offboarding`, V192),

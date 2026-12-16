@@ -127,8 +127,7 @@ class QdrantVectorStore(VectorStore):
             )
         coll = _collection_name(tenant_id)
         try:
-            existed = bool(self._client.collection_exists(coll))  # type: ignore[union-attr]
-            if existed:
+            if self._client.collection_exists(coll):  # type: ignore[union-attr]
                 self._client.delete_collection(coll)  # type: ignore[union-attr]
             still_there = bool(self._client.collection_exists(coll))  # type: ignore[union-attr]
         except Exception as exc:
@@ -139,4 +138,4 @@ class QdrantVectorStore(VectorStore):
             raise VectorStoreUnavailableError(
                 f"Qdrant collection {coll} still exists after deletion"
             )
-        return CollectionErasure(collection=coll, existed=existed)
+        return CollectionErasure(collection=coll)

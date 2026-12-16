@@ -57,7 +57,6 @@ def test_delete_collection_clears_tenant(tenant_id):
     )
     store.seed(tenant_id, doc, emb.embed(["x"])[0])
     erasure = store.delete_collection(tenant_id)
-    assert erasure.existed is True
     assert erasure.collection == f"memory:{tenant_id}"
     assert store.search(tenant_id, emb.embed(["x"])[0], top_k=1, min_score=0.0) == []
-    assert store.delete_collection(tenant_id).existed is False
+    assert store.delete_collection(tenant_id).collection == f"memory:{tenant_id}"

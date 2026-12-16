@@ -60,9 +60,8 @@ class RagCollectionErasureSchema(BaseModel):
     """Outcome of erasing the caller's tenant collection.
 
     `deleted` is only ever true: the route answers 503 when the erasure cannot
-    be confirmed. `existed` says whether there was a collection to erase.
+    be confirmed.
     """
 
     collection: str
     deleted: bool
-    existed: bool

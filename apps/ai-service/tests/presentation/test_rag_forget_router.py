@@ -60,12 +60,12 @@ def _patch(monkeypatch, outcome: object) -> _Ingest:
 
 
 def test_erases_the_collection_of_the_token_tenant(monkeypatch):
-    ingest = _patch(monkeypatch, CollectionErasure(collection="qos_tenant_x", existed=True))
+    ingest = _patch(monkeypatch, CollectionErasure(collection="qos_tenant_x"))
     with TestClient(create_app()) as client:
         r = client.delete("/v1/ai/rag/collection", headers=_header())
 
     assert r.status_code == 200
-    assert r.json() == {"collection": "qos_tenant_x", "deleted": True, "existed": True}
+    assert r.json() == {"collection": "qos_tenant_x", "deleted": True}
     assert ingest.tenants == [UUID(TENANT)]
 
 
@@ -79,7 +79,7 @@ def test_unconfirmed_erasure_answers_503(monkeypatch):
 
 
 def test_requires_authentication(monkeypatch):
-    ingest = _patch(monkeypatch, CollectionErasure(collection="c", existed=False))
+    ingest = _patch(monkeypatch, CollectionErasure(collection="c"))
     with TestClient(create_app()) as client:
         r = client.delete("/v1/ai/rag/collection")
 
@@ -88,7 +88,7 @@ def test_requires_authentication(monkeypatch):
 
 
 def test_a_tenant_user_even_admin_is_refused_and_nothing_is_erased(monkeypatch):
-    ingest = _patch(monkeypatch, CollectionErasure(collection="c", existed=True))
+    ingest = _patch(monkeypatch, CollectionErasure(collection="c"))
     with TestClient(create_app()) as client:
         r = client.delete("/v1/ai/rag/collection", headers=_user_header())
 

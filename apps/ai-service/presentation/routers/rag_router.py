@@ -130,6 +130,4 @@ def forget(user: UserContext = Depends(current_user)) -> RagCollectionErasureSch
         erasure = _container.rag_ingest().forget_tenant(user)
     except VectorStoreUnavailableError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
-    return RagCollectionErasureSchema(
-        collection=erasure.collection, deleted=True, existed=erasure.existed
-    )
+    return RagCollectionErasureSchema(collection=erasure.collection, deleted=True)

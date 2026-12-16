@@ -12,15 +12,14 @@ from domain.model.rag import RagDocument
 class CollectionErasure:
     """What the store observed when erasing a tenant's collection.
 
-    `existed` says whether there was anything to erase; the absence of the
-    collection AFTERWARDS is what the adapter guarantees by returning at all.
+    The absence of the collection AFTERWARDS is what the adapter guarantees
+    by returning at all.
     An adapter that cannot establish it raises `VectorStoreUnavailableError`
     instead of returning: an erasure certificate must not assert a deletion
     nobody checked.
     """
 
     collection: str
-    existed: bool
 
 
 class VectorStore(ABC):
