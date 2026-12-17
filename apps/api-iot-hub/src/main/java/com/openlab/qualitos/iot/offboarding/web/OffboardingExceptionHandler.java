@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.net.URI;
+import java.time.Instant;
 
 /**
  * Un export ou une purge qui n'aboutit pas répond 500 en le disant : l'appelant
@@ -26,6 +27,17 @@ public class OffboardingExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage());
         problem.setType(URI.create("https://qualitos.io/errors/offboarding-failed"));
         problem.setTitle("Offboarding Failed");
+        return problem;
+    }
+
+    /** Même réponse que le moteur qualité : 403 et non 401, la session est valide, sa force ne l'est pas. */
+    @ExceptionHandler(StepUpRequiredException.class)
+    public ProblemDetail handleStepUpRequired(StepUpRequiredException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+        problem.setType(URI.create("https://qualitos.io/errors/step-up-required"));
+        problem.setTitle("Second Factor Required");
+        problem.setProperty("action", ex.getAction());
+        problem.setProperty("timestamp", Instant.now());
         return problem;
     }
 }
