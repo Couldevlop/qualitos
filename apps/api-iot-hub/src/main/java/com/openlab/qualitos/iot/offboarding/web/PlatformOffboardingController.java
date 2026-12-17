@@ -27,6 +27,9 @@ import java.util.UUID;
  * {@code SecurityConfig}. C'est le parti du moteur qualité pour l'activation
  * des modules d'un client désigné.
  *
+ * <p>Export et purge exigent en outre un second facteur ({@link StepUpGuard}),
+ * comme au moteur qualité : le hub ne se fie pas au seul contrôle d'api-core.
+ *
  * <p>Pas de {@code @Transactional} ici : l'export tient sa propre transaction
  * en lecture pendant l'écriture du flux, et la purge en tient une pour
  * l'effacement, suivie d'un recalcul qui ne peut pas tourner en transaction.
@@ -40,14 +43,18 @@ public class PlatformOffboardingController {
     static final MediaType ZIP = MediaType.parseMediaType("application/zip");
 
     private final IotOffboardingService service;
+    private final StepUpGuard stepUp;
 
-    public PlatformOffboardingController(IotOffboardingService service) {
+    public PlatformOffboardingController(IotOffboardingService service, StepUpGuard stepUp) {
         this.service = service;
+        this.stepUp = stepUp;
     }
 
     @GetMapping(value = "/export", produces = "application/zip")
     @Operation(summary = "Stream the IoT data of a designated client as a ZIP of JSON tables")
     public ResponseEntity<StreamingResponseBody> export(@PathVariable UUID tenantId) {
+        // Avant le flux : une fois la réponse engagée, un refus ne serait plus un 403.
+        stepUp.require("exporter les données d'un client");
         StreamingResponseBody body = out -> service.export(tenantId, out);
         return ResponseEntity.ok()
                 .contentType(ZIP)
@@ -58,6 +65,7 @@ public class PlatformOffboardingController {
     @PostMapping("/purge")
     @Operation(summary = "Erase the IoT data of a designated client (idempotent)")
     public PurgeResponse purge(@PathVariable UUID tenantId) {
+        stepUp.require("effacer les données d'un client");
         return PurgeResponse.of(service.purge(tenantId));
     }
 }
