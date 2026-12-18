@@ -3,6 +3,7 @@ package com.openlab.qualitos.quality.standards.suggestion.infrastructure;
 import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
+import org.apache.pdfbox.cos.COSInteger;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.cos.COSStream;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -339,6 +340,31 @@ class DocumentTextExtractorTest {
             font.setName(COSName.BASE_FONT, "Helvetica");
             font.setItem(COSName.TO_UNICODE, inflating(doc, overBudgetMegabytes()));
             bytes = withFont(doc, font);
+        }
+        assertThat(bytes.length).isLessThan(1024 * 1024);
+        assertThat(read(bytes)).isEmpty();
+    }
+
+    @Test
+    void une_police_amenee_par_un_etat_graphique_compte_dans_le_plafond() throws IOException {
+        byte[] bytes;
+        try (PDDocument doc = new PDDocument()) {
+            COSDictionary font = new COSDictionary();
+            font.setItem(COSName.TYPE, COSName.FONT);
+            font.setItem(COSName.SUBTYPE, COSName.TYPE1);
+            font.setName(COSName.BASE_FONT, "Helvetica");
+            font.setItem(COSName.TO_UNICODE, inflating(doc, overBudgetMegabytes()));
+            COSArray setting = new COSArray();
+            setting.add(font);
+            setting.add(COSInteger.get(12));
+            COSDictionary state = new COSDictionary();
+            state.setItem(COSName.TYPE, COSName.EXT_G_STATE);
+            state.setItem(COSName.FONT, setting);
+            COSDictionary states = new COSDictionary();
+            states.setItem(COSName.getPDFName("GS1"), state);
+            COSDictionary resources = new COSDictionary();
+            resources.setItem(COSName.EXT_G_STATE, states);
+            bytes = onePage(doc, raw(doc, ascii("/GS1 gs BT 50 700 Td (Revue) Tj ET"), null), resources);
         }
         assertThat(bytes.length).isLessThan(1024 * 1024);
         assertThat(read(bytes)).isEmpty();

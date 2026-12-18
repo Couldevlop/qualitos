@@ -14,6 +14,18 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDResources;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.documentinterchange.markedcontent.PDPropertyList;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.pdfbox.pdmodel.graphics.PDXObject;
+import org.apache.pdfbox.pdmodel.graphics.color.PDColorSpace;
+import org.apache.pdfbox.pdmodel.graphics.color.PDDeviceRGB;
+import org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject;
+import org.apache.pdfbox.pdmodel.graphics.pattern.PDAbstractPattern;
+import org.apache.pdfbox.pdmodel.graphics.pattern.PDShadingPattern;
+import org.apache.pdfbox.pdmodel.graphics.shading.PDShading;
+import org.apache.pdfbox.pdmodel.graphics.shading.PDShadingType2;
+import org.apache.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState;
 import org.apache.pdfbox.pdmodel.common.PDStream;
 import org.apache.pdfbox.pdmodel.font.PDType3CharProc;
 import org.apache.pdfbox.pdmodel.font.PDType3Font;
@@ -27,6 +39,7 @@ import org.junit.jupiter.api.Test;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
@@ -198,11 +211,11 @@ class BoundedPdfTextStripperTest {
     }
 
     @Test
-    void une_police_indirecte_se_compte_une_fois_une_police_directe_a_chaque_usage() throws IOException {
+    void une_police_directe_se_compte_a_chaque_usage_une_police_indirecte_au_chargement() throws IOException {
         try (PDDocument doc = new PDDocument()) {
             COSDictionary fonts = new COSDictionary();
-            fonts.setItem(COSName.getPDFName("Cached"), new COSObject(fontWithToUnicode(stream(doc, 100))));
-            fonts.setItem(COSName.getPDFName("Direct"), fontWithToUnicode(stream(doc, 30)));
+            fonts.setItem(COSName.getPDFName("Indirect"), new COSObject(fontWithToUnicode(stream(doc, 1_000))));
+            fonts.setItem(COSName.getPDFName("Direct"), fontWithToUnicode(stream(doc, 60)));
             COSDictionary type0 = new COSDictionary();
             type0.setItem(COSName.DESCENDANT_FONTS, new COSArray());
             fonts.setItem(COSName.getPDFName("Empty"), type0);
@@ -222,21 +235,96 @@ class BoundedPdfTextStripperTest {
             PDResources resources = new PDResources(dictionary);
             BoundedPdfTextStripper stripper = new BoundedPdfTextStripper(1_000, 150, Duration.ofMinutes(1));
 
-            stripper.chargeFont(null, COSName.getPDFName("Cached"));
-            stripper.chargeFont(new PDResources(), COSName.getPDFName("Cached"));
+            stripper.chargeFont(null, COSName.getPDFName("Direct"));
+            stripper.chargeFont(new PDResources(), COSName.getPDFName("Direct"));
             stripper.chargeFont(resources, COSName.getPDFName("Missing"));
             stripper.chargeFont(resources, COSName.getPDFName("Empty"));
             stripper.chargeFont(resources, COSName.getPDFName("Composite"));
-            // Un Tf sans nom de police ne charge rien ; PDFBox l'écarte comme opérande manquant.
+            // Indirecte : comptée par le cache, au chargement ; 1 000 octets dépasseraient le budget.
+            stripper.chargeFont(resources, COSName.getPDFName("Indirect"));
+            // Un Tf sans nom ne charge rien ; PDFBox l'écarte comme opérande manquant.
             stripper.processOperator(Operator.getOperator("Tf"), List.of());
             stripper.processOperator(Operator.getOperator("Tf"), List.of(COSInteger.ONE));
-            stripper.chargeFont(resources, COSName.getPDFName("Cached"));
-            stripper.chargeFont(resources, COSName.getPDFName("Cached"));
-            assertThat(stripper.exceeded()).as("police en cache, comptée une fois").isNull();
+            stripper.processOperator(Operator.getOperator("zz"), List.of(COSName.getPDFName("Direct")));
             stripper.chargeFont(resources, COSName.getPDFName("Direct"));
+            stripper.chargeFont(resources, COSName.getPDFName("Direct"));
+            assertThat(stripper.exceeded()).isNull();
             assertThatThrownBy(() -> stripper.chargeFont(resources, COSName.getPDFName("Direct")))
-                    .as("police rechargée à chaque usage")
+                    .as("police directe rechargée à chaque usage")
                     .isInstanceOf(BoundedPdfTextStripper.LimitExceededException.class);
+        }
+    }
+
+    @Test
+    void la_police_d_un_etat_graphique_se_compte_a_chaque_gs() throws IOException {
+        try (PDDocument doc = new PDDocument()) {
+            COSArray setting = new COSArray();
+            setting.add(new COSObject(fontWithToUnicode(stream(doc, 60))));
+            setting.add(COSInteger.get(12));
+            COSDictionary withFont = new COSDictionary();
+            withFont.setItem(COSName.FONT, setting);
+            COSDictionary withEmptyFont = new COSDictionary();
+            withEmptyFont.setItem(COSName.FONT, new COSArray());
+            COSDictionary states = new COSDictionary();
+            states.setItem(COSName.getPDFName("GS1"), new COSObject(withFont));
+            states.setItem(COSName.getPDFName("Plain"), new COSDictionary());
+            states.setItem(COSName.getPDFName("Empty"), withEmptyFont);
+            COSDictionary dictionary = new COSDictionary();
+            dictionary.setItem(COSName.EXT_G_STATE, states);
+            PDResources resources = new PDResources(dictionary);
+            BoundedPdfTextStripper stripper = new BoundedPdfTextStripper(1_000, 150, Duration.ofMinutes(1));
+
+            stripper.chargeStateFont(null, COSName.getPDFName("GS1"));
+            stripper.chargeStateFont(new PDResources(), COSName.getPDFName("GS1"));
+            stripper.chargeStateFont(resources, COSName.getPDFName("Missing"));
+            stripper.chargeStateFont(resources, COSName.getPDFName("Plain"));
+            stripper.chargeStateFont(resources, COSName.getPDFName("Empty"));
+            stripper.chargeStateFont(resources, COSName.getPDFName("GS1"));
+            stripper.chargeStateFont(resources, COSName.getPDFName("GS1"));
+            assertThat(stripper.exceeded()).isNull();
+            assertThatThrownBy(() -> stripper.chargeStateFont(resources, COSName.getPDFName("GS1")))
+                    .as("police d'état graphique recréée à chaque gs")
+                    .isInstanceOf(BoundedPdfTextStripper.LimitExceededException.class);
+        }
+    }
+
+    @Test
+    void le_cache_garde_chaque_ressource_et_compte_une_police_a_son_chargement() throws IOException {
+        try (PDDocument doc = new PDDocument()) {
+            BoundedPdfTextStripper stripper = new BoundedPdfTextStripper(1_000, 150, Duration.ofMinutes(1));
+            CountingResourceCache cache = stripper.resourceCache();
+            COSObject font = new COSObject(fontWithToUnicode(stream(doc, 100)));
+            PDFont loaded = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
+
+            assertThat(cache.getFont(font)).as("absente : PDFBox va la charger, elle est comptée").isNull();
+            cache.put(font, loaded);
+            assertThat(cache.getFont(font)).as("gardée, plus comptée").isSameAs(loaded);
+            assertThat(cache.getFont(new COSObject(COSInteger.ONE))).isNull();
+            assertThat(stripper.exceeded()).isNull();
+            assertThatThrownBy(() -> cache.getFont(new COSObject(fontWithToUnicode(stream(doc, 100)))))
+                    .as("un chargement au-delà du budget est interrompu")
+                    .isInstanceOf(UncheckedIOException.class)
+                    .hasCauseInstanceOf(BoundedPdfTextStripper.LimitExceededException.class);
+
+            COSObject key = new COSObject(new COSDictionary());
+            PDColorSpace colorSpace = PDDeviceRGB.INSTANCE;
+            PDExtendedGraphicsState state = new PDExtendedGraphicsState();
+            PDShading shading = new PDShadingType2(new COSDictionary());
+            PDAbstractPattern pattern = new PDShadingPattern();
+            PDPropertyList properties = PDPropertyList.create(new COSDictionary());
+            PDXObject xobject = new PDFormXObject(doc);
+            cache.put(key, colorSpace);
+            cache.put(key, state);
+            cache.put(key, shading);
+            cache.put(key, pattern);
+            cache.put(key, properties);
+            cache.put(key, xobject);
+            assertThat(cache.getColorSpace(key)).isSameAs(colorSpace);
+            assertThat(cache.getExtGState(key)).isSameAs(state);
+            assertThat(cache.getShading(key)).isSameAs(shading);
+            assertThat(cache.getPattern(key)).isSameAs(pattern);
+            assertThat(cache.getProperties(key)).isSameAs(properties);
+            assertThat(cache.getXObject(key)).isSameAs(xobject);
         }
     }
 

@@ -5,7 +5,6 @@ import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
-import org.apache.pdfbox.cos.COSObject;
 import org.apache.pdfbox.cos.COSStream;
 import org.apache.pdfbox.filter.FilterFactory;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -27,8 +26,6 @@ import java.io.OutputStream;
 import java.io.StringWriter;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
@@ -37,8 +34,10 @@ import java.util.Set;
  * L'extraction du texte d'un PDF, page par page, sous trois bornes qui s'appliquent
  * là où PDFBox traite réellement les flux — page, formulaire, groupe de
  * transparence, glyphe Type3, apparence d'annotation, police — et à CHAQUE usage : un
- * formulaire appelé mille fois compte mille fois. Une police n'est comptée qu'une fois
- * quand PDFBox la garde en cache (objet indirect), à chaque {@code Tf} sinon.
+ * formulaire appelé mille fois compte mille fois. Une police se compte quand PDFBox la
+ * décode : au chargement dans {@link #resourceCache()} pour une police indirecte, qui
+ * n'est chargée qu'une fois ; à chaque usage pour une police directe ({@code Tf}) ou
+ * portée par un état graphique ({@code gs}), que PDFBox recharge à chaque fois.
  * <ul>
  *   <li>un volume cumulé de flux décompressés ({@code budgetBytes}) : quelques
  *       centaines de Ko compressés peuvent se décompresser en centaines de Mo ;</li>
@@ -85,13 +84,19 @@ class BoundedPdfTextStripper extends PDFTextStripper {
     private int total;
     private int mark;
     private LimitExceededException exceeded;
-    /** Les polices indirectes déjà comptées : PDFBox ne les charge qu'une fois. */
-    private final Set<COSBase> loadedFonts = Collections.newSetFromMap(new IdentityHashMap<>());
 
     BoundedPdfTextStripper(int cap, long budgetBytes, Duration maxTime) {
         this.cap = cap;
         this.left = budgetBytes;
         this.deadline = System.nanoTime() + maxTime.toNanos();
+    }
+
+    /**
+     * Le cache de ressources à installer sur le document pour la durée de l'extraction :
+     * références fortes, et débit des flux d'une police indirecte à son chargement.
+     */
+    CountingResourceCache resourceCache() {
+        return new CountingResourceCache(font -> chargeFontStreams(font, 0));
     }
 
     /** Le premier dépassement constaté pendant la passe, ou {@code null}. */
@@ -190,10 +195,39 @@ class BoundedPdfTextStripper extends PDFTextStripper {
         if (exceeded != null) {
             throw exceeded;
         }
-        if ("Tf".equals(operator.getName()) && !operands.isEmpty() && operands.get(0) instanceof COSName name) {
-            chargeFont(getResources(), name);
+        if (!operands.isEmpty() && operands.get(0) instanceof COSName name) {
+            if ("Tf".equals(operator.getName())) {
+                chargeFont(getResources(), name);
+            } else if ("gs".equals(operator.getName())) {
+                chargeStateFont(getResources(), name);
+            }
         }
         super.processOperator(operator, operands);
+    }
+
+    /**
+     * Une police directe des ressources : PDFBox, faute de clé de cache, la recharge à
+     * chaque {@code Tf}. Une police indirecte est comptée par {@link #resourceCache()}.
+     */
+    void chargeFont(PDResources resources, COSName name) throws IOException {
+        if (resources != null && resources.getCOSObject().getCOSDictionary(COSName.FONT) instanceof COSDictionary fonts
+                && fonts.getItem(name) instanceof COSDictionary font) {
+            chargeFontStreams(font, 0);
+        }
+    }
+
+    /**
+     * La police d'un état graphique ({@code /Font [police taille]}) : PDFBox la crée à
+     * chaque {@code gs}, hors de tout cache.
+     */
+    void chargeStateFont(PDResources resources, COSName name) throws IOException {
+        if (resources != null
+                && resources.getCOSObject().getCOSDictionary(COSName.EXT_G_STATE) instanceof COSDictionary states
+                && states.getDictionaryObject(name) instanceof COSDictionary state
+                && state.getDictionaryObject(COSName.FONT) instanceof COSArray setting
+                && setting.size() > 0 && setting.getObject(0) instanceof COSDictionary font) {
+            chargeFontStreams(font, 0);
+        }
     }
 
     /**
@@ -201,24 +235,7 @@ class BoundedPdfTextStripper extends PDFTextStripper {
      * de police (FontFile, FontFile2, FontFile3), table /ToUnicode, CMap d'encodage
      * embarquée, et les mêmes flux de la police descendante d'une Type0.
      */
-    void chargeFont(PDResources resources, COSName name) throws IOException {
-        if (resources == null) {
-            return;
-        }
-        COSBase entry = resources.getCOSObject().getCOSDictionary(COSName.FONT) instanceof COSDictionary fonts
-                ? fonts.getItem(name) : null;
-        if (entry instanceof COSObject indirect) {
-            if (!loadedFonts.add(indirect.getObject())) {
-                return;
-            }
-            entry = indirect.getObject();
-        }
-        if (entry instanceof COSDictionary font) {
-            chargeFontStreams(font, 0);
-        }
-    }
-
-    private void chargeFontStreams(COSDictionary font, int level) throws IOException {
+    void chargeFontStreams(COSDictionary font, int level) throws IOException {
         chargeIfStream(font.getDictionaryObject(COSName.TO_UNICODE));
         chargeIfStream(font.getDictionaryObject(COSName.ENCODING));
         chargeIfStream(font.getDictionaryObject(COSName.CID_TO_GID_MAP));

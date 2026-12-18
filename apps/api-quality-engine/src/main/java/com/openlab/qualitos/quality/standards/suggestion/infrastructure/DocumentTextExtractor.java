@@ -89,6 +89,7 @@ final class DocumentTextExtractor {
         try (PDDocument doc = Loader.loadPDF(bytes, "", null, null,
                 MemoryUsageSetting.setupMainMemoryOnly(MAX_PDF_WORKING_MEMORY_BYTES).streamCache)) {
             BoundedPdfTextStripper stripper = new BoundedPdfTextStripper(cap, maxDecodedBytes, maxTime);
+            doc.setResourceCache(stripper.resourceCache());
             stripper.setStartPage(1);
             stripper.setEndPage(Math.min(doc.getNumberOfPages(), MAX_PAGES));
             stripper.writeText(doc, stripper.buffer);

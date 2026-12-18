@@ -57,10 +57,23 @@ de lecture (64 Mo) une fois décompressé n'est pas lu. Pendant l'extraction, ch
 traité (contenu de page, formulaire, groupe de transparence, glyphe Type3, apparence
 d'annotation, et pour une police son programme, sa table /ToUnicode, sa CMap embarquée et
 ceux de sa police descendante) est mesuré décompressé avant d'être traité, à chaque usage :
-un formulaire appelé mille fois compte mille fois, une police que PDFBox garde en cache
-une seule fois. Au-delà de 64 Mo cumulés, d'une imbrication de plus
-de 10 niveaux, de 15 secondes ou d'un filtre autre que Flate, LZW, ASCII85, ASCIIHex et
-RunLength, le fichier n'est pas lu. Le texte
+un formulaire appelé mille fois compte mille fois. Une police se compte quand PDFBox la
+décode : une police indirecte à son chargement, dans un cache de ressources à références
+fortes installé pour la durée de l'extraction, donc une seule fois ; une police directe
+(`Tf`) ou portée par un état graphique (`gs`), que PDFBox recrée à chaque usage, à chaque
+usage. Au-delà de 64 Mo cumulés, d'une imbrication de plus de 10 niveaux, de 15 secondes
+ou d'un filtre autre que Flate, LZW, ASCII85, ASCIIHex et RunLength, le fichier n'est pas
+lu. Le plafond mémoire de PDFBox (32 Mo), la taille maximale du fichier et le nombre
+maximal de pages restent le filet global.
+
+Vecteurs résiduels, connus et non poursuivis : les flux d'objets et de références croisées
+que l'analyseur de PDFBox décompresse pour lire les objets du fichier ne sont pas
+comptés dans le budget (seuls la taille du fichier et le plafond mémoire les bornent) ; la
+limite de temps est vérifiée entre deux opérateurs et pendant chaque décompression
+mesurée, pas au milieu de l'analyse d'un programme de police ou d'une CMap par PDFBox ;
+les motifs de pavage, les apparences d'annotation et le rendu des glyphes ne sont pas
+exécutés par l'extraction de texte de PDFBox 3.0.5 — s'ils l'étaient, les apparences et
+les glyphes Type3 sont déjà bornés, les motifs ne le seraient pas. Le texte
 et le titre du document sont neutralisés (caractères de contrôle, chevrons doublés)
 avant d'entrer dans l'invite : ils ne peuvent pas fermer le bloc du document.
 
