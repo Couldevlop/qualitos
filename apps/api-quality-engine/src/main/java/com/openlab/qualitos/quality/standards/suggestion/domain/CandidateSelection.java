@@ -1,0 +1,64 @@
+package com.openlab.qualitos.quality.standards.suggestion.domain;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Le catalogue propose les candidats ; l'IA n'invente aucune correspondance.
+ *
+ * <p>Une clause cible n'est retenue que si le catalogue la relie à la clause de
+ * la preuve et qu'elle appartient à une autre norme adoptée par le client. Les
+ * liens « Équivalente » et « Couvre » ouvrent une suggestion ; un lien « Liée »
+ * seul est rendu à part, pour être signalé comme trop faible.
+ *
+ * <p>Le sens de lecture suit la table {@code norm_clause_mapping} (V53), qui se
+ * déclare bidirectionnelle : une équivalence ou une liaison vaut dans les deux
+ * sens. « Couvre » ne vaut que de la source vers la cible : qu'une clause en
+ * couvre une autre ne dit pas que la seconde couvre la première.
+ */
+public final class CandidateSelection {
+
+    private CandidateSelection() {
+    }
+
+    /** Les clauses à soumettre à l'IA, et celles qu'un lien trop faible écarte. */
+    public record Result(List<Candidate> proposable, List<Candidate> tooWeak) {
+    }
+
+    public static Result select(ClauseKey evidenceClause, List<CatalogueLink> links,
+                                Set<String> adoptedStandardCodes) {
+        Map<ClauseKey, CatalogueLinkType> strongest = new LinkedHashMap<>();
+        for (CatalogueLink link : links) {
+            ClauseKey target = targetOf(evidenceClause, link);
+            if (target == null
+                    || target.standardCode().equals(evidenceClause.standardCode())
+                    || !adoptedStandardCodes.contains(target.standardCode())) {
+                continue;
+            }
+            strongest.merge(target, link.type(), CandidateSelection::stronger);
+        }
+        List<Candidate> proposable = new ArrayList<>();
+        List<Candidate> tooWeak = new ArrayList<>();
+        strongest.forEach((target, type) ->
+                (type.opensASuggestion() ? proposable : tooWeak).add(new Candidate(target, type)));
+        return new Result(List.copyOf(proposable), List.copyOf(tooWeak));
+    }
+
+    /** La clause que ce lien désigne depuis celle de la preuve, ou {@code null} s'il ne la touche pas. */
+    static ClauseKey targetOf(ClauseKey evidenceClause, CatalogueLink link) {
+        if (link.source().equals(evidenceClause)) {
+            return link.target();
+        }
+        if (link.target().equals(evidenceClause) && link.type() != CatalogueLinkType.COVERS) {
+            return link.source();
+        }
+        return null;
+    }
+
+    private static CatalogueLinkType stronger(CatalogueLinkType a, CatalogueLinkType b) {
+        return a.ordinal() <= b.ordinal() ? a : b;
+    }
+}

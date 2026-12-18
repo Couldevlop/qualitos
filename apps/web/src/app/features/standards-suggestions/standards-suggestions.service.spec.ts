@@ -1,0 +1,77 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+
+import { environment } from '../../../environments/environment';
+import { StandardsSuggestionsService } from './standards-suggestions.service';
+import {
+  clauseLabel, linkLabel, refusalLabel, standardLabel, verdictLabel, versionLabel
+} from './standards-suggestions.labels';
+
+describe('StandardsSuggestionsService', () => {
+  const base = `${environment.apiBaseUrl}/api/v1/standards/evidence-suggestions`;
+  let svc: StandardsSuggestionsService;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    svc = TestBed.inject(StandardsSuggestionsService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  it('lit la vue d\'ensemble, filtrée ou non par norme cible', () => {
+    svc.overview().subscribe();
+    expect(http.expectOne(base).request.params.has('targetStandard')).toBeFalse();
+
+    svc.overview('iso-14001').subscribe();
+    expect(http.expectOne(r => r.url === base).request.params.get('targetStandard')).toBe('iso-14001');
+  });
+
+  it('adresse chaque geste à son point d\'entrée', () => {
+    svc.analyze('ad1', 'ev1').subscribe();
+    const analyze = http.expectOne(`${base}/analyze`);
+    expect(analyze.request.method).toBe('POST');
+    expect(analyze.request.body).toEqual({ adoptionId: 'ad1', evidenceId: 'ev1' });
+
+    svc.accept('s1').subscribe();
+    expect(http.expectOne(`${base}/s1/accept`).request.method).toBe('POST');
+
+    svc.acceptAsPartial('s1').subscribe();
+    expect(http.expectOne(`${base}/s1/accept-partial`).request.method).toBe('POST');
+
+    svc.refuse('s1', 'OUT_OF_SCOPE').subscribe();
+    expect(http.expectOne(`${base}/s1/refuse`).request.body).toEqual({ reason: 'OUT_OF_SCOPE' });
+  });
+});
+
+describe('libellés des suggestions', () => {
+  it('écrit les normes et les clauses comme on les lit', () => {
+    expect(standardLabel('iso-14001')).toBe('ISO 14001');
+    expect(standardLabel('custom')).toBe('CUSTOM');
+    expect(clauseLabel('iso-9001', '5.2')).toBe('ISO 9001 §5.2');
+  });
+
+  it('nomme verdicts, liens et motifs', () => {
+    expect(verdictLabel('FITS')).toBe('Convient');
+    expect(verdictLabel('PARTIAL')).toBe('Partiel');
+    expect(verdictLabel(null)).toBe('');
+    expect(linkLabel('EQUIVALENT')).toBe('Équivalente');
+    expect(linkLabel('COVERS')).toBe('Couvre');
+    expect(linkLabel('RELATED')).toBe('Liée');
+    expect(refusalLabel('INSUFFICIENT_CONTENT')).toBe('Contenu insuffisant');
+    expect(refusalLabel('OUT_OF_SCOPE')).toBe('Hors périmètre');
+    expect(refusalLabel('OTHER')).toBe('Autre');
+    expect(refusalLabel(null)).toBe('');
+  });
+
+  it('dit la version lue et sa signature', () => {
+    expect(versionLabel('APPROVED', true)).toBe('Version approuvée, signée');
+    expect(versionLabel('PUBLISHED', false)).toBe('Version publiée');
+    expect(versionLabel('IN_REVIEW', false)).toBe('Version en revue');
+    expect(versionLabel('OBSOLETE', false)).toBe('Version obsolète');
+    expect(versionLabel('DRAFT', false)).toBe('Version brouillon');
+    expect(versionLabel(null, false)).toBe('Version brouillon');
+  });
+});

@@ -146,6 +146,13 @@ const routes: Routes = [
             .then(m => m.StandardsExtrasModule)
       },
       {
+        // Suggestions de rattachement de preuves entre normes (ADR 0165).
+        path: 'standards-suggestions',
+        loadChildren: () =>
+          import('./features/standards-suggestions/standards-suggestions.module')
+            .then(m => m.StandardsSuggestionsModule)
+      },
+      {
         path: 'audits',
         loadChildren: () => import('./features/audits/audits.module').then(m => m.AuditsModule)
       },

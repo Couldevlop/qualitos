@@ -253,6 +253,7 @@ export class MainShellComponent implements OnInit, OnDestroy {
         // un ecran qui ne montrait pas le reste. La route subsiste pour les
         // liens deja partages.
         { label: $localize`:@@nav.standards-ims:Co-couverture IMS`, route: '/standards-ims',  icon: 'grid_view', module: 'standards' },
+        { label: $localize`:@@nav.standards-suggestions:Suggestions de preuves`, route: '/standards-suggestions', icon: 'fact_check', module: 'standards' },
         { label: $localize`:@@nav.doc-gen-ia:Génération doc IA`,    route: '/standards-doc-gen', icon: 'auto_awesome', module: 'standards' },
         { label: $localize`:@@nav.produits:Produits`,               route: '/products',  icon: 'inventory_2', module: 'product' },
         { label: $localize`:@@nav.risques-fmea:Risques (FMEA)`,     route: '/fmea',      icon: 'warning', module: 'risk' },

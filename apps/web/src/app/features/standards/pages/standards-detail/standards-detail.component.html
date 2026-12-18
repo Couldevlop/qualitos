@@ -383,6 +383,13 @@
               <mat-option *ngFor="let t of evidenceTypes" [value]="t">{{ t }}</mat-option>
             </mat-select>
           </mat-form-field>
+          <mat-form-field appearance="outline" class="grow" *ngIf="linkEvidenceType === 'DOCUMENT'">
+            <mat-label i18n="@@standards.detail.evidence-document-label">Document de la GED</mat-label>
+            <mat-select [(value)]="linkDocumentId">
+              <mat-option value="" i18n="@@standards.detail.evidence-document-none">Aucun</mat-option>
+              <mat-option *ngFor="let d of gedDocuments" [value]="d.id">{{ d.code }} — {{ d.title }}</mat-option>
+            </mat-select>
+          </mat-form-field>
           <mat-form-field appearance="outline" class="grow">
             <mat-label i18n="@@standards.detail.evidence-note-label">Note</mat-label>
             <input matInput [(ngModel)]="linkNote" placeholder="Référence / commentaire" i18n-placeholder="@@standards.detail.evidence-note-placeholder">

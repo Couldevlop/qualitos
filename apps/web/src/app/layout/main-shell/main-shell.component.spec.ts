@@ -246,7 +246,9 @@ describe('MainShellComponent (navigation model)', () => {
     // KPI et des objectifs.
     // Analyses IA passe a 7 : + Nouveau processus, la procedure documentee
     // redigee par l'IA puis signee.
-    expect(labels).toEqual([8, 6, 7, 2, 1, 7, 1, 14, 5, 1, 2]);
+    // Operations passe a 15 : + Suggestions de preuves (ADR 0165), juste apres
+    // la co-couverture IMS dont elle exploite les correspondances.
+    expect(labels).toEqual([8, 6, 7, 2, 1, 7, 1, 15, 5, 1, 2]);
   });
 
   it('ne garde aucune entree de prevision dans la barre laterale', () => {

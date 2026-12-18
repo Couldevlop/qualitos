@@ -76,6 +76,14 @@ Trois arêtes de ce schéma méritent d'être connues :
 - **`api-quality-engine` → `ai-service`.** Aucun appel de modèle ne part d'ailleurs
   (§18.2 point 4). La passerelle porte les garde-fous de débit, de quota et de taille
   (ADR 0017) et le routage du fournisseur imposé par le client (ADR 0102).
+  Les suggestions de rattachement de preuves (module `standards.suggestion`, table
+  `standard_evidence_suggestions` en V199, ADR 0165) en sont un appelant : le
+  document est lu dans la GED par le moteur, découpé sous le plafond du garde-fou
+  (invite système comprise) et sous celui de l'ai-service, et la réponse JSON est
+  validée avant toute écriture. `POST /api/v1/standards/evidence-suggestions/analyze`
+  n'ouvre pas de transaction au contrôleur, parce qu'il attend le modèle ; chaque
+  écriture prend celle du dépôt, et l'isolation par client reste portée par la
+  connexion (`TenantAwareDataSource`).
 
 ---
 

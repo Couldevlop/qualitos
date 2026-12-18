@@ -1,0 +1,158 @@
+<div class="qos-page suggestions-page">
+
+  <qos-page-header
+    [breadcrumbs]="breadcrumbs"
+    title="Suggestions de rattachement de preuves"
+    i18n-title="@@standards-suggestions.title"
+    subtitle="Des preuves déjà déposées pourraient couvrir des clauses équivalentes d'autres normes. L'IA propose, vous décidez."
+    i18n-subtitle="@@standards-suggestions.subtitle">
+    <div qosActions class="target-filter">
+      <label for="qos-suggestions-target" i18n="@@standards-suggestions.filter.label">Norme cible</label>
+      <select id="qos-suggestions-target" class="native-select" [(ngModel)]="targetStandard" (ngModelChange)="load()">
+        <option value="" i18n="@@standards-suggestions.filter.all">Toutes les normes</option>
+        <option *ngFor="let code of overview?.targetStandards ?? []" [value]="code">{{ standard(code) }}</option>
+      </select>
+    </div>
+  </qos-page-header>
+
+  <div class="banner banner-error" *ngIf="failed" role="alert" i18n="@@standards-suggestions.error.load">
+    Les suggestions n'ont pas pu être chargées.
+  </div>
+
+  <ng-container *ngIf="overview as o">
+    <div class="counters">
+      <div class="counter">
+        <span class="counter__label" i18n="@@standards-suggestions.counter.pending">En attente de validation</span>
+        <span class="counter__value">{{ o.counters.pending }}</span>
+      </div>
+      <div class="counter">
+        <span class="counter__label" i18n="@@standards-suggestions.counter.fits">Verdict « Convient »</span>
+        <span class="counter__value counter__value--fits">{{ o.counters.pendingFits }}</span>
+      </div>
+      <div class="counter">
+        <span class="counter__label" i18n="@@standards-suggestions.counter.partial">Verdict « Partiel »</span>
+        <span class="counter__value counter__value--partial">{{ o.counters.pendingPartial }}</span>
+      </div>
+    </div>
+
+    <div class="compliance-note">
+      <span i18n="@@standards-suggestions.compliance.rule">Une suggestion n'entre pas dans le calcul de conformité tant qu'elle n'est pas validée.</span>
+      <span class="compliance-note__figures" *ngIf="o.compliance.provenPercent !== null">
+        <strong i18n="@@standards-suggestions.compliance.proven">Prouvé {{ o.compliance.provenPercent }} %</strong>
+        <span i18n="@@standards-suggestions.compliance.pending"> · suggéré en attente : +{{ o.compliance.pendingPoints }} points possibles</span>
+      </span>
+    </div>
+
+    <div class="columns">
+      <section class="list-card" aria-labelledby="qos-suggestions-list-title">
+        <h2 id="qos-suggestions-list-title" class="visually-hidden" i18n="@@standards-suggestions.list.title">Suggestions</h2>
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" class="tab" [class.tab--active]="tab === 'pending'"
+                  [attr.aria-selected]="tab === 'pending'" (click)="showTab('pending')"
+                  i18n="@@standards-suggestions.tab.pending">En attente ({{ o.pending.length }})</button>
+          <button type="button" role="tab" class="tab" [class.tab--active]="tab === 'validated'"
+                  [attr.aria-selected]="tab === 'validated'" (click)="showTab('validated')"
+                  i18n="@@standards-suggestions.tab.validated">Validées</button>
+          <button type="button" role="tab" class="tab" [class.tab--active]="tab === 'refused'"
+                  [attr.aria-selected]="tab === 'refused'" (click)="showTab('refused')"
+                  i18n="@@standards-suggestions.tab.refused">Refusées</button>
+        </div>
+
+        <p class="empty" *ngIf="!rows.length" i18n="@@standards-suggestions.list.empty">Aucune suggestion dans cet onglet.</p>
+
+        <button type="button" class="row" *ngFor="let s of rows; trackBy: trackById"
+                [class.row--selected]="selected?.id === s.id" [attr.aria-pressed]="selected?.id === s.id"
+                (click)="select(s)">
+          <span class="row__text">
+            <span class="row__title">{{ s.documentTitle }}</span>
+            <span class="row__clauses">{{ clause(s.sourceStandardCode, s.sourceClauseCode) }} → {{ clause(s.targetStandardCode, s.targetClauseCode) }}</span>
+          </span>
+          <span class="row__meta">
+            <span class="row__confidence">{{ s.confidence }} %</span>
+            <span class="verdict" [class.verdict--fits]="s.verdict === 'FITS'" [class.verdict--partial]="s.verdict === 'PARTIAL'">{{ verdict(s) }}</span>
+          </span>
+        </button>
+
+        <div class="too-weak" *ngIf="o.tooWeak.length">
+          <strong i18n="@@standards-suggestions.too-weak.lead">Aucune suggestion pour :</strong>
+          {{ tooWeakText }}.
+          <span i18n="@@standards-suggestions.too-weak.reason">Le lien du catalogue est seulement « Liée » : trop faible pour proposer une réutilisation.</span>
+        </div>
+      </section>
+
+      <section class="detail-card" *ngIf="selected as s" aria-labelledby="qos-suggestion-detail-title">
+        <div>
+          <div class="detail-card__eyebrow" i18n="@@standards-suggestions.detail.eyebrow">Détail de la suggestion</div>
+          <h2 id="qos-suggestion-detail-title" class="detail-card__title">{{ s.documentTitle }}</h2>
+        </div>
+
+        <div class="clauses">
+          <span class="clause-chip">{{ clause(s.sourceStandardCode, s.sourceClauseCode) }}</span>
+          <span class="muted" i18n="@@standards-suggestions.detail.poses-on">pose sur</span>
+          <span class="clause-chip">{{ clause(s.targetStandardCode, s.targetClauseCode) }}</span>
+        </div>
+
+        <div class="chips">
+          <span class="chip" i18n="@@standards-suggestions.detail.link">Lien catalogue : {{ link(s) }}</span>
+          <span class="chip" i18n="@@standards-suggestions.detail.confidence">Confiance {{ s.confidence }} %</span>
+          <span class="chip">{{ version(s) }}</span>
+        </div>
+
+        <div>
+          <span class="verdict verdict--large" [class.verdict--fits]="s.verdict === 'FITS'"
+                [class.verdict--partial]="s.verdict === 'PARTIAL'"
+                i18n="@@standards-suggestions.detail.verdict">Verdict : {{ verdict(s) }}</span>
+        </div>
+
+        <div>
+          <h3 class="detail-card__label" i18n="@@standards-suggestions.detail.why">Pourquoi</h3>
+          <p class="detail-card__text">{{ s.justification }}</p>
+        </div>
+
+        <div class="passage">
+          <div class="passage__label">
+            <span i18n="@@standards-suggestions.detail.passage">Passage du document utilisé</span>
+            <span *ngIf="s.passagePage" i18n="@@standards-suggestions.detail.passage-page"> · page {{ s.passagePage }}</span>
+          </div>
+          <p class="passage__quote">« {{ s.passage }} »</p>
+          <p class="passage__note" *ngIf="s.textTruncated" i18n="@@standards-suggestions.detail.truncated">Document long : seule sa première partie a été lue.</p>
+        </div>
+
+        <div *ngIf="s.missing.length">
+          <h3 class="detail-card__label" i18n="@@standards-suggestions.detail.missing">Ce qui manque</h3>
+          <ul class="missing">
+            <li *ngFor="let m of s.missing">{{ m }}</li>
+          </ul>
+        </div>
+
+        <p class="decision" *ngIf="s.status === 'ACCEPTED'" i18n="@@standards-suggestions.decision.accepted">Acceptée le {{ s.decidedAt | date:'dd/MM/yyyy' }}</p>
+        <p class="decision" *ngIf="s.status === 'ACCEPTED_PARTIAL'" i18n="@@standards-suggestions.decision.partial">Acceptée comme partielle le {{ s.decidedAt | date:'dd/MM/yyyy' }}</p>
+        <p class="decision" *ngIf="s.status === 'REFUSED'" i18n="@@standards-suggestions.decision.refused">Refusée le {{ s.decidedAt | date:'dd/MM/yyyy' }} — {{ refusal(s.refusalReason) }}</p>
+
+        <div class="actions">
+          <ng-container *ngIf="s.status === 'PENDING' && canDecide">
+            <button type="button" class="btn btn--primary" *ngIf="s.verdict === 'FITS'" [disabled]="busy"
+                    (click)="accept()" i18n="@@standards-suggestions.action.accept">Accepter</button>
+            <button type="button" class="btn" [class.btn--primary]="s.verdict === 'PARTIAL'"
+                    [class.btn--secondary]="s.verdict === 'FITS'" [disabled]="busy"
+                    (click)="acceptAsPartial()" i18n="@@standards-suggestions.action.accept-partial">Accepter comme partielle</button>
+            <div class="refuse">
+              <label for="qos-suggestion-motif" class="visually-hidden" i18n="@@standards-suggestions.action.refusal-label">Motif du refus</label>
+              <select id="qos-suggestion-motif" class="native-select refuse__select" [(ngModel)]="refusalReason">
+                <option value="" i18n="@@standards-suggestions.action.refusal-placeholder">Motif du refus…</option>
+                <option *ngFor="let r of reasons" [value]="r">{{ refusal(r) }}</option>
+              </select>
+              <button type="button" class="btn btn--danger" [disabled]="busy || !refusalReason"
+                      (click)="refuse()" i18n="@@standards-suggestions.action.refuse">Refuser</button>
+            </div>
+          </ng-container>
+          <a class="open-doc" [routerLink]="['/documents', s.documentId]" i18n="@@standards-suggestions.action.open-document">Ouvrir le document</a>
+        </div>
+
+        <div class="trace-note" i18n="@@standards-suggestions.detail.trace">Chaque décision est tracée : qui, quand, motif, version du document.</div>
+      </section>
+    </div>
+  </ng-container>
+
+  <mat-progress-bar mode="indeterminate" *ngIf="loading"></mat-progress-bar>
+</div>
