@@ -22,6 +22,20 @@ public final class ContentFingerprint {
     }
 
     public static String of(String titre, List<ProcedureSection> sections) {
+        try {
+            byte[] d = MessageDigest.getInstance("SHA-256")
+                    .digest(canonical(titre, sections).getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(d);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 indisponible", e);
+        }
+    }
+
+    /**
+     * La forme canonique sur laquelle l'empreinte est calculée : c'est elle que la GED
+     * reçoit avec une approbation scellée, pour recalculer l'empreinte (ADR 0168).
+     */
+    public static String canonical(String titre, List<ProcedureSection> sections) {
         StringBuilder b = new StringBuilder(4096);
         b.append("{\"t\":");
         str(b, titre);
@@ -33,12 +47,7 @@ public final class ContentFingerprint {
             section(b, sections.get(i));
         }
         b.append("]}");
-        try {
-            byte[] d = MessageDigest.getInstance("SHA-256").digest(b.toString().getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(d);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 indisponible", e);
-        }
+        return b.toString();
     }
 
     private static void section(StringBuilder b, ProcedureSection s) {

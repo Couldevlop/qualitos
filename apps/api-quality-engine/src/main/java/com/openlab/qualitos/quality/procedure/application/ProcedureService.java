@@ -4,6 +4,7 @@ import com.openlab.qualitos.quality.procedure.application.GedGroundingPort.Groun
 import com.openlab.qualitos.quality.procedure.application.WebSearchPort.WebResult;
 import com.openlab.qualitos.quality.procedure.application.WebSearchPort.WebSearchQuery;
 import com.openlab.qualitos.quality.procedure.domain.AiSource;
+import com.openlab.qualitos.quality.procedure.domain.ContentFingerprint;
 import com.openlab.qualitos.quality.procedure.domain.GenerationMode;
 import com.openlab.qualitos.quality.procedure.domain.Procedure;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureCatalog;
@@ -16,6 +17,7 @@ import com.openlab.qualitos.quality.procedure.domain.ProcedureSection;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureStateException;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureText;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureValidationException;
+import com.openlab.qualitos.quality.procedure.domain.SignatoryStatus;
 import com.openlab.qualitos.quality.procedure.domain.SourceKind;
 
 import java.time.Clock;
@@ -426,12 +428,27 @@ public class ProcedureService {
                 p.gedDocumentId(), p.code(), p.titre(), "Procédure " + p.code() + " — " + p.titre(),
                 p.pilot().accountId(), processId, ProcedureRenderMapper.text(p),
                 "Version " + p.version() + " approuvée (empreinte " + p.contentHash() + ")", pdf,
-                ProcedureRenderMapper.filename(p, "pdf")));
+                ProcedureRenderMapper.filename(p, "pdf"), sealProof(p)));
         p.markPublished(published.documentId(), published.code(), actors.currentUserName(), clock.instant());
         Procedure saved = repository.save(p);
         audit.record(saved.tenantId(), actors.currentUserId(), "procedure.published", saved.id(),
                 saved.code() + " v" + saved.version() + " — " + published.code());
         return saved;
+    }
+
+    /**
+     * La preuve de l'approbation présentée à la GED : la forme canonique du contenu
+     * approuvé (la GED y recalcule l'empreinte), le sceau, l'ancrage et les
+     * signatures recueillies.
+     */
+    private static GedPublicationPort.SealProof sealProof(Procedure p) {
+        return new GedPublicationPort.SealProof(p.id(), p.version(), p.sealedHash(),
+                ContentFingerprint.canonical(p.titre(), p.sections()), p.sealSignature(), p.anchorTxRef(),
+                p.signatories().stream()
+                        .filter(s -> s.status() == SignatoryStatus.SIGNED)
+                        .map(s -> new GedPublicationPort.SignedBy(s.accountId(), s.displayName(),
+                                s.function().label(), s.signedAt(), s.hash()))
+                        .toList());
     }
 
     // ---------- outils ----------
