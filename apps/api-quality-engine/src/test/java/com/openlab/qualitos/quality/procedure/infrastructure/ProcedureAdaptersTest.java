@@ -246,13 +246,56 @@ class ProcedureAdaptersTest {
                 List.of(new SignatureEnvelope.Part(SignatureAlgorithm.ED25519, new byte[]{1, 2, 3},
                         new byte[]{4, 5, 6})));
         String sha = "ab".repeat(32);
-        when(signer.sign("procedure", sha.getBytes(StandardCharsets.UTF_8))).thenReturn(envelope);
-        when(blockchain.submitRoot(TENANT, sha)).thenReturn("tx-9");
+        UUID procedure = UUID.fromString("33333333-3333-3333-3333-333333333333");
+        // Le format que la GED revérifie : contexte, client, procédure, version approuvée, empreinte.
+        String message = "procedure:" + TENANT + ":" + procedure + ":1.0:" + sha;
+        String anchored = java.util.HexFormat.of().formatHex(sha256(message));
+        when(signer.sign("procedure", message.getBytes(StandardCharsets.UTF_8))).thenReturn(envelope);
+        when(blockchain.submitRoot(TENANT, anchored)).thenReturn("tx-9");
 
-        var seal = new ProcedureContextAdapters.Seal(signer, blockchain).seal(TENANT, sha);
+        var seal = new ProcedureContextAdapters.Seal(signer, blockchain).seal(TENANT, procedure, "1.0", sha);
 
         assertThat(seal.signature()).isEqualTo(envelope.encode());
         assertThat(seal.anchorTxRef()).isEqualTo("tx-9");
+        assertThat(ProcedureContextAdapters.Seal.signedMessage(TENANT, procedure, "1.0", sha)).isEqualTo(message);
+    }
+
+    @Test
+    void the_seal_signs_for_real_under_the_procedure_suite() {
+        // La vraie suite : un contexte absent du registre ferait lever la signature,
+        // et l'approbation échouerait toujours (le double ci-dessus ne le voit pas).
+        HybridSignatureService real = new HybridSignatureService(
+                new com.openlab.qualitos.crypto.application.CryptoSuiteConfig(),
+                List.<com.openlab.qualitos.crypto.domain.port.SignatureProvider>of(
+                        new com.openlab.qualitos.crypto.infrastructure.BouncyCastleSignatureProvider(
+                                SignatureAlgorithm.ED25519),
+                        new com.openlab.qualitos.crypto.infrastructure.BouncyCastleSignatureProvider(
+                                SignatureAlgorithm.ML_DSA_65)),
+                new com.openlab.qualitos.crypto.infrastructure.InMemorySigningKeyProvider("platform-v1",
+                        algo -> new com.openlab.qualitos.crypto.infrastructure.BouncyCastleSignatureProvider(algo)
+                                .generateKeyPair()),
+                java.time.Clock.systemUTC());
+        BlockchainAnchorPort blockchain = mock(BlockchainAnchorPort.class);
+        when(blockchain.submitRoot(eq(TENANT), anyString())).thenReturn("tx-1");
+        UUID procedure = UUID.randomUUID();
+        String sha = "cd".repeat(32);
+
+        var seal = new ProcedureContextAdapters.Seal(real, blockchain).seal(TENANT, procedure, "2.0", sha);
+
+        SignatureEnvelope envelope = SignatureEnvelope.decode(seal.signature());
+        assertThat(envelope.parts()).hasSize(2);
+        assertThat(real.verify(ProcedureContextAdapters.Seal.signedMessage(TENANT, procedure, "2.0", sha)
+                .getBytes(StandardCharsets.UTF_8), envelope)).isTrue();
+        assertThat(real.verify(ProcedureContextAdapters.Seal.signedMessage(TENANT, procedure, "1.0", sha)
+                .getBytes(StandardCharsets.UTF_8), envelope)).isFalse();
+    }
+
+    private static byte[] sha256(String s) {
+        try {
+            return java.security.MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8));
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @Test

@@ -44,9 +44,16 @@ class ProcedureServiceTest {
     static final class MemoryRepository implements ProcedureRepository {
         final Map<UUID, Procedure> rows = new HashMap<>();
         int saves;
+        /** Le refus que rendrait la base (copie périmée), une fois. */
+        RuntimeException refuseNext;
 
         @Override
         public Procedure save(Procedure p) {
+            if (refuseNext != null) {
+                RuntimeException e = refuseNext;
+                refuseNext = null;
+                throw e;
+            }
             saves++;
             rows.put(p.id(), p);
             return p;
@@ -89,6 +96,7 @@ class ProcedureServiceTest {
     private final List<String> aiCalls = new ArrayList<>();
     private final List<GedPublicationPort.PublishRequest> published = new ArrayList<>();
     private final List<String> sealed = new ArrayList<>();
+    private final List<String> sealedWhat = new ArrayList<>();
     private final Map<UUID, DirectoryPort.Person> people = new HashMap<>();
     private WebSearchQuery lastQuery;
     private UUID actor = CREATOR;
@@ -138,8 +146,9 @@ class ProcedureServiceTest {
         };
         service = new ProcedureService(repository, ai, render, ged, web, () -> List.of("ISO_9001"),
                 id -> Optional.ofNullable(people.get(id)),
-                (tenant, sha) -> {
+                (tenant, procedureId, version, sha) -> {
                     sealed.add(sha);
+                    sealedWhat.add(tenant + ":" + procedureId + ":" + version);
                     return new ProcedureSealPort.Seal("enveloppe", "tx-" + sealed.size());
                 },
                 (tenant, a, action, id, summary) -> audits.add(new AuditLine(tenant, a, action, id, summary)),
@@ -471,12 +480,30 @@ class ProcedureServiceTest {
 
         assertThat(approved.status()).isEqualTo(ProcedureStatus.APPROUVE);
         assertThat(approved.version()).isEqualTo("1.0");
-        assertThat(repository.saves).isEqualTo(before + 2);
+        // Une pour la signature du pilote ; deux pour la dernière : l'approbation, puis son sceau.
+        assertThat(repository.saves).isEqualTo(before + 3);
         assertThat(sealed).containsExactly(hash);
+        assertThat(sealedWhat).containsExactly(TENANT + ":" + p.id() + ":1.0");
         assertThat(approved.sealSignature()).isEqualTo("enveloppe");
         assertThat(approved.anchorTxRef()).isEqualTo("tx-1");
         assertThat(audits).extracting(AuditLine::action).containsSubsequence("procedure.signed",
                 "procedure.signed", "procedure.approved");
+    }
+
+    @Test
+    void an_approval_refused_by_the_database_is_never_sealed_nor_anchored() {
+        Procedure p = readyToSign(true);
+        String hash = p.contentHash();
+        actor = PILOT;
+        service.sign(p.id(), p.pilot().id(), new ProcedureDto.SignCommand("Paul Pilote", true, hash));
+
+        actor = OTHER;
+        repository.refuseNext = new ProcedureStateException("La procédure a changé entre-temps.");
+        assertThatThrownBy(() -> service.sign(p.id(), p.signatories().get(1).id(),
+                new ProcedureDto.SignCommand("Odile Autre", true, hash)))
+                .isInstanceOf(ProcedureStateException.class);
+        assertThat(sealed).isEmpty();
+        assertThat(audits).extracting(AuditLine::action).doesNotContain("procedure.approved");
     }
 
     @Test

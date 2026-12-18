@@ -340,6 +340,10 @@ public class ProcedureService {
      * « Apposer ma signature ». La dernière signature attendue approuve la procédure :
      * l'empreinte approuvée est alors signée en hybride puis ancrée (§18.2 #5). Si le
      * scellement échoue, l'approbation échoue avec lui — la transaction est annulée.
+     *
+     * <p>L'approbation s'enregistre AVANT le scellement : une copie périmée (409) est
+     * refusée avant qu'aucune empreinte ne parte sur la chaîne, et l'on n'ancre que ce
+     * que la base a accepté. Le sceau s'inscrit ensuite dans la même transaction.
      */
     public Procedure sign(UUID id, UUID signatoryId, ProcedureDto.SignCommand c) {
         UUID actor = actors.currentUserId();
@@ -348,13 +352,16 @@ public class ProcedureService {
         boolean approved = p.sign(signatoryId, actor, c.typedName(), c.certified(), c.contentHash(), now,
                 LocalDate.now(clock));
         audit.record(p.tenantId(), actor, "procedure.signed", p.id(), p.code() + " v" + p.version());
+        Procedure saved = repository.save(p);
         if (approved) {
-            ProcedureSealPort.Seal seal = seals.seal(p.tenantId(), p.contentHash());
-            p.recordSeal(seal.signature(), seal.anchorTxRef());
-            audit.record(p.tenantId(), actor, "procedure.approved", p.id(),
-                    p.code() + " v" + p.version() + " — empreinte " + p.contentHash());
+            ProcedureSealPort.Seal seal = seals.seal(saved.tenantId(), saved.id(), saved.version(),
+                    saved.contentHash());
+            saved.recordSeal(seal.signature(), seal.anchorTxRef());
+            saved = repository.save(saved);
+            audit.record(saved.tenantId(), actor, "procedure.approved", saved.id(),
+                    saved.code() + " v" + saved.version() + " — empreinte " + saved.contentHash());
         }
-        return repository.save(p);
+        return saved;
     }
 
     // ---------- exports et GED ----------

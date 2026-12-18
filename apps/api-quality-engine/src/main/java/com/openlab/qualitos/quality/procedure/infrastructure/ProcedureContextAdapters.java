@@ -96,11 +96,26 @@ final class ProcedureContextAdapters {
         }
 
         @Override
-        public ProcedureSealPort.Seal seal(UUID tenantId, String sha256Hex) {
-            SignatureEnvelope envelope = signer.sign(SIGN_CONTEXT, sha256Hex.getBytes(StandardCharsets.UTF_8));
+        public ProcedureSealPort.Seal seal(UUID tenantId, UUID procedureId, String version, String sha256Hex) {
+            String message = signedMessage(tenantId, procedureId, version, sha256Hex);
+            SignatureEnvelope envelope = signer.sign(SIGN_CONTEXT, message.getBytes(StandardCharsets.UTF_8));
             // L'ancrage vient après la signature : on n'ancre pas ce qu'on n'a pas su signer.
-            String txRef = blockchain.submitRoot(tenantId, sha256Hex);
+            String txRef = blockchain.submitRoot(tenantId, sha256Hex(message));
             return new ProcedureSealPort.Seal(envelope.encode(), txRef);
+        }
+
+        /** Le message signé, mot pour mot celui que la GED revérifie. */
+        static String signedMessage(UUID tenantId, UUID procedureId, String version, String sha256Hex) {
+            return SIGN_CONTEXT + ":" + tenantId + ":" + procedureId + ":" + version + ":" + sha256Hex;
+        }
+
+        static String sha256Hex(String text) {
+            try {
+                return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                        .digest(text.getBytes(StandardCharsets.UTF_8)));
+            } catch (java.security.NoSuchAlgorithmException e) {
+                throw new IllegalStateException("SHA-256 indisponible", e);
+            }
         }
     }
 
