@@ -75,18 +75,17 @@ et PDF, et le versement dans la GED (« Valider et créer le processus »).
 8. **Versement dans la GED** par ses services (`DocumentService`, `DocumentFileService`),
    jamais par ses tables : document de type procédure rangé sous le processus
    documentaire choisi, propriétaire le pilote, version portant le texte du document et
-   son PDF ; une version suivante s'ajoute au même document.
+   son PDF ; une version suivante s'ajoute au même document. La version arrive approuvée
+   et publiée, avec la preuve de son approbation scellée (ADR 0168).
 
-## Limite à arbitrer par les fondateurs
+## Limite à arbitrer par les fondateurs — tranchée (ADR 0168)
 
-La version versée dans la GED reste **en brouillon**. La GED n'admet une version
-approuvée qu'au terme de son propre circuit (soumission avec fichier et un à trois
-signataires distincts de l'auteur, signature de chacun, publication) ; aucune entrée ne
-permet d'y déclarer approuvée une version signée ailleurs. Écrire le statut dans ses
-tables contournerait ses invariants. Deux voies, à trancher : faire passer la version par
-le circuit de la GED, ou ouvrir dans la GED une entrée qui reconnaisse une approbation
-scellée et ancrée hors d'elle. Tant qu'une version de la GED est en brouillon ou en
-relecture, un nouveau versement est refusé par la GED (409).
+La version versée dans la GED restait **en brouillon** : la GED n'admettait une version
+approuvée qu'au terme de son propre circuit. Les fondateurs ont retenu la seconde voie :
+la GED ouvre une entrée qui reconnaît l'approbation scellée et ancrée dans « Nouveau
+processus ». Elle vérifie le sceau (signature hybride, empreinte recalculée sur le contenu
+approuvé, ancrage) avant tout dépôt, puis approuve et publie la version et conserve la
+preuve ; le rédacteur peut avoir signé seul. Voir l'ADR 0168.
 
 ## Alternatives écartées
 

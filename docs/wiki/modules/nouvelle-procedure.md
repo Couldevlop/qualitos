@@ -78,8 +78,14 @@ validation et les signatures, et passe le document en « Modification demandée 
 - **Valider et créer le processus** (procédure approuvée) crée le document de type
   *Procédure* dans la GED, sous le processus documentaire que vous choisissez, avec le
   PDF de la version approuvée. Une version suivante s'ajoute au même document.
-- Dans la GED, cette version apparaît **en brouillon** : sa publication y suit le circuit
-  de signature de la GED.
+- Dans la GED, cette version arrive **approuvée et publiée** : l'approbation recueillie
+  ici (signatures, empreinte, sceau, ancrage) est vérifiée par la GED, qui ne redemande
+  pas de signatures, y compris si vous avez signé seul. La fiche du document y affiche
+  « Approuvée et scellée dans Nouveau processus », avec les signataires et leurs dates,
+  l'empreinte SHA-256 et la référence d'ancrage. La version précédente du document passe
+  obsolète.
+- Si la GED ne peut pas vérifier le sceau, le versement est refusé et rien n'est créé
+  dans la GED ; la procédure reste approuvée, non versée.
 
 ## Qui peut faire quoi
 

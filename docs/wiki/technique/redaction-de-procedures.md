@@ -43,7 +43,7 @@ ouvre une transaction courte pour enregistrer et journaliser (`ProcedureTransact
 | `POST /{id}/signature-requests` | `document.edit` | Signatures demandées |
 | `POST /{id}/signatories/{signatoryId}/sign` | `document.acknowledge` + second facteur | Signature ; la dernière approuve, scelle (`procedure:{client}:{procédure}:{version}:{sha256}`, contexte `procedure`) et ancre |
 | `GET /{id}/export?format=pdf\|docx` | `document.acknowledge` | Fichier en pièce jointe ; inscrit au journal d'audit, la procédure n'est pas modifiée |
-| `POST /{id}/publish` | `document.publish` | Versement dans la GED sous `processId` |
+| `POST /{id}/publish` | `document.publish` | Versement dans la GED sous `processId`, version approuvée et publiée par l'entrée d'approbation scellée de la GED (ADR 0168) ; sceau invérifiable : 409 `sealed-approval-refused`, rien n'est déposé |
 
 Sans `document.edit`, la portée se réduit aux procédures créées par l'appelant ou dont il
 est signataire ; au-delà, 404 (ADR 0081).
@@ -63,6 +63,21 @@ leurs statuts communs.
 - `V197__procedure_rag_ingestion_tentatives.sql` : statut (`INGESTED` / `FAILED`),
   nombre de tentatives et prochaine échéance d'une version en échec (15 min, doublé à
   chaque échec, abandon après 6).
+- `V198__document_version_seals.sql` : preuve de l'approbation scellée sur la version de
+  la GED (empreinte, contenu canonique, enveloppe de signature, ancrage, signataires).
+
+## Versement dans la GED (ADR 0168)
+
+`ProcedureService.publish` transmet la preuve (`GedPublicationPort.SealProof`) : version,
+empreinte scellée, forme canonique du contenu (`ContentFingerprint.canonical`), sceau,
+ancrage et signataires ayant signé. `GedPublicationAdapter` fait vérifier le sceau par
+`SealedApprovalService.verify` AVANT de créer le document ou la version et de déposer le
+PDF, puis `SealedApprovalService.accept` revérifie, conserve la preuve, approuve et publie
+la version par la publication ordinaire de la GED. Module GED : `docs/sealed`
+(`domain/SealedApproval`, `SealedGedVersion` ; `application/SealedApprovalService` ;
+`infrastructure/` ; `web/SealedApprovalController`, lecture seule
+`GET /api/v1/documents/{id}/sealed-approvals`). Journal :
+`document.version.sealed_approval.accepted` (type `document`).
 
 ## Journal d'audit
 
