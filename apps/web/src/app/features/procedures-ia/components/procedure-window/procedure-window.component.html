@@ -1,0 +1,124 @@
+<div class="procia-win" [class.procia-win--solo]="solo">
+  <div class="procia-sobar" *ngIf="solo">
+    <span i18n="@@procia.solo.text">Aperçu du document seul. Pour un PDF à imprimer : bouton « Export PDF » de l’édition.</span>
+    <button mat-stroked-button type="button" class="procia-sobar__back" (click)="setSolo(false)"
+            i18n="@@procia.solo.back">Retour à l’édition</button>
+  </div>
+
+  <header class="procia-tb" *ngIf="!solo">
+    <h1 id="procia-window-title">
+      <span i18n="@@procia.window.title">Nouvelle procédure</span>
+      <small i18n="@@procia.window.subtitle">Choisissez vos critères : l’IA rédige le document, vous validez puis faites signer.</small>
+    </h1>
+    <div class="procia-tb__end">
+      <span class="procia-badge">{{ modeLabel }}</span>
+      <button mat-icon-button type="button" mat-dialog-close class="procia-tb__close" [attr.aria-label]="closeLabel">
+        <mat-icon aria-hidden="true">close</mat-icon>
+      </button>
+    </div>
+  </header>
+
+  <div class="procia-body">
+    <form class="procia-form" *ngIf="!solo" [formGroup]="form" (ngSubmit)="generate('AI')" novalidate>
+      <p class="procia-note" *ngIf="optionsError" role="alert">{{ optionsError }}</p>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@procia.form.organisation">Organisation</mat-label>
+        <input matInput formControlName="organisation" autocomplete="organization" maxlength="200"
+               placeholder="Nom de votre entreprise" i18n-placeholder="@@procia.form.organisation-ph">
+      </mat-form-field>
+
+      <qos-user-picker formControlName="redacteur" [label]="redacteurLabel"></qos-user-picker>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@procia.form.pilot">Fonction du pilote</mat-label>
+        <mat-select formControlName="pilotFunction">
+          <mat-option *ngFor="let o of options?.pilotFunctions" [value]="o.code">{{ o.label }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@procia.form.category">Catégorie</mat-label>
+        <mat-select formControlName="category">
+          <mat-option value="" i18n="@@procia.form.category-choose">— Choisir une catégorie —</mat-option>
+          <mat-option *ngFor="let o of options?.categories" [value]="o.code">{{ o.label }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@procia.form.subcategory">Sous-catégorie</mat-label>
+        <mat-select formControlName="subcategory">
+          <mat-option value="">{{ subPlaceholder }}</mat-option>
+          <mat-option *ngFor="let o of category?.subcategories" [value]="o.code">{{ o.label }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <div class="procia-two">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@procia.form.type">Type</mat-label>
+          <mat-select formControlName="type">
+            <mat-option *ngFor="let o of options?.types" [value]="o.code">{{ o.label }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@procia.form.detail">Détail</mat-label>
+          <mat-select formControlName="detail">
+            <mat-option *ngFor="let o of options?.details" [value]="o.code">{{ o.label }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@procia.form.sector">Secteur</mat-label>
+        <mat-select formControlName="sector">
+          <mat-option *ngFor="let o of options?.sectors" [value]="o.code">{{ o.label }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <span class="procia-label" id="procia-ref-label" i18n="@@procia.form.referentials">Référentiels</span>
+      <div class="procia-chips" role="group" aria-labelledby="procia-ref-label">
+        <button *ngFor="let r of options?.referentials" type="button" class="procia-chip"
+                [attr.aria-pressed]="isRef(r.code)" (click)="toggleRef(r.code)">{{ r.label }}</button>
+      </div>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@procia.form.context">Contexte (facultatif)</mat-label>
+        <textarea matInput formControlName="context" rows="3" maxlength="2000"
+                  placeholder="Ex. : 2 lignes d’assemblage, 3 équipes, réclamations clients en hausse…"
+                  i18n-placeholder="@@procia.form.context-ph"></textarea>
+      </mat-form-field>
+
+      <button mat-flat-button type="submit" class="procia-gen procia-orange" [disabled]="!canGenerate"
+              i18n="@@procia.form.generate">Générer la procédure avec l’IA</button>
+      <p class="procia-hint" aria-live="polite">{{ hint }}</p>
+    </form>
+
+    <main class="procia-res" [ngSwitch]="state">
+      <div *ngSwitchCase="'empty'" class="procia-empty">
+        <div>
+          <b i18n="@@procia.empty.title">Votre procédure apparaîtra ici</b>
+          <span i18n="@@procia.empty.line1">Un document complet : texte, tableaux, logigramme, organigramme, diagramme tortue.</span><br>
+          <span i18n="@@procia.empty.line2">Puis validation, modification, export Word ou PDF, signatures.</span>
+        </div>
+      </div>
+
+      <div *ngSwitchCase="'error'">
+        <div class="procia-note" role="alert">{{ error }}</div>
+        <button *ngIf="lastMode === 'AI'" mat-stroked-button type="button" (click)="generate('LOCAL')"
+                i18n="@@procia.error.use-local">Utiliser le modèle local à la place</button>
+      </div>
+
+      <ng-container *ngSwitchCase="'ready'">
+        <qos-procedure-editor *ngIf="view" [view]="view" [options]="options" [solo]="solo"
+                              (viewChange)="onView($event)" (soloChange)="setSolo($event)"></qos-procedure-editor>
+      </ng-container>
+
+      <div *ngSwitchDefault class="procia-load" role="status">
+        <b>{{ loadingText }}</b>
+        <div class="procia-loadbar"><i></i></div>
+        <button *ngIf="state === 'generating'" mat-stroked-button type="button" (click)="cancel()"
+                i18n="@@procia.load.cancel">Annuler</button>
+      </div>
+    </main>
+  </div>
+</div>

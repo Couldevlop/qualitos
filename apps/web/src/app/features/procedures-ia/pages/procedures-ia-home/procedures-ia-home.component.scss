@@ -1,0 +1,54 @@
+:host { display: block; }
+
+.procia-home {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--qos-space-6, 24px) var(--qos-space-4, 16px);
+}
+
+.procia-home__head {
+  text-align: center;
+  h1 { margin: 0 0 6px; font-size: var(--qos-fs-xl); color: var(--qos-fg-primary); }
+  p { margin: 0; color: var(--qos-fg-secondary); }
+}
+
+.procia-home__cta {
+  display: grid;
+  place-items: center;
+  min-height: 34vh;
+}
+
+.procia-home__go {
+  padding: 14px 28px;
+  min-height: 56px;
+  font-size: var(--qos-fs-md);
+  font-weight: var(--qos-fw-bold);
+  background: #f08a1c;
+  color: #1d1200;
+  border-radius: var(--qos-radius-md);
+  mat-icon { margin-right: 8px; }
+}
+
+.procia-home__list h2 {
+  font-size: var(--qos-fs-md);
+  color: var(--qos-fg-primary);
+  margin: 0 0 10px;
+}
+
+.procia-home__muted { color: var(--qos-fg-secondary); }
+.procia-home__error { color: var(--qos-danger-fg); }
+
+.procia-home__table {
+  width: 100%;
+  border-collapse: collapse;
+  th, td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--qos-border-subtle);
+    text-align: left;
+    vertical-align: middle;
+    font-size: var(--qos-fs-sm);
+  }
+  th { color: var(--qos-fg-secondary); font-weight: var(--qos-fw-semibold); }
+}
+
+.procia-home__code { font-family: var(--qos-font-mono); white-space: nowrap; }

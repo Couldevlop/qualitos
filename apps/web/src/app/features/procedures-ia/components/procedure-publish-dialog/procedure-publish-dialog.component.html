@@ -1,0 +1,20 @@
+<h2 mat-dialog-title i18n="@@procia.bar.publish">Valider et créer le processus</h2>
+<mat-dialog-content>
+  <p class="procia-pub__intro" i18n="@@procia.publish.intro">La procédure approuvée devient un document de la GED, classé sous le processus documentaire choisi.</p>
+  <p *ngIf="processes === null" class="procia-pub__muted" role="status" i18n="@@procia.publish.loading">Chargement…</p>
+  <p *ngIf="loadError" class="procia-pub__error" role="alert">{{ loadError }}</p>
+  <p *ngIf="processes && !processes.length && !loadError" class="procia-pub__muted"
+     i18n="@@procia.publish.none">Aucun processus documentaire : créez-en un dans la GED.</p>
+  <mat-form-field *ngIf="processes?.length" appearance="outline">
+    <mat-label i18n="@@procia.publish.process">Processus documentaire</mat-label>
+    <mat-select [(ngModel)]="processId" required>
+      <mat-option *ngFor="let p of processes" [value]="p.id">{{ p.name }}</mat-option>
+    </mat-select>
+  </mat-form-field>
+  <p *ngIf="error" class="procia-pub__error" role="alert">{{ error }}</p>
+</mat-dialog-content>
+<mat-dialog-actions>
+  <button mat-stroked-button type="button" (click)="cancel()" i18n="@@procia.common.cancel">Annuler</button>
+  <button mat-flat-button color="primary" type="button" [disabled]="!canSubmit" (click)="submit()"
+          i18n="@@procia.publish.submit">Créer le document</button>
+</mat-dialog-actions>

@@ -1,0 +1,42 @@
+<div class="procia-home">
+  <header class="procia-home__head">
+    <h1 i18n="@@procia.home.title">Nouveau processus</h1>
+    <p i18n="@@procia.window.subtitle">Choisissez vos critères : l’IA rédige le document, vous validez puis faites signer.</p>
+  </header>
+
+  <div class="procia-home__cta">
+    <button mat-flat-button type="button" class="procia-home__go" (click)="open()">
+      <mat-icon aria-hidden="true">post_add</mat-icon>
+      <span i18n="@@procia.home.generate">Générer un nouveau processus</span>
+    </button>
+  </div>
+
+  <section class="procia-home__list" *ngIf="state$ | async as state" aria-labelledby="procia-list-title">
+    <h2 id="procia-list-title" i18n="@@procia.home.list-title">Procédures en cours</h2>
+    <p *ngIf="state.status === 'loading'" class="procia-home__muted" i18n="@@procia.home.loading">Chargement…</p>
+    <p *ngIf="state.status === 'error'" class="procia-home__error" role="alert">{{ state.message }}</p>
+    <ng-container *ngIf="state.status === 'ready'">
+      <p *ngIf="!state.items.length" class="procia-home__muted" i18n="@@procia.home.empty">Aucune procédure pour le moment.</p>
+      <table *ngIf="state.items.length" class="procia-home__table">
+        <thead>
+          <tr>
+            <th scope="col" i18n="@@procia.doc.code">Code</th>
+            <th scope="col" i18n="@@procia.home.col-title">Titre</th>
+            <th scope="col" i18n="@@procia.doc.col-version">Version</th>
+            <th scope="col" i18n="@@procia.doc.status">Statut</th>
+            <th scope="col"><span class="cdk-visually-hidden" i18n="@@procia.home.col-action">Action</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let p of state.items; trackBy: trackById">
+            <td class="procia-home__code">{{ p.code }}</td>
+            <td>{{ p.titre }}</td>
+            <td>{{ p.version }}</td>
+            <td>{{ statusText(p.status) }}</td>
+            <td><button mat-stroked-button type="button" (click)="open(p.id)" i18n="@@procia.home.open">Ouvrir</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </ng-container>
+  </section>
+</div>

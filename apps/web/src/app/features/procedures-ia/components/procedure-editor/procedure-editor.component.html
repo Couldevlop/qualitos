@@ -1,0 +1,219 @@
+<div class="procia-bar2" *ngIf="!solo">
+  <span class="procia-badge" [ngClass]="badgeClass">{{ statusText }}</span>
+  <button *ngIf="doc.status === 'BROUILLON' || doc.status === 'MODIF'" mat-flat-button color="primary" type="button"
+          class="procia-s" [disabled]="busy || saving" (click)="validate()"
+          i18n="@@procia.bar.validate">Valider le brouillon</button>
+  <button *ngIf="doc.status === 'VALIDE'" mat-flat-button color="primary" type="button" class="procia-s"
+          (click)="goToSignatures()" i18n="@@procia.bar.to-signatures">Aller aux signatures ↓</button>
+  <button mat-stroked-button type="button" class="procia-s" (click)="openPanel('modif')"
+          i18n="@@procia.bar.request-change">Demander une modification</button>
+  <span class="procia-sp"></span>
+  <button mat-stroked-button type="button" class="procia-s" (click)="openPanel('add')"
+          i18n="@@procia.bar.add-section">+ Ajouter une section</button>
+  <button mat-stroked-button type="button" class="procia-s" (click)="exportAs('docx')"
+          i18n="@@procia.bar.export-word">Export Word</button>
+  <button mat-stroked-button type="button" class="procia-s" (click)="exportAs('pdf')"
+          i18n="@@procia.bar.export-pdf">Export PDF</button>
+  <button mat-stroked-button type="button" class="procia-s" (click)="copyForWord()"
+          i18n="@@procia.bar.copy-word">Copier pour Word</button>
+  <button mat-stroked-button type="button" class="procia-s" (click)="preview()"
+          i18n="@@procia.bar.preview">Aperçu / impression</button>
+  <button mat-stroked-button type="button" class="procia-s" (click)="copyText()"
+          i18n="@@procia.bar.copy-text">Copier le texte</button>
+  <button *ngIf="doc.status === 'APPROUVE' && !doc.gedDocumentId" mat-flat-button type="button"
+          class="procia-s procia-orange" (click)="openPublish()"
+          i18n="@@procia.bar.publish">Valider et créer le processus</button>
+  <a *ngIf="doc.gedDocumentId" mat-stroked-button class="procia-s" [routerLink]="['/documents', doc.gedDocumentId]">{{ gedLinkText }}</a>
+</div>
+
+<div *ngIf="!solo && panel" class="procia-ed">
+  <ng-container [ngSwitch]="panel">
+    <ng-container *ngSwitchCase="'modif'">
+      <textarea #panelBox class="procia-textarea" [(ngModel)]="modifText" maxlength="2000"
+                aria-label="Demande de modification" i18n-aria-label="@@procia.modif.aria"
+                placeholder="Décrivez ce qui doit changer (le créateur sera notifié par e-mail)."
+                i18n-placeholder="@@procia.modif.placeholder"></textarea>
+      <div class="procia-row">
+        <button mat-flat-button type="button" class="procia-s procia-orange" [disabled]="busy"
+                (click)="submitModification()" i18n="@@procia.modif.submit">Enregistrer la demande</button>
+        <button mat-stroked-button type="button" class="procia-s" (click)="closePanel()"
+                i18n="@@procia.common.close">Fermer</button>
+      </div>
+    </ng-container>
+
+    <ng-container *ngSwitchCase="'add'">
+      <select class="procia-select" [(ngModel)]="addChoice" aria-label="Section à ajouter"
+              i18n-aria-label="@@procia.add.aria">
+        <option *ngFor="let o of additionalSections" [value]="o.code">{{ o.label }}</option>
+        <option [value]="otherSection" i18n="@@procia.add.other">Autre section (je la décris)</option>
+      </select>
+      <textarea #panelBox *ngIf="addChoice === otherSection" class="procia-textarea" [(ngModel)]="addDescription"
+                maxlength="2000" aria-label="Description de la section" i18n-aria-label="@@procia.add.description-aria"
+                placeholder="Décrivez la section souhaitée…" i18n-placeholder="@@procia.add.description"></textarea>
+      <div class="procia-row">
+        <button mat-flat-button type="button" class="procia-s procia-orange" [disabled]="addBusy || saving"
+                (click)="submitAddSection()">{{ addButtonText }}</button>
+        <button mat-stroked-button type="button" class="procia-s" (click)="closePanel()"
+                i18n="@@procia.common.close">Fermer</button>
+      </div>
+    </ng-container>
+
+    <ng-container *ngSwitchCase="'fallback'">
+      <b>{{ fallbackTitle }}</b>
+      <p i18n="@@procia.export.fallback-text">Solutions équivalentes, disponibles dès le brouillon : « Copier pour Word » colle le document mis en forme dans Word, où vous pouvez le modifier ; « Aperçu / impression » affiche le document seul, que vous pouvez imprimer ou enregistrer en PDF depuis le navigateur.</p>
+      <div class="procia-row">
+        <button mat-flat-button type="button" class="procia-s procia-orange" (click)="copyForWord()"
+                i18n="@@procia.bar.copy-word">Copier pour Word</button>
+        <button mat-stroked-button type="button" class="procia-s" (click)="preview()"
+                i18n="@@procia.bar.preview">Aperçu / impression</button>
+        <button mat-stroked-button type="button" class="procia-s" (click)="closePanel()"
+                i18n="@@procia.common.close">Fermer</button>
+      </div>
+    </ng-container>
+  </ng-container>
+</div>
+
+<div class="procia-note" *ngIf="!solo && doc.mode === 'LOCAL'" i18n="@@procia.doc.local-note">Modèle local générique : l’IA n’est pas disponible dans cette vue. Cliquez dans un texte pour l’adapter à la main.</div>
+
+<p class="procia-meta" *ngIf="!solo">{{ metaLine }}</p>
+
+<article class="procia-paper">
+  <div class="ph">
+    <div class="po"><span [qosProcEditable]="doc.organisation" (edited)="editHeader('organisation', $event)"></span></div>
+    <div class="pt">
+      <small i18n="@@procia.doc.kind">PROCÉDURE</small>
+      <b [qosProcEditable]="doc.titre" (edited)="editHeader('titre', $event)"></b>
+    </div>
+    <div class="pm">
+      <div><i i18n="@@procia.doc.code">Code</i><span [qosProcEditable]="doc.code" (edited)="editHeader('code', $event)"></span></div>
+      <div><i i18n="@@procia.doc.col-version">Version</i><span>{{ doc.version }}</span></div>
+      <div><i i18n="@@procia.doc.application">Application</i><span [qosProcEditable]="doc.dateApplication" (edited)="editHeader('dateApplication', $event)"></span></div>
+      <div><i i18n="@@procia.doc.status">Statut</i><span>{{ statusText }}</span></div>
+      <div><i i18n="@@procia.doc.pilot">Pilote</i><span>{{ doc.criteria.pilotFunction.label }}</span></div>
+      <div><i i18n="@@procia.doc.redacteur">Rédacteur</i><span>{{ doc.criteria.redacteur?.displayName || '—' }}</span></div>
+    </div>
+  </div>
+
+  <section class="ds" *ngFor="let r of rendered; trackBy: trackSection" [attr.aria-labelledby]="'procia-sec-' + r.s.id">
+    <div class="dh">
+      <h3 [id]="'procia-sec-' + r.s.id">{{ r.n }}. {{ r.s.titre }}</h3>
+      <div class="procia-row" *ngIf="!solo">
+        <button *ngIf="r.aiEditable" mat-stroked-button type="button" class="procia-s"
+                [disabled]="doc.mode !== 'AI'" [attr.title]="doc.mode === 'AI' ? null : aiUnavailableTitle"
+                (click)="toggleAiEdit(r.s)" i18n="@@procia.doc.ai-edit">Modifier avec l’IA</button>
+        <button *ngIf="r.deletable" mat-stroked-button type="button" class="procia-s procia-danger"
+                (click)="deleteSection(r.s)" i18n="@@procia.doc.delete">Supprimer</button>
+      </div>
+    </div>
+
+    <div class="procia-ed" *ngIf="!solo && aiEdit && aiEdit.sectionId === r.s.id">
+      <textarea class="procia-textarea" [(ngModel)]="aiEdit.text" maxlength="2000"
+                aria-label="Instruction de modification" i18n-aria-label="@@procia.ai-edit.aria"
+                placeholder="Que faut-il changer ? Ex. : « reformule plus simplement », « ajoute une colonne Délai », « ajoute 2 risques », « ajoute une étape de validation client »…"
+                i18n-placeholder="@@procia.ai-edit.placeholder"></textarea>
+      <div class="procia-row">
+        <button mat-flat-button type="button" class="procia-s procia-orange" [disabled]="aiEdit.busy || saving"
+                (click)="applyAiEdit()">{{ aiApplyText }}</button>
+        <button mat-stroked-button type="button" class="procia-s" (click)="toggleAiEdit(r.s)"
+                i18n="@@procia.common.close">Fermer</button>
+      </div>
+    </div>
+
+    <div class="db" [ngSwitch]="r.s.type">
+      <ng-container *ngSwitchCase="'text'">
+        <p *ngFor="let t of r.s.paras; let k = index; trackBy: trackIndex"
+           [qosProcEditable]="t" (edited)="editPara(r.s, k, $event)"></p>
+      </ng-container>
+
+      <ul *ngSwitchCase="'list'">
+        <li *ngFor="let t of r.s.items; let k = index; trackBy: trackIndex"
+            [qosProcEditable]="t" (edited)="editItem(r.s, k, $event)"></li>
+      </ul>
+
+      <div *ngSwitchCase="'table'" class="tw">
+        <table>
+          <thead><tr><th *ngFor="let c of r.table.cols; trackBy: trackIndex" scope="col">{{ c }}</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let row of r.table.rows; let ri = index; trackBy: trackIndex">
+              <ng-container *ngFor="let c of row; let ci = index; trackBy: trackIndex">
+                <td *ngIf="ci === r.table.ci"><span class="crit" [ngClass]="critClass(c)">{{ c }}</span></td>
+                <td *ngIf="ci !== r.table.ci" [qosProcEditable]="c" (edited)="editCell(r, ri, ci, $event)"></td>
+              </ng-container>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div *ngSwitchCase="'org'" class="dg" [innerHTML]="r.diagram"></div>
+      <div *ngSwitchCase="'turtle'" class="dg" [innerHTML]="r.diagram"></div>
+
+      <ng-container *ngSwitchCase="'steps'">
+        <p><b>{{ triggerLabel }}</b><span [qosProcEditable]="r.s.declencheur" (edited)="editTrigger(r.s, $event)"></span></p>
+        <div class="dg" [innerHTML]="r.diagram"></div>
+        <div class="tw">
+          <table>
+            <thead><tr><th *ngFor="let c of stepCols; trackBy: trackIndex" scope="col">{{ c }}</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let x of r.s.steps; let k = index; trackBy: trackIndex">
+                <td>{{ k + 1 }}</td>
+                <td [qosProcEditable]="x.activite" (edited)="editStep(r.s, k, 'activite', $event)"></td>
+                <td [qosProcEditable]="x.responsable" (edited)="editStep(r.s, k, 'responsable', $event)"></td>
+                <td [qosProcEditable]="x.entree" (edited)="editStep(r.s, k, 'entree', $event)"></td>
+                <td [qosProcEditable]="x.sortie" (edited)="editStep(r.s, k, 'sortie', $event)"></td>
+                <td [qosProcEditable]="x.enregistrement" (edited)="editStep(r.s, k, 'enregistrement', $event)"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="sd" *ngFor="let x of r.s.steps; let k = index; trackBy: trackIndex">
+          <b>{{ r.n }}.{{ k + 1 }} {{ x.activite }} — {{ x.responsable }}</b><br>
+          <span [qosProcEditable]="x.description" (edited)="editStep(r.s, k, 'description', $event)"></span>
+          <ng-container *ngIf="x.type === 'decision'"><br><i>{{ decisionText(r.s, k) }}</i></ng-container>
+        </div>
+      </ng-container>
+
+      <ng-container *ngSwitchDefault>
+        <div *ngIf="r.s.type === 'hist' || r.s.type === 'sig'" class="tw">
+          <table>
+            <thead><tr><th *ngFor="let c of r.table.cols; trackBy: trackIndex" scope="col">{{ c }}</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let row of r.table.rows; trackBy: trackIndex"><td *ngFor="let c of row; trackBy: trackIndex">{{ c }}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </ng-container>
+    </div>
+  </section>
+</article>
+
+<div class="procia-note" *ngIf="!solo && doc.notes?.length">
+  <b i18n="@@procia.notes.title">Notes de l’IA à l’attention du relecteur (non incluses dans le document)</b>
+  <ul><li *ngFor="let x of doc.notes; trackBy: trackIndex">{{ x }}</li></ul>
+</div>
+
+<section class="procia-sources" *ngIf="!solo && doc.sources?.length" aria-labelledby="procia-sources-title">
+  <h3 id="procia-sources-title" i18n="@@procia.sources.title">Sources utilisées par l’IA</h3>
+  <ul>
+    <li *ngFor="let src of doc.sources; trackBy: trackIndex">
+      <span class="procia-kind">{{ sourceKindLabel(src.kind) }}</span>
+      <b>{{ src.title }}</b>
+      <ng-container *ngIf="src.reference">
+        —
+        <a *ngIf="src.kind === 'WEB' && isWebLink(src.reference); else plainRef" [href]="src.reference"
+           target="_blank" rel="noopener noreferrer nofollow">{{ src.reference }}</a>
+        <ng-template #plainRef><span>{{ src.reference }}</span></ng-template>
+      </ng-container>
+      <p *ngIf="src.excerpt" class="procia-excerpt">{{ src.excerpt }}</p>
+    </li>
+  </ul>
+</section>
+
+<div #sigAnchor>
+  <qos-procedure-signatures *ngIf="!solo" [view]="doc" [functions]="options?.signatoryFunctions ?? []"
+                            [locked]="saving" (viewChange)="onServerView($event)"></qos-procedure-signatures>
+</div>
+
+<details class="procia-lg" *ngIf="!solo">
+  <summary>{{ journalTitle }}</summary>
+  <ul><li *ngFor="let l of doc.journal; trackBy: trackIndex">{{ fmt(l.at) }} — {{ l.message }}</li></ul>
+</details>
