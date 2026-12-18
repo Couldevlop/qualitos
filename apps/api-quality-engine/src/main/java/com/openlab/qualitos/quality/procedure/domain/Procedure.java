@@ -207,9 +207,7 @@ public final class Procedure {
     private void changed(String why, String actorName, Instant now, LocalDate today) {
         if (status.invalidatedByChange()) {
             if (status == ProcedureStatus.APPROUVE) {
-                version = DocumentVersionNumber.nextMinor(version);
-                revisions.add(new Revision(version, today, "Modification après approbation (brouillon)",
-                        criteria.redacteurText()));
+                openNextMinor(today);
             }
             status = ProcedureStatus.BROUILLON;
             signatories.forEach(Signatory::reset);
@@ -219,6 +217,12 @@ public final class Procedure {
         }
         contentHash = ContentFingerprint.of(titre, sections);
         updatedAt = now;
+    }
+
+    private void openNextMinor(LocalDate today) {
+        version = DocumentVersionNumber.nextMinor(version);
+        revisions.add(new Revision(version, today, "Modification après approbation (brouillon)",
+                criteria.redacteurText()));
     }
 
     private static void checkStructure(List<ProcedureSection> list) {
@@ -269,10 +273,16 @@ public final class Procedure {
         updatedAt = now;
     }
 
-    public void requestModification(String message, String actorName, Instant now) {
+    public void requestModification(String message, String actorName, Instant now, LocalDate today) {
         String m = ProcedureText.clean(message, ProcedureText.MESSAGE, "demande de modification");
         if (m.isEmpty()) {
             throw new ProcedureValidationException("Décrivez ce qui doit changer.");
+        }
+        if (status == ProcedureStatus.APPROUVE) {
+            // Une version approuvée ne se rouvre pas : la demande ouvre la version mineure
+            // suivante, comme toute modification après approbation. La version approuvée
+            // reste dans l'historique, avec son empreinte scellée et ancrée.
+            openNextMinor(today);
         }
         status = ProcedureStatus.MODIF;
         signatories.forEach(Signatory::reset);

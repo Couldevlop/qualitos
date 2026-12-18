@@ -238,7 +238,7 @@ public class ProcedureService {
 
     public Procedure requestModification(UUID id, String message, boolean seesAll) {
         Procedure p = load(id, seesAll);
-        p.requestModification(message, actors.currentUserName(), clock.instant());
+        p.requestModification(message, actors.currentUserName(), clock.instant(), LocalDate.now(clock));
         return repository.save(p);
     }
 
