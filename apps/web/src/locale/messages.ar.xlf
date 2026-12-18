@@ -15296,6 +15296,26 @@ Coordonnées professionnelles</source>
         <source>Annuler les modifications</source>
         <target state="translated">تجاهل التغييرات</target>
       </trans-unit>
+      <trans-unit id="documents.detail.sealed-title" datatype="html">
+        <source>Approbation scellée</source>
+        <target state="translated">اعتماد مختوم</target>
+      </trans-unit>
+      <trans-unit id="documents.detail.sealed-by-procedure" datatype="html">
+        <source>Approuvée et scellée dans Nouveau processus</source>
+        <target state="translated">معتمد ومختوم في «عملية جديدة»</target>
+      </trans-unit>
+      <trans-unit id="documents.detail.sealed-signatories" datatype="html">
+        <source>Signataires</source>
+        <target state="translated">الموقّعون</target>
+      </trans-unit>
+      <trans-unit id="documents.detail.sealed-hash" datatype="html">
+        <source>Empreinte SHA-256</source>
+        <target state="translated">بصمة SHA-256</target>
+      </trans-unit>
+      <trans-unit id="documents.detail.sealed-anchor" datatype="html">
+        <source>Référence d'ancrage</source>
+        <target state="translated">مرجع الترسيخ</target>
+      </trans-unit>
       <trans-unit id="documents.signatory.label" datatype="html">
         <source>Signataire <x id="position"/></source>
         <target state="translated">الموقّع <x id="position"/></target>

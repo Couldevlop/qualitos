@@ -4,6 +4,7 @@ import com.openlab.qualitos.quality.procedure.application.GedGroundingPort.Groun
 import com.openlab.qualitos.quality.procedure.application.WebSearchPort.WebResult;
 import com.openlab.qualitos.quality.procedure.application.WebSearchPort.WebSearchQuery;
 import com.openlab.qualitos.quality.procedure.domain.GenerationMode;
+import com.openlab.qualitos.quality.procedure.domain.ContentFingerprint;
 import com.openlab.qualitos.quality.procedure.domain.Procedure;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureListing;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureNotFoundException;
@@ -633,6 +634,21 @@ class ProcedureServiceTest {
             assertThat(r.pdfFilename()).endsWith("-v1.0.pdf");
             assertThat(r.textContent()).contains("Procédure : ", "(PR-QUA-007, V1.0)");
             assertThat(r.changeNote()).contains("Version 1.0 approuvée");
+            // La preuve de l'approbation part avec le versement : la GED la vérifie.
+            assertThat(r.seal().procedureId()).isEqualTo(p.id());
+            assertThat(r.seal().version()).isEqualTo("1.0");
+            assertThat(r.seal().sealedHash()).isEqualTo(p.contentHash());
+            assertThat(r.seal().canonicalContent())
+                    .isEqualTo(ContentFingerprint.canonical(p.titre(), p.sections()));
+            assertThat(r.seal().signature()).isEqualTo("enveloppe");
+            assertThat(r.seal().anchorTxRef()).isNotBlank();
+            assertThat(r.seal().signatories()).singleElement().satisfies(s -> {
+                assertThat(s.accountId()).isEqualTo(PILOT);
+                assertThat(s.displayName()).isEqualTo("Paul Pilote");
+                assertThat(s.signedHash()).isEqualTo(p.contentHash());
+                assertThat(s.signedAt()).isNotNull();
+                assertThat(s.function()).isNotBlank();
+            });
         });
         assertThat(done.gedDocumentCode()).isEqualTo("PR-QUA-007");
         assertThat(audits).extracting(AuditLine::action).contains("procedure.published");

@@ -7,6 +7,7 @@ import com.openlab.qualitos.quality.auditlog.AuditEventService;
 import com.openlab.qualitos.quality.blockchain.domain.BlockchainAnchorPort;
 import com.openlab.qualitos.quality.docs.DocumentFileService;
 import com.openlab.qualitos.quality.docs.DocumentService;
+import com.openlab.qualitos.quality.docs.sealed.application.SealedApprovalService;
 import com.openlab.qualitos.quality.ims.domain.port.TenantStandardCodesProvider;
 import com.openlab.qualitos.quality.procedure.application.GedGroundingPort;
 import com.openlab.qualitos.quality.procedure.application.ProcedureRenderPort;
@@ -34,7 +35,7 @@ public class ProcedureBeanConfiguration {
                                              com.openlab.qualitos.quality.derogation.application.DirectoryPort core,
                                              HybridSignatureService signer, BlockchainAnchorPort blockchain,
                                              AuditEventService auditEvents, DocumentService documents,
-                                             DocumentFileService files,
+                                             DocumentFileService files, SealedApprovalService sealedApprovals,
                                              PlatformTransactionManager transactionManager, Clock clock) {
         return new ProcedureService(
                 new ProcedureRepositoryAdapter(jpa, new ProcedureMapper(objectMapper)),
@@ -44,7 +45,7 @@ public class ProcedureBeanConfiguration {
                 new ProcedureContextAdapters.Directory(core),
                 new ProcedureContextAdapters.Seal(signer, blockchain),
                 new ProcedureContextAdapters.Audit(auditEvents),
-                new GedPublicationAdapter(documents, files),
+                new GedPublicationAdapter(documents, files, sealedApprovals),
                 new ProcedureContextAdapters.Screening(ai),
                 new ProcedureContextAdapters.Transactions(transactionManager),
                 new ProcedureContextAdapters.Tenant(),
