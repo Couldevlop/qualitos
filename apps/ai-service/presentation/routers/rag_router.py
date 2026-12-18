@@ -113,7 +113,19 @@ def ingest(
 
     The collection is derived from the JWT tenant, never from the payload
     (§18.2 #2) — a caller cannot write into another tenant's corpus.
+
+    Only the trusted service client of the quality engine may call it (its
+    `client_credentials` token, tenant from X-Tenant-Id, ADR 0048), as for
+    `/purge` and `/collection`: the engine feeds the corpus from the published
+    GED versions. A tenant user's token, admin roles included, is refused with
+    403 before anything is read — otherwise any member could plant text in the
+    corpus the whole organisation's drafting relies on.
     """
+    if not user.service_client:
+        raise HTTPException(
+            status_code=403,
+            detail="reserved to the trusted service client (corpus feeding)",
+        )
     try:
         sources = [
             SourceDocument(
