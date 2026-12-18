@@ -8,7 +8,10 @@ import { finalize } from 'rxjs/operators';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { DirectoryUser } from '../../../../core/directory/directory.types';
 import { safeErrorMessage } from '../../../../core/http/error-message';
+import { DocumentsService } from '../../../documents/documents.service';
+import { DocumentResponse } from '../../../documents/documents.types';
 import { StandardsExtrasService } from '../../../standards-extras/standards-extras.service';
+import { StandardsSuggestionsService } from '../../../standards-suggestions/standards-suggestions.service';
 import { MockAuditReport } from '../../../standards-extras/standards-extras.types';
 import {
   TreeNodeDialogComponent, TreeNodeDialogData, TreeNodeResult
@@ -27,6 +30,9 @@ import {
  * Écrits ici pour ne pas proposer un bouton qu'on sait refusé ; le serveur
  * reste seul juge.
  */
+/** Les documents proposés au choix d'une preuve documentaire, en une page. */
+const GED_DOCUMENTS_PAGE = 100;
+
 const MOCK_AUDIT_ROLES = [
   'quality_manager', 'director_quality', 'auditor', 'admin', 'admin_tenant', 'super_admin'
 ];
@@ -77,6 +83,9 @@ export class StandardsDetailComponent implements OnInit {
   linkEvidenceType: EvidenceType = 'DOCUMENT';
   linkNote = '';
   linkUri = '';
+  /** Document de la GED désigné par une preuve de type DOCUMENT (sa référence). */
+  linkDocumentId = '';
+  gedDocuments: DocumentResponse[] = [];
   linking = false;
 
   // Onglet actif (piloté pour le saut « Couvrir cet écart »).
@@ -102,13 +111,28 @@ export class StandardsDetailComponent implements OnInit {
     private readonly dialog: MatDialog,
     private readonly snack: MatSnackBar,
     private readonly router: Router,
-    private readonly extras: StandardsExtrasService
+    private readonly extras: StandardsExtrasService,
+    private readonly documents: DocumentsService,
+    private readonly suggestions: StandardsSuggestionsService
   ) {}
 
   ngOnInit(): void {
     this.adoptionId = this.route.snapshot.paramMap.get('id')!;
     this.canRunMockAudit = this.hasAuditRole();
     this.reloadAll();
+    this.loadGedDocuments();
+  }
+
+  /**
+   * Les documents de la GED qu'une preuve de type DOCUMENT peut désigner. Sans
+   * cette référence, la preuve ne pointe vers aucun contenu lisible et aucune
+   * suggestion de rattachement ne peut en naître (ADR 0165).
+   */
+  private loadGedDocuments(): void {
+    this.documents.search({ view: 'ALL' }, 0, GED_DOCUMENTS_PAGE).subscribe({
+      next: page => this.gedDocuments = page.content,
+      error: e => console.warn('[standards-detail] GED documents failed', e?.status)
+    });
   }
 
   /** Les rôles habilités à déclencher l'audit blanc IA (miroir de `MockAuditController`). */
@@ -452,13 +476,15 @@ export class StandardsDetailComponent implements OnInit {
       evidenceType: this.linkEvidenceType,
       note: this.linkNote || undefined,
       evidenceUri: this.linkUri || undefined,
+      evidenceRefId: this.linkEvidenceType === 'DOCUMENT' && this.linkDocumentId ? this.linkDocumentId : undefined,
       linkedBy
     }).subscribe({
-      next: () => {
+      next: ev => {
         this.linking = false;
-        this.linkNote = ''; this.linkUri = ''; this.linkRequirementId = '';
+        this.linkNote = ''; this.linkUri = ''; this.linkRequirementId = ''; this.linkDocumentId = '';
         this.snack.open($localize`:@@standards.detail.evidence-linked:Preuve liée — scores recalculés`, $localize`:@@common.ok:OK`, { duration: 2500 });
         this.loadReports();
+        this.analyzeEvidence(ev);
       },
       error: err => {
         this.linking = false;
@@ -467,6 +493,30 @@ export class StandardsDetailComponent implements OnInit {
           : $localize`:@@standards.detail.evidence-link-error:Échec de la liaison de preuve`;
         this.snack.open(msg, $localize`:@@common.close:Fermer`, { duration: 3000 });
       }
+    });
+  }
+
+  /**
+   * Une preuve documentaire déposée : l'IA cherche les clauses équivalentes des
+   * autres normes adoptées qu'elle pourrait couvrir. Le rattachement est déjà
+   * acquis ; un échec de l'analyse ne le remet pas en cause.
+   */
+  private analyzeEvidence(ev: EvidenceResponse): void {
+    if (ev.evidenceType !== 'DOCUMENT' || !ev.evidenceRefId) {
+      return;
+    }
+    this.suggestions.analyze(this.adoptionId, ev.id).subscribe({
+      next: result => {
+        if (result.outcome === 'PROPOSED' && result.proposed > 0) {
+          this.snack.open(
+            $localize`:@@standards.detail.suggestions-proposed:Ce document pourrait couvrir d'autres normes : ${result.proposed}:count: suggestion(s) à valider`,
+            $localize`:@@standards.detail.suggestions-open:Voir`, { duration: 8000 })
+            .onAction().subscribe(() => this.router.navigate(['/standards-suggestions']));
+        }
+      },
+      error: () => this.snack.open(
+        $localize`:@@standards.detail.suggestions-failed:La recherche de clauses équivalentes n'a pas abouti`,
+        $localize`:@@common.close:Fermer`, { duration: 4000 })
     });
   }
 

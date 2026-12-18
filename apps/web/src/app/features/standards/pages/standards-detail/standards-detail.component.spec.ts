@@ -9,11 +9,14 @@ import { of, throwError } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { SharedModule } from '../../../../shared/shared.module';
 import { UiModule } from '../../../../shared/ui/ui.module';
+import { DocumentsService } from '../../../documents/documents.service';
+import { DocumentResponse } from '../../../documents/documents.types';
 import { StandardsExtrasService } from '../../../standards-extras/standards-extras.service';
+import { StandardsSuggestionsService } from '../../../standards-suggestions/standards-suggestions.service';
 import { MockAuditReport } from '../../../standards-extras/standards-extras.types';
 import { StandardsService } from '../../standards.service';
 import {
-  AdoptionResponse, AlignmentReport, AuditBlancReport, ClauseDetail, RequirementDetail,
+  AdoptionResponse, AlignmentReport, EvidenceResponse, AuditBlancReport, ClauseDetail, RequirementDetail,
   RoadmapSummary, SectionDetail, StandardDetail
 } from '../../standards.types';
 import { StandardsDetailComponent } from './standards-detail.component';
@@ -34,6 +37,8 @@ describe('StandardsDetailComponent', () => {
   let dialog: jasmine.SpyObj<MatDialog>;
   let snack: jasmine.SpyObj<MatSnackBar>;
   let extras: jasmine.SpyObj<StandardsExtrasService>;
+  let documents: jasmine.SpyObj<DocumentsService>;
+  let suggestions: jasmine.SpyObj<StandardsSuggestionsService>;
   /** Le vrai Router (les `routerLink` du gabarit en ont besoin), sa navigation espionnée. */
   let navigate: jasmine.Spy;
   /** Les rôles du porteur du jeton, réglables avant `ngOnInit`. */
@@ -93,7 +98,7 @@ describe('StandardsDetailComponent', () => {
       'listRevisions', 'getAlignment', 'getRoadmap', 'getAuditBlanc', 'listEvidence',
       'addSection', 'updateSection', 'deleteSection',
       'addClause', 'updateClause', 'deleteClause',
-      'addRequirement', 'updateRequirement', 'deleteRequirement'
+      'addRequirement', 'updateRequirement', 'deleteRequirement', 'linkEvidence'
     ]);
     svc.getAdoption.and.returnValue(of(ADOPTION));
     svc.getStandardDetail.and.returnValue(of(detail()));
@@ -115,6 +120,9 @@ describe('StandardsDetailComponent', () => {
       'StandardsExtrasService', ['mockAuditHistory', 'runMockAudit']);
     extras.mockAuditHistory.and.returnValue(of([]));
     extras.runMockAudit.and.returnValue(of(run()));
+    documents = jasmine.createSpyObj<DocumentsService>('DocumentsService', ['search']);
+    documents.search.and.returnValue(of({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 0 }));
+    suggestions = jasmine.createSpyObj<StandardsSuggestionsService>('StandardsSuggestionsService', ['analyze']);
     roles = undefined;
 
     await TestBed.configureTestingModule({
@@ -128,6 +136,8 @@ describe('StandardsDetailComponent', () => {
         { provide: MatSnackBar, useValue: snack },
         { provide: AuthService, useValue: { snapshot: () => ({ userId: 'u1', roles }) } },
         { provide: StandardsExtrasService, useValue: extras },
+        { provide: DocumentsService, useValue: documents },
+        { provide: StandardsSuggestionsService, useValue: suggestions },
         provideRouter([]),
         {
           provide: ActivatedRoute,
@@ -274,6 +284,92 @@ describe('StandardsDetailComponent', () => {
       expect(snack.open.calls.mostRecent().args[0]).toContain(expected);
       // Rien n'a changé côté serveur : inutile de relire la fiche.
       expect(svc.getStandardDetail).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('preuve documentaire et suggestions de rattachement (ADR 0165)', () => {
+
+    const DOC = { id: 'doc1', code: 'PQ-01', title: 'Politique qualité' } as DocumentResponse;
+
+    function linked(over: Partial<EvidenceResponse> = {}): EvidenceResponse {
+      return {
+        id: 'ev1', tenantStandardId: 'ad1', requirementId: 'r1', requirementCode: 'r1',
+        evidenceType: 'DOCUMENT', evidenceRefId: 'doc1', linkedBy: 'u1', linkedAt: '2026-12-18T09:00:00Z',
+        ...over
+      };
+    }
+
+    function link(): void {
+      component.linkRequirementId = 'r1';
+      component.linkEvidence();
+    }
+
+    it('propose les documents de la GED et transmet celui choisi', () => {
+      documents.search.and.returnValue(of({ content: [DOC], totalElements: 1, totalPages: 1, number: 0, size: 1 }));
+      svc.linkEvidence.and.returnValue(of(linked()));
+      suggestions.analyze.and.returnValue(of({ outcome: 'NO_CANDIDATE', proposed: 0, tooWeak: 0 }));
+      fixture.detectChanges();
+      expect(component.gedDocuments).toEqual([DOC]);
+
+      component.linkDocumentId = 'doc1';
+      link();
+
+      expect(svc.linkEvidence).toHaveBeenCalledWith('ad1', jasmine.objectContaining({ evidenceRefId: 'doc1' }));
+      expect(component.linkDocumentId).toBe('');
+    });
+
+    it('ne transmet aucune référence pour une preuve d\'un autre type', () => {
+      svc.linkEvidence.and.returnValue(of(linked({ evidenceType: 'AUDIT', evidenceRefId: undefined })));
+      fixture.detectChanges();
+      component.linkEvidenceType = 'AUDIT';
+      component.linkDocumentId = 'doc1';
+      link();
+
+      expect(svc.linkEvidence).toHaveBeenCalledWith('ad1', jasmine.objectContaining({ evidenceRefId: undefined }));
+      expect(suggestions.analyze).not.toHaveBeenCalled();
+    });
+
+    it('lance l\'analyse après le rattachement et mène aux suggestions proposées', () => {
+      svc.linkEvidence.and.returnValue(of(linked()));
+      suggestions.analyze.and.returnValue(of({ outcome: 'PROPOSED', proposed: 2, tooWeak: 1 }));
+      snack.open.and.returnValue({ onAction: () => of(undefined) } as never);
+      fixture.detectChanges();
+      component.linkDocumentId = 'doc1';
+      link();
+
+      expect(suggestions.analyze).toHaveBeenCalledWith('ad1', 'ev1');
+      expect(snack.open.calls.mostRecent().args[0]).toContain('2 suggestion(s) à valider');
+      expect(navigate).toHaveBeenCalledWith(['/standards-suggestions']);
+    });
+
+    it('garde le rattachement quand l\'analyse échoue', () => {
+      svc.linkEvidence.and.returnValue(of(linked()));
+      suggestions.analyze.and.returnValue(throwError(() => ({ status: 502 })));
+      fixture.detectChanges();
+      component.linkDocumentId = 'doc1';
+      link();
+
+      expect(snack.open.calls.mostRecent().args[0]).toContain("n'a pas abouti");
+      expect(component.linking).toBeFalse();
+    });
+
+    it('ne dit rien quand rien n\'est proposé, et sans document lié n\'analyse rien', () => {
+      svc.linkEvidence.and.returnValue(of(linked()));
+      suggestions.analyze.and.returnValue(of({ outcome: 'NOTHING_TO_PROPOSE', proposed: 0, tooWeak: 0 }));
+      fixture.detectChanges();
+      link();
+      expect(snack.open.calls.mostRecent().args[0]).toContain('Preuve liée');
+
+      svc.linkEvidence.and.returnValue(of(linked({ evidenceRefId: undefined })));
+      suggestions.analyze.calls.reset();
+      link();
+      expect(suggestions.analyze).not.toHaveBeenCalled();
+    });
+
+    it('une GED illisible laisse la liste vide', () => {
+      documents.search.and.returnValue(throwError(() => ({ status: 500 })));
+      fixture.detectChanges();
+      expect(component.gedDocuments).toEqual([]);
     });
   });
 

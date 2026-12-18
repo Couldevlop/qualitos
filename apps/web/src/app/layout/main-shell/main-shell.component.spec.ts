@@ -244,7 +244,9 @@ describe('MainShellComponent (navigation model)', () => {
     // changent de section. On y SAISIT des rebuts et des retouches, releve par
     // releve -- c'est une activite, pas un indicateur a consulter a cote des
     // KPI et des objectifs.
-    expect(labels).toEqual([8, 6, 6, 2, 1, 7, 1, 14, 5, 1, 2]);
+    // Operations passe a 15 : + Suggestions de preuves (ADR 0165), juste apres
+    // la co-couverture IMS dont elle exploite les correspondances.
+    expect(labels).toEqual([8, 6, 6, 2, 1, 7, 1, 15, 5, 1, 2]);
   });
 
   it('ne garde aucune entree de prevision dans la barre laterale', () => {

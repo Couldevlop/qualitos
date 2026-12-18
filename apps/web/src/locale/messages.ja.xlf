@@ -37123,6 +37123,258 @@ Inde (centre de service)</source>
         <source>—</source>
         <target state="translated">—</target>
       </trans-unit>
+      <trans-unit id="nav.standards-suggestions" datatype="html">
+        <source>Suggestions de preuves</source>
+        <target state="translated">証拠の提案</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.crumb" datatype="html">
+        <source>Suggestions de preuves</source>
+        <target state="translated">証拠の提案</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.title" datatype="html">
+        <source>Suggestions de rattachement de preuves</source>
+        <target state="translated">証拠の紐付け提案</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.subtitle" datatype="html">
+        <source>Des preuves déjà déposées pourraient couvrir des clauses équivalentes d'autres normes. L'IA propose, vous décidez.</source>
+        <target state="translated">登録済みの証拠が、他の規格の同等の条項を満たす可能性があります。AI が提案し、判断するのはあなたです。</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.filter.label" datatype="html">
+        <source>Norme cible</source>
+        <target state="translated">対象規格</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.filter.all" datatype="html">
+        <source>Toutes les normes</source>
+        <target state="translated">すべての規格</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.error.load" datatype="html">
+        <source>Les suggestions n'ont pas pu être chargées.</source>
+        <target state="translated">提案を読み込めませんでした。</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.error.decide" datatype="html">
+        <source>La décision n'a pas pu être enregistrée.</source>
+        <target state="translated">判断を保存できませんでした。</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.counter.pending" datatype="html">
+        <source>En attente de validation</source>
+        <target state="translated">承認待ち</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.counter.fits" datatype="html">
+        <source>Verdict « Convient »</source>
+        <target state="translated">判定「適合」</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.counter.partial" datatype="html">
+        <source>Verdict « Partiel »</source>
+        <target state="translated">判定「部分的」</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.compliance.rule" datatype="html">
+        <source>Une suggestion n'entre pas dans le calcul de conformité tant qu'elle n'est pas validée.</source>
+        <target state="translated">提案は承認されるまで適合率の計算に含まれません。</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.compliance.proven" datatype="html">
+        <source>Prouvé <x id="INTERPOLATION"/> %</source>
+        <target state="translated">証明済み <x id="INTERPOLATION"/>%</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.compliance.pending" datatype="html">
+        <source> · suggéré en attente : +<x id="INTERPOLATION"/> points possibles</source>
+        <target state="translated"> · 保留中の提案：+<x id="INTERPOLATION"/> ポイントの可能性</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.list.title" datatype="html">
+        <source>Suggestions</source>
+        <target state="translated">提案</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.list.empty" datatype="html">
+        <source>Aucune suggestion dans cet onglet.</source>
+        <target state="translated">このタブに提案はありません。</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.tab.pending" datatype="html">
+        <source>En attente (<x id="INTERPOLATION"/>)</source>
+        <target state="translated">保留中（<x id="INTERPOLATION"/>）</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.tab.validated" datatype="html">
+        <source>Validées</source>
+        <target state="translated">承認済み</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.tab.refused" datatype="html">
+        <source>Refusées</source>
+        <target state="translated">却下済み</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.too-weak.lead" datatype="html">
+        <source>Aucune suggestion pour :</source>
+        <target state="translated">提案なし：</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.too-weak.reason" datatype="html">
+        <source>Le lien du catalogue est seulement « Liée » : trop faible pour proposer une réutilisation.</source>
+        <target state="translated">カタログのリンクは「関連」のみで、再利用を提案するには弱すぎます。</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.eyebrow" datatype="html">
+        <source>Détail de la suggestion</source>
+        <target state="translated">提案の詳細</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.poses-on" datatype="html">
+        <source>pose sur</source>
+        <target state="translated">→ 適用先</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.link" datatype="html">
+        <source>Lien catalogue : <x id="INTERPOLATION"/></source>
+        <target state="translated">カタログのリンク：<x id="INTERPOLATION"/></target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.confidence" datatype="html">
+        <source>Confiance <x id="INTERPOLATION"/> %</source>
+        <target state="translated">信頼度 <x id="INTERPOLATION"/>%</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.verdict" datatype="html">
+        <source>Verdict : <x id="INTERPOLATION"/></source>
+        <target state="translated">判定：<x id="INTERPOLATION"/></target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.why" datatype="html">
+        <source>Pourquoi</source>
+        <target state="translated">理由</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.passage" datatype="html">
+        <source>Passage du document utilisé</source>
+        <target state="translated">使用した文書の箇所</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.passage-page" datatype="html">
+        <source> · page <x id="INTERPOLATION"/></source>
+        <target state="translated"> · <x id="INTERPOLATION"/> ページ</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.truncated" datatype="html">
+        <source>Document long : seule sa première partie a été lue.</source>
+        <target state="translated">長い文書のため、冒頭部分のみを読み取りました。</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.missing" datatype="html">
+        <source>Ce qui manque</source>
+        <target state="translated">不足している点</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.trace" datatype="html">
+        <source>Chaque décision est tracée : qui, quand, motif, version du document.</source>
+        <target state="translated">すべての判断が記録されます：誰が、いつ、理由、文書の版。</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.decision.accepted" datatype="html">
+        <source>Acceptée le <x id="INTERPOLATION"/></source>
+        <target state="translated"><x id="INTERPOLATION"/> に承認</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.decision.partial" datatype="html">
+        <source>Acceptée comme partielle le <x id="INTERPOLATION"/></source>
+        <target state="translated"><x id="INTERPOLATION"/> に部分的として承認</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.decision.refused" datatype="html">
+        <source>Refusée le <x id="INTERPOLATION"/> — <x id="INTERPOLATION_1"/></source>
+        <target state="translated"><x id="INTERPOLATION"/> に却下 — <x id="INTERPOLATION_1"/></target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.action.accept" datatype="html">
+        <source>Accepter</source>
+        <target state="translated">承認</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.action.accept-partial" datatype="html">
+        <source>Accepter comme partielle</source>
+        <target state="translated">部分的として承認</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.action.refusal-label" datatype="html">
+        <source>Motif du refus</source>
+        <target state="translated">却下の理由</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.action.refusal-placeholder" datatype="html">
+        <source>Motif du refus…</source>
+        <target state="translated">却下の理由…</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.action.refuse" datatype="html">
+        <source>Refuser</source>
+        <target state="translated">却下</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.action.open-document" datatype="html">
+        <source>Ouvrir le document</source>
+        <target state="translated">文書を開く</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.done.accepted" datatype="html">
+        <source>Suggestion acceptée : la preuve est rattachée.</source>
+        <target state="translated">提案を承認しました。証拠が紐付けられました。</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.done.partial" datatype="html">
+        <source>Suggestion acceptée comme partielle.</source>
+        <target state="translated">提案を部分的として承認しました。</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.done.refused" datatype="html">
+        <source>Suggestion refusée.</source>
+        <target state="translated">提案を却下しました。</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.verdict.fits" datatype="html">
+        <source>Convient</source>
+        <target state="translated">適合</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.verdict.partial" datatype="html">
+        <source>Partiel</source>
+        <target state="translated">部分的</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.link.equivalent" datatype="html">
+        <source>Équivalente</source>
+        <target state="translated">同等</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.link.covers" datatype="html">
+        <source>Couvre</source>
+        <target state="translated">包含</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.link.related" datatype="html">
+        <source>Liée</source>
+        <target state="translated">関連</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.refusal.insufficient" datatype="html">
+        <source>Contenu insuffisant</source>
+        <target state="translated">内容不足</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.refusal.out-of-scope" datatype="html">
+        <source>Hors périmètre</source>
+        <target state="translated">対象範囲外</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.refusal.other" datatype="html">
+        <source>Autre</source>
+        <target state="translated">その他</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.version.published" datatype="html">
+        <source>Version publiée</source>
+        <target state="translated">公開版</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.version.approved" datatype="html">
+        <source>Version approuvée</source>
+        <target state="translated">承認版</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.version.in-review" datatype="html">
+        <source>Version en revue</source>
+        <target state="translated">レビュー中の版</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.version.obsolete" datatype="html">
+        <source>Version obsolète</source>
+        <target state="translated">廃止版</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.version.draft" datatype="html">
+        <source>Version brouillon</source>
+        <target state="translated">下書き版</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.version.signed-suffix" datatype="html">
+        <source>, signée</source>
+        <target state="translated">、署名済み</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.evidence-document-label" datatype="html">
+        <source>Document de la GED</source>
+        <target state="translated">文書管理の文書</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.evidence-document-none" datatype="html">
+        <source>Aucun</source>
+        <target state="translated">なし</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.suggestions-proposed" datatype="html">
+        <source>Ce document pourrait couvrir d'autres normes : <x id="count"/> suggestion(s) à valider</source>
+        <target state="translated">この文書は他の規格も満たす可能性があります：承認待ちの提案 <x id="count"/> 件</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.suggestions-open" datatype="html">
+        <source>Voir</source>
+        <target state="translated">表示</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.suggestions-failed" datatype="html">
+        <source>La recherche de clauses équivalentes n'a pas abouti</source>
+        <target state="translated">同等条項の検索は完了しませんでした</target>
+      </trans-unit>
       <trans-unit id="status.abandoned" datatype="html">
         <source>Abandonné</source>
         <target state="translated">中止</target>

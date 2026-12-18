@@ -37124,6 +37124,258 @@ India (centro de servicio)</target>
         <source>—</source>
         <target state="translated">—</target>
       </trans-unit>
+      <trans-unit id="nav.standards-suggestions" datatype="html">
+        <source>Suggestions de preuves</source>
+        <target state="translated">Sugerencias de evidencias</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.crumb" datatype="html">
+        <source>Suggestions de preuves</source>
+        <target state="translated">Sugerencias de evidencias</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.title" datatype="html">
+        <source>Suggestions de rattachement de preuves</source>
+        <target state="translated">Sugerencias de vinculación de evidencias</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.subtitle" datatype="html">
+        <source>Des preuves déjà déposées pourraient couvrir des clauses équivalentes d'autres normes. L'IA propose, vous décidez.</source>
+        <target state="translated">Evidencias ya depositadas podrían cubrir cláusulas equivalentes de otras normas. La IA propone, usted decide.</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.filter.label" datatype="html">
+        <source>Norme cible</source>
+        <target state="translated">Norma de destino</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.filter.all" datatype="html">
+        <source>Toutes les normes</source>
+        <target state="translated">Todas las normas</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.error.load" datatype="html">
+        <source>Les suggestions n'ont pas pu être chargées.</source>
+        <target state="translated">No se han podido cargar las sugerencias.</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.error.decide" datatype="html">
+        <source>La décision n'a pas pu être enregistrée.</source>
+        <target state="translated">No se ha podido registrar la decisión.</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.counter.pending" datatype="html">
+        <source>En attente de validation</source>
+        <target state="translated">Pendientes de validación</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.counter.fits" datatype="html">
+        <source>Verdict « Convient »</source>
+        <target state="translated">Veredicto «Adecuado»</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.counter.partial" datatype="html">
+        <source>Verdict « Partiel »</source>
+        <target state="translated">Veredicto «Parcial»</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.compliance.rule" datatype="html">
+        <source>Une suggestion n'entre pas dans le calcul de conformité tant qu'elle n'est pas validée.</source>
+        <target state="translated">Una sugerencia no se tiene en cuenta en el cálculo de conformidad hasta que se valida.</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.compliance.proven" datatype="html">
+        <source>Prouvé <x id="INTERPOLATION"/> %</source>
+        <target state="translated">Demostrado <x id="INTERPOLATION"/> %</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.compliance.pending" datatype="html">
+        <source> · suggéré en attente : +<x id="INTERPOLATION"/> points possibles</source>
+        <target state="translated"> · sugerido pendiente: +<x id="INTERPOLATION"/> puntos posibles</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.list.title" datatype="html">
+        <source>Suggestions</source>
+        <target state="translated">Sugerencias</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.list.empty" datatype="html">
+        <source>Aucune suggestion dans cet onglet.</source>
+        <target state="translated">No hay sugerencias en esta pestaña.</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.tab.pending" datatype="html">
+        <source>En attente (<x id="INTERPOLATION"/>)</source>
+        <target state="translated">Pendientes (<x id="INTERPOLATION"/>)</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.tab.validated" datatype="html">
+        <source>Validées</source>
+        <target state="translated">Validadas</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.tab.refused" datatype="html">
+        <source>Refusées</source>
+        <target state="translated">Rechazadas</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.too-weak.lead" datatype="html">
+        <source>Aucune suggestion pour :</source>
+        <target state="translated">Ninguna sugerencia para:</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.too-weak.reason" datatype="html">
+        <source>Le lien du catalogue est seulement « Liée » : trop faible pour proposer une réutilisation.</source>
+        <target state="translated">El vínculo del catálogo es solo «Relacionada»: demasiado débil para proponer una reutilización.</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.eyebrow" datatype="html">
+        <source>Détail de la suggestion</source>
+        <target state="translated">Detalle de la sugerencia</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.poses-on" datatype="html">
+        <source>pose sur</source>
+        <target state="translated">aplicada a</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.link" datatype="html">
+        <source>Lien catalogue : <x id="INTERPOLATION"/></source>
+        <target state="translated">Vínculo del catálogo: <x id="INTERPOLATION"/></target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.confidence" datatype="html">
+        <source>Confiance <x id="INTERPOLATION"/> %</source>
+        <target state="translated">Confianza <x id="INTERPOLATION"/> %</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.verdict" datatype="html">
+        <source>Verdict : <x id="INTERPOLATION"/></source>
+        <target state="translated">Veredicto: <x id="INTERPOLATION"/></target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.why" datatype="html">
+        <source>Pourquoi</source>
+        <target state="translated">Por qué</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.passage" datatype="html">
+        <source>Passage du document utilisé</source>
+        <target state="translated">Pasaje del documento utilizado</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.passage-page" datatype="html">
+        <source> · page <x id="INTERPOLATION"/></source>
+        <target state="translated"> · página <x id="INTERPOLATION"/></target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.truncated" datatype="html">
+        <source>Document long : seule sa première partie a été lue.</source>
+        <target state="translated">Documento largo: solo se ha leído su primera parte.</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.missing" datatype="html">
+        <source>Ce qui manque</source>
+        <target state="translated">Lo que falta</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.trace" datatype="html">
+        <source>Chaque décision est tracée : qui, quand, motif, version du document.</source>
+        <target state="translated">Cada decisión queda registrada: quién, cuándo, motivo, versión del documento.</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.decision.accepted" datatype="html">
+        <source>Acceptée le <x id="INTERPOLATION"/></source>
+        <target state="translated">Aceptada el <x id="INTERPOLATION"/></target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.decision.partial" datatype="html">
+        <source>Acceptée comme partielle le <x id="INTERPOLATION"/></source>
+        <target state="translated">Aceptada como parcial el <x id="INTERPOLATION"/></target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.decision.refused" datatype="html">
+        <source>Refusée le <x id="INTERPOLATION"/> — <x id="INTERPOLATION_1"/></source>
+        <target state="translated">Rechazada el <x id="INTERPOLATION"/> — <x id="INTERPOLATION_1"/></target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.action.accept" datatype="html">
+        <source>Accepter</source>
+        <target state="translated">Aceptar</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.action.accept-partial" datatype="html">
+        <source>Accepter comme partielle</source>
+        <target state="translated">Aceptar como parcial</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.action.refusal-label" datatype="html">
+        <source>Motif du refus</source>
+        <target state="translated">Motivo del rechazo</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.action.refusal-placeholder" datatype="html">
+        <source>Motif du refus…</source>
+        <target state="translated">Motivo del rechazo…</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.action.refuse" datatype="html">
+        <source>Refuser</source>
+        <target state="translated">Rechazar</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.action.open-document" datatype="html">
+        <source>Ouvrir le document</source>
+        <target state="translated">Abrir el documento</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.done.accepted" datatype="html">
+        <source>Suggestion acceptée : la preuve est rattachée.</source>
+        <target state="translated">Sugerencia aceptada: la evidencia queda vinculada.</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.done.partial" datatype="html">
+        <source>Suggestion acceptée comme partielle.</source>
+        <target state="translated">Sugerencia aceptada como parcial.</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.done.refused" datatype="html">
+        <source>Suggestion refusée.</source>
+        <target state="translated">Sugerencia rechazada.</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.verdict.fits" datatype="html">
+        <source>Convient</source>
+        <target state="translated">Adecuado</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.verdict.partial" datatype="html">
+        <source>Partiel</source>
+        <target state="translated">Parcial</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.link.equivalent" datatype="html">
+        <source>Équivalente</source>
+        <target state="translated">Equivalente</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.link.covers" datatype="html">
+        <source>Couvre</source>
+        <target state="translated">Cubre</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.link.related" datatype="html">
+        <source>Liée</source>
+        <target state="translated">Relacionada</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.refusal.insufficient" datatype="html">
+        <source>Contenu insuffisant</source>
+        <target state="translated">Contenido insuficiente</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.refusal.out-of-scope" datatype="html">
+        <source>Hors périmètre</source>
+        <target state="translated">Fuera del alcance</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.refusal.other" datatype="html">
+        <source>Autre</source>
+        <target state="translated">Otro</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.version.published" datatype="html">
+        <source>Version publiée</source>
+        <target state="translated">Versión publicada</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.version.approved" datatype="html">
+        <source>Version approuvée</source>
+        <target state="translated">Versión aprobada</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.version.in-review" datatype="html">
+        <source>Version en revue</source>
+        <target state="translated">Versión en revisión</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.version.obsolete" datatype="html">
+        <source>Version obsolète</source>
+        <target state="translated">Versión obsoleta</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.version.draft" datatype="html">
+        <source>Version brouillon</source>
+        <target state="translated">Versión borrador</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.version.signed-suffix" datatype="html">
+        <source>, signée</source>
+        <target state="translated">, firmada</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.evidence-document-label" datatype="html">
+        <source>Document de la GED</source>
+        <target state="translated">Documento del gestor documental</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.evidence-document-none" datatype="html">
+        <source>Aucun</source>
+        <target state="translated">Ninguno</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.suggestions-proposed" datatype="html">
+        <source>Ce document pourrait couvrir d'autres normes : <x id="count"/> suggestion(s) à valider</source>
+        <target state="translated">Este documento podría cubrir otras normas: <x id="count"/> sugerencia(s) por validar</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.suggestions-open" datatype="html">
+        <source>Voir</source>
+        <target state="translated">Ver</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.suggestions-failed" datatype="html">
+        <source>La recherche de clauses équivalentes n'a pas abouti</source>
+        <target state="translated">La búsqueda de cláusulas equivalentes no ha dado resultado</target>
+      </trans-unit>
       <trans-unit id="status.abandoned" datatype="html">
         <source>Abandonné</source>
         <target state="translated">Abandonado</target>
