@@ -319,6 +319,54 @@ class DocumentTextExtractorTest {
         assertThat(read(bytes)).isPresent();
     }
 
+    /** Une page qui écrit avec la police {@code /F1}. */
+    static byte[] withFont(PDDocument doc, COSDictionary font) throws IOException {
+        COSDictionary fonts = new COSDictionary();
+        fonts.setItem(COSName.getPDFName("F1"), font);
+        COSDictionary resources = new COSDictionary();
+        resources.setItem(COSName.FONT, fonts);
+        return onePage(doc, raw(doc, ascii("BT /F1 12 Tf 50 700 Td (Revue) Tj ET"), null), resources);
+    }
+
+    @Test
+    void une_police_dont_le_tounicode_se_decompresse_au_dela_du_plafond_rend_le_fichier_illisible()
+            throws IOException {
+        byte[] bytes;
+        try (PDDocument doc = new PDDocument()) {
+            COSDictionary font = new COSDictionary();
+            font.setItem(COSName.TYPE, COSName.FONT);
+            font.setItem(COSName.SUBTYPE, COSName.TYPE1);
+            font.setName(COSName.BASE_FONT, "Helvetica");
+            font.setItem(COSName.TO_UNICODE, inflating(doc, overBudgetMegabytes()));
+            bytes = withFont(doc, font);
+        }
+        assertThat(bytes.length).isLessThan(1024 * 1024);
+        assertThat(read(bytes)).isEmpty();
+    }
+
+    @Test
+    void le_programme_de_la_police_descendante_d_une_type0_compte_dans_le_plafond() throws IOException {
+        byte[] bytes;
+        try (PDDocument doc = new PDDocument()) {
+            COSDictionary descriptor = new COSDictionary();
+            descriptor.setItem(COSName.TYPE, COSName.FONT_DESC);
+            descriptor.setItem(COSName.FONT_FILE2, inflating(doc, overBudgetMegabytes()));
+            COSDictionary descendant = new COSDictionary();
+            descendant.setItem(COSName.TYPE, COSName.FONT);
+            descendant.setItem(COSName.SUBTYPE, COSName.CID_FONT_TYPE2);
+            descendant.setItem(COSName.FONT_DESC, descriptor);
+            COSArray descendants = new COSArray();
+            descendants.add(descendant);
+            COSDictionary font = new COSDictionary();
+            font.setItem(COSName.TYPE, COSName.FONT);
+            font.setItem(COSName.SUBTYPE, COSName.TYPE0);
+            font.setItem(COSName.ENCODING, COSName.IDENTITY_H);
+            font.setItem(COSName.DESCENDANT_FONTS, descendants);
+            bytes = withFont(doc, font);
+        }
+        assertThat(read(bytes)).isEmpty();
+    }
+
     @Test
     void un_flux_flate_corrompu_ne_fait_pas_tomber_l_extraction() throws IOException {
         byte[] bytes;

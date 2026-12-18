@@ -55,8 +55,10 @@ l'ai-service ; un document plus long n'est lu qu'en tête, et la suggestion le d
 Un PDF se lit en une seule passe, limitée à 500 pages ; un fichier qui dépasse le plafond
 de lecture (64 Mo) une fois décompressé n'est pas lu. Pendant l'extraction, chaque flux
 traité (contenu de page, formulaire, groupe de transparence, glyphe Type3, apparence
-d'annotation) est mesuré décompressé avant d'être traité, à chaque usage : un formulaire
-appelé mille fois compte mille fois. Au-delà de 64 Mo cumulés, d'une imbrication de plus
+d'annotation, et pour une police son programme, sa table /ToUnicode, sa CMap embarquée et
+ceux de sa police descendante) est mesuré décompressé avant d'être traité, à chaque usage :
+un formulaire appelé mille fois compte mille fois, une police que PDFBox garde en cache
+une seule fois. Au-delà de 64 Mo cumulés, d'une imbrication de plus
 de 10 niveaux, de 15 secondes ou d'un filtre autre que Flate, LZW, ASCII85, ASCIIHex et
 RunLength, le fichier n'est pas lu. Le texte
 et le titre du document sont neutralisés (caractères de contrôle, chevrons doublés)

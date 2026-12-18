@@ -7,6 +7,7 @@ import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSFloat;
 import org.apache.pdfbox.cos.COSInteger;
 import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.cos.COSObject;
 import org.apache.pdfbox.cos.COSStream;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -187,6 +188,55 @@ class BoundedPdfTextStripperTest {
             assertThatThrownBy(() -> stripper.writeText(doc, stripper.buffer))
                     .isInstanceOf(BoundedPdfTextStripper.LimitExceededException.class);
             assertThat(stripper.exceeded()).as("glyphe Type3 au-delà du budget").isNotNull();
+        }
+    }
+
+    static COSDictionary fontWithToUnicode(COSStream toUnicode) {
+        COSDictionary font = new COSDictionary();
+        font.setItem(COSName.TO_UNICODE, toUnicode);
+        return font;
+    }
+
+    @Test
+    void une_police_indirecte_se_compte_une_fois_une_police_directe_a_chaque_usage() throws IOException {
+        try (PDDocument doc = new PDDocument()) {
+            COSDictionary fonts = new COSDictionary();
+            fonts.setItem(COSName.getPDFName("Cached"), new COSObject(fontWithToUnicode(stream(doc, 100))));
+            fonts.setItem(COSName.getPDFName("Direct"), fontWithToUnicode(stream(doc, 30)));
+            COSDictionary type0 = new COSDictionary();
+            type0.setItem(COSName.DESCENDANT_FONTS, new COSArray());
+            fonts.setItem(COSName.getPDFName("Empty"), type0);
+            COSDictionary descriptor = new COSDictionary();
+            descriptor.setItem(COSName.FONT_FILE, stream(doc, 1));
+            descriptor.setItem(COSName.FONT_FILE2, stream(doc, 1));
+            descriptor.setItem(COSName.FONT_FILE3, stream(doc, 1));
+            COSDictionary descendant = new COSDictionary();
+            descendant.setItem(COSName.FONT_DESC, descriptor);
+            COSArray descendants = new COSArray();
+            descendants.add(descendant);
+            COSDictionary composite = new COSDictionary();
+            composite.setItem(COSName.DESCENDANT_FONTS, descendants);
+            fonts.setItem(COSName.getPDFName("Composite"), composite);
+            COSDictionary dictionary = new COSDictionary();
+            dictionary.setItem(COSName.FONT, fonts);
+            PDResources resources = new PDResources(dictionary);
+            BoundedPdfTextStripper stripper = new BoundedPdfTextStripper(1_000, 150, Duration.ofMinutes(1));
+
+            stripper.chargeFont(null, COSName.getPDFName("Cached"));
+            stripper.chargeFont(new PDResources(), COSName.getPDFName("Cached"));
+            stripper.chargeFont(resources, COSName.getPDFName("Missing"));
+            stripper.chargeFont(resources, COSName.getPDFName("Empty"));
+            stripper.chargeFont(resources, COSName.getPDFName("Composite"));
+            // Un Tf sans nom de police ne charge rien ; PDFBox l'écarte comme opérande manquant.
+            stripper.processOperator(Operator.getOperator("Tf"), List.of());
+            stripper.processOperator(Operator.getOperator("Tf"), List.of(COSInteger.ONE));
+            stripper.chargeFont(resources, COSName.getPDFName("Cached"));
+            stripper.chargeFont(resources, COSName.getPDFName("Cached"));
+            assertThat(stripper.exceeded()).as("police en cache, comptée une fois").isNull();
+            stripper.chargeFont(resources, COSName.getPDFName("Direct"));
+            assertThatThrownBy(() -> stripper.chargeFont(resources, COSName.getPDFName("Direct")))
+                    .as("police rechargée à chaque usage")
+                    .isInstanceOf(BoundedPdfTextStripper.LimitExceededException.class);
         }
     }
 

@@ -1,11 +1,15 @@
 package com.openlab.qualitos.quality.standards.suggestion.infrastructure;
 
 import org.apache.pdfbox.contentstream.operator.Operator;
+import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSBase;
+import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.cos.COSObject;
 import org.apache.pdfbox.cos.COSStream;
 import org.apache.pdfbox.filter.FilterFactory;
 import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDResources;
 import org.apache.pdfbox.pdmodel.common.PDStream;
 import org.apache.pdfbox.pdmodel.font.PDType3CharProc;
 import org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject;
@@ -23,6 +27,8 @@ import java.io.OutputStream;
 import java.io.StringWriter;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
@@ -30,8 +36,9 @@ import java.util.Set;
 /**
  * L'extraction du texte d'un PDF, page par page, sous trois bornes qui s'appliquent
  * là où PDFBox traite réellement les flux — page, formulaire, groupe de
- * transparence, glyphe Type3, apparence d'annotation — et à CHAQUE usage : un
- * formulaire appelé mille fois compte mille fois.
+ * transparence, glyphe Type3, apparence d'annotation, police — et à CHAQUE usage : un
+ * formulaire appelé mille fois compte mille fois. Une police n'est comptée qu'une fois
+ * quand PDFBox la garde en cache (objet indirect), à chaque {@code Tf} sinon.
  * <ul>
  *   <li>un volume cumulé de flux décompressés ({@code budgetBytes}) : quelques
  *       centaines de Ko compressés peuvent se décompresser en centaines de Mo ;</li>
@@ -78,6 +85,8 @@ class BoundedPdfTextStripper extends PDFTextStripper {
     private int total;
     private int mark;
     private LimitExceededException exceeded;
+    /** Les polices indirectes déjà comptées : PDFBox ne les charge qu'une fois. */
+    private final Set<COSBase> loadedFonts = Collections.newSetFromMap(new IdentityHashMap<>());
 
     BoundedPdfTextStripper(int cap, long budgetBytes, Duration maxTime) {
         this.cap = cap;
@@ -181,7 +190,54 @@ class BoundedPdfTextStripper extends PDFTextStripper {
         if (exceeded != null) {
             throw exceeded;
         }
+        if ("Tf".equals(operator.getName()) && !operands.isEmpty() && operands.get(0) instanceof COSName name) {
+            chargeFont(getResources(), name);
+        }
         super.processOperator(operator, operands);
+    }
+
+    /**
+     * Débite du budget les flux qu'en chargeant cette police PDFBox décode : programme
+     * de police (FontFile, FontFile2, FontFile3), table /ToUnicode, CMap d'encodage
+     * embarquée, et les mêmes flux de la police descendante d'une Type0.
+     */
+    void chargeFont(PDResources resources, COSName name) throws IOException {
+        if (resources == null) {
+            return;
+        }
+        COSBase entry = resources.getCOSObject().getCOSDictionary(COSName.FONT) instanceof COSDictionary fonts
+                ? fonts.getItem(name) : null;
+        if (entry instanceof COSObject indirect) {
+            if (!loadedFonts.add(indirect.getObject())) {
+                return;
+            }
+            entry = indirect.getObject();
+        }
+        if (entry instanceof COSDictionary font) {
+            chargeFontStreams(font, 0);
+        }
+    }
+
+    private void chargeFontStreams(COSDictionary font, int level) throws IOException {
+        chargeIfStream(font.getDictionaryObject(COSName.TO_UNICODE));
+        chargeIfStream(font.getDictionaryObject(COSName.ENCODING));
+        chargeIfStream(font.getDictionaryObject(COSName.CID_TO_GID_MAP));
+        if (font.getDictionaryObject(COSName.FONT_DESC) instanceof COSDictionary descriptor) {
+            chargeIfStream(descriptor.getDictionaryObject(COSName.FONT_FILE));
+            chargeIfStream(descriptor.getDictionaryObject(COSName.FONT_FILE2));
+            chargeIfStream(descriptor.getDictionaryObject(COSName.FONT_FILE3));
+        }
+        // Une Type0 n'a qu'une police descendante, qui n'en a pas elle-même.
+        if (level == 0 && font.getDictionaryObject(COSName.DESCENDANT_FONTS) instanceof COSArray descendants
+                && descendants.size() > 0 && descendants.getObject(0) instanceof COSDictionary descendant) {
+            chargeFontStreams(descendant, 1);
+        }
+    }
+
+    private void chargeIfStream(COSBase value) throws IOException {
+        if (value instanceof COSStream stream) {
+            charge(stream);
+        }
     }
 
     private void enter(COSStream stream) throws IOException {
