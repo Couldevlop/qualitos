@@ -165,6 +165,26 @@ class SealedApprovalAdaptersTest {
     }
 
     @Test
+    void the_verifier_delegates_to_the_common_signature_and_refuses_an_unreadable_envelope() {
+        com.openlab.qualitos.crypto.application.HybridSignatureService signer =
+                mock(com.openlab.qualitos.crypto.application.HybridSignatureService.class);
+        com.openlab.qualitos.crypto.domain.model.SignatureEnvelope envelope =
+                new com.openlab.qualitos.crypto.domain.model.SignatureEnvelope(
+                        com.openlab.qualitos.crypto.domain.model.SignatureEnvelope.CURRENT_VERSION, "audit-report",
+                        "k1", Instant.EPOCH, List.of(new com.openlab.qualitos.crypto.domain.model.SignatureEnvelope.Part(
+                        com.openlab.qualitos.crypto.domain.model.SignatureAlgorithm.ED25519, new byte[]{1},
+                        new byte[]{2})));
+        byte[] message = {9};
+        HybridSealVerifier verifier = new HybridSealVerifier(signer);
+
+        when(signer.verify(eq(message), any())).thenReturn(true);
+        assertThat(verifier.verifies(message, envelope.encode())).isTrue();
+        when(signer.verify(eq(message), any())).thenReturn(false);
+        assertThat(verifier.verifies(message, envelope.encode())).isFalse();
+        assertThat(verifier.verifies(message, "pas-une-enveloppe")).isFalse();
+    }
+
+    @Test
     void tenant_and_actor_come_from_the_token() {
         assertThatThrownBy(() -> new SealedApprovalContextAdapters.Tenant().requireTenantId())
                 .isInstanceOf(MissingTenantContextException.class);
