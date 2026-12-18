@@ -90,7 +90,7 @@ class GedRagGroundingAdapterTest {
                 .thenReturn(List.of(a, b));
         when(extractor.text(a)).thenReturn("Texte de la proc\u00e9dure d'audit");
         when(extractor.text(b)).thenReturn("  ");
-        when(ai.ragQuery(anyString(), anyInt())).thenReturn(Map.of("documents", List.of()));
+        when(ai.ragRetrieve(anyString(), anyInt())).thenReturn(Map.of("documents", List.of()));
 
         assertThat(adapter.passages("audits internes", 5)).isEmpty();
 
@@ -118,7 +118,7 @@ class GedRagGroundingAdapterTest {
         DocumentVersion b = version(UUID.randomUUID(), "FO-1", "F", 1);
         when(versions.findPublishedNotIngested(any(), any(), any(), any())).thenReturn(List.of(b));
         when(extractor.text(b)).thenReturn("");
-        when(ai.ragQuery(anyString(), anyInt())).thenReturn(Map.of());
+        when(ai.ragRetrieve(anyString(), anyInt())).thenReturn(Map.of());
 
         assertThat(adapter.passages("x", 3)).isEmpty();
         verify(ai, never()).ragIngest(anyList());
@@ -131,7 +131,7 @@ class GedRagGroundingAdapterTest {
         when(versions.findPublishedNotIngested(any(), any(), any(), any())).thenReturn(List.of(a));
         when(extractor.text(a)).thenReturn("texte");
         when(ai.ragIngest(anyList())).thenThrow(new AiGatewayException("down"));
-        when(ai.ragQuery(anyString(), anyInt())).thenReturn(Map.of("documents", "pas une liste"));
+        when(ai.ragRetrieve(anyString(), anyInt())).thenReturn(Map.of("documents", "pas une liste"));
 
         assertThat(adapter.passages("x", 3)).isEmpty();
         verify(ingestions, never()).recordAll(anyList());
@@ -142,7 +142,7 @@ class GedRagGroundingAdapterTest {
         UUID v1 = UUID.randomUUID();
         UUID v2 = UUID.randomUUID();
         when(versions.findPublishedNotIngested(any(), any(), any(), any())).thenReturn(List.of());
-        when(ai.ragQuery(anyString(), anyInt())).thenReturn(Map.of("documents", List.of(
+        when(ai.ragRetrieve(anyString(), anyInt())).thenReturn(Map.of("documents", List.of(
                 hit("ged-" + v1 + "#0", 0.8, "Premier\u0000 extrait"),
                 hit("ged-" + v1 + "#1", 0.9, "Meilleur " + "e".repeat(700)),
                 hit("ged-" + v2 + "#0", 0.7, "Remplac\u00e9e depuis"),
@@ -160,8 +160,28 @@ class GedRagGroundingAdapterTest {
             assertThat(p.score()).isEqualTo(0.9);
             assertThat(p.excerpt()).startsWith("Meilleur").hasSize(600);
         });
-        verify(ai).ragQuery("audits", 5);
+        verify(ai).ragRetrieve("audits", 15);
+        verify(ai, never()).ragQuery(anyString(), anyInt());
         verify(ai, never()).ragIngest(anyList());
+    }
+
+    /** Les fragments d'une version remplacée, mieux classés, n'évincent pas le passage en vigueur. */
+    @Test
+    void superseded_versions_ranked_first_do_not_crowd_out_the_current_one() {
+        UUID old1 = UUID.randomUUID();
+        UUID old2 = UUID.randomUUID();
+        UUID current = UUID.randomUUID();
+        when(versions.findPublishedNotIngested(any(), any(), any(), any())).thenReturn(List.of());
+        when(ai.ragRetrieve(anyString(), anyInt())).thenReturn(Map.of("documents", List.of(
+                hit("ged-" + old1 + "#0", 0.99, "ancienne r\u00e9daction"),
+                hit("ged-" + old2 + "#0", 0.98, "plus ancienne encore"),
+                hit("ged-" + current + "#0", 0.6, "r\u00e9daction en vigueur"))));
+        when(versions.findPublishedLabels(any(), anyCollection(), any(), any()))
+                .thenReturn(List.of(new Label(current, "PR-QUA-002", "Audits internes")));
+
+        assertThat(adapter.passages("audits", 1)).singleElement()
+                .satisfies(p -> assertThat(p.excerpt()).isEqualTo("r\u00e9daction en vigueur"));
+        verify(ai).ragRetrieve("audits", 3);
     }
 
     @Test
@@ -169,21 +189,21 @@ class GedRagGroundingAdapterTest {
         UUID v1 = UUID.randomUUID();
         UUID v2 = UUID.randomUUID();
         when(versions.findPublishedNotIngested(any(), any(), any(), any())).thenReturn(List.of());
-        when(ai.ragQuery(anyString(), anyInt())).thenReturn(Map.of("documents", List.of(
+        when(ai.ragRetrieve(anyString(), anyInt())).thenReturn(Map.of("documents", List.of(
                 hit("ged-" + v1, 0.9, "a"), hit("ged-" + v2 + "#3", 0.8, null))));
         when(versions.findPublishedLabels(any(), anyCollection(), any(), any())).thenReturn(List.of(
                 new Label(v1, "A", "A"), new Label(v2, "B", "B")));
 
         assertThat(adapter.passages("q", 0)).hasSize(1);
-        verify(ai).ragQuery("q", 1);
+        verify(ai).ragRetrieve("q", 3);
         assertThat(adapter.passages("q".repeat(3000), 50)).hasSize(2);
-        verify(ai).ragQuery("q".repeat(2000), 20);
+        verify(ai).ragRetrieve("q".repeat(2000), 20);
     }
 
     @Test
     void failures_and_missing_context_give_no_passage() {
         when(versions.findPublishedNotIngested(any(), any(), any(), any())).thenThrow(new IllegalStateException("db"));
-        when(ai.ragQuery(anyString(), anyInt())).thenThrow(new AiGatewayException("down"));
+        when(ai.ragRetrieve(anyString(), anyInt())).thenThrow(new AiGatewayException("down"));
         assertThat(adapter.passages("x", 3)).isEmpty();
 
         GedRagGroundingAdapter other = new GedRagGroundingAdapter(ai, versions, ingestions, extractor, Clock.systemUTC());
@@ -191,7 +211,7 @@ class GedRagGroundingAdapterTest {
         AiGatewayClient ai2 = mock(AiGatewayClient.class);
         PublishedGedVersionQuery q2 = mock(PublishedGedVersionQuery.class);
         when(q2.findPublishedNotIngested(any(), any(), any(), any())).thenReturn(List.of());
-        when(ai2.ragQuery(anyString(), anyInt())).thenReturn(Map.of("documents", List.of(hit("ged-" + v1, 1, "x"))));
+        when(ai2.ragRetrieve(anyString(), anyInt())).thenReturn(Map.of("documents", List.of(hit("ged-" + v1, 1, "x"))));
         when(q2.findPublishedLabels(any(), anyCollection(), any(), any())).thenThrow(new IllegalStateException("db"));
         assertThat(new GedRagGroundingAdapter(ai2, q2, ingestions, extractor, Clock.systemUTC()).passages("x", 3)).isEmpty();
         assertThat(other).isNotNull();
@@ -224,7 +244,7 @@ class GedRagGroundingAdapterTest {
         v.setVersionNumber(1);
         when(versions.findPublishedNotIngested(any(), any(), any(), any())).thenReturn(List.of(v));
         when(extractor.text(v)).thenReturn("texte");
-        when(ai.ragQuery(anyString(), anyInt())).thenReturn(null);
+        when(ai.ragRetrieve(anyString(), anyInt())).thenReturn(null);
         assertThat(adapter.passages("x", 3)).isEmpty();
         verify(ai).ragIngest(anyList());
     }

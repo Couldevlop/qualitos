@@ -32,6 +32,12 @@ import java.util.regex.Pattern;
  * son corpus RAG — par lots, une fois chacune —, puis le corpus est interrogé et
  * chaque passage est rendu avec le code et le titre de son document.
  *
+ * <p>L'interrogation ne rapporte que des passages : aucune réponse n'est rédigée par
+ * un modèle, l'invite de la rédaction est la seule à partir chez le fournisseur
+ * (§18.2 #4). Elle en demande davantage qu'il n'en faut : les fragments d'une version
+ * remplacée depuis restent au corpus et sont écartés ici, ils ne doivent pas évincer
+ * les passages en vigueur.
+ *
  * <p>Seules les versions publiées en vigueur entrent : ce sont celles que tout membre
  * du client peut lire (ADR 0081). Un passage d'une version remplacée depuis n'est plus
  * cité. Le client vient du contexte (le jeton), jamais d'un paramètre ; le corpus lui
@@ -46,6 +52,10 @@ public class GedRagGroundingAdapter implements GedGroundingPort {
     static final int BATCH = 50;
     static final int EXCERPT_MAX = 600;
     static final int QUERY_MAX = 2000;
+    /** Passages demandés par passage rendu : de quoi remplacer ceux d'une version remplacée. */
+    static final int FETCH_FACTOR = 3;
+    /** Le plafond de l'ai-service pour une interrogation. */
+    static final int FETCH_MAX = 20;
     static final String SOURCE_PREFIX = "ged-";
     static final String ORIGIN = "qualitos.documents";
     /** Licence « propre au client » (ADR 0046) : ses documents lui appartiennent. */
@@ -81,7 +91,8 @@ public class GedRagGroundingAdapter implements GedGroundingPort {
         Map<String, Object> response;
         try {
             String q = query.trim();
-            response = ai.ragQuery(q.length() > QUERY_MAX ? q.substring(0, QUERY_MAX) : q, k);
+            response = ai.ragRetrieve(q.length() > QUERY_MAX ? q.substring(0, QUERY_MAX) : q,
+                    Math.min(FETCH_MAX, k * FETCH_FACTOR));
         } catch (RuntimeException e) {
             log.warn("Interrogation du corpus RAG indisponible ({})", e.getClass().getSimpleName());
             return List.of();

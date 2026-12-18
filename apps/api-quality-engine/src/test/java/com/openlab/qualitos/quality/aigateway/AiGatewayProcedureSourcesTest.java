@@ -136,9 +136,38 @@ class AiGatewayProcedureSourcesTest {
     }
 
     @Test
+    void the_retrieval_posts_the_question_without_a_provider() {
+        Map<String, Object> resp = clientReturning(200, "{\"documents\":[]}").ragRetrieve("ma\u00eetrise des NC", 15);
+
+        assertThat(resp).containsKey("documents");
+        assertThat(path.get()).isEqualTo("/v1/ai/rag/retrieve");
+        assertThat(body.get()).contains("\"question\":\"ma\u00eetrise des NC\"", "\"top_k\":15")
+                .doesNotContain("provider");
+    }
+
+    @Test
+    void a_refused_retrieval_is_a_rejection_and_an_outage_or_an_empty_body_a_failure() {
+        assertThatThrownBy(() -> clientReturning(422, "{\"detail\":\"injection\"}").ragRetrieve("x", 5))
+                .isInstanceOf(AiRequestRejectedException.class);
+    }
+
+    @Test
+    void a_retrieval_outage_is_a_gateway_failure() {
+        assertThatThrownBy(() -> clientReturning(503, "{}").ragRetrieve("x", 5))
+                .isInstanceOf(AiGatewayException.class).hasMessageContaining("rag/retrieve");
+    }
+
+    @Test
+    void a_retrieval_with_an_empty_body_fails() {
+        assertThatThrownBy(() -> clientReturning(200, "").ragRetrieve("x", 5))
+                .isInstanceOf(AiGatewayException.class);
+    }
+
+    @Test
     void every_call_requires_a_tenant() {
         AiGatewayClient client = clientReturning(200, "{}");
         TenantContext.clear();
+        assertThatThrownBy(() -> client.ragRetrieve("x", 1)).isInstanceOf(MissingTenantContextException.class);
         assertThatThrownBy(() -> client.webSearchProcedure(Map.of())).isInstanceOf(MissingTenantContextException.class);
         assertThatThrownBy(() -> client.ragIngest(List.of())).isInstanceOf(MissingTenantContextException.class);
         assertThatThrownBy(() -> client.ragQuery("x", 1)).isInstanceOf(MissingTenantContextException.class);

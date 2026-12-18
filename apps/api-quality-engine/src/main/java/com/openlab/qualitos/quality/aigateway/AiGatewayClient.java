@@ -772,6 +772,42 @@ public class AiGatewayClient {
     }
 
     /**
+     * Les passages du corpus RAG du client, sans réponse rédigée
+     * ({@code POST /v1/ai/rag/retrieve}). Aucun modèle n'est appelé : l'appelant
+     * fonde sa propre invite sur ces passages, qui ne passent ainsi qu'une fois par un
+     * fournisseur, avec les garde-fous de cette invite-là (§18.2 #4). Ni garde-fou de
+     * débit, ni routage, comme l'indexation.
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> ragRetrieve(String question, int topK) {
+        if (!TenantContext.hasTenant()) {
+            throw new MissingTenantContextException();
+        }
+        Consumer<HttpHeaders> auth = authHeaders(UUID.fromString(TenantContext.getTenantId()));
+        Map<String, Object> body = new HashMap<>();
+        body.put("question", question);
+        body.put("top_k", topK);
+        try {
+            Map<String, Object> resp = client.post()
+                    .uri("/v1/ai/rag/retrieve")
+                    .headers(auth)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .body(Map.class);
+            if (resp == null) {
+                throw new AiGatewayException("Réponse vide de la passerelle IA (rag/retrieve)");
+            }
+            return resp;
+        } catch (HttpClientErrorException e) {
+            throw new AiRequestRejectedException(
+                    "Requête refusée par la passerelle IA (" + e.getStatusCode().value() + ")", e);
+        } catch (RestClientException e) {
+            throw new AiGatewayException("Passerelle IA indisponible (rag/retrieve) : " + e.getMessage(), e);
+        }
+    }
+
+    /**
      * Interroge le corpus RAG du client ({@code POST /v1/ai/rag/query}). La réponse
      * est rédigée par un modèle : garde-fou de débit et fournisseur épinglé du client
      * (ADR 0102), comme tout appel de modèle.
