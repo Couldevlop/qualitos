@@ -24,6 +24,7 @@ import {
   FileLink,
   FolderRequest,
   ProcessRequest,
+  SealedApproval,
   StorageUsage,
   UpdateDocumentRequest,
   UpdateVersionRequest,
@@ -421,6 +422,14 @@ export class DocumentsService {
     return this.http.get<{ count: number }>(
       `${this.endpoint}/${documentId}/versions/${versionId}/acknowledgments/count`
     );
+  }
+
+  /** Les preuves des versions approuvées et scellées hors de la GED (ADR 0168). */
+  sealedApprovals(documentId: string): Observable<SealedApproval[]> {
+    if (environment.useMockApi) {
+      return of([] as SealedApproval[]).pipe(delay(60));
+    }
+    return this.http.get<SealedApproval[]>(`${this.endpoint}/${documentId}/sealed-approvals`);
   }
 
   private findVersion(documentId: string, versionId: string): DocumentVersionResponse | undefined {

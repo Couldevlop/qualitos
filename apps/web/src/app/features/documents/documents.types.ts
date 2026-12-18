@@ -77,6 +77,29 @@ export interface DocumentVersionResponse {
   signatories?: DocumentSignatory[];
 }
 
+/** Un signataire d'une approbation scellée hors de la GED (ADR 0168). */
+export interface SealedApprovalSignatory {
+  displayName: string;
+  function: string;
+  signedAt: string;
+}
+
+/**
+ * La preuve d'une version approuvée et scellée dans « Nouveau processus » : la GED
+ * l'a vérifiée (signature hybride, empreinte, ancrage) avant de publier la version.
+ */
+export interface SealedApproval {
+  versionId: string;
+  versionNumber: number;
+  source: string;
+  sourceId: string;
+  sourceVersion: string;
+  sealedHash: string;
+  anchorTxRef: string;
+  acceptedAt: string;
+  signatories: SealedApprovalSignatory[];
+}
+
 export interface DocumentResponse {
   id: string;
   tenantId: string;

@@ -153,6 +153,37 @@
       </mat-card-content>
     </mat-card>
 
+    <!-- Les versions approuvées et scellées hors de la GED, avec leur preuve (ADR 0168). -->
+    <ng-container *ngIf="sealed$ | async as sealed">
+      <mat-card class="sealed-card" *ngIf="sealed.length">
+        <mat-card-header><mat-card-title i18n="@@documents.detail.sealed-title">Approbation scellée</mat-card-title></mat-card-header>
+        <mat-card-content>
+          <section class="sealed" *ngFor="let s of sealed; trackBy: trackBySealedVersion">
+            <p class="sealed-head">
+              <mat-icon aria-hidden="true">verified</mat-icon>
+              <strong>v{{ s.versionNumber }}</strong>
+              <span i18n="@@documents.detail.sealed-by-procedure">Approuvée et scellée dans Nouveau processus</span>
+            </p>
+            <dl class="sealed-facts">
+              <div>
+                <dt i18n="@@documents.detail.sealed-signatories">Signataires</dt>
+                <dd>
+                  <ul class="sealed-signatories">
+                    <li *ngFor="let p of s.signatories">
+                      {{ p.displayName }}<span *ngIf="p.function" class="dim"> — {{ p.function }}</span>,
+                      {{ p.signedAt | date:'medium' }}
+                    </li>
+                  </ul>
+                </dd>
+              </div>
+              <div><dt i18n="@@documents.detail.sealed-hash">Empreinte SHA-256</dt><dd><code class="hash">{{ s.sealedHash }}</code></dd></div>
+              <div><dt i18n="@@documents.detail.sealed-anchor">Référence d'ancrage</dt><dd><code class="hash">{{ s.anchorTxRef }}</code></dd></div>
+            </dl>
+          </section>
+        </mat-card-content>
+      </mat-card>
+    </ng-container>
+
   </section>
 </ng-container>
 
