@@ -1,6 +1,5 @@
 package com.openlab.qualitos.quality.standards.suggestion.infrastructure;
 
-import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
@@ -18,11 +17,13 @@ import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Arrays;
-import java.util.List;
+import java.util.HexFormat;
+import java.util.Optional;
 import java.util.zip.DeflaterOutputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -166,41 +167,6 @@ class DocumentTextExtractorTest {
                 () -> DocumentTextExtractor.extract(DocumentTextExtractor.PDF, bytes, 25_000))).isEmpty();
     }
 
-    @Test
-    void un_formulaire_appele_par_la_page_compte_dans_le_plafond() throws IOException {
-        byte[] bytes;
-        try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            PDPage page = new PDPage();
-            doc.addPage(page);
-            COSStream form = inflating(doc, overBudgetMegabytes());
-            form.setItem(COSName.SUBTYPE, COSName.FORM);
-            COSStream image = doc.getDocument().createCOSStream();
-            image.setItem(COSName.SUBTYPE, COSName.IMAGE);
-            PDResources resources = new PDResources();
-            resources.getCOSObject().setItem(COSName.XOBJECT, new COSDictionary());
-            resources.getCOSObject().getCOSDictionary(COSName.XOBJECT).setItem(COSName.getPDFName("Im1"), image);
-            resources.getCOSObject().getCOSDictionary(COSName.XOBJECT).setItem(COSName.getPDFName("Fm1"), form);
-            page.setResources(resources);
-            doc.save(out);
-            bytes = out.toByteArray();
-        }
-        assertThat(DocumentTextExtractor.extract(DocumentTextExtractor.PDF, bytes, 25_000)).isEmpty();
-    }
-
-    @Test
-    void un_contenu_sous_le_plafond_se_lit() throws IOException {
-        try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            PDPage page = new PDPage();
-            doc.addPage(page);
-            page.setContents(new PDStream(inflating(doc, 1)));
-            doc.save(out);
-            try (PDDocument read = Loader.loadPDF(out.toByteArray())) {
-                assertThat(DocumentTextExtractor.decodedContentExceeds(read, 2L * 1024 * 1024)).isFalse();
-                assertThat(DocumentTextExtractor.decodedContentExceeds(read, 1024)).isTrue();
-            }
-        }
-    }
-
     static COSStream raw(PDDocument doc, byte[] encoded, COSBase filter) throws IOException {
         COSStream stream = doc.getDocument().createCOSStream();
         if (filter != null) {
@@ -212,71 +178,32 @@ class DocumentTextExtractorTest {
         return stream;
     }
 
-    static boolean exceeds(COSStream content, long budget) throws IOException {
-        try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            PDPage page = new PDPage();
-            doc.addPage(page);
-            page.setContents(new PDStream(content));
-            doc.save(out);
-            try (PDDocument read = Loader.loadPDF(out.toByteArray())) {
-                return DocumentTextExtractor.decodedContentExceeds(read, budget);
-            }
+    static byte[] deflate(byte[] data) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (DeflaterOutputStream z = new DeflaterOutputStream(out)) {
+            z.write(data);
         }
+        return out.toByteArray();
     }
 
-    @Test
-    void un_flux_non_compresse_ou_d_un_autre_filtre_compte_aussi() throws IOException {
-        try (PDDocument doc = new PDDocument()) {
-            byte[] text = "BT ET ".repeat(100).getBytes(StandardCharsets.US_ASCII);
-            assertThat(exceeds(raw(doc, text, null), 10_000)).isFalse();
-            assertThat(exceeds(raw(doc, text, null), 100)).isTrue();
-
-            byte[] hex = "4254204554>".getBytes(StandardCharsets.US_ASCII);
-            assertThat(exceeds(raw(doc, hex, COSName.ASCII_HEX_DECODE), 1_000_000)).isFalse();
-            // Un autre filtre n'est décodé que si son pire cas tient dans le budget.
-            assertThat(exceeds(raw(doc, hex, COSName.ASCII_HEX_DECODE), 1_000)).isTrue();
-            COSArray chain = new COSArray();
-            chain.add(COSName.ASCII_HEX_DECODE);
-            chain.add(COSName.FLATE_DECODE);
-            assertThat(exceeds(raw(doc, hex, chain), 1_000)).isTrue();
-        }
-    }
-
-    @Test
-    void les_formulaires_imbriques_se_comptent_une_fois_et_a_profondeur_bornee() throws IOException {
-        byte[] bytes;
-        try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            PDPage page = new PDPage();
-            doc.addPage(page);
-            PDStream shared = new PDStream(raw(doc, "BT ET".getBytes(StandardCharsets.US_ASCII), null));
-            page.setContents(List.of(shared, shared));
-            // Une chaîne de formulaires plus profonde que la borne, dont le premier s'appelle lui-même.
-            COSStream top = null;
-            COSStream previous = null;
-            for (int i = 0; i < 15; i++) {
-                COSStream form = raw(doc, "q Q".getBytes(StandardCharsets.US_ASCII), null);
-                form.setItem(COSName.SUBTYPE, COSName.FORM);
-                if (previous != null) {
-                    previous.setItem(COSName.RESOURCES, xobjects("Fm", form));
-                } else {
-                    top = form;
-                }
-                previous = form;
-            }
-            COSDictionary pageXObjects = new COSDictionary();
-            pageXObjects.setItem(COSName.getPDFName("Fm0"), top);
-            pageXObjects.setItem(COSName.getPDFName("Fm0bis"), top);
-            pageXObjects.setItem(COSName.getPDFName("Nom"), COSName.FORM);
-            COSDictionary resources = new COSDictionary();
-            resources.setItem(COSName.XOBJECT, pageXObjects);
+    /** Un PDF d'une page dont le contenu est ce flux, et dont les ressources portent ces formulaires. */
+    static byte[] onePage(PDDocument doc, COSStream content, COSDictionary resources) throws IOException {
+        PDPage page = new PDPage();
+        doc.addPage(page);
+        page.setContents(new PDStream(content));
+        if (resources != null) {
             page.setResources(new PDResources(resources));
-            doc.save(out);
-            bytes = out.toByteArray();
         }
-        try (PDDocument read = Loader.loadPDF(bytes)) {
-            assertThat(DocumentTextExtractor.decodedContentExceeds(read, 1_000)).isFalse();
-            assertThat(DocumentTextExtractor.decodedContentExceeds(read, 20)).isTrue();
-        }
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        doc.save(out);
+        return out.toByteArray();
+    }
+
+    static COSStream form(PDDocument doc, byte[] content) throws IOException {
+        COSStream form = raw(doc, content, null);
+        form.setItem(COSName.TYPE, COSName.XOBJECT);
+        form.setItem(COSName.SUBTYPE, COSName.FORM);
+        return form;
     }
 
     static COSDictionary xobjects(String name, COSStream form) {
@@ -285,6 +212,120 @@ class DocumentTextExtractorTest {
         COSDictionary resources = new COSDictionary();
         resources.setItem(COSName.XOBJECT, xobjects);
         return resources;
+    }
+
+    static byte[] ascii(String text) {
+        return text.getBytes(StandardCharsets.US_ASCII);
+    }
+
+    static Optional<DocumentTextExtractor.Extracted> read(byte[] bytes) {
+        return assertTimeoutPreemptively(Duration.ofSeconds(20),
+                () -> DocumentTextExtractor.extract(DocumentTextExtractor.PDF, bytes, 25_000));
+    }
+
+    @Test
+    void des_flate_imbriques_qui_se_decompressent_au_dela_du_plafond_rendent_le_fichier_illisible()
+            throws IOException {
+        byte[] bytes;
+        try (PDDocument doc = new PDDocument()) {
+            COSStream inner = inflating(doc, overBudgetMegabytes());
+            byte[] once;
+            try (InputStream in = inner.createRawInputStream()) {
+                once = in.readAllBytes();
+            }
+            COSArray chain = new COSArray();
+            chain.add(COSName.FLATE_DECODE);
+            chain.add(COSName.FLATE_DECODE);
+            bytes = onePage(doc, raw(doc, deflate(once), chain), null);
+        }
+        assertThat(bytes.length).isLessThan(1024 * 1024);
+        assertThat(read(bytes)).isEmpty();
+    }
+
+    @Test
+    void un_formulaire_appele_mille_fois_compte_mille_fois() throws IOException {
+        byte[] body = ascii(" ".repeat(10_000));
+        byte[] thousand;
+        byte[] ten;
+        try (PDDocument doc = new PDDocument()) {
+            COSStream fm = form(doc, body);
+            thousand = onePage(doc, raw(doc, ascii("/Fm1 Do\n".repeat(1_000)), null), xobjects("Fm1", fm));
+        }
+        try (PDDocument doc = new PDDocument()) {
+            COSStream fm = form(doc, body);
+            ten = onePage(doc, raw(doc, ascii("/Fm1 Do\n".repeat(10)), null), xobjects("Fm1", fm));
+        }
+        // Budget d'1 Mo : le flux de 10 Ko, compté une fois, y tiendrait mille fois.
+        assertThat(DocumentTextExtractor.extract(DocumentTextExtractor.PDF, thousand, 25_000, 1_000_000,
+                DocumentTextExtractor.MAX_EXTRACTION_TIME)).as("10 Ko × 1 000 usages").isEmpty();
+        assertThat(DocumentTextExtractor.extract(DocumentTextExtractor.PDF, ten, 25_000, 1_000_000,
+                DocumentTextExtractor.MAX_EXTRACTION_TIME)).as("10 Ko × 10 usages").isPresent();
+    }
+
+    @Test
+    void une_imbrication_plus_profonde_que_la_borne_est_refusee() throws IOException {
+        assertThat(read(nested(BoundedPdfTextStripper.MAX_NESTING + 5))).isEmpty();
+        assertThat(read(nested(BoundedPdfTextStripper.MAX_NESTING - 2))).isPresent();
+    }
+
+    /** Une page qui appelle un formulaire, qui en appelle un autre, sur {@code levels} niveaux. */
+    static byte[] nested(int levels) throws IOException {
+        try (PDDocument doc = new PDDocument()) {
+            COSStream next = form(doc, ascii("q Q\n"));
+            for (int i = 1; i < levels; i++) {
+                COSStream outer = form(doc, ascii("/Fm Do\n"));
+                outer.setItem(COSName.RESOURCES, xobjects("Fm", next));
+                next = outer;
+            }
+            return onePage(doc, raw(doc, ascii("/Fm Do\n"), null), xobjects("Fm", next));
+        }
+    }
+
+    @Test
+    void un_filtre_non_admis_ou_un_delai_depasse_rend_le_fichier_illisible() throws IOException {
+        byte[] dct;
+        try (PDDocument doc = new PDDocument()) {
+            dct = onePage(doc, raw(doc, new byte[]{1, 2, 3}, COSName.DCT_DECODE), null);
+        }
+        assertThat(read(dct)).isEmpty();
+
+        byte[] plain = pdf("Revue de direction");
+        assertThat(DocumentTextExtractor.extract(DocumentTextExtractor.PDF, plain, 25_000,
+                DocumentTextExtractor.MAX_DECODED_CONTENT_BYTES, Duration.ZERO)).isEmpty();
+        assertThat(DocumentTextExtractor.extract(DocumentTextExtractor.PDF, plain, 25_000,
+                10, DocumentTextExtractor.MAX_EXTRACTION_TIME)).as("budget plus petit que la page").isEmpty();
+    }
+
+    @Test
+    void une_chaine_de_filtres_admis_se_lit() throws IOException {
+        byte[] bytes;
+        try (PDDocument doc = new PDDocument()) {
+            String content = "BT /F1 12 Tf 50 700 Td (Revue) Tj ET";
+            byte[] hex = ascii(HexFormat.of().formatHex(deflate(ascii(content + " /Fm Do"))) + ">");
+            COSArray chain = new COSArray();
+            chain.add(COSName.ASCII_HEX_DECODE);
+            chain.add(COSName.FLATE_DECODE);
+            byte[] runLength = new byte[content.length() + 2];
+            runLength[0] = (byte) (content.length() - 1);
+            System.arraycopy(ascii(content), 0, runLength, 1, content.length());
+            runLength[runLength.length - 1] = (byte) 128;
+            COSStream fm = form(doc, new byte[0]);
+            fm.setItem(COSName.FILTER, COSName.RUN_LENGTH_DECODE);
+            try (OutputStream out = fm.createRawOutputStream()) {
+                out.write(runLength);
+            }
+            bytes = onePage(doc, raw(doc, hex, chain), xobjects("Fm", fm));
+        }
+        assertThat(read(bytes)).isPresent();
+    }
+
+    @Test
+    void un_flux_flate_corrompu_ne_fait_pas_tomber_l_extraction() throws IOException {
+        byte[] bytes;
+        try (PDDocument doc = new PDDocument()) {
+            bytes = onePage(doc, raw(doc, new byte[]{0x78, 0x01, 0x02, 0x03}, COSName.FLATE_DECODE), null);
+        }
+        assertThat(read(bytes)).isNotNull();
     }
 
     @Test

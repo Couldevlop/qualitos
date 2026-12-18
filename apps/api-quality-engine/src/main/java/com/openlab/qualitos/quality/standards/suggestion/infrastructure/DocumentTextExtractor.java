@@ -1,32 +1,17 @@
 package com.openlab.qualitos.quality.standards.suggestion.infrastructure;
 
 import org.apache.pdfbox.Loader;
-import org.apache.pdfbox.cos.COSBase;
-import org.apache.pdfbox.cos.COSDictionary;
-import org.apache.pdfbox.cos.COSName;
-import org.apache.pdfbox.cos.COSStream;
 import org.apache.pdfbox.io.MemoryUsageSetting;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.PDPage;
-import org.apache.pdfbox.pdmodel.PDResources;
-import org.apache.pdfbox.pdmodel.common.PDStream;
-import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.poi.xwpf.extractor.XWPFWordExtractor;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.IdentityHashMap;
-import java.util.Iterator;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
-import java.util.zip.InflaterInputStream;
 
 /**
  * Le texte d'un fichier de la GED, page par page quand le format en connaît.
@@ -54,25 +39,14 @@ final class DocumentTextExtractor {
     static final int MAX_PAGES = 500;
     /**
      * Mémoire de travail de PDFBox pour les flux qu'il met en cache. Elle ne couvre pas
-     * le décodage des flux de contenu à la lecture : c'est {@link #MAX_DECODED_CONTENT_BYTES}
-     * qui borne celui-là.
+     * le décodage des flux de contenu pendant l'extraction : {@link BoundedPdfTextStripper}
+     * borne celui-là, avec {@link #MAX_DECODED_CONTENT_BYTES}.
      */
     static final long MAX_PDF_WORKING_MEMORY_BYTES = 32L * 1024 * 1024;
-    /**
-     * Volume décompressé des flux de contenu (pages lues et formulaires qu'elles
-     * appellent) au-delà duquel le fichier n'est pas lu : quelques centaines de Ko
-     * compressés peuvent se décompresser en centaines de Mo, que l'extraction
-     * parcourrait en entier. Le décompte lit les flux sans les garder en mémoire,
-     * et s'arrête au plafond.
-     */
+    /** Volume cumulé de flux décompressés, à chaque usage, au-delà duquel le fichier n'est pas lu. */
     static final long MAX_DECODED_CONTENT_BYTES = 64L * 1024 * 1024;
-    private static final int MAX_FORM_DEPTH = 10;
-    /**
-     * Facteur de décompression qu'on prête, au pire, à un flux qui n'est pas en
-     * FlateDecode seul : PDFBox le décode alors en entier en mémoire, on ne l'y
-     * laisse aller que si ce pire cas tient dans ce qui reste du plafond.
-     */
-    static final long WORST_CASE_EXPANSION = 4096;
+    /** Durée au-delà de laquelle l'extraction d'un PDF est abandonnée. */
+    static final Duration MAX_EXTRACTION_TIME = Duration.ofSeconds(15);
     private static final List<String> PLAIN = List.of("text/plain", "text/markdown", "text/csv");
 
     record Extracted(List<String> pages, boolean paginated) {
@@ -82,12 +56,17 @@ final class DocumentTextExtractor {
     }
 
     static Optional<Extracted> extract(String contentType, byte[] bytes, int cap) {
+        return extract(contentType, bytes, cap, MAX_DECODED_CONTENT_BYTES, MAX_EXTRACTION_TIME);
+    }
+
+    static Optional<Extracted> extract(String contentType, byte[] bytes, int cap, long maxDecodedBytes,
+                                       Duration maxTime) {
         if (contentType == null || bytes == null || bytes.length == 0) {
             return Optional.empty();
         }
         try {
             if (PDF.equals(contentType)) {
-                return Optional.of(new Extracted(pdfPages(bytes, cap), true));
+                return Optional.of(new Extracted(pdfPages(bytes, cap, maxDecodedBytes, maxTime), true));
             }
             if (DOCX.equals(contentType)) {
                 try (XWPFDocument doc = new XWPFDocument(new ByteArrayInputStream(bytes));
@@ -105,143 +84,18 @@ final class DocumentTextExtractor {
         }
     }
 
-    private static List<String> pdfPages(byte[] bytes, int cap) throws IOException {
+    private static List<String> pdfPages(byte[] bytes, int cap, long maxDecodedBytes, Duration maxTime)
+            throws IOException {
         try (PDDocument doc = Loader.loadPDF(bytes, "", null, null,
                 MemoryUsageSetting.setupMainMemoryOnly(MAX_PDF_WORKING_MEMORY_BYTES).streamCache)) {
-            if (decodedContentExceeds(doc, MAX_DECODED_CONTENT_BYTES)) {
-                throw new IOException("Flux de contenu décompressés au-delà du plafond de lecture");
+            BoundedPdfTextStripper stripper = new BoundedPdfTextStripper(cap, maxDecodedBytes, maxTime);
+            stripper.setStartPage(1);
+            stripper.setEndPage(Math.min(doc.getNumberOfPages(), MAX_PAGES));
+            stripper.writeText(doc, stripper.buffer);
+            if (stripper.exceeded() != null) {
+                throw stripper.exceeded();
             }
-            PageSplitter splitter = new PageSplitter(cap);
-            splitter.setStartPage(1);
-            splitter.setEndPage(Math.min(doc.getNumberOfPages(), MAX_PAGES));
-            splitter.writeText(doc, splitter.buffer);
-            return splitter.pages;
-        }
-    }
-
-    /**
-     * Vrai si les flux de contenu des pages qui seront lues, et des formulaires
-     * qu'elles appellent, dépassent {@code budget} octets une fois décompressés.
-     */
-    static boolean decodedContentExceeds(PDDocument doc, long budget) throws IOException {
-        Set<COSStream> seen = Collections.newSetFromMap(new IdentityHashMap<>());
-        long left = budget;
-        int read = 0;
-        for (PDPage page : doc.getPages()) {
-            if (++read > MAX_PAGES) {
-                break;
-            }
-            Iterator<PDStream> streams = page.getContentStreams();
-            while (streams.hasNext() && left >= 0) {
-                COSStream stream = streams.next().getCOSObject();
-                if (seen.add(stream)) {
-                    left = consume(stream, left);
-                }
-            }
-            PDResources resources = page.getResources();
-            if (left >= 0 && resources != null) {
-                left = forms(resources.getCOSObject(), left, seen, 0);
-            }
-            if (left < 0) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static long forms(COSDictionary resources, long budget, Set<COSStream> seen, int depth)
-            throws IOException {
-        if (resources == null || depth > MAX_FORM_DEPTH) {
-            return budget;
-        }
-        COSDictionary xobjects = resources.getCOSDictionary(COSName.XOBJECT);
-        if (xobjects == null) {
-            return budget;
-        }
-        long left = budget;
-        for (COSName name : xobjects.keySet()) {
-            if (xobjects.getDictionaryObject(name) instanceof COSStream form
-                    && COSName.FORM.equals(form.getCOSName(COSName.SUBTYPE)) && seen.add(form)) {
-                left = consume(form, left);
-                if (left >= 0) {
-                    left = forms(form.getCOSDictionary(COSName.RESOURCES), left, seen, depth + 1);
-                }
-                if (left < 0) {
-                    return left;
-                }
-            }
-        }
-        return left;
-    }
-
-    /**
-     * Lit le flux décompressé sans le garder, et rend ce qui reste du budget (négatif
-     * au-delà). Un flux en FlateDecode seul — le cas courant — est décompressé au fil
-     * de l'eau ; un autre n'est décodé que si son pire cas tient dans le budget.
-     */
-    private static long consume(COSStream stream, long budget) throws IOException {
-        COSBase filters = stream.getFilters();
-        if (filters == null) {
-            return budget - stream.getLength();
-        }
-        if (COSName.FLATE_DECODE.equals(filters)) {
-            return drain(new InflaterInputStream(stream.createRawInputStream()), budget);
-        }
-        if (stream.getLength() > budget / WORST_CASE_EXPANSION) {
-            return -1;
-        }
-        return drain(stream.createInputStream(), budget);
-    }
-
-    private static long drain(InputStream decoded, long budget) throws IOException {
-        long left = budget;
-        byte[] chunk = new byte[8192];
-        try (InputStream in = decoded) {
-            int n;
-            while ((n = in.read(chunk)) > 0) {
-                left -= n;
-                if (left < 0) {
-                    return left;
-                }
-            }
-        }
-        return left;
-    }
-
-    /**
-     * Découpe le texte page par page au fil d'une seule passe. PDFBox ne visite
-     * pas une page sans contenu : l'index de la liste reste celui de la page
-     * (page − 1), les pages sautées y valent une chaîne vide. Le plafond de
-     * caractères atteint, la page en cours devient la dernière lue.
-     */
-    private static final class PageSplitter extends PDFTextStripper {
-
-        private final int cap;
-        private final StringWriter buffer = new StringWriter();
-        private final List<String> pages = new ArrayList<>();
-        private int total;
-        private int mark;
-
-        private PageSplitter(int cap) {
-            this.cap = cap;
-        }
-
-        @Override
-        protected void endPage(PDPage page) throws IOException {
-            super.endPage(page);
-            output.flush();
-            int number = getCurrentPageNo();
-            while (pages.size() < number - 1) {
-                pages.add("");
-            }
-            StringBuffer written = buffer.getBuffer();
-            String text = written.substring(mark);
-            mark = written.length();
-            pages.add(text);
-            total += text.length();
-            if (total >= cap) {
-                setEndPage(number);
-            }
+            return stripper.pages;
         }
     }
 

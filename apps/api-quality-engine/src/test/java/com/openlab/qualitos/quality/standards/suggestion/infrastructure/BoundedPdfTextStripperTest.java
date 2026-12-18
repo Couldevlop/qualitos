@@ -1,0 +1,214 @@
+package com.openlab.qualitos.quality.standards.suggestion.infrastructure;
+
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.contentstream.operator.Operator;
+import org.apache.pdfbox.cos.COSArray;
+import org.apache.pdfbox.cos.COSDictionary;
+import org.apache.pdfbox.cos.COSFloat;
+import org.apache.pdfbox.cos.COSInteger;
+import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.cos.COSStream;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDResources;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.common.PDStream;
+import org.apache.pdfbox.pdmodel.font.PDType3CharProc;
+import org.apache.pdfbox.pdmodel.font.PDType3Font;
+import org.apache.pdfbox.pdmodel.graphics.form.PDTransparencyGroup;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAppearanceStream;
+import org.apache.pdfbox.util.Matrix;
+import org.apache.pdfbox.util.Vector;
+import org.junit.jupiter.api.Test;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * Les bornes posées sur chaque traitement de flux que l'extraction exécute : glyphe
+ * Type3, apparence d'annotation, groupe de transparence. Chacun débite le budget
+ * avant d'être traité, et un dépassement est retenu pour toute la suite de la passe.
+ */
+class BoundedPdfTextStripperTest {
+
+    static COSStream stream(PDDocument doc, int bytes) throws IOException {
+        COSStream s = doc.getDocument().createCOSStream();
+        try (OutputStream out = s.createRawOutputStream()) {
+            out.write(new byte[bytes]);
+        }
+        return s;
+    }
+
+    @Test
+    void un_glyphe_type3_une_annotation_et_un_groupe_debitent_le_budget_avant_traitement() throws IOException {
+        try (PDDocument doc = new PDDocument()) {
+            BoundedPdfTextStripper stripper = new BoundedPdfTextStripper(1_000, 10, Duration.ofMinutes(1));
+            PDType3CharProc glyph = new PDType3CharProc(new PDType3Font(new COSDictionary()), stream(doc, 100));
+
+            assertThatThrownBy(() -> stripper.processType3Stream(glyph, null))
+                    .isInstanceOf(BoundedPdfTextStripper.LimitExceededException.class);
+            assertThat(stripper.exceeded()).isNotNull();
+            // Le dépassement retenu fait échouer aussitôt tout traitement suivant.
+            assertThatThrownBy(() -> stripper.processAnnotation(null, new PDAppearanceStream(stream(doc, 1))))
+                    .isSameAs(stripper.exceeded());
+            assertThatThrownBy(() -> stripper.processTransparencyGroup(
+                    new PDTransparencyGroup(new PDStream(stream(doc, 1)))))
+                    .isSameAs(stripper.exceeded());
+            assertThatThrownBy(() -> stripper.processOperator(
+                    Operator.getOperator("q"), List.of()))
+                    .isSameAs(stripper.exceeded());
+        }
+    }
+
+    /**
+     * L'extraction de texte de PDFBox 3.0.5 n'exécute ni les glyphes Type3 ni les
+     * apparences d'annotation. Ce banc les fait exécuter comme le fait le rendu, pour
+     * vérifier que la borne s'y applique si une version future les exécutait.
+     */
+    static final class Rendering extends BoundedPdfTextStripper {
+
+        Rendering(long budget) {
+            super(1_000, budget, Duration.ofMinutes(1));
+        }
+
+        @Override
+        protected void showGlyph(Matrix matrix, PDFont font, int code, Vector displacement) throws IOException {
+            if (font instanceof PDType3Font type3) {
+                showType3Glyph(matrix, type3, code, displacement);
+            }
+            super.showGlyph(matrix, font, code, displacement);
+        }
+
+        @Override
+        protected void endPage(PDPage page) throws IOException {
+            for (PDAnnotation annotation : page.getAnnotations()) {
+                showAnnotation(annotation);
+            }
+            super.endPage(page);
+        }
+    }
+
+    static COSStream content(PDDocument doc, String text) throws IOException {
+        COSStream s = doc.getDocument().createCOSStream();
+        try (OutputStream out = s.createRawOutputStream()) {
+            out.write(text.getBytes(StandardCharsets.US_ASCII));
+        }
+        return s;
+    }
+
+    static COSArray numbers(double... values) {
+        COSArray a = new COSArray();
+        for (double v : values) {
+            a.add(new COSFloat((float) v));
+        }
+        return a;
+    }
+
+    /** Une page qui écrit un glyphe Type3, porte une annotation avec apparence, et appelle un groupe. */
+    static PDDocument rich(int glyphBytes) throws IOException {
+        PDDocument doc = new PDDocument();
+        COSStream glyph = content(doc, "1000 0 d0\n" + "q Q\n".repeat(glyphBytes / 4));
+        COSDictionary charProcs = new COSDictionary();
+        charProcs.setItem(COSName.getPDFName("a"), glyph);
+        COSDictionary encoding = new COSDictionary();
+        encoding.setItem(COSName.TYPE, COSName.ENCODING);
+        COSArray differences = new COSArray();
+        differences.add(COSInteger.get(97));
+        differences.add(COSName.getPDFName("a"));
+        encoding.setItem(COSName.DIFFERENCES, differences);
+        COSDictionary font = new COSDictionary();
+        font.setItem(COSName.TYPE, COSName.FONT);
+        font.setItem(COSName.SUBTYPE, COSName.TYPE3);
+        font.setItem(COSName.FONT_BBOX, numbers(0, 0, 1000, 1000));
+        font.setItem(COSName.FONT_MATRIX, numbers(0.001, 0, 0, 0.001, 0, 0));
+        font.setItem(COSName.CHAR_PROCS, charProcs);
+        font.setItem(COSName.ENCODING, encoding);
+        font.setInt(COSName.FIRST_CHAR, 97);
+        font.setInt(COSName.LAST_CHAR, 97);
+        font.setItem(COSName.WIDTHS, numbers(1000));
+        font.setItem(COSName.RESOURCES, new COSDictionary());
+
+        COSStream group = content(doc, "q Q\n");
+        group.setItem(COSName.TYPE, COSName.XOBJECT);
+        group.setItem(COSName.SUBTYPE, COSName.FORM);
+        group.setItem(COSName.BBOX, numbers(0, 0, 10, 10));
+        COSDictionary transparency = new COSDictionary();
+        transparency.setItem(COSName.S, COSName.TRANSPARENCY);
+        group.setItem(COSName.GROUP, transparency);
+
+        COSDictionary fonts = new COSDictionary();
+        fonts.setItem(COSName.getPDFName("T3"), font);
+        COSDictionary xobjects = new COSDictionary();
+        xobjects.setItem(COSName.getPDFName("G"), group);
+        COSDictionary resources = new COSDictionary();
+        resources.setItem(COSName.FONT, fonts);
+        resources.setItem(COSName.XOBJECT, xobjects);
+
+        PDPage page = new PDPage();
+        doc.addPage(page);
+        page.setResources(new PDResources(resources));
+        page.setContents(new PDStream(content(doc, "BT /T3 12 Tf 50 700 Td (a) Tj ET /G Do\n")));
+
+        PDAppearanceStream appearance = new PDAppearanceStream(content(doc, "q Q\n"));
+        appearance.setBBox(new PDRectangle(10, 10));
+        COSDictionary ap = new COSDictionary();
+        ap.setItem(COSName.N, appearance);
+        COSDictionary annotation = new COSDictionary();
+        annotation.setItem(COSName.TYPE, COSName.ANNOT);
+        annotation.setItem(COSName.SUBTYPE, COSName.getPDFName("Square"));
+        annotation.setItem(COSName.RECT, numbers(0, 0, 10, 10));
+        annotation.setItem(COSName.AP, ap);
+        page.getAnnotations().add(PDAnnotation.createAnnotation(annotation));
+
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        doc.save(out);
+        doc.close();
+        return Loader.loadPDF(out.toByteArray());
+    }
+
+    @Test
+    void glyphe_type3_annotation_et_groupe_sont_traites_sous_la_borne() throws IOException {
+        try (PDDocument doc = rich(16)) {
+            Rendering stripper = new Rendering(1_000_000);
+            stripper.writeText(doc, stripper.buffer);
+            assertThat(stripper.exceeded()).isNull();
+        }
+        try (PDDocument doc = rich(200_000)) {
+            Rendering stripper = new Rendering(100_000);
+            assertThatThrownBy(() -> stripper.writeText(doc, stripper.buffer))
+                    .isInstanceOf(BoundedPdfTextStripper.LimitExceededException.class);
+            assertThat(stripper.exceeded()).as("glyphe Type3 au-delà du budget").isNotNull();
+        }
+    }
+
+    @Test
+    void un_flux_sous_le_budget_est_mesure_et_debite() throws IOException {
+        try (PDDocument doc = new PDDocument()) {
+            BoundedPdfTextStripper stripper = new BoundedPdfTextStripper(1_000, 150, Duration.ofMinutes(1));
+            COSStream s = stream(doc, 100);
+            assertThat(stripper.decodedSize(s, 150)).isEqualTo(100);
+            stripper.charge(s);
+            assertThatThrownBy(() -> stripper.charge(s)).isInstanceOf(BoundedPdfTextStripper.LimitExceededException.class)
+                    .hasMessageContaining("plafond");
+
+            COSStream flate = doc.getDocument().createCOSStream();
+            flate.setItem(COSName.FILTER, COSName.FLATE_DECODE);
+            try (OutputStream out = flate.createOutputStream()) {
+                out.write(new byte[1_000]);
+            }
+            BoundedPdfTextStripper late = new BoundedPdfTextStripper(1_000, 1_000_000, Duration.ZERO);
+            assertThatThrownBy(() -> late.decodedSize(flate, 1_000_000))
+                    .as("délai dépassé en cours de décompression")
+                    .isSameAs(late.exceeded()).hasMessageContaining("délai");
+        }
+    }
+}
