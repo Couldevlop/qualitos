@@ -10,6 +10,9 @@ import com.openlab.qualitos.quality.docs.DocumentStateException;
 import com.openlab.qualitos.quality.docs.DocumentType;
 import com.openlab.qualitos.quality.docs.VersionStatus;
 import com.openlab.qualitos.quality.docs.sealed.application.SealedApprovalService;
+import com.openlab.qualitos.quality.docs.sealed.domain.SealedApprovalRefusedException;
+import com.openlab.qualitos.quality.procedure.application.ProcedureSealPort;
+import com.openlab.qualitos.quality.procedure.domain.ContentFingerprint;
 import com.openlab.qualitos.quality.procedure.application.GedPublicationPort;
 import com.openlab.qualitos.quality.procedure.application.ProcedureService;
 import com.openlab.qualitos.quality.procedure.domain.GenerationMode;
@@ -92,6 +95,12 @@ class ProcedureRepositoryOnPostgresTest {
     private DocumentCatalogService catalog;
     @Autowired
     private org.springframework.transaction.PlatformTransactionManager transactionManager;
+    @Autowired
+    private com.openlab.qualitos.crypto.application.HybridSignatureService signer;
+    @Autowired
+    private com.openlab.qualitos.quality.blockchain.domain.BlockchainAnchorPort blockchain;
+    @Autowired
+    private SealedApprovalService sealedApprovals;
 
     private ProcedureRepositoryAdapter repository() {
         return new ProcedureRepositoryAdapter(jpa, new ProcedureMapper(objectMapper));
@@ -316,6 +325,42 @@ class ProcedureRepositoryOnPostgresTest {
         } finally {
             TenantContext.clear();
             SecurityContextHolder.clearContext();
+        }
+    }
+
+    /**
+     * La couture entre les deux modules, avec les VRAIS composants : le sceau produit par
+     * l'adaptateur de « Nouveau processus » (signature hybride, ancrage) sur une procédure
+     * réellement approuvée est reconnu par l'entrée de la GED. Toute dérive du message
+     * signé (séparateur, version, client) ferait échouer ce banc.
+     */
+    @Test
+    void the_seal_of_an_approved_procedure_is_accepted_by_the_ged_entry() {
+        UUID tenant = UUID.randomUUID();
+        Procedure p = draft(tenant, "PR-QUA-001");
+        p.validate("Claire", NOW);
+        p.replaceSignatories(List.of(new Procedure.SignatoryDraft(null, PILOT, "Paul Pilote", "paul@acme.test",
+                null, true)), NOW);
+        p.requestSignatures("Claire", NOW);
+        p.sign(p.pilot().id(), PILOT, "Paul Pilote", true, p.contentHash(), NOW, TODAY);
+        ProcedureSealPort.Seal seal = new ProcedureContextAdapters.Seal(signer, blockchain)
+                .seal(tenant, p.id(), p.version(), p.contentHash());
+        p.recordSeal(seal.signature(), seal.anchorTxRef());
+        GedPublicationPort.SealProof proof = new GedPublicationPort.SealProof(p.id(), p.version(), p.sealedHash(),
+                ContentFingerprint.canonical(p.titre(), p.sections()), p.sealSignature(), p.anchorTxRef(),
+                p.signatories().stream().map(s -> new GedPublicationPort.SignedBy(s.accountId(), s.displayName(),
+                        s.function().label(), s.signedAt(), s.hash())).toList());
+
+        TenantContext.setTenantId(tenant.toString());
+        try {
+            org.assertj.core.api.Assertions.assertThatCode(
+                    () -> sealedApprovals.verify(GedPublicationAdapter.approval(proof))).doesNotThrowAnyException();
+            // Le même sceau présenté chez un autre client ne se vérifie pas.
+            TenantContext.setTenantId(UUID.randomUUID().toString());
+            assertThatThrownBy(() -> sealedApprovals.verify(GedPublicationAdapter.approval(proof)))
+                    .isInstanceOf(SealedApprovalRefusedException.class);
+        } finally {
+            TenantContext.clear();
         }
     }
 
