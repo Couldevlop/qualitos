@@ -96,6 +96,7 @@ la page de votre rôle :
 
 - [Standards Hub — Référentiel des normes](modules/standards-hub.md) · `/standards`
 - [Co-couverture IMS, audit blanc IA et génération documentaire](modules/standards-ims-et-doc-gen.md) · `/standards-ims`, `/standards-doc-gen`
+- [Suggestions de rattachement de preuves](modules/standards-suggestions-preuves.md) · `/standards-suggestions`
 - [Packs sectoriels (Industry Packs)](modules/industry-packs.md) · `/industry-packs`
 - [Marketplace de packs normatifs](modules/marketplace.md) · `/marketplace`
 - [Intégrations ITSM, ERP, santé et conversation](modules/integrations.md) · `/itsm`, `/connectors`
