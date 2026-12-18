@@ -90,6 +90,7 @@ la page de votre rôle :
 - [Clustering de non-conformités](modules/nc-clusters.md) · `/nc-clusters`
 - [Analyse NLP des réclamations](modules/complaints-nlp.md) · `/complaints-nlp`
 - [Assistant IA, exploration et storyboard](modules/assistant-ia.md) · `/nlq`, `/nlq-explore`, `/storyboard`
+- [Nouveau processus — Rédiger une procédure avec l'IA](modules/nouvelle-procedure.md) · `/procedures-ia`
 - [Explicabilité (SHAP) et human-in-the-loop](modules/explicabilite-ia.md) — transverse
 
 ### Normes & adaptabilité sectorielle
