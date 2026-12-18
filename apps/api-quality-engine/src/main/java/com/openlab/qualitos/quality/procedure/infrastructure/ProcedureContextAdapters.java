@@ -104,7 +104,8 @@ final class ProcedureContextAdapters {
             String message = signedMessage(tenantId, procedureId, version, sha256Hex);
             SignatureEnvelope envelope = signer.sign(SIGN_CONTEXT, message.getBytes(StandardCharsets.UTF_8));
             // L'ancrage vient après la signature : on n'ancre pas ce qu'on n'a pas su signer.
-            String txRef = blockchain.submitRoot(tenantId, sha256Hex(message));
+            // La chaîne reçoit l'empreinte du contenu approuvé, recalculable depuis le document.
+            String txRef = blockchain.submitRoot(tenantId, sha256Hex);
             return new ProcedureSealPort.Seal(envelope.encode(), txRef);
         }
 
@@ -113,14 +114,6 @@ final class ProcedureContextAdapters {
             return SIGN_CONTEXT + ":" + tenantId + ":" + procedureId + ":" + version + ":" + sha256Hex;
         }
 
-        static String sha256Hex(String text) {
-            try {
-                return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
-                        .digest(text.getBytes(StandardCharsets.UTF_8)));
-            } catch (java.security.NoSuchAlgorithmException e) {
-                throw new IllegalStateException("SHA-256 indisponible", e);
-            }
-        }
     }
 
     /**
@@ -151,6 +144,7 @@ final class ProcedureContextAdapters {
      * le filtrage comme indisponible.
      */
     static final class Screening implements SourceScreeningPort {
+        private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(Screening.class);
         private final AiGatewayClient ai;
 
         Screening(AiGatewayClient ai) {
@@ -159,18 +153,24 @@ final class ProcedureContextAdapters {
 
         @Override
         public List<Boolean> suspicious(List<String> fragments) {
-            Object raw = ai.screenPrompts(fragments).get("results");
-            if (!(raw instanceof List<?> results) || results.size() != fragments.size()) {
-                throw new IllegalStateException("Réponse de filtrage inattendue");
-            }
-            List<Boolean> out = new ArrayList<>();
-            for (Object r : results) {
-                if (!(r instanceof Map<?, ?> m) || !(m.get("suspicious") instanceof Boolean b)) {
-                    throw new IllegalStateException("Verdict de filtrage inattendu");
+            try {
+                Object raw = ai.screenPrompts(fragments).get("results");
+                if (!(raw instanceof List<?> results) || results.size() != fragments.size()) {
+                    throw new IllegalStateException("Réponse de filtrage inattendue");
                 }
-                out.add(b);
+                List<Boolean> out = new ArrayList<>();
+                for (Object r : results) {
+                    if (!(r instanceof Map<?, ?> m) || !(m.get("suspicious") instanceof Boolean b)) {
+                        throw new IllegalStateException("Verdict de filtrage inattendu");
+                    }
+                    out.add(b);
+                }
+                return List.copyOf(out);
+            } catch (RuntimeException e) {
+                // Les sources extérieures sont alors écartées : la rédaction le dit au journal.
+                LOG.warn("Filtrage anti-injection des sources indisponible ({})", e.getClass().getSimpleName());
+                throw e;
             }
-            return List.copyOf(out);
         }
     }
 

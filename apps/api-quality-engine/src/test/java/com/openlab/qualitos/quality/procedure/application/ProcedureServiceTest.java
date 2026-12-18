@@ -283,7 +283,7 @@ class ProcedureServiceTest {
         assertThat(aiCalls).singleElement().satisfies(prompt -> assertThat(prompt)
                 .doesNotContain("<<<SOURCE GED", "<<<SOURCE WEB"));
         assertThat(audits).singleElement().satisfies(a -> assertThat(a.summary())
-                .endsWith(" — 2 source(s) écartée(s) au filtrage anti-injection"));
+                .endsWith(" — filtrage anti-injection indisponible : 2 source(s) écartée(s)"));
 
         screening = fragments -> List.of(false);
         assertThat(generated().sources()).extracting(s -> s.kind()).containsExactly(SourceKind.NORME);

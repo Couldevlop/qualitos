@@ -10,8 +10,8 @@ import java.util.UUID;
  * {@code procedure:{tenantId}:{procedureId}:{version}:{sha256}} en UTF-8, sous le
  * contexte de suite {@code procedure}. Une signature ne se rejoue donc ni sur une
  * autre procédure, ni sur une autre version, ni chez un autre client — la GED la
- * revérifie sous ce même format. Seule l'empreinte SHA-256 de ce message part sur
- * la chaîne, jamais le contenu ni le nom des signataires.
+ * revérifie sous ce même format. Seule l'empreinte SHA-256 du contenu approuvé part
+ * sur la chaîne, jamais le contenu ni le nom des signataires.
  */
 public interface ProcedureSealPort {
 

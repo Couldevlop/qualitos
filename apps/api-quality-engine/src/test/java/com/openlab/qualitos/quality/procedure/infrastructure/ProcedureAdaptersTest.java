@@ -249,9 +249,9 @@ class ProcedureAdaptersTest {
         UUID procedure = UUID.fromString("33333333-3333-3333-3333-333333333333");
         // Le format que la GED revérifie : contexte, client, procédure, version approuvée, empreinte.
         String message = "procedure:" + TENANT + ":" + procedure + ":1.0:" + sha;
-        String anchored = java.util.HexFormat.of().formatHex(sha256(message));
         when(signer.sign("procedure", message.getBytes(StandardCharsets.UTF_8))).thenReturn(envelope);
-        when(blockchain.submitRoot(TENANT, anchored)).thenReturn("tx-9");
+        // La chaîne reçoit l'empreinte du contenu approuvé.
+        when(blockchain.submitRoot(TENANT, sha)).thenReturn("tx-9");
 
         var seal = new ProcedureContextAdapters.Seal(signer, blockchain).seal(TENANT, procedure, "1.0", sha);
 
@@ -288,14 +288,6 @@ class ProcedureAdaptersTest {
                 .getBytes(StandardCharsets.UTF_8), envelope)).isTrue();
         assertThat(real.verify(ProcedureContextAdapters.Seal.signedMessage(TENANT, procedure, "1.0", sha)
                 .getBytes(StandardCharsets.UTF_8), envelope)).isFalse();
-    }
-
-    private static byte[] sha256(String s) {
-        try {
-            return java.security.MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8));
-        } catch (java.security.NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     @Test

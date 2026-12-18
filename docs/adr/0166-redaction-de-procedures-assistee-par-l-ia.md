@@ -58,7 +58,7 @@ et PDF, et le versement dans la GED (« Valider et créer le processus »).
    (`StepUpGuard`). La dernière signature attendue approuve la procédure ; l'empreinte
    approuvée est alors signée en hybride (contexte `procedure`) puis ancrée (§18.2 #5).
    Le message signé est `procedure:{client}:{procédure}:{version}:{sha256}` (UTF-8) ;
-   l'ancrage reçoit l'empreinte SHA-256 de ce message. L'approbation s'enregistre avant
+   l'ancrage reçoit l'empreinte SHA-256 du contenu approuvé. L'approbation s'enregistre avant
    le scellement, pour qu'une copie périmée (409) soit refusée avant tout ancrage. Un
    échec du scellement annule l'approbation (transaction du contrôleur). Les signataires
    ne changent plus une fois les signatures demandées ni après l'approbation (409).

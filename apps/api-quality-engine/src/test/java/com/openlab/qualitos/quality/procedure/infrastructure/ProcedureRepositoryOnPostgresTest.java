@@ -89,6 +89,8 @@ class ProcedureRepositoryOnPostgresTest {
     private DocumentService documents;
     @Autowired
     private DocumentCatalogService catalog;
+    @Autowired
+    private org.springframework.transaction.PlatformTransactionManager transactionManager;
 
     private ProcedureRepositoryAdapter repository() {
         return new ProcedureRepositoryAdapter(jpa, new ProcedureMapper(objectMapper));
@@ -144,6 +146,36 @@ class ProcedureRepositoryOnPostgresTest {
         assertThat(back.gedPublishedVersion()).isEqualTo("1.0");
         assertThat(back.createdBy()).isEqualTo(CREATOR);
         assertThat(back.mode()).isEqualTo(GenerationMode.AI);
+    }
+
+    /**
+     * L'approbation s'enregistre, puis son sceau, dans la MÊME transaction : la seconde
+     * écriture part de ce que la première a rendu et ne doit pas se heurter au verrou.
+     */
+    @Test
+    void the_approval_then_its_seal_save_twice_in_one_transaction() {
+        ProcedureRepositoryAdapter repo = repository();
+        UUID tenant = UUID.randomUUID();
+        Procedure p = draft(tenant, "PR-QUA-001");
+        p.validate("Claire", NOW);
+        p.replaceSignatories(List.of(new Procedure.SignatoryDraft(null, PILOT, "Paul Pilote", "paul@acme.test",
+                null, true)), NOW);
+        p.requestSignatures("Claire", NOW);
+        Procedure stored = repo.save(p);
+        stored.sign(stored.pilot().id(), PILOT, "Paul Pilote", true, stored.contentHash(), NOW, TODAY);
+
+        Procedure sealed = new org.springframework.transaction.support.TransactionTemplate(transactionManager)
+                .execute(status -> {
+                    Procedure approved = repo.save(stored);
+                    approved.recordSeal("enveloppe", "tx-1");
+                    return repo.save(approved);
+                });
+
+        assertThat(sealed.lockVersion()).isEqualTo(stored.lockVersion() + 2);
+        Procedure back = repo.findById(tenant, p.id()).orElseThrow();
+        assertThat(back.status()).isEqualTo(ProcedureStatus.APPROUVE);
+        assertThat(back.sealSignature()).isEqualTo("enveloppe");
+        assertThat(back.lockVersion()).isEqualTo(sealed.lockVersion());
     }
 
     @Test

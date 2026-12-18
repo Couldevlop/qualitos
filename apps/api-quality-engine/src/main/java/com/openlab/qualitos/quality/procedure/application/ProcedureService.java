@@ -141,7 +141,7 @@ public class ProcedureService {
 
         ProcedureAiPort.Draft draft;
         List<AiSource> sources = new ArrayList<>();
-        int dropped = 0;
+        String droppedNote = "";
         if (c.mode() == GenerationMode.AI) {
             List<String> normCodes = norms.adoptedStandardCodes();
             Screened screened = screen(
@@ -151,7 +151,7 @@ public class ProcedureService {
                             criteria.subcategory().code(), criteria.sector().code(), criteria.type().name())));
             List<GroundingPassage> passages = screened.passages();
             List<WebResult> results = screened.results();
-            dropped = screened.dropped();
+            droppedNote = screened.note();
             draft = ai.draft(ProcedurePrompts.SYSTEM,
                     ProcedurePrompts.generation(criteria, normCodes, passages, results));
             normCodes.forEach(n -> sources.add(new AiSource(SourceKind.NORME, n, n, "")));
@@ -164,7 +164,7 @@ public class ProcedureService {
 
         // Les sources et le modèle ont répondu hors transaction : seule l'écriture en ouvre une.
         ProcedureAiPort.Draft written = draft;
-        int droppedSources = dropped;
+        String sourcesNote = droppedNote;
         return transactions.write(() -> {
             String prefix = "PR-" + criteria.category().prefix() + "-";
             String code = prefix + String.format("%03d", repository.nextSequence(tenant, prefix));
@@ -173,15 +173,27 @@ public class ProcedureService {
                     ProcedureDraftMapper.sections(written), written.notes(), sources, actor,
                     actors.currentUserName(), now, LocalDate.now(clock));
             Procedure saved = repository.save(p);
-            audit.record(tenant, actor, "procedure.generated", saved.id(), saved.code() + " — " + saved.titre()
-                    + (droppedSources == 0 ? ""
-                    : " — " + droppedSources + " source(s) écartée(s) au filtrage anti-injection"));
+            audit.record(tenant, actor, "procedure.generated", saved.id(),
+                    saved.code() + " — " + saved.titre() + sourcesNote);
             return saved;
         });
     }
 
-    /** Les sources retenues pour l'invite, et le nombre de celles écartées. */
-    record Screened(List<GroundingPassage> passages, List<WebResult> results, int dropped) {
+    /**
+     * Les sources retenues pour l'invite, le nombre de celles écartées, et si le
+     * filtrage était indisponible (toutes les sources extérieures écartées alors).
+     */
+    record Screened(List<GroundingPassage> passages, List<WebResult> results, int dropped, boolean unavailable) {
+
+        /** Ce que le journal en retient : rien si aucune source n'a été écartée. */
+        String note() {
+            if (dropped == 0) {
+                return "";
+            }
+            return unavailable
+                    ? " — filtrage anti-injection indisponible : " + dropped + " source(s) écartée(s)"
+                    : " — " + dropped + " source(s) écartée(s) au filtrage anti-injection";
+        }
     }
 
     /**
@@ -199,7 +211,7 @@ public class ProcedureService {
             fragments.add(ProcedurePrompts.webSource(i + 1, results.get(i)));
         }
         if (fragments.isEmpty()) {
-            return new Screened(passages, results, 0);
+            return new Screened(passages, results, 0, false);
         }
         List<Boolean> flags;
         try {
@@ -208,7 +220,7 @@ public class ProcedureService {
             flags = null;
         }
         if (flags == null || flags.size() != fragments.size()) {
-            return new Screened(List.of(), List.of(), fragments.size());
+            return new Screened(List.of(), List.of(), fragments.size(), true);
         }
         List<GroundingPassage> keptGed = new ArrayList<>();
         for (int i = 0; i < passages.size(); i++) {
@@ -222,7 +234,7 @@ public class ProcedureService {
                 keptWeb.add(results.get(i));
             }
         }
-        return new Screened(keptGed, keptWeb, fragments.size() - keptGed.size() - keptWeb.size());
+        return new Screened(keptGed, keptWeb, fragments.size() - keptGed.size() - keptWeb.size(), false);
     }
 
     // ---------- contenu ----------
