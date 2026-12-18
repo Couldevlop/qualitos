@@ -1,0 +1,167 @@
+package com.openlab.qualitos.quality.standards.suggestion.infrastructure;
+
+import com.openlab.qualitos.quality.standards.AdoptionStatus;
+import com.openlab.qualitos.quality.standards.EvidenceType;
+import com.openlab.qualitos.quality.standards.ObligationLevel;
+import com.openlab.qualitos.quality.standards.StandardStatus;
+import com.openlab.qualitos.quality.standards.StandardsDto;
+import com.openlab.qualitos.quality.standards.StandardsService;
+import com.openlab.qualitos.quality.standards.TenantStandardNotFoundException;
+import com.openlab.qualitos.quality.standards.suggestion.application.SuggestionPorts;
+import com.openlab.qualitos.quality.standards.suggestion.domain.ClauseKey;
+import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionNotFoundException;
+import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionStateException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class StandardsHubAdapterTest {
+
+    static final UUID ADOPTION = UUID.randomUUID();
+    static final UUID STANDARD = UUID.randomUUID();
+    static final UUID REQ_A = UUID.randomUUID();
+    static final UUID REQ_B = UUID.randomUUID();
+    static final UUID REQ_OTHER = UUID.randomUUID();
+    static final UUID DOCUMENT = UUID.randomUUID();
+    static final UUID ACTOR = UUID.randomUUID();
+
+    StandardsService service;
+    StandardsHubAdapter adapter;
+
+    static StandardsDto.AdoptionResponse adoption(UUID id, AdoptionStatus status) {
+        return new StandardsDto.AdoptionResponse(id, UUID.randomUUID(), STANDARD, "iso-14001",
+                "ISO 14001:2015", status, null, null, null, null, null, null, Instant.now(), Instant.now());
+    }
+
+    static StandardsDto.RequirementDetail req(UUID id, String text) {
+        return new StandardsDto.RequirementDetail(id, "r", text, ObligationLevel.MUST, null, null, null, 1);
+    }
+
+    static StandardsDto.StandardDetail standard() {
+        return new StandardsDto.StandardDetail(STANDARD, "iso-14001", "ISO 14001", "ISO", "2015", null, "env",
+                null, null, true, 36, null, StandardStatus.PUBLISHED, List.of(
+                new StandardsDto.SectionDetail(UUID.randomUUID(), "5", "Leadership", null, 1, List.of(
+                        new StandardsDto.ClauseDetail(UUID.randomUUID(), "5.2", "Politique environnementale",
+                                "La direction établit", 1, List.of(req(REQ_A, "Engagement"), req(REQ_B, "Pollution"))),
+                        new StandardsDto.ClauseDetail(UUID.randomUUID(), "5.3", "Rôles", null, 2,
+                                List.of(req(REQ_OTHER, "Rôles")))))), false);
+    }
+
+    static StandardsDto.EvidenceResponse evidence(UUID id, UUID requirement, EvidenceType type, UUID ref) {
+        return new StandardsDto.EvidenceResponse(id, ADOPTION, requirement, "r", type, ref, null, null, ACTOR,
+                Instant.now());
+    }
+
+    @BeforeEach
+    void setUp() {
+        service = mock(StandardsService.class);
+        adapter = new StandardsHubAdapter(service);
+        when(service.getAdoption(ADOPTION)).thenReturn(adoption(ADOPTION, AdoptionStatus.IN_PROGRESS));
+        when(service.getStandard(STANDARD)).thenReturn(standard());
+    }
+
+    @Test
+    void la_preuve_se_retrouve_avec_sa_clause_et_son_document() {
+        UUID ev = UUID.randomUUID();
+        UUID other = UUID.randomUUID();
+        when(service.listEvidence(ADOPTION)).thenReturn(List.of(
+                evidence(other, REQ_OTHER, EvidenceType.AUDIT, UUID.randomUUID()),
+                evidence(ev, REQ_B, EvidenceType.DOCUMENT, DOCUMENT)));
+
+        SuggestionPorts.SourceEvidenceLookup.SourceEvidence found = adapter.find(ADOPTION, ev).orElseThrow();
+        assertThat(found.clause()).isEqualTo(new ClauseKey("iso-14001", "5.2"));
+        assertThat(found.documentId()).isEqualTo(DOCUMENT);
+        assertThat(adapter.find(ADOPTION, other).orElseThrow().documentId()).isNull();
+        assertThat(adapter.find(ADOPTION, UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
+    void une_adoption_inconnue_ne_donne_rien() {
+        UUID unknown = UUID.randomUUID();
+        when(service.getAdoption(unknown)).thenThrow(new TenantStandardNotFoundException(unknown));
+        assertThat(adapter.find(unknown, UUID.randomUUID())).isEmpty();
+        assertThat(adapter.findClause(unknown, "5.2")).isEmpty();
+        assertThatThrownBy(() -> adapter.attach(unknown, "5.2", DOCUMENT, "n", ACTOR))
+                .isInstanceOf(SuggestionNotFoundException.class);
+    }
+
+    @Test
+    void une_exigence_hors_de_l_arbre_ne_designe_aucune_clause() {
+        UUID ev = UUID.randomUUID();
+        when(service.listEvidence(ADOPTION)).thenReturn(List.of(evidence(ev, UUID.randomUUID(), EvidenceType.DOCUMENT,
+                DOCUMENT)));
+        assertThat(adapter.find(ADOPTION, ev)).isEmpty();
+    }
+
+    @Test
+    void seules_les_adoptions_actives_sont_rendues() {
+        UUID withdrawn = UUID.randomUUID();
+        when(service.listAdoptions(isNull(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(
+                adoption(ADOPTION, AdoptionStatus.CERTIFIED), adoption(withdrawn, AdoptionStatus.WITHDRAWN))));
+        assertThat(adapter.activeAdoptions()).containsExactly(
+                new SuggestionPorts.StandardsCatalog.Adoption(ADOPTION, "iso-14001", "ISO 14001:2015"));
+    }
+
+    @Test
+    void le_texte_d_une_clause_porte_ses_exigences() {
+        SuggestionPorts.StandardsCatalog.ClauseText text = adapter.findClause(ADOPTION, "5.2").orElseThrow();
+        assertThat(text.title()).isEqualTo("Politique environnementale");
+        assertThat(text.requirements()).containsExactly("Engagement", "Pollution");
+        assertThat(adapter.findClause(ADOPTION, "9.9")).isEmpty();
+    }
+
+    @Test
+    void la_couverture_reprend_le_calcul_d_alignement() {
+        when(service.computeAlignment(ADOPTION)).thenReturn(new StandardsDto.AlignmentReport(ADOPTION, STANDARD,
+                "iso-14001", 33.3, 3, 1, 3, 1, List.of(new StandardsDto.SectionAlignment(UUID.randomUUID(), "5",
+                "Leadership", 33.3, 3, 1, List.of(
+                new StandardsDto.ClauseAlignment(UUID.randomUUID(), "5.2", "Politique", 0, 2, 0),
+                new StandardsDto.ClauseAlignment(UUID.randomUUID(), "5.3", "Rôles", 100, 1, 1))))));
+        SuggestionPorts.StandardsCatalog.Compliance c = adapter.compliance(ADOPTION);
+        assertThat(c.totalRequirements()).isEqualTo(3);
+        assertThat(c.coveredRequirements()).isEqualTo(1);
+        assertThat(c.uncoveredByClause()).containsEntry("5.2", 2).containsEntry("5.3", 0);
+    }
+
+    @Test
+    void accepter_pose_une_preuve_par_exigence_encore_sans_ce_document() {
+        when(service.listEvidence(ADOPTION)).thenReturn(List.of(
+                evidence(UUID.randomUUID(), REQ_A, EvidenceType.DOCUMENT, DOCUMENT),
+                evidence(UUID.randomUUID(), REQ_B, EvidenceType.OTHER, null)));
+
+        int created = adapter.attach(ADOPTION, "5.2", DOCUMENT, "Note", ACTOR);
+
+        assertThat(created).isEqualTo(1);
+        ArgumentCaptor<StandardsDto.LinkEvidenceRequest> request =
+                ArgumentCaptor.forClass(StandardsDto.LinkEvidenceRequest.class);
+        verify(service, times(1)).linkEvidence(eq(ADOPTION), request.capture());
+        assertThat(request.getValue()).isEqualTo(new StandardsDto.LinkEvidenceRequest(
+                REQ_B, EvidenceType.DOCUMENT, DOCUMENT, null, "Note", ACTOR));
+    }
+
+    @Test
+    void une_norme_abandonnee_ou_une_clause_disparue_refuse_l_acceptation() {
+        when(service.listEvidence(ADOPTION)).thenReturn(List.of());
+        assertThatThrownBy(() -> adapter.attach(ADOPTION, "9.9", DOCUMENT, "n", ACTOR))
+                .isInstanceOf(SuggestionStateException.class);
+        when(service.getAdoption(ADOPTION)).thenReturn(adoption(ADOPTION, AdoptionStatus.WITHDRAWN));
+        assertThatThrownBy(() -> adapter.attach(ADOPTION, "5.2", DOCUMENT, "n", ACTOR))
+                .isInstanceOf(SuggestionStateException.class);
+    }
+}
