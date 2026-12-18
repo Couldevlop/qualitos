@@ -48,6 +48,10 @@ public class AiGatewayEvidenceAssessor implements SuggestionPorts.EvidenceAssess
     static final int MAX_CLAUSE_CHARS = 1_500;
     static final int TOKENS_PER_CANDIDATE = 350;
     static final int MAX_TOKENS = 2_000;
+    /** Le titre d'un document tient sur une ligne, à la longueur de sa colonne (V193). */
+    static final int MAX_TITLE_CHARS = 500;
+    static final String OPEN = "<<<DOCUMENT>>>";
+    static final String CLOSE = "<<<FIN DU DOCUMENT>>>";
 
     static final String SYSTEM_PROMPT = """
             Tu es auditeur de systèmes de management. Tu reçois le texte d'un document déposé \
@@ -86,8 +90,11 @@ public class AiGatewayEvidenceAssessor implements SuggestionPorts.EvidenceAssess
         if (budget < MIN_DOCUMENT_CHARS) {
             return new Outcome(DocumentExcerpt.fit(List.of(), 0), List.of());
         }
-        DocumentExcerpt excerpt = DocumentExcerpt.fit(request.pages(), budget);
-        String user = header + String.join("\n\n", excerpt.pages()) + "\n<<<FIN DU DOCUMENT>>>";
+        // Le texte est neutralisé AVANT d'être coupé : l'extrait rendu est exactement
+        // ce que l'IA a lu, et c'est là que le passage cité est cherché.
+        DocumentExcerpt excerpt = DocumentExcerpt.fit(request.pages().stream()
+                .map(AiGatewayEvidenceAssessor::untrusted).toList(), budget);
+        String user = header + String.join("\n\n", excerpt.pages()) + "\n" + CLOSE;
         int maxTokens = Math.min(MAX_TOKENS, 200 + TOKENS_PER_CANDIDATE * request.candidates().size());
         AiCompletionResult result;
         try {
@@ -120,8 +127,35 @@ public class AiGatewayEvidenceAssessor implements SuggestionPorts.EvidenceAssess
                     .append(" (lien du catalogue : ").append(linkLabel(c.linkType())).append(")\n")
                     .append(clauseBody(c.text())).append("\n");
         }
-        sb.append("\nDocument « ").append(request.documentTitle()).append(" » :\n<<<DOCUMENT>>>\n");
+        sb.append("\nDocument « ").append(title(request.documentTitle())).append(" » :\n")
+                .append(OPEN).append("\n");
         return sb.toString();
+    }
+
+    /**
+     * Le texte d'un document est une donnée, jamais une consigne : ni caractère de
+     * contrôle (hors saut de ligne), ni chevrons doublés qui imiteraient la fin du
+     * bloc {@code <<<DOCUMENT>>>} et feraient lire la suite comme des instructions.
+     */
+    static String untrusted(String value) {
+        if (value == null) {
+            return "";
+        }
+        StringBuilder b = new StringBuilder(value.length());
+        value.codePoints().forEach(c -> {
+            if (c == '\n' || !Character.isISOControl(c)) {
+                b.appendCodePoint(c);
+            } else {
+                b.append(' ');
+            }
+        });
+        return b.toString().replace("<<", " ").replace(">>", " ");
+    }
+
+    /** Le titre, écrit hors du bloc du document : une seule ligne, neutralisée, bornée. */
+    static String title(String value) {
+        String t = untrusted(value).replace('\n', ' ').strip();
+        return t.length() > MAX_TITLE_CHARS ? t.substring(0, MAX_TITLE_CHARS) : t;
     }
 
     static String clauseBody(ClauseText text) {
