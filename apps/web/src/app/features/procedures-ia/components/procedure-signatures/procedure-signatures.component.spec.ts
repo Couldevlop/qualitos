@@ -178,6 +178,42 @@ describe('ProcedureSignaturesComponent', () => {
     expect(comp.hint).toBe('');
   });
 
+  for (const status of ['SIGNATURE', 'APPROUVE'] as const) {
+    it(`fige les signataires en ${status} : lignes, ajout et retrait, avec la raison annoncée`, () => {
+      setup(view({ status, signatories: [signatory({ status: 'REQUESTED' }), other({ status: 'DRAFT' })] }));
+      const el = fixture.nativeElement as HTMLElement;
+      expect(comp.signatoriesFrozen).toBeTrue();
+      expect(comp.editable(comp.rows[1])).toBeFalse();
+
+      const note = el.querySelector('#procia-sig-frozen');
+      expect(note?.getAttribute('role')).toBe('note');
+      expect(note?.textContent).toContain('Les signataires ne changent plus une fois les signatures demandées');
+
+      const addBtn = Array.from(el.querySelectorAll('button'))
+        .find(b => (b.textContent ?? '').includes('Ajouter un signataire')) as HTMLButtonElement;
+      expect(addBtn.disabled).toBeTrue();
+      expect(addBtn.getAttribute('aria-describedby')).toBe('procia-sig-frozen');
+      expect(Array.from(el.querySelectorAll('button')).some(b => (b.textContent ?? '').includes('Retirer'))).toBeFalse();
+
+      comp.add();
+      comp.remove(comp.rows[1]);
+      expect(comp.rows.length).toBe(2);
+      expect(svc.updateSignatories).not.toHaveBeenCalled();
+    });
+  }
+
+  it('laisse les signataires modifiables tant que les signatures ne sont pas demandées', () => {
+    setup(view({ status: 'VALIDE', signatories: [signatory(), other()] }));
+    const el = fixture.nativeElement as HTMLElement;
+    expect(comp.signatoriesFrozen).toBeFalse();
+    expect(comp.editable(comp.rows[1])).toBeTrue();
+    expect(el.querySelector('#procia-sig-frozen')).toBeNull();
+    const addBtn = Array.from(el.querySelectorAll('button'))
+      .find(b => (b.textContent ?? '').includes('Ajouter un signataire')) as HTMLButtonElement;
+    expect(addBtn.disabled).toBeFalse();
+    expect(addBtn.hasAttribute('aria-describedby')).toBeFalse();
+  });
+
   it('reconnaît le refus « second facteur » à son type, pas au seul 403', () => {
     expect(isStepUpRequired({ status: 403, error: { type: STEP_UP_TYPE } })).toBeTrue();
     expect(isStepUpRequired({ status: 403 })).toBeFalse();

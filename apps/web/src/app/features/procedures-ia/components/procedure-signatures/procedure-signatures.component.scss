@@ -9,6 +9,15 @@
 }
 
 .procia-meta { color: var(--qos-fg-secondary); font-size: .82rem; margin: 0 0 8px; }
+.procia-frozen {
+  font-size: .82rem;
+  color: var(--qos-fg-primary);
+  background: var(--qos-bg-sunken);
+  border-left: 3px solid #1b5fb8;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin: 0 0 8px;
+}
 .procia-hint { font-size: .8rem; color: var(--qos-fg-secondary); margin: 8px 0 0; }
 
 .procia-sr {
