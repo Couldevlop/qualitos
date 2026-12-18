@@ -981,10 +981,14 @@ public class AiGatewayClient {
 
     private String devClaims(UUID tenantId) {
         try {
+            // En dev, l'en-tête tient lieu du jeton client_credentials du moteur : il se
+            // déclare donc client de service, comme ce jeton en production, faute de quoi
+            // les routes réservées au moteur (corpus RAG) lui répondraient 403.
             return objectMapper.writeValueAsString(Map.of(
                     "sub", SERVICE_SUBJECT.toString(),
                     "tid", tenantId.toString(),
-                    "roles", List.of("quality_manager")));
+                    "roles", List.of("quality_manager"),
+                    "service_client", true));
         } catch (Exception e) {
             throw new AiGatewayException("Sérialisation des claims impossible", e);
         }

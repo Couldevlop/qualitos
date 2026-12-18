@@ -96,6 +96,15 @@ class AiGatewayProcedureSourcesTest {
     }
 
     @Test
+    void in_dev_the_engine_declares_itself_the_service_client_of_its_tenant() {
+        clientReturning(200, "{\"purged\":true}").ragPurge("ged-document-d1", "ged-v2");
+
+        // Comme le jeton client_credentials en production : sans cela, les routes du
+        // corpus réservées au moteur répondraient 403 en dev.
+        assertThat(claims.get()).contains("\"service_client\":true", "\"tid\":\"" + TENANT + "\"");
+    }
+
+    @Test
     void ingestion_fails_on_an_error_or_an_empty_answer() {
         assertThatThrownBy(() -> clientReturning(500, "{}").ragIngest(List.of()))
                 .isInstanceOf(AiGatewayException.class).hasMessageContaining("rag/ingest");
