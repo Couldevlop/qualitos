@@ -152,12 +152,19 @@ def purge(
 ) -> RagPurgeResponseSchema:
     """Purge the fragments of the versions a new version replaces.
 
-    Same caller as `/ingest`, whose counterpart it is. The collection is the
-    token tenant's, never the payload's (§18.2 #2): a caller can only purge its
-    own corpus. A scope naming neither a document nor a version is refused with
-    400 — an empty filter would erase the whole collection. 503 when the store
-    cannot carry the deletion out.
+    Only the trusted service client of the quality engine may call it (its
+    `client_credentials` token, tenant from X-Tenant-Id, ADR 0048), as for
+    `/collection`: a tenant user's token, admin roles included, is refused with
+    403 before anything is purged. The collection is the token tenant's, never
+    the payload's (§18.2 #2). A scope naming neither a document nor a version
+    is refused with 400 — an empty filter would erase the whole collection.
+    503 when the store cannot carry the deletion out.
     """
+    if not user.service_client:
+        raise HTTPException(
+            status_code=403,
+            detail="reserved to the trusted service client (purge of replaced versions)",
+        )
     try:
         scope = FragmentScope(
             document=payload.document,

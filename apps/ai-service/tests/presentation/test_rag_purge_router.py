@@ -22,7 +22,19 @@ USER = "22222222-2222-2222-2222-222222222222"
 
 
 def _header() -> dict[str, str]:
-    return {"X-Dev-Claims": json.dumps({"sub": USER, "tid": TENANT, "roles": ["quality_manager"]})}
+    return {
+        "X-Dev-Claims": json.dumps(
+            {"sub": USER, "tid": TENANT, "roles": [], "service_client": True}
+        )
+    }
+
+
+def _user_header() -> dict[str, str]:
+    return {
+        "X-Dev-Claims": json.dumps(
+            {"sub": USER, "tid": TENANT, "roles": ["admin_tenant", "admin", "super_admin"]}
+        )
+    }
 
 
 class _Ingest:
@@ -91,6 +103,28 @@ def test_store_failure_answers_503(monkeypatch):
         r = client.post("/v1/ai/rag/purge", headers=_header(), json={"source_id": "ged-v1"})
 
     assert r.status_code == 503
+
+
+def test_a_tenant_user_even_admin_is_refused_and_nothing_is_purged(monkeypatch):
+    ingest = _patch(monkeypatch)
+    with TestClient(create_app()) as client:
+        r = client.post(
+            "/v1/ai/rag/purge",
+            headers=_user_header(),
+            json={"document": "ged-document-d1", "keep_source_id": "ged-v2"},
+        )
+
+    assert r.status_code == 403
+    assert ingest.calls == []
+
+
+def test_a_tenant_user_is_refused_before_the_scope_is_checked(monkeypatch):
+    ingest = _patch(monkeypatch)
+    with TestClient(create_app()) as client:
+        r = client.post("/v1/ai/rag/purge", headers=_user_header(), json={})
+
+    assert r.status_code == 403
+    assert ingest.calls == []
 
 
 def test_requires_authentication(monkeypatch):
