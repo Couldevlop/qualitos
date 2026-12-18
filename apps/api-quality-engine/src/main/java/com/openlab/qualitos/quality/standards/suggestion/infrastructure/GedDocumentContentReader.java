@@ -37,7 +37,12 @@ public class GedDocumentContentReader implements SuggestionPorts.DocumentContent
     /** Au-delà, l'IA ne lirait rien de plus (borne des invites, ADR 0017). */
     static final int EXTRACTION_CAP_CHARS = 25_000;
 
-    /** Plafond de lecture d'un fichier : au-dessus de la taille maximale admise par la GED. */
+    /**
+     * Plafond de lecture d'un fichier : au-dessus de la taille maximale admise par la GED.
+     * Un fichier qui le dépasse une fois décompressé n'est pas lu du tout — tronqué, il
+     * ne serait plus un fichier valide, et la décompression ne doit pas pouvoir grossir
+     * sans borne en mémoire.
+     */
     static final int MAX_FILE_BYTES = 64 * 1024 * 1024;
 
     private final DocumentRepository documents;
@@ -106,7 +111,8 @@ public class GedDocumentContentReader implements SuggestionPorts.DocumentContent
         try (ObjectStorage.StoredContent content = store.open(blob.getObjectKey());
              InputStream in = "gzip".equalsIgnoreCase(content.contentEncoding())
                      ? new GZIPInputStream(content.body()) : content.body()) {
-            return Optional.of(in.readNBytes(MAX_FILE_BYTES));
+            byte[] read = in.readNBytes(MAX_FILE_BYTES + 1);
+            return read.length > MAX_FILE_BYTES ? Optional.empty() : Optional.of(read);
         } catch (IOException | RuntimeException unreadable) {
             // Stockage absent, objet retiré ou illisible : ce fichier ne fonde rien.
             return Optional.empty();

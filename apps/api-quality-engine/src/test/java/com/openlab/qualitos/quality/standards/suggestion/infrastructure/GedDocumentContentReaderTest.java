@@ -18,6 +18,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -133,6 +134,24 @@ class GedDocumentContentReaderTest {
 
         assertThat(reader.read(document.getId()).orElseThrow().pages())
                 .containsExactly("Engagement de prévention des pollutions");
+    }
+
+    @Test
+    void un_fichier_qui_depasse_le_plafond_une_fois_decompresse_n_est_pas_lu() throws IOException {
+        DocumentVersion v = version(1, VersionStatus.PUBLISHED, null);
+        v.setBlob(blob("bomb", "text/plain", "gzip"));
+        ByteArrayOutputStream gz = new ByteArrayOutputStream();
+        try (GZIPOutputStream out = new GZIPOutputStream(gz)) {
+            byte[] chunk = new byte[1024 * 1024];
+            Arrays.fill(chunk, (byte) 'a');
+            for (int i = 0; i < GedDocumentContentReader.MAX_FILE_BYTES / chunk.length; i++) {
+                out.write(chunk);
+            }
+            out.write('a');
+        }
+        storage.put("bomb", "text/plain", "gzip", gz.toByteArray());
+
+        assertThat(reader.read(document.getId())).isEmpty();
     }
 
     @Test
