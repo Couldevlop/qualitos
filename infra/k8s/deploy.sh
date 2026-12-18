@@ -170,6 +170,13 @@ ensure_secret qualitos-minio \
   --from-literal=MINIO_ROOT_PASSWORD="$(gen)" \
   --from-literal=STORAGE_S3_ACCESS_KEY=qualitos-engine \
   --from-literal=STORAGE_S3_SECRET_KEY="$(gen)"
+# Clé secrète de SearXNG, la recherche web à sens unique (ADR 0167). Plateforme
+# SaaS seulement : une installation chez un client ne sort pas sur Internet par
+# défaut, et l'ai-service y rend 503 sans moteur.
+if [ "$EDITION" = saas ]; then
+  ensure_secret qualitos-searxng \
+    --from-literal=SEARXNG_SECRET="$(gen)$(gen)"
+fi
 # Chez un client : la clé AES-256 qui chiffre, sur leur volume, les clés de
 # signature des reçus d'ancrage (ADR 0161). Même règle : créée une fois, jamais
 # régénérée — une clé neuve rendrait le dossier des clés indéchiffrable.
@@ -222,6 +229,8 @@ fi
 OLLAMA_IN_CLUSTER=0
 if [ "$EDITION" = saas ]; then
   render_dep "$DEPS/40-ollama-external.yaml" | kubectl -n "$NS" apply -f -
+  # Recherche web à sens unique (ADR 0167), SaaS seulement (voir le secret).
+  render_dep "$DEPS/35-searxng.yaml" | kubectl -n "$NS" apply -f -
 elif [ -z "$QOS_OLLAMA_URL" ]; then
   OLLAMA_IN_CLUSTER=1
   kubectl -n "$NS" delete job ollama-models --ignore-not-found >/dev/null

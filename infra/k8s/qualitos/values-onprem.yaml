@@ -88,6 +88,9 @@ services:
   ai-service:
     replicas: 1
     env:
+      # Pas de recherche web chez un client (ADR 0167) : SearXNG n'y est pas
+      # déployé, l'ai-service rend 503 et la procédure se rédige sans source web.
+      SEARXNG_URL: ""
       QOS_ENV: prod
       QOS_DEV_AUTH: "0"
       OLLAMA_TIMEOUT_S: "240"

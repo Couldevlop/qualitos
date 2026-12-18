@@ -371,6 +371,10 @@ services:
       EMBEDDINGS_PROVIDER: ${EMBEDDINGS_PROVIDER:-deterministic}
       EMBEDDINGS_MODEL: ${EMBEDDINGS_MODEL:-bge-m3}
       QDRANT_URL: http://qdrant:6333
+      # Recherche web à sens unique (ADR 0167). SearXNG ne démarre qu'avec le
+      # profil `websearch` ; sans lui, la route rend 503 et une procédure se
+      # rédige sans source web.
+      SEARXNG_URL: ${SEARXNG_URL:-http://searxng:8080}
       NLQ_READONLY_DSN: postgresql://qualitos_nlq_ro:nlq_ro_pwd@postgres:5432/qualitos_quality
       # Set these in your local .env (never commit):
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
@@ -406,6 +410,29 @@ services:
   # Le conteneur écoute en interne sur 8090 ; publié sur l'hôte en 8086 pour
   # éviter le conflit avec blockchain-service (profil 'fabric', hôte 8090).
   # -------------------------------------------------------------------------
+
+  # -------------------------------------------------------------------------
+  # searxng — métamoteur auto-hébergé de la recherche web à sens unique
+  # (ADR 0167), interrogé par l'ai-service seul. Profil `websearch` :
+  #   SEARXNG_SECRET=$(openssl rand -hex 24) docker compose -f docker-compose.dev.yml \
+  #     --profile websearch up -d searxng
+  # Pas de port publié sur l'hôte : seule la passerelle IA l'interroge.
+  # Image épinglée par empreinte, comme dans infra/k8s/deps/35-searxng.yaml.
+  # -------------------------------------------------------------------------
+  searxng:
+    image: docker.io/searxng/searxng:2026.12.16-8394d4f5b@sha256:dd79ab04f65f3a68b5fcf5530b6fb51958b2e1e965c9e771318571e600fcd5f2
+    container_name: qualitos-searxng
+    profiles: ["websearch"]
+    read_only: true
+    environment:
+      # Jamais versionnée : à poser dans .env. Vide, SearXNG refuse de démarrer.
+      SEARXNG_SECRET: ${SEARXNG_SECRET:-}
+    volumes:
+      - ./infra/searxng:/etc/searxng:ro
+    tmpfs:
+      - /var/cache/searxng
+      - /tmp
+    networks: [qualitos]
 
   ai-vision-5s:
     build:

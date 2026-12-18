@@ -7,6 +7,7 @@ from .rag_ingest import (
     UnlicensedSourceError,
 )
 from .rag_query import RagQueryUseCase, RagQueryRequest, RagQueryResult
+from .procedure_web_search import ProcedureWebSearchResult, ProcedureWebSearchUseCase
 from .nlq_ask import NlqAskUseCase, NlqAskRequest
 from .federated_train_round import FederatedTrainRoundUseCase
 from .predict import KpiForecastUseCase, NcClusterUseCase, SupplierRiskUseCase
@@ -26,6 +27,8 @@ from .mock_audit import (
 )
 
 __all__ = [
+    "ProcedureWebSearchResult",
+    "ProcedureWebSearchUseCase",
     "MockAuditUseCase",
     "MockAuditUseCaseRequest",
     "MockAuditUseCaseResult",

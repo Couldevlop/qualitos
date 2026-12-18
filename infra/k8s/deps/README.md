@@ -24,6 +24,7 @@ devient un engagement.
 | `10-postgres.yaml` | PostgreSQL 17 + PVC 5 Gi + création des quatre bases + rôle lecture seule NLQ |
 | `20-keycloak.yaml` | Keycloak 25, adossé à la base `keycloak` |
 | `30-qdrant.yaml` | Qdrant (vector store du RAG) + PVC 2 Gi |
+| `35-searxng.yaml` | SearXNG, recherche web à sens unique de l'ai-service (ADR 0167) : image épinglée par empreinte, réglages en ConfigMap, clé dans le Secret `qualitos-searxng` ; SaaS seulement |
 | `40-ollama-external.yaml` | Service sans sélecteur + Endpoints vers l'Ollama de l'hôte |
 
 Les mots de passe ne sont **pas** dans ces fichiers : ils sont lus depuis des
