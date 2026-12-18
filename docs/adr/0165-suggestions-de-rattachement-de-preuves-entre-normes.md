@@ -53,7 +53,9 @@ dont le statut est affiché. Le texte envoyé tient sous le plafond du garde-fou
 (`qualitos.ai.guard.max-prompt-chars`, invite système comprise) et sous celui de
 l'ai-service ; un document plus long n'est lu qu'en tête, et la suggestion le dit.
 Un PDF se lit en une seule passe, limitée à 500 pages ; un fichier qui dépasse le plafond
-de lecture (64 Mo) une fois décompressé n'est pas lu. Le texte
+de lecture (64 Mo) une fois décompressé n'est pas lu, non plus qu'un PDF dont les flux de
+contenu (pages lues et formulaires qu'elles appellent) dépassent 64 Mo décompressés —
+décompte fait au fil de l'eau, sans garder les flux en mémoire. Le texte
 et le titre du document sont neutralisés (caractères de contrôle, chevrons doublés)
 avant d'entrer dans l'invite : ils ne peuvent pas fermer le bloc du document.
 
