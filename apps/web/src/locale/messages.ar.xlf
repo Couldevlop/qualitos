@@ -28788,6 +28788,10 @@ Cordialement,
         <source>Document GED : <x id="code"/></source>
         <target state="translated">مستند إدارة المستندات: <x id="code"/></target>
       </trans-unit>
+      <trans-unit id="procia.sig.frozen" datatype="html">
+        <source>Les signataires ne changent plus une fois les signatures demandées : pour les modifier, demandez une modification de la procédure.</source>
+        <target state="translated">لا يمكن تغيير الموقّعين بعد طلب التوقيعات: لتعديلهم، اطلب تعديل الإجراء.</target>
+      </trans-unit>
       <trans-unit id="nav.produits" datatype="html">
         <source>Produits</source>
         <target state="translated">المنتجات</target>

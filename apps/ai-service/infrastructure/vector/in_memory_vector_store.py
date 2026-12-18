@@ -5,7 +5,7 @@ import math
 from uuid import UUID
 
 from domain.model.rag import RagDocument
-from domain.port.vector_store import CollectionErasure, VectorStore
+from domain.port.vector_store import CollectionErasure, FragmentScope, VectorStore
 
 
 class InMemoryVectorStore(VectorStore):
@@ -54,9 +54,23 @@ class InMemoryVectorStore(VectorStore):
         scored.sort(key=lambda x: x[1], reverse=True)
         return scored[:top_k]
 
+    def delete_fragments(self, tenant_id: UUID, scope: FragmentScope) -> None:
+        bucket = self._docs.get(tenant_id)
+        if bucket is not None:
+            bucket[:] = [(d, v) for d, v in bucket if not _in_scope(d, scope)]
+
     def delete_collection(self, tenant_id: UUID) -> CollectionErasure:
         self._docs.pop(tenant_id, None)
         return CollectionErasure(collection=f"memory:{tenant_id}")
+
+
+def _in_scope(doc: RagDocument, scope: FragmentScope) -> bool:
+    source_id = doc.metadata.get("source_id", "")
+    if scope.source_id:
+        return source_id == scope.source_id
+    return doc.metadata.get("document", "") == scope.document and (
+        not scope.keep_source_id or source_id != scope.keep_source_id
+    )
 
 
 def _cosine(a: list[float], b: list[float]) -> float:

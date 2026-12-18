@@ -19,7 +19,7 @@ from domain.model.rag import RagDocument
 from domain.model.tenant import UserContext
 from domain.port.embedder import Embedder
 from domain.port.pii_filter import PiiFilter
-from domain.port.vector_store import CollectionErasure, VectorStore
+from domain.port.vector_store import CollectionErasure, FragmentScope, VectorStore
 
 #: Licences cleared for indexing (ADR 0046). `tenant-owned` covers the client's
 #: own quality records; the others are public texts whose reuse is granted.
@@ -57,6 +57,9 @@ class SourceDocument:
     version: str = ""
     #: Public URL, when the source has one.
     url: str = ""
+    #: Key shared by every version of the same document, so that the fragments
+    #: of the versions it replaces can be purged (`FragmentScope.document`).
+    document: str = ""
 
     def __post_init__(self) -> None:
         if not self.source_id:
@@ -126,6 +129,9 @@ class RagIngestUseCase:
                             "url": source.url,
                             "fragment": str(index),
                             "fragments_total": str(len(chunks)),
+                            # Payload keys a purge filters on (`FragmentScope`).
+                            "source_id": source.source_id,
+                            "document": source.document,
                         },
                         indexed_at=now,
                     )
@@ -139,6 +145,12 @@ class RagIngestUseCase:
         embeddings = self._embedder.embed([f.content for f in fragments])
         indexed = self._store.upsert(user.tenant.tenant_id, fragments, embeddings)
         return IngestResult(len(sources), indexed, skipped)
+
+    def purge(self, user: UserContext, scope: FragmentScope) -> None:
+        """Remove fragments of the caller's own collection — e.g. those of the
+        versions a newly indexed version replaces. The tenant is the caller's,
+        never part of the scope (§18.2 #2)."""
+        self._store.delete_fragments(user.tenant.tenant_id, scope)
 
     def forget_tenant(self, user: UserContext) -> CollectionErasure:
         """RGPD art. 17 — drop the whole tenant collection.

@@ -772,6 +772,42 @@ public class AiGatewayClient {
     }
 
     /**
+     * Retire du corpus RAG du client les fragments d'un document, sauf ceux de la
+     * source {@code keepSourceId} ({@code POST /v1/ai/rag/purge}) : les versions
+     * qu'une version nouvellement indexée remplace. La collection est celle du client
+     * du jeton ; le corps ne porte aucun client. Ni garde-fou de débit, ni routage,
+     * comme l'indexation. Toute réponse autre qu'une purge confirmée échoue.
+     */
+    @SuppressWarnings("unchecked")
+    public void ragPurge(String document, String keepSourceId) {
+        if (!TenantContext.hasTenant()) {
+            throw new MissingTenantContextException();
+        }
+        if (document == null || document.isBlank()) {
+            // Une portée vide viserait toute la collection : l'ai-service la refuse, on ne l'envoie pas.
+            throw new AiGatewayException("Document à purger absent");
+        }
+        Consumer<HttpHeaders> auth = authHeaders(UUID.fromString(TenantContext.getTenantId()));
+        Map<String, Object> body = new HashMap<>();
+        body.put("document", document);
+        body.put("keep_source_id", keepSourceId == null ? "" : keepSourceId);
+        try {
+            Map<String, Object> resp = client.post()
+                    .uri("/v1/ai/rag/purge")
+                    .headers(auth)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .body(Map.class);
+            if (resp == null || !Boolean.TRUE.equals(resp.get("purged"))) {
+                throw new AiGatewayException("ai-service n'a pas confirmé la purge (rag/purge)");
+            }
+        } catch (RestClientException e) {
+            throw new AiGatewayException("Passerelle IA indisponible (rag/purge) : " + e.getMessage(), e);
+        }
+    }
+
+    /**
      * Filtre chaque fragment d'invite avec le filtre anti-injection de la passerelle
      * ({@code POST /v1/ai/guard/screen}), sans appel de modèle : un verdict par
      * fragment, dans l'ordre. Ni garde-fou de débit, ni routage.
@@ -945,10 +981,14 @@ public class AiGatewayClient {
 
     private String devClaims(UUID tenantId) {
         try {
+            // En dev, l'en-tête tient lieu du jeton client_credentials du moteur : il se
+            // déclare donc client de service, comme ce jeton en production, faute de quoi
+            // les routes réservées au moteur (corpus RAG) lui répondraient 403.
             return objectMapper.writeValueAsString(Map.of(
                     "sub", SERVICE_SUBJECT.toString(),
                     "tid", tenantId.toString(),
-                    "roles", List.of("quality_manager")));
+                    "roles", List.of("quality_manager"),
+                    "service_client", true));
         } catch (Exception e) {
             throw new AiGatewayException("Sérialisation des claims impossible", e);
         }

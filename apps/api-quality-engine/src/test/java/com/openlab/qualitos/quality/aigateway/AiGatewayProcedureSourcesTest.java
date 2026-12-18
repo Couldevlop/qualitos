@@ -96,6 +96,15 @@ class AiGatewayProcedureSourcesTest {
     }
 
     @Test
+    void in_dev_the_engine_declares_itself_the_service_client_of_its_tenant() {
+        clientReturning(200, "{\"purged\":true}").ragPurge("ged-document-d1", "ged-v2");
+
+        // Comme le jeton client_credentials en production : sans cela, les routes du
+        // corpus réservées au moteur répondraient 403 en dev.
+        assertThat(claims.get()).contains("\"service_client\":true", "\"tid\":\"" + TENANT + "\"");
+    }
+
+    @Test
     void ingestion_fails_on_an_error_or_an_empty_answer() {
         assertThatThrownBy(() -> clientReturning(500, "{}").ragIngest(List.of()))
                 .isInstanceOf(AiGatewayException.class).hasMessageContaining("rag/ingest");
@@ -105,6 +114,50 @@ class AiGatewayProcedureSourcesTest {
     void ingestion_fails_on_an_empty_body() {
         assertThatThrownBy(() -> clientReturning(200, "").ragIngest(List.of()))
                 .isInstanceOf(AiGatewayException.class);
+    }
+
+    @Test
+    void the_purge_posts_the_document_and_the_version_kept_without_any_tenant() {
+        clientReturning(200, "{\"purged\":true}").ragPurge("ged-document-d1", "ged-v2");
+
+        assertThat(path.get()).isEqualTo("/v1/ai/rag/purge");
+        assertThat(body.get()).contains("\"document\":\"ged-document-d1\"", "\"keep_source_id\":\"ged-v2\"")
+                .doesNotContain("tenant");
+        // Le client voyage dans l'en-tête d'authentification, jamais dans le corps.
+        assertThat(claims.get()).contains(TENANT.toString());
+    }
+
+    @Test
+    void the_purge_of_a_whole_document_sends_an_empty_kept_version() {
+        clientReturning(200, "{\"purged\":true}").ragPurge("ged-document-d1", null);
+
+        assertThat(body.get()).contains("\"keep_source_id\":\"\"");
+    }
+
+    @Test
+    void a_purge_without_document_is_never_sent() {
+        AiGatewayClient client = clientReturning(200, "{\"purged\":true}");
+        assertThatThrownBy(() -> client.ragPurge(" ", "ged-v2")).isInstanceOf(AiGatewayException.class);
+        assertThatThrownBy(() -> client.ragPurge(null, "ged-v2")).isInstanceOf(AiGatewayException.class);
+        assertThat(path.get()).isNull();
+    }
+
+    @Test
+    void an_unconfirmed_purge_fails() {
+        assertThatThrownBy(() -> clientReturning(200, "{\"purged\":false}").ragPurge("ged-document-d1", "v"))
+                .isInstanceOf(AiGatewayException.class).hasMessageContaining("rag/purge");
+    }
+
+    @Test
+    void a_purge_with_an_empty_body_fails() {
+        assertThatThrownBy(() -> clientReturning(200, "").ragPurge("ged-document-d1", "v"))
+                .isInstanceOf(AiGatewayException.class);
+    }
+
+    @Test
+    void a_purge_outage_is_a_gateway_failure() {
+        assertThatThrownBy(() -> clientReturning(503, "{}").ragPurge("ged-document-d1", "v"))
+                .isInstanceOf(AiGatewayException.class).hasMessageContaining("rag/purge");
     }
 
     @Test
@@ -193,6 +246,7 @@ class AiGatewayProcedureSourcesTest {
         assertThatThrownBy(() -> client.screenPrompts(List.of("x"))).isInstanceOf(MissingTenantContextException.class);
         assertThatThrownBy(() -> client.webSearchProcedure(Map.of())).isInstanceOf(MissingTenantContextException.class);
         assertThatThrownBy(() -> client.ragIngest(List.of())).isInstanceOf(MissingTenantContextException.class);
+        assertThatThrownBy(() -> client.ragPurge("d", "v")).isInstanceOf(MissingTenantContextException.class);
         assertThatThrownBy(() -> client.ragQuery("x", 1)).isInstanceOf(MissingTenantContextException.class);
     }
 }

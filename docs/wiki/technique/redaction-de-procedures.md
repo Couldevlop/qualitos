@@ -19,7 +19,12 @@ Module `com.openlab.qualitos.quality.procedure` de `apps/api-quality-engine` (§
 | `web/` | `ProcedureController` (`@Transactional` sauf autour des appels à l'IA, `@RequiresPermission`, second facteur), `ProcedureExceptionHandler`, `ProcedureWebDto` |
 
 Côté `apps/ai-service` : routes `POST /v1/ai/websearch/procedure` (ADR 0167),
-`POST /v1/ai/rag/retrieve` (passages du corpus sans réponse rédigée) et
+`POST /v1/ai/rag/retrieve` (passages du corpus sans réponse rédigée),
+`POST /v1/ai/rag/ingest` (versement des versions GED publiées au corpus du client du
+jeton ; réservé au client de service du moteur, 403 pour un jeton d'utilisateur, même
+administrateur), `POST /v1/ai/rag/purge` (retrait des fragments des versions GED qu'une version
+nouvellement versée remplace, dans la seule collection du client du jeton ;
+réservée au client de service du moteur, 403 pour un jeton d'utilisateur) et
 `POST /v1/ai/guard/screen` (filtre anti-injection appliqué à chaque source, sans appel
 de modèle).
 

@@ -47,6 +47,11 @@ import java.util.concurrent.TimeUnit;
  * tentatives la version n'est plus proposée. Une panne ne fait donc plus réessayer
  * toute la GED à chaque rédaction.
  *
+ * <p>Une version versée retire ensuite du corpus les fragments des versions antérieures
+ * du même document : ils ne sont plus en vigueur. La purge fait partie du versement ;
+ * si elle échoue, la version est inscrite en échec et reprise plus tard, ce que
+ * l'identifiant déterministe des fragments rend sans doublon.
+ *
  * <p>Le fil de fond n'hérite d'aucun contexte : le client est posé pour la durée de
  * la tâche (isolement RLS et en-tête de la passerelle), puis retiré.
  */
@@ -56,6 +61,8 @@ public class GedRagFeeder {
     static final int QUEUE = 64;
     static final int MAX_ATTEMPTS = 6;
     static final long BACKOFF_MINUTES = 15;
+    /** Clé commune à toutes les versions d'un document GED, au corpus RAG. */
+    static final String DOCUMENT_PREFIX = "ged-document-";
 
     private static final Logger log = LoggerFactory.getLogger(GedRagFeeder.class);
 
@@ -136,6 +143,7 @@ public class GedRagFeeder {
             if (!text.isBlank()) {
                 ai.ragIngest(List.of(source(v, text)));
             }
+            purgeEarlierVersions(v);
         } catch (RuntimeException e) {
             log.warn("Version GED non versée au corpus RAG ({})", e.getClass().getSimpleName());
             record(tenant, v.getId(), null, now, false);
@@ -165,6 +173,15 @@ public class GedRagFeeder {
         return now.plus(Duration.ofMinutes(BACKOFF_MINUTES << (n - 1)));
     }
 
+    /** Les fragments du même document qui ne sont pas ceux de cette version. */
+    private void purgeEarlierVersions(DocumentVersion v) {
+        Document d = v.getDocument();
+        if (d == null || d.getId() == null) {
+            return;
+        }
+        ai.ragPurge(DOCUMENT_PREFIX + d.getId(), GedRagGroundingAdapter.SOURCE_PREFIX + v.getId());
+    }
+
     private static Map<String, Object> source(DocumentVersion v, String text) {
         Document d = v.getDocument();
         String title = d == null ? "" : d.getCode() + " — " + d.getTitle();
@@ -176,6 +193,9 @@ public class GedRagFeeder {
         source.put("licence", GedRagGroundingAdapter.LICENCE);
         source.put("version", String.valueOf(v.getVersionNumber()));
         source.put("url", "");
+        if (d != null && d.getId() != null) {
+            source.put("document", DOCUMENT_PREFIX + d.getId());
+        }
         return source;
     }
 

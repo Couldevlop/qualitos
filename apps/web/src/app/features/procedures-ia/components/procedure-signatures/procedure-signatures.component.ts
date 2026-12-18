@@ -153,8 +153,16 @@ export class ProcedureSignaturesComponent implements OnInit, OnChanges, OnDestro
     return '';
   }
 
+  /**
+   * Signatures demandées ou procédure approuvée : le serveur refuse alors tout
+   * changement de signataires (409) ; seule une demande de modification les rouvre.
+   */
+  get signatoriesFrozen(): boolean {
+    return this.view.status === 'SIGNATURE' || this.view.status === 'APPROUVE';
+  }
+
   editable(r: SignatoryRow): boolean {
-    return r.status === 'DRAFT';
+    return !this.signatoriesFrozen && r.status === 'DRAFT';
   }
 
   canSign(r: SignatoryRow): boolean {
@@ -227,6 +235,7 @@ export class ProcedureSignaturesComponent implements OnInit, OnChanges, OnDestro
   }
 
   add(): void {
+    if (this.signatoriesFrozen) { return; }
     const fn = this.functions[1] ?? this.functions[0];
     this.rows.push({
       id: null, accountId: null, displayName: null, email: null,
@@ -237,7 +246,7 @@ export class ProcedureSignaturesComponent implements OnInit, OnChanges, OnDestro
   }
 
   remove(r: SignatoryRow): void {
-    if (r.pilot) { return; }
+    if (r.pilot || this.signatoriesFrozen) { return; }
     this.rows = this.rows.filter(x => x !== r);
     this.persist();
   }

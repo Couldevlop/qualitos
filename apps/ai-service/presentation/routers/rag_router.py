@@ -11,12 +11,15 @@ from domain.model.errors import (
     VectorStoreUnavailableError,
 )
 from domain.model.tenant import UserContext
+from domain.port.vector_store import FragmentScope
 from presentation.container import Container
 from presentation.schemas.rag import (
     RagCollectionErasureSchema,
     RagDocumentSchema,
     RagIngestRequestSchema,
     RagIngestResponseSchema,
+    RagPurgeRequestSchema,
+    RagPurgeResponseSchema,
     RagQueryRequestSchema,
     RagQueryResponseSchema,
     RagRetrieveRequestSchema,
@@ -110,7 +113,19 @@ def ingest(
 
     The collection is derived from the JWT tenant, never from the payload
     (§18.2 #2) — a caller cannot write into another tenant's corpus.
+
+    Only the trusted service client of the quality engine may call it (its
+    `client_credentials` token, tenant from X-Tenant-Id, ADR 0048), as for
+    `/purge` and `/collection`: the engine feeds the corpus from the published
+    GED versions. A tenant user's token, admin roles included, is refused with
+    403 before anything is read — otherwise any member could plant text in the
+    corpus the whole organisation's drafting relies on.
     """
+    if not user.service_client:
+        raise HTTPException(
+            status_code=403,
+            detail="reserved to the trusted service client (corpus feeding)",
+        )
     try:
         sources = [
             SourceDocument(
@@ -121,6 +136,7 @@ def ingest(
                 licence=s.licence,
                 version=s.version,
                 url=s.url,
+                document=s.document,
             )
             for s in payload.sources
         ]
@@ -135,6 +151,45 @@ def ingest(
         fragments_indexed=result.fragments_indexed,
         skipped_empty=result.skipped_empty,
     )
+
+
+@router.post(
+    "/purge",
+    response_model=RagPurgeResponseSchema,
+    summary="Remove fragments of a document or a version from the caller's corpus",
+)
+def purge(
+    payload: RagPurgeRequestSchema,
+    user: UserContext = Depends(current_user),
+) -> RagPurgeResponseSchema:
+    """Purge the fragments of the versions a new version replaces.
+
+    Only the trusted service client of the quality engine may call it (its
+    `client_credentials` token, tenant from X-Tenant-Id, ADR 0048), as for
+    `/collection`: a tenant user's token, admin roles included, is refused with
+    403 before anything is purged. The collection is the token tenant's, never
+    the payload's (§18.2 #2). A scope naming neither a document nor a version
+    is refused with 400 — an empty filter would erase the whole collection.
+    503 when the store cannot carry the deletion out.
+    """
+    if not user.service_client:
+        raise HTTPException(
+            status_code=403,
+            detail="reserved to the trusted service client (purge of replaced versions)",
+        )
+    try:
+        scope = FragmentScope(
+            document=payload.document,
+            source_id=payload.source_id,
+            keep_source_id=payload.keep_source_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    try:
+        _container.rag_ingest().purge(user, scope)
+    except VectorStoreUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return RagPurgeResponseSchema(purged=True)
 
 
 @router.delete(
