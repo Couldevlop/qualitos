@@ -1,0 +1,79 @@
+:host { display: block; }
+
+.procia-sig {
+  border: 2px solid #1b5fb8;
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 20px;
+  h3 { margin: 0 0 4px; font-size: 1.05rem; }
+}
+
+.procia-meta { color: var(--qos-fg-secondary); font-size: .82rem; margin: 0 0 8px; }
+.procia-hint { font-size: .8rem; color: var(--qos-fg-secondary); margin: 8px 0 0; }
+
+.procia-sr {
+  display: grid;
+  grid-template-columns: 1.6fr 1.4fr auto auto;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--qos-border-subtle);
+  .mat-mdc-form-field { width: 100%; }
+}
+.procia-sr__email { display: block; color: var(--qos-fg-secondary); font-size: .78rem; margin-top: -14px; }
+.procia-sr__st {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: .84rem;
+  color: var(--qos-fg-secondary);
+}
+
+.procia-signbox {
+  grid-column: 1 / -1;
+  background: var(--qos-accent-bg-soft);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.procia-signbox__label { font-size: .74rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--qos-fg-secondary); }
+.procia-input {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--qos-border-default);
+  border-radius: 8px;
+  background: var(--qos-bg-elevated);
+  color: var(--qos-fg-primary);
+  font: inherit;
+  &:focus { outline: 2px solid var(--qos-border-focus); outline-offset: 1px; }
+}
+
+.procia-badge {
+  background: #f08a1c;
+  color: #1d1200;
+  font-weight: 700;
+  font-size: .72rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  &.g { background: var(--qos-bg-sunken); color: var(--qos-fg-secondary); }
+  &.v { background: #13805b; color: #fff; }
+  &.b { background: #1b5fb8; color: #fff; }
+}
+
+.procia-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.procia-sig__actions { margin-top: 12px; }
+.procia-s { min-height: 32px; font-size: .78rem; }
+.procia-orange.mat-mdc-unelevated-button:not(:disabled) { background: #f08a1c; color: #1d1200; }
+.procia-danger.mat-mdc-outlined-button:not(:disabled) { color: var(--qos-danger-fg); border-color: var(--qos-danger-fg); }
+
+@media (max-width: 940px) {
+  .procia-sr { grid-template-columns: 1fr 1fr; }
+}
