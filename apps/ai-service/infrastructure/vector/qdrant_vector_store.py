@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import os
 from datetime import datetime, timezone
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from domain.model.rag import RagDocument
 from domain.model.errors import VectorStoreUnavailableError
@@ -15,8 +15,27 @@ from domain.port.vector_store import CollectionErasure, VectorStore
 from .in_memory_vector_store import InMemoryVectorStore
 
 
+#: Fixed namespace of the point ids. Changing it would orphan every stored point:
+#: a re-indexed fragment would no longer overwrite its previous copy.
+POINT_NAMESPACE = uuid5(NAMESPACE_URL, "https://qualitos.io/rag/point")
+
+#: Payload key holding the logical fragment key (`<source_id>#<n>`), which
+#: Qdrant cannot take as a point id.
+DOCUMENT_KEY = "document_id"
+
+
 def _collection_name(tenant_id: UUID) -> str:
     return f"qos_tenant_{str(tenant_id).replace('-', '')}"
+
+
+def point_id(document_id: str) -> str:
+    """The Qdrant point id of a fragment.
+
+    Qdrant accepts only an unsigned integer or a UUID as point id; the logical
+    key `ged-<uuid>#3` is neither and is refused. A uuid5 of that key is stable:
+    re-indexing the same fragment overwrites its point instead of duplicating it.
+    """
+    return str(uuid5(POINT_NAMESPACE, document_id))
 
 
 class QdrantVectorStore(VectorStore):
@@ -66,13 +85,15 @@ class QdrantVectorStore(VectorStore):
             )
         points = [
             PointStruct(
-                id=d.document_id,
+                id=point_id(d.document_id),
                 vector=[float(x) for x in vector],
                 payload={
                     "content": d.content,
                     "tenant_id": str(d.tenant_id),
                     "indexed_at": d.indexed_at.isoformat(),
                     **d.metadata,
+                    # After the metadata: a metadata entry cannot overwrite the key.
+                    DOCUMENT_KEY: d.document_id,
                 },
             )
             for d, vector in zip(documents, embeddings)
@@ -102,13 +123,14 @@ class QdrantVectorStore(VectorStore):
         for h in hits:
             payload = h.payload or {}
             doc = RagDocument(
-                document_id=str(h.id),
+                # The logical key, not the uuid5: callers map it back to its source.
+                document_id=str(payload.get(DOCUMENT_KEY) or h.id),
                 tenant_id=tenant_id,
                 content=payload.get("content", ""),
                 metadata={
                     k: str(v)
                     for k, v in payload.items()
-                    if k not in {"content", "tenant_id", "indexed_at"}
+                    if k not in {"content", "tenant_id", "indexed_at", DOCUMENT_KEY}
                 },
                 indexed_at=datetime.fromisoformat(
                     payload.get("indexed_at", datetime.now(timezone.utc).isoformat())
