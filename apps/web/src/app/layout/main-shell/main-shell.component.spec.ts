@@ -244,7 +244,9 @@ describe('MainShellComponent (navigation model)', () => {
     // changent de section. On y SAISIT des rebuts et des retouches, releve par
     // releve -- c'est une activite, pas un indicateur a consulter a cote des
     // KPI et des objectifs.
-    expect(labels).toEqual([8, 6, 6, 2, 1, 7, 1, 14, 5, 1, 2]);
+    // Analyses IA passe a 7 : + Nouveau processus, la procedure documentee
+    // redigee par l'IA puis signee.
+    expect(labels).toEqual([8, 6, 7, 2, 1, 7, 1, 14, 5, 1, 2]);
   });
 
   it('ne garde aucune entree de prevision dans la barre laterale', () => {

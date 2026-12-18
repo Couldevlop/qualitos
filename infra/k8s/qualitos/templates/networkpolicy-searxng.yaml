@@ -1,0 +1,58 @@
+{{- if and .Values.networkPolicy.enabled .Values.networkPolicy.searxng.enabled }}
+# Recherche web à sens unique (ADR 0167). SearXNG (infra/k8s/deps/35-searxng.yaml)
+# est exclu des autorisations générales du namespace (networkpolicy.yaml) :
+# - en ENTRÉE, seul l'ai-service peut l'interroger, sur son port ;
+# - en SORTIE, il n'atteint que le DNS du cluster et le web public en 80/443,
+#   jamais un réseau privé ni l'adresse de métadonnées d'un hébergeur.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: qualitos-searxng-ingress
+  labels:
+    {{- include "qualitos.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: searxng
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ai-service
+      ports:
+        - protocol: TCP
+          port: {{ .Values.networkPolicy.searxng.port }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: qualitos-searxng-egress
+  labels:
+    {{- include "qualitos.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: searxng
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              {{- toYaml .Values.networkPolicy.searxng.deniedCidrs | nindent 14 }}
+      ports:
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 80
+{{- end }}

@@ -166,7 +166,8 @@ export class MainShellComponent implements OnInit, OnDestroy {
         { label: $localize`:@@nav.complaints-nlp:Réclamations IA`, route: '/complaints-nlp', icon: 'rate_review', module: 'complaints' },
         { label: $localize`:@@nav.assistant-ia:Assistant IA`,     route: '/nlq',            icon: 'forum' },
         { label: $localize`:@@nav.nlq-explore:Exploration NLQ`,   route: '/nlq-explore',    icon: 'query_stats' },
-        { label: $localize`:@@nav.storyboard:Storyboard IA`,      route: '/storyboard',     icon: 'auto_stories' }
+        { label: $localize`:@@nav.storyboard:Storyboard IA`,      route: '/storyboard',     icon: 'auto_stories' },
+        { label: $localize`:@@nav.nouvelle-procedure:Nouveau processus`, route: '/procedures-ia', icon: 'post_add' }
       ]
     },
     {

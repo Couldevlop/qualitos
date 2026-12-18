@@ -253,6 +253,8 @@ services:
       # pleinement qualifie : sans cette declaration, l'ai-service refuse tout
       # appel et redemarre en boucle. L'extension est additive.
       QOS_AI_ALLOWED_HOSTS: ollama.qualitos-preprod.svc.cluster.local
+      # Recherche web à sens unique (ADR 0167) : SearXNG du namespace.
+      SEARXNG_URL: http://searxng.qualitos-preprod.svc.cluster.local:8080
   blockchain-service:
     # Nécessite un réseau Hyperledger Fabric joignable (ADR 0012), absent ici.
     enabled: false

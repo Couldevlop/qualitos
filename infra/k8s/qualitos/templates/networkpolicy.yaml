@@ -18,7 +18,14 @@ metadata:
   labels:
     {{- include "qualitos.labels" . | nindent 4 }}
 spec:
-  podSelector: {}
+  # SearXNG est exclu : son entrée est réservée à l'ai-service
+  # (networkpolicy-searxng.yaml, ADR 0167). Une politique qui le sélectionnerait
+  # ici rouvrirait son port à tout le namespace, les autorisations s'additionnant.
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: NotIn
+        values: [searxng]
   policyTypes: [Ingress]
   ingress:
     - from:
@@ -31,7 +38,11 @@ metadata:
   labels:
     {{- include "qualitos.labels" . | nindent 4 }}
 spec:
-  podSelector: {}
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: NotIn
+        values: [searxng]
   policyTypes: [Ingress]
   ingress:
     - from:

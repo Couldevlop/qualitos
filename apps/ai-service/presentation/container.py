@@ -21,12 +21,14 @@ from application.usecase import (
     NcClusterUseCase,
     NlqAskUseCase,
     RagIngestUseCase,
+    ProcedureWebSearchUseCase,
     RagQueryUseCase,
     SpcDetectUseCase,
     SpcForecastUseCase,
     SupplierRiskUseCase,
     TranscribeUseCase,
 )
+from application.usecase.screen_prompts import ScreenPromptsUseCase
 from domain.model.completion import ProviderName
 from domain.port.ai_provider import AIProvider
 from domain.port.embedder import Embedder
@@ -37,6 +39,7 @@ from domain.port.prompt_injection_filter import PromptInjectionFilter
 from domain.port.sql_executor import ReadOnlySqlExecutor
 from domain.port.sql_validator import SqlValidator
 from domain.port.vector_store import VectorStore
+from domain.port.web_search import WebSearchPort
 from federated.opt_in_federated_client import OptInFederatedClient
 from infrastructure.guardrails import (
     HeuristicInjectionFilter,
@@ -60,6 +63,7 @@ from infrastructure.vector import (
 )
 from infrastructure.vector.bge_m3_embedder import DeterministicEmbedder
 from infrastructure.vector.ollama_embedder import OllamaEmbedder
+from infrastructure.websearch import SearxngWebSearch, UnconfiguredWebSearch
 
 
 def build_embedder() -> Embedder:
@@ -120,6 +124,7 @@ class Container:
     sql_validator: SqlValidator
     sql_executor: ReadOnlySqlExecutor
     federated_client: FederatedClient
+    web_search: WebSearchPort
 
     @classmethod
     def build_default(cls, overrides: dict[str, Any] | None = None) -> "Container":
@@ -159,6 +164,17 @@ class Container:
             else InMemoryReadOnlyExecutor()
         )
         federated_client = o.get("federated_client") or OptInFederatedClient()
+        # Recherche web à sens unique (ADR 0167) : SearXNG auto-hébergé, et rien
+        # d'autre. Sans adresse configurée, la recherche est indisponible (503) ;
+        # elle ne se rabat sur aucun moteur public.
+        searxng_url = os.environ.get("SEARXNG_URL", "").strip()
+        web_search: WebSearchPort = o.get("web_search") or (
+            SearxngWebSearch(
+                searxng_url, timeout_s=float(os.environ.get("SEARXNG_TIMEOUT_S", "8"))
+            )
+            if searxng_url
+            else UnconfiguredWebSearch()
+        )
 
         return cls(
             providers=providers,
@@ -170,7 +186,13 @@ class Container:
             sql_validator=sql_validator,
             sql_executor=sql_executor,
             federated_client=federated_client,
+            web_search=web_search,
         )
+
+    def screen_prompts(self) -> ScreenPromptsUseCase:
+        # Same injection filter instance as the completion: what passes here
+        # does not trip /complete for the same reason.
+        return ScreenPromptsUseCase(self.injection_filter)
 
     def complete_text(self) -> CompleteTextUseCase:
         return CompleteTextUseCase(
@@ -248,6 +270,10 @@ class Container:
 
     def nc_cluster(self) -> NcClusterUseCase:
         return NcClusterUseCase()
+
+    def procedure_web_search(self) -> ProcedureWebSearchUseCase:
+        # Recherche web d'appui à la rédaction d'une procédure (ADR 0167).
+        return ProcedureWebSearchUseCase(self.web_search)
 
     def transcribe(self) -> TranscribeUseCase:
         # Backend Whisper opt-in (import paresseux ; extra ml). 501 si indisponible.

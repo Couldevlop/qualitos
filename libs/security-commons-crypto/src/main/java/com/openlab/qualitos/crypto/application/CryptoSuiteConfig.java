@@ -66,7 +66,7 @@ public final class CryptoSuiteConfig {
         // deux noms ne separeraient rien -- le contexte choisit la suite, il
         // n'entre pas dans les octets signes.
         List.of("audit-report", "certificate", "dashboard",
-                "eightd-report", "control-plan")));
+                "eightd-report", "control-plan", "procedure")));
 
     register(new CryptoSuite(
         "blockchain-block",

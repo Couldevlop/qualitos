@@ -4,7 +4,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 
 from application.usecase.rag_ingest import SourceDocument, UnlicensedSourceError
-from application.usecase.rag_query import RagQueryRequest
+from application.usecase.rag_query import RagQueryRequest, RagRetrieveRequest
 from domain.model.errors import (
     PromptInjectionError,
     ProviderUnavailableError,
@@ -19,6 +19,8 @@ from presentation.schemas.rag import (
     RagIngestResponseSchema,
     RagQueryRequestSchema,
     RagQueryResponseSchema,
+    RagRetrieveRequestSchema,
+    RagRetrieveResponseSchema,
 )
 from presentation.security import current_user
 
@@ -59,6 +61,39 @@ def query(
         confidence=result.confidence.value,
         confidence_method=result.confidence.method,
         explanation=result.rag.explanation,
+    )
+
+
+@router.post(
+    "/retrieve",
+    response_model=RagRetrieveResponseSchema,
+    summary="Passages of the tenant's corpus, without any model call",
+)
+def retrieve(
+    payload: RagRetrieveRequestSchema,
+    user: UserContext = Depends(current_user),
+) -> RagRetrieveResponseSchema:
+    """Retrieval only (ADR 0046): the caller grounds its own prompt with the
+    passages, which then cross the gateway once, through its own guards. No
+    answer is drafted, so no context is sent to any provider here (§18.2 #4).
+    The collection is the token tenant's, never the payload's (§18.2 #2).
+    """
+    try:
+        passages = _container.rag_query().retrieve(
+            user,
+            RagRetrieveRequest(
+                question=payload.question,
+                top_k=payload.top_k,
+                min_score=payload.min_score,
+            ),
+        )
+    except PromptInjectionError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return RagRetrieveResponseSchema(
+        documents=[
+            RagDocumentSchema(document_id=p.document_id, score=p.score, excerpt=p.excerpt)
+            for p in passages
+        ]
     )
 
 

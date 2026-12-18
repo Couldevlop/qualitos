@@ -20,6 +20,8 @@ from presentation.routers import (
     spc_router,
     transcription_router,
     standards_router,
+    websearch_router,
+    guard_router,
 )
 
 logging.basicConfig(
@@ -54,6 +56,8 @@ def create_app() -> FastAPI:
     app.include_router(complaint_router)
     app.include_router(transcription_router)
     app.include_router(standards_router)
+    app.include_router(websearch_router)
+    app.include_router(guard_router)
 
     @app.exception_handler(DomainError)
     async def _domain_error_handler(_: Request, exc: DomainError) -> JSONResponse:
