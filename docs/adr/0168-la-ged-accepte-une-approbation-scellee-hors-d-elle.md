@@ -4,7 +4,7 @@
 - **Date** : 2026-12-18
 - **Portée** : `apps/api-quality-engine` — module `docs/sealed` (`domain/`,
   `application/`, `infrastructure/`, `web/`), migration
-  `V196__document_version_seals.sql`, versement du module `procedure`
+  `V198__document_version_seals.sql`, versement du module `procedure`
   (`GedPublicationPort`, `GedPublicationAdapter`, `ProcedureService.publish`,
   `ContentFingerprint.canonical`) ; `apps/web` — fiche document de la GED
 - **S'appuie sur** : ADR 0166 (rédaction de procédures, « limite à arbitrer »),
@@ -58,7 +58,7 @@ inchangé pour tout le reste.
    le dernier signataire, à la date de sa signature — puis est publiée par
    `DocumentService.publishVersion` : version précédente obsolète, version courante,
    document en vigueur, prochaine revue. Aucun de ces effets n'est recopié.
-6. **La preuve est conservée** dans `document_version_seals` (V196) : client, document,
+6. **La preuve est conservée** dans `document_version_seals` (V198) : client, document,
    version (unique), source, procédure et version source, empreinte, contenu canonique,
    enveloppe de signature (TEXT), référence d'ancrage, signataires figés (JSONB), qui a
    versé et quand. Isolement par `tenant_id` (RLS posée par le socle).

@@ -13,7 +13,7 @@ import org.hibernate.type.SqlTypes;
 import java.time.Instant;
 import java.util.UUID;
 
-/** La preuve d'approbation scellée d'une version de la GED (V196). */
+/** La preuve d'approbation scellée d'une version de la GED (V198). */
 @Entity
 @Table(name = "document_version_seals")
 @Getter

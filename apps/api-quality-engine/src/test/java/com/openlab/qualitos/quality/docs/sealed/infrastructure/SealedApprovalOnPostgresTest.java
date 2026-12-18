@@ -49,7 +49,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * L'approbation scellée sur un VRAI PostgreSQL et avec la VRAIE signature hybride :
  * une procédure en brouillon, fichier joint, reçoit le sceau, passe approuvée puis
- * publiée par la publication ordinaire de la GED, la preuve est conservée (V196) et
+ * publiée par la publication ordinaire de la GED, la preuve est conservée (V198) et
  * l'acceptation journalisée ; un sceau invérifiable ne laisse aucune trace.
  */
 @SpringBootTest
