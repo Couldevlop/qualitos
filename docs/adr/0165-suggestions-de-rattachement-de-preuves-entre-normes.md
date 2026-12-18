@@ -60,8 +60,9 @@ ceux de sa police descendante) est mesuré décompressé avant d'être traité, 
 un formulaire appelé mille fois compte mille fois. Une police se compte quand PDFBox la
 décode : une police indirecte à son chargement, dans un cache de ressources à références
 fortes installé pour la durée de l'extraction, donc une seule fois ; une police directe
-(`Tf`) ou portée par un état graphique (`gs`), que PDFBox recrée à chaque usage, à chaque
-usage. Au-delà de 64 Mo cumulés, d'une imbrication de plus de 10 niveaux, de 15 secondes
+(`Tf`), une police indirecte de ressources construites sans ce cache (certaines ressources
+de formulaire, de motif ou de Type3) et une police portée par un état graphique (`gs`),
+que PDFBox recrée à chaque usage, à chaque usage. Au-delà de 64 Mo cumulés, d'une imbrication de plus de 10 niveaux, de 15 secondes
 ou d'un filtre autre que Flate, LZW, ASCII85, ASCIIHex et RunLength, le fichier n'est pas
 lu. Le plafond mémoire de PDFBox (32 Mo), la taille maximale du fichier et le nombre
 maximal de pages restent le filet global.

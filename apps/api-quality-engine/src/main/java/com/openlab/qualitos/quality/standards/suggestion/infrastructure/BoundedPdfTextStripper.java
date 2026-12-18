@@ -5,6 +5,7 @@ import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.cos.COSObject;
 import org.apache.pdfbox.cos.COSStream;
 import org.apache.pdfbox.filter.FilterFactory;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -35,9 +36,10 @@ import java.util.Set;
  * là où PDFBox traite réellement les flux — page, formulaire, groupe de
  * transparence, glyphe Type3, apparence d'annotation, police — et à CHAQUE usage : un
  * formulaire appelé mille fois compte mille fois. Une police se compte quand PDFBox la
- * décode : au chargement dans {@link #resourceCache()} pour une police indirecte, qui
- * n'est chargée qu'une fois ; à chaque usage pour une police directe ({@code Tf}) ou
- * portée par un état graphique ({@code gs}), que PDFBox recharge à chaque fois.
+ * décode : au chargement dans {@link #resourceCache()} pour une police indirecte de
+ * ressources qui passent par ce cache, chargée une seule fois ; à chaque usage pour une
+ * police directe ou hors de ce cache ({@code Tf}) et pour une police portée par un état
+ * graphique ({@code gs}), que PDFBox recharge à chaque fois.
  * <ul>
  *   <li>un volume cumulé de flux décompressés ({@code budgetBytes}) : quelques
  *       centaines de Ko compressés peuvent se décompresser en centaines de Mo ;</li>
@@ -84,6 +86,8 @@ class BoundedPdfTextStripper extends PDFTextStripper {
     private int total;
     private int mark;
     private LimitExceededException exceeded;
+    private final CountingResourceCache resourceCache =
+            new CountingResourceCache(font -> chargeFontStreams(font, 0));
 
     BoundedPdfTextStripper(int cap, long budgetBytes, Duration maxTime) {
         this.cap = cap;
@@ -96,7 +100,7 @@ class BoundedPdfTextStripper extends PDFTextStripper {
      * références fortes, et débit des flux d'une police indirecte à son chargement.
      */
     CountingResourceCache resourceCache() {
-        return new CountingResourceCache(font -> chargeFontStreams(font, 0));
+        return resourceCache;
     }
 
     /** Le premier dépassement constaté pendant la passe, ou {@code null}. */
@@ -206,12 +210,21 @@ class BoundedPdfTextStripper extends PDFTextStripper {
     }
 
     /**
-     * Une police directe des ressources : PDFBox, faute de clé de cache, la recharge à
-     * chaque {@code Tf}. Une police indirecte est comptée par {@link #resourceCache()}.
+     * Une police que PDFBox va recharger à ce {@code Tf} : directe (sans clé de cache), ou
+     * indirecte dans des ressources construites sans {@link #resourceCache()} (certaines
+     * ressources de formulaire, de motif ou de police Type3). Une police indirecte de
+     * ressources qui passent par ce cache y est comptée à son chargement.
      */
     void chargeFont(PDResources resources, COSName name) throws IOException {
-        if (resources != null && resources.getCOSObject().getCOSDictionary(COSName.FONT) instanceof COSDictionary fonts
-                && fonts.getItem(name) instanceof COSDictionary font) {
+        if (resources == null
+                || !(resources.getCOSObject().getCOSDictionary(COSName.FONT) instanceof COSDictionary fonts)) {
+            return;
+        }
+        COSBase entry = fonts.getItem(name);
+        if (entry instanceof COSObject indirect && resources.getResourceCache() != resourceCache) {
+            entry = indirect.getObject();
+        }
+        if (entry instanceof COSDictionary font) {
             chargeFontStreams(font, 0);
         }
     }

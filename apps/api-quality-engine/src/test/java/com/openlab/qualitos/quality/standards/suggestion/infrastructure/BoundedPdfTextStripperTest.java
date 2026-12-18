@@ -232,8 +232,8 @@ class BoundedPdfTextStripperTest {
             fonts.setItem(COSName.getPDFName("Composite"), composite);
             COSDictionary dictionary = new COSDictionary();
             dictionary.setItem(COSName.FONT, fonts);
-            PDResources resources = new PDResources(dictionary);
             BoundedPdfTextStripper stripper = new BoundedPdfTextStripper(1_000, 150, Duration.ofMinutes(1));
+            PDResources resources = new PDResources(dictionary, stripper.resourceCache());
 
             stripper.chargeFont(null, COSName.getPDFName("Direct"));
             stripper.chargeFont(new PDResources(), COSName.getPDFName("Direct"));
@@ -251,6 +251,28 @@ class BoundedPdfTextStripperTest {
             assertThat(stripper.exceeded()).isNull();
             assertThatThrownBy(() -> stripper.chargeFont(resources, COSName.getPDFName("Direct")))
                     .as("police directe rechargée à chaque usage")
+                    .isInstanceOf(BoundedPdfTextStripper.LimitExceededException.class);
+        }
+    }
+
+    @Test
+    void une_police_indirecte_de_ressources_hors_du_cache_se_compte_a_chaque_tf() throws IOException {
+        try (PDDocument doc = new PDDocument()) {
+            COSDictionary fonts = new COSDictionary();
+            fonts.setItem(COSName.getPDFName("F1"), new COSObject(fontWithToUnicode(stream(doc, 60))));
+            COSDictionary dictionary = new COSDictionary();
+            dictionary.setItem(COSName.FONT, fonts);
+            // Les ressources d'un formulaire construit sans le cache de comptage.
+            PDFormXObject form = new PDFormXObject(new PDStream(stream(doc, 0)));
+            form.setResources(new PDResources(dictionary));
+            BoundedPdfTextStripper stripper = new BoundedPdfTextStripper(1_000, 150, Duration.ofMinutes(1));
+
+            assertThat(form.getResources().getResourceCache()).isNull();
+            stripper.chargeFont(form.getResources(), COSName.getPDFName("F1"));
+            stripper.chargeFont(form.getResources(), COSName.getPDFName("F1"));
+            assertThat(stripper.exceeded()).isNull();
+            assertThatThrownBy(() -> stripper.chargeFont(form.getResources(), COSName.getPDFName("F1")))
+                    .as("rechargée à chaque Tf, comptée à chaque Tf")
                     .isInstanceOf(BoundedPdfTextStripper.LimitExceededException.class);
         }
     }
