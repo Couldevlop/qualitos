@@ -330,17 +330,27 @@ class ProcedureTest {
     }
 
     @Test
-    void a_requested_pilot_is_kept_as_is_and_requested_others_survive_a_replacement() {
+    void signatory_rows_are_frozen_once_signatures_are_requested_and_after_approval() {
         Procedure p = ProcedureSamples.inSignature(true);
         Signatory other = p.signatories().get(1);
+        List<Procedure.SignatoryDraft> lines = List.of(
+                new Procedure.SignatoryDraft(null, PILOT, "Paul Pilote", "", null, true),
+                new Procedure.SignatoryDraft(other.id(), OTHER, "Odile Autre", "",
+                        ProcedureCatalog.signatoryFunction("AUTRE").orElseThrow(), false),
+                new Procedure.SignatoryDraft(null, CREATOR, "Claire", "",
+                        ProcedureCatalog.signatoryFunction("AUTRE").orElseThrow(), false));
 
-        p.replaceSignatories(List.of(new Procedure.SignatoryDraft(null, OTHER, "Changé", "", null, true),
-                new Procedure.SignatoryDraft(other.id(), OTHER, "Changé", "",
-                        ProcedureCatalog.signatoryFunction("AUTRE").orElseThrow(), false)), NOW);
+        assertThatThrownBy(() -> p.replaceSignatories(lines, LATER))
+                .isInstanceOf(ProcedureStateException.class)
+                .hasMessage("Les signataires ne changent plus une fois les signatures demandées : "
+                        + "demandez une modification.");
 
-        assertThat(p.pilot().accountId()).isEqualTo(PILOT);
+        p.sign(p.pilot().id(), PILOT, "Paul Pilote", true, p.contentHash(), LATER, TODAY);
+        p.sign(other.id(), OTHER, "Odile Autre", true, p.contentHash(), LATER, TODAY);
+        assertThat(p.status()).isEqualTo(ProcedureStatus.APPROUVE);
+        assertThatThrownBy(() -> p.replaceSignatories(lines, LATER)).isInstanceOf(ProcedureStateException.class);
         assertThat(p.signatories()).hasSize(2);
-        assertThat(p.signatories().get(1).displayName()).isEqualTo("Odile Autre");
+        assertThat(p.updatedAt()).isEqualTo(LATER);
     }
 
     @Test

@@ -302,8 +302,17 @@ public final class Procedure {
     /**
      * Remplace les lignes encore modifiables. La première ligne reçue est celle du
      * pilote ; une ligne déjà sollicitée ou signée ne se retire ni ne se modifie.
+     *
+     * @throws ProcedureStateException une fois les signatures demandées ou la procédure
+     *                                 approuvée : la table d'approbation exportée ne change
+     *                                 plus sans une demande de modification, qui ouvre
+     *                                 une nouvelle version et se journalise
      */
     public void replaceSignatories(List<SignatoryDraft> drafts, Instant now) {
+        if (status == ProcedureStatus.SIGNATURE || status == ProcedureStatus.APPROUVE) {
+            throw new ProcedureStateException(
+                    "Les signataires ne changent plus une fois les signatures demandées : demandez une modification.");
+        }
         if (drafts == null || drafts.isEmpty()) {
             throw new ProcedureValidationException("Le pilote est un signataire obligatoire.");
         }
