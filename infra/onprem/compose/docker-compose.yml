@@ -269,6 +269,8 @@ services:
       QOS_AI_ALLOWED_HOSTS: ${QOS_OLLAMA_HOSTNAME}
       QOS_DEV_AUTH: "0"
       QOS_ENV: prod
+      # Pas de recherche web chez un client (ADR 0167), comme le chart on-premise.
+      SEARXNG_URL: ""
       TRUSTED_SERVICE_AZP: api-quality-engine-ai
       NLQ_READONLY_DSN: postgresql://qualitos_nlq_ro:${NLQ_RO_PASSWORD}@postgres:5432/qualitos_quality
     extra_hosts:

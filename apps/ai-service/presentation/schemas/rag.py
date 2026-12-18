@@ -28,6 +28,18 @@ class RagQueryResponseSchema(BaseModel):
     explanation: str
 
 
+class RagRetrieveRequestSchema(BaseModel):
+    """Retrieval only: no provider field, no model is called."""
+
+    question: str = Field(..., min_length=1, max_length=2000)
+    top_k: int = Field(default=5, ge=1, le=20)
+    min_score: float = Field(default=0.5, ge=0.0, le=1.0)
+
+
+class RagRetrieveResponseSchema(BaseModel):
+    documents: list[RagDocumentSchema]
+
+
 class RagSourceSchema(BaseModel):
     """A real document submitted for indexing (ADR 0046).
 

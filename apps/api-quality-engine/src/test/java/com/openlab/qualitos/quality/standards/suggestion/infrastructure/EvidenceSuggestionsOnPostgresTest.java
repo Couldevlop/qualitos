@@ -34,7 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Le registre des suggestions sur un VRAI PostgreSQL, schéma posé par Flyway (V193).
+ * Le registre des suggestions sur un VRAI PostgreSQL, schéma posé par Flyway (V199).
  *
  * <p>Le profil {@code test} bâtit H2 depuis les entités : la migration n'y tourne
  * pas, et ses contrôles ({@code CHECK}, unicité) ne s'y appliquent pas. Ici,

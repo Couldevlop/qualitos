@@ -13,7 +13,7 @@ import { SharedModule } from '../../../../shared/shared.module';
 import { UiModule } from '../../../../shared/ui/ui.module';
 import { DocumentCircuitComponent } from '../../components/document-circuit/document-circuit.component';
 import { DocumentsService } from '../../documents.service';
-import { DocumentFolder, DocumentResponse, DocumentVersionResponse, FileLink } from '../../documents.types';
+import { DocumentFolder, DocumentResponse, DocumentVersionResponse, FileLink, SealedApproval } from '../../documents.types';
 import { DocumentsEditDialogComponent } from '../documents-edit-dialog/documents-edit-dialog.component';
 import { DocumentsRejectDialogComponent } from '../documents-reject-dialog/documents-reject-dialog.component';
 import { DocumentsSubmitDialogComponent } from '../documents-submit-dialog/documents-submit-dialog.component';
@@ -52,8 +52,9 @@ describe('DocumentsDetailComponent — revue et circuit', () => {
 
   beforeEach(async () => {
     svc = jasmine.createSpyObj<DocumentsService>('DocumentsService',
-      ['get', 'approve', 'reject', 'folders', 'processes', 'uploadFile', 'fileLink']);
+      ['get', 'approve', 'reject', 'folders', 'processes', 'uploadFile', 'fileLink', 'sealedApprovals']);
     svc.get.and.returnValue(of(DOC));
+    svc.sealedApprovals.and.returnValue(of([]));
     svc.folders.and.returnValue(of(FOLDERS));
     svc.processes.and.returnValue(of([{ id: 'p1', name: 'Achats', position: 0 }]));
     dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
@@ -292,5 +293,49 @@ describe('DocumentsDetailComponent — revue et circuit', () => {
     expect(component.displayStatus({ ...DOC, status: 'ARCHIVED', displayStatus: undefined })).toBe('ARCHIVED');
     expect(component.displayStatus({ ...DOC, displayStatus: undefined })).toBe('DRAFT');
     expect(component.size(0)).toBe('0 o');
+  });
+
+  describe('approbation scellée dans Nouveau processus (ADR 0168)', () => {
+    const SEALED: SealedApproval = {
+      versionId: 'v1', versionNumber: 1, source: 'procedure', sourceId: 'p1', sourceVersion: '1.0',
+      sealedHash: 'a'.repeat(64), anchorTxRef: 'tx-ancre-1', acceptedAt: '2026-12-18T10:00:00Z',
+      signatories: [
+        { displayName: 'Claire Martin', function: 'Responsable qualité', signedAt: '2026-12-17T09:00:00Z' },
+        { displayName: 'Paul Pilote', function: '', signedAt: '2026-12-17T10:00:00Z' }
+      ]
+    };
+
+    const relire = (): void => {
+      component.ngOnInit();
+      fixture.detectChanges();
+    };
+
+    it('sans preuve, aucune carte', () => {
+      expect(svc.sealedApprovals).toHaveBeenCalledWith('doc-1');
+      expect(hote().querySelector('.sealed-card')).toBeNull();
+    });
+
+    it('montre la mention, les signataires, l\'empreinte et la référence d\'ancrage', () => {
+      svc.sealedApprovals.and.returnValue(of([SEALED]));
+      relire();
+      const carte = hote().querySelector('.sealed-card') as HTMLElement;
+      expect(carte).not.toBeNull();
+      expect(carte.textContent).toContain('Approuvée et scellée dans Nouveau processus');
+      expect(carte.textContent).toContain('v1');
+      expect(carte.textContent).toContain('Claire Martin');
+      expect(carte.textContent).toContain('Responsable qualité');
+      expect(carte.textContent).toContain('Paul Pilote');
+      expect(carte.textContent).toContain('a'.repeat(64));
+      expect(carte.textContent).toContain('tx-ancre-1');
+      expect(carte.querySelectorAll('.sealed-signatories li').length).toBe(2);
+      expect(component.trackBySealedVersion(0, SEALED)).toBe('v1');
+    });
+
+    it('un échec de lecture de la preuve ne masque pas le document', () => {
+      svc.sealedApprovals.and.returnValue(throwError(() => ({ status: 500 })));
+      relire();
+      expect(hote().querySelector('.sealed-card')).toBeNull();
+      expect(hote().querySelector('.versions-card')).not.toBeNull();
+    });
   });
 });

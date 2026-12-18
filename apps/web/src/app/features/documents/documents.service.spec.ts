@@ -26,6 +26,10 @@ describe('DocumentsService (mock mode)', () => {
 
   afterEach(() => { environment.useMockApi = prevMock; });
 
+  it('en démonstration, aucune approbation scellée', (done) => {
+    service.sealedApprovals('doc-1').subscribe(r => { expect(r).toEqual([]); done(); });
+  });
+
   it('lists seeded documents', (done) => {
     service.list().subscribe(page => {
       expect(page.content.length).toBeGreaterThan(0);
@@ -274,6 +278,15 @@ describe('DocumentsService (API réelle)', () => {
   afterEach(() => {
     environment.useMockApi = prevMock;
     http.verify();
+  });
+
+  it('lit les preuves d\'approbation scellée d\'un document', () => {
+    let got: unknown;
+    service.sealedApprovals('doc-1').subscribe(r => got = r);
+    const req = http.expectOne(`${base}/doc-1/sealed-approvals`);
+    expect(req.request.method).toBe('GET');
+    req.flush([{ versionId: 'v1' }]);
+    expect(got).toEqual([{ versionId: 'v1' }]);
   });
 
   it('pagine sans filtre de statut par défaut', () => {

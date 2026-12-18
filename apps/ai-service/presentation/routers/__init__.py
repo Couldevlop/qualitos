@@ -10,6 +10,8 @@ from .anomaly_router import router as anomaly_router
 from .complaint_router import router as complaint_router
 from .transcription_router import router as transcription_router
 from .standards_router import router as standards_router
+from .websearch_router import router as websearch_router
+from .guard_router import router as guard_router
 
 __all__ = [
     "anomaly_router",
@@ -23,4 +25,6 @@ __all__ = [
     "spc_router",
     "transcription_router",
     "standards_router",
+    "websearch_router",
+    "guard_router",
 ]

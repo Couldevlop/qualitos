@@ -57,6 +57,19 @@ prometheus:
 networkPolicy:
   # Default-deny ingress + autorisation intra-namespace (zero-trust §11).
   enabled: true
+  # SearXNG, recherche web à sens unique (ADR 0167) : entrée depuis l'ai-service
+  # seulement, sortie vers le DNS et le web public en 80/443 seulement.
+  searxng:
+    enabled: true
+    port: 8080
+    # Réseaux privés, partagés (CGNAT) et lien-local (métadonnées d'hébergeur) :
+    # jamais joignables depuis SearXNG.
+    deniedCidrs:
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+      - 169.254.0.0/16
+      - 100.64.0.0/10
 
 ingress:
   enabled: true
@@ -188,6 +201,8 @@ services:
       QOS_DEV_AUTH: "0"
       OLLAMA_BASE_URL: http://ollama.qualitos.svc.cluster.local:11434
       QDRANT_URL: http://qdrant.qualitos.svc.cluster.local:6333
+      # Recherche web à sens unique (ADR 0167) : SearXNG du namespace.
+      SEARXNG_URL: http://searxng.qualitos.svc.cluster.local:8080
     resources:
       requests: { cpu: 500m, memory: 1Gi }
       limits: { cpu: "2", memory: 2Gi }

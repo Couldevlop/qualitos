@@ -22,6 +22,7 @@ import {
   DocumentResponse,
   DocumentType,
   DocumentVersionResponse,
+  SealedApproval,
   VersionStatus
 } from '../../documents.types';
 import { DocumentsEditDialogComponent } from '../documents-edit-dialog/documents-edit-dialog.component';
@@ -48,6 +49,8 @@ export class DocumentsDetailComponent implements OnInit {
   uploading: { versionId: string; progress: number } | null = null;
 
   document$!: Observable<DocumentResponse | null>;
+  /** Les versions approuvées et scellées dans « Nouveau processus », avec leur preuve. */
+  sealed$!: Observable<SealedApproval[]>;
   private readonly loadingState$ = new BehaviorSubject<boolean>(false);
   readonly loading$ = deferredView(this.loadingState$);
   private readonly errorState$ = new BehaviorSubject<string | null>(null);
@@ -90,6 +93,19 @@ export class DocumentsDetailComponent implements OnInit {
             }),
             tap(() => this.loadingState$.next(false))
           ))
+        );
+      }),
+      shareReplay({ bufferSize: 1, refCount: true })
+    );
+    // La preuve est un complément : son absence ou son échec ne masque pas le document.
+    this.sealed$ = this.route.paramMap.pipe(
+      switchMap(p => {
+        const id = p.get('id') ?? '';
+        if (!UUID_REGEX.test(id) && !id.startsWith('doc-')) {
+          return of([] as SealedApproval[]);
+        }
+        return this.refresh$.pipe(
+          switchMap(() => this.svc.sealedApprovals(id).pipe(catchError(() => of([] as SealedApproval[]))))
         );
       }),
       shareReplay({ bufferSize: 1, refCount: true })
@@ -192,6 +208,10 @@ export class DocumentsDetailComponent implements OnInit {
       .filter(v => (v.status === 'APPROVED' || v.status === 'PUBLISHED') && !!v.signatories?.length)
       .reduce<DocumentVersionResponse | null>((last, v) => !last || v.versionNumber > last.versionNumber ? v : last, null);
     return signed ? [...open, signed] : open;
+  }
+
+  trackBySealedVersion(_i: number, s: SealedApproval): string {
+    return s.versionId;
   }
 
   trackById(_i: number, v: DocumentVersionResponse): string {

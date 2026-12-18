@@ -35,6 +35,7 @@ class SigningContextsResolveTest {
     @ValueSource(strings = {
             "eightd-report",   // EightDSealAdapter        — rapport 8D émis
             "control-plan",    // ControlPlanSealAdapter   — plan de surveillance approuvé
+            "procedure",       // ProcedureContextAdapters.Seal — procédure approuvée
             "certificate",     // AcademyCertificateService
             "blockchain-block",// SignedAnchorAdapter
             "dashboard",       // DashboardLayoutService
@@ -55,7 +56,7 @@ class SigningContextsResolveTest {
         // Un 8D remis a un client automobile, un plan de surveillance approuve :
         // tous deux restent opposables des annees. Le jour ou la courbe
         // classique cedera, le post-quantique tiendra encore.
-        for (String contexte : new String[] {"eightd-report", "control-plan"}) {
+        for (String contexte : new String[] {"eightd-report", "control-plan", "procedure"}) {
             assertThat(suites.resolveFor(contexte).orElseThrow().hybridSignature())
                     .withFailMessage("« %s » doit etre signe en hybride", contexte)
                     .isNotNull();

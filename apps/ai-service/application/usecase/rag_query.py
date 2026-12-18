@@ -1,4 +1,13 @@
-﻿"""Use case: RAG query over the tenant's quality corpus."""
+﻿"""Use case: RAG query over the tenant's quality corpus.
+
+Two entry points share the same retrieval:
+
+* `execute` retrieves, then has the tenant's model write a grounded answer;
+* `retrieve` stops after retrieval and returns the passages. No provider is
+  called: a caller that only needs the passages (the procedure drafting,
+  which grounds its OWN prompt with them) must not ship the context to a
+  model a second time for an answer it would throw away (§18.2 #4).
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -9,7 +18,7 @@ from domain.model.completion import (
     ProviderName,
 )
 from domain.model.errors import PromptInjectionError
-from domain.model.rag import RagQuery, RagResult
+from domain.model.rag import RagDocument, RagQuery, RagResult
 from domain.model.tenant import UserContext
 from domain.port.ai_provider import AIProvider
 from domain.port.embedder import Embedder
@@ -42,6 +51,24 @@ class RagQueryResult:
     confidence: Confidence
 
 
+#: Characters of a retrieved fragment returned as its excerpt.
+RETRIEVE_EXCERPT_CHARS = 200
+
+
+@dataclass(frozen=True, slots=True)
+class RagRetrieveRequest:
+    question: str
+    top_k: int = 5
+    min_score: float = 0.5
+
+
+@dataclass(frozen=True, slots=True)
+class RetrievedPassage:
+    document_id: str
+    score: float
+    excerpt: str
+
+
 class RagQueryUseCase:
     """RAG over a tenant-scoped vector collection."""
 
@@ -61,20 +88,43 @@ class RagQueryUseCase:
         self._injection = injection_filter
         self._audit = audit_logger
 
-    def execute(self, user: UserContext, req: RagQueryRequest) -> RagQueryResult:
-        injection = self._injection.scan(req.question)
+    def retrieve(
+        self, user: UserContext, req: RagRetrieveRequest
+    ) -> tuple[RetrievedPassage, ...]:
+        """Retrieval only: the passages of the tenant's corpus, no model call.
+
+        Excerpts are redacted again on the way out: the corpus is redacted at
+        ingestion, this only guards fragments indexed before that rule.
+        """
+        _, hits = self._search(user, req.question, req.top_k, req.min_score)
+        out: list[RetrievedPassage] = []
+        for doc, score in hits:
+            excerpt = self._pii.redact(doc.content[:RETRIEVE_EXCERPT_CHARS]).redacted_text
+            out.append(
+                RetrievedPassage(
+                    document_id=doc.document_id,
+                    score=score,
+                    excerpt=excerpt[:RETRIEVE_EXCERPT_CHARS],
+                )
+            )
+        return tuple(out)
+
+    def _search(
+        self, user: UserContext, question: str, top_k: int, min_score: float
+    ) -> tuple[str, list[tuple[RagDocument, float]]]:
+        injection = self._injection.scan(question)
         if injection.suspicious:
             raise PromptInjectionError(
                 f"Prompt-injection suspected (score={injection.score:.2f})"
             )
 
-        sanitized = self._pii.redact(req.question).redacted_text
+        sanitized = self._pii.redact(question).redacted_text
 
         query = RagQuery(
             question=sanitized,
             tenant=user.tenant,
-            top_k=req.top_k,
-            min_score=req.min_score,
+            top_k=top_k,
+            min_score=min_score,
         )
 
         embedding = self._embedder.embed([sanitized])[0]
@@ -84,6 +134,10 @@ class RagQueryUseCase:
             top_k=query.top_k,
             min_score=query.min_score,
         )
+        return sanitized, hits
+
+    def execute(self, user: UserContext, req: RagQueryRequest) -> RagQueryResult:
+        sanitized, hits = self._search(user, req.question, req.top_k, req.min_score)
 
         if not hits:
             empty = RagResult(

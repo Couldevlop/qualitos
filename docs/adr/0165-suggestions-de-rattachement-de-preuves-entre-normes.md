@@ -3,7 +3,7 @@
 - **Statut** : Proposé
 - **Date** : 2026-12-18
 - **Portée** : `api-quality-engine`, module `standards.suggestion` (domaine, application,
-  infrastructure, web ; migration V193, table `standard_evidence_suggestions`) ;
+  infrastructure, web ; migration V199, table `standard_evidence_suggestions`) ;
   `apps/web` (écran `/standards-suggestions`, choix du document de la GED dans le
   formulaire de liaison de preuve de la fiche d'adoption, entrée *Opérations ›
   Suggestions de preuves*)

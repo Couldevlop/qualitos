@@ -15296,6 +15296,26 @@ Datos de contacto profesionales</target>
         <source>Annuler les modifications</source>
         <target state="translated">Descartar cambios</target>
       </trans-unit>
+      <trans-unit id="documents.detail.sealed-title" datatype="html">
+        <source>Approbation scellée</source>
+        <target state="translated">Aprobación sellada</target>
+      </trans-unit>
+      <trans-unit id="documents.detail.sealed-by-procedure" datatype="html">
+        <source>Approuvée et scellée dans Nouveau processus</source>
+        <target state="translated">Aprobada y sellada en Nuevo proceso</target>
+      </trans-unit>
+      <trans-unit id="documents.detail.sealed-signatories" datatype="html">
+        <source>Signataires</source>
+        <target state="translated">Firmantes</target>
+      </trans-unit>
+      <trans-unit id="documents.detail.sealed-hash" datatype="html">
+        <source>Empreinte SHA-256</source>
+        <target state="translated">Huella SHA-256</target>
+      </trans-unit>
+      <trans-unit id="documents.detail.sealed-anchor" datatype="html">
+        <source>Référence d'ancrage</source>
+        <target state="translated">Referencia de anclaje</target>
+      </trans-unit>
       <trans-unit id="documents.signatory.label" datatype="html">
         <source>Signataire <x id="position"/></source>
         <target state="translated">Firmante <x id="position"/></target>
@@ -27977,6 +27997,796 @@ historial de 12 meses</target>
       <trans-unit id="dmaic.res.pokayoke-tooltip" datatype="html">
         <source>Inscrire cette action comme détrompeur réutilisable, et la déployer sur ce projet</source>
         <target state="translated">Inscribir esta acción como dispositivo antierror reutilizable y desplegarla en este proyecto</target>
+      </trans-unit>
+      <trans-unit id="nav.nouvelle-procedure" datatype="html">
+        <source>Nouveau processus</source>
+        <target state="translated">Nuevo proceso</target>
+      </trans-unit>
+      <trans-unit id="procia.home.title" datatype="html">
+        <source>Nouveau processus</source>
+        <target state="translated">Nuevo proceso</target>
+      </trans-unit>
+      <trans-unit id="procia.home.generate" datatype="html">
+        <source>Générer un nouveau processus</source>
+        <target state="translated">Generar un nuevo proceso</target>
+      </trans-unit>
+      <trans-unit id="procia.home.list-title" datatype="html">
+        <source>Procédures en cours</source>
+        <target state="translated">Procedimientos en curso</target>
+      </trans-unit>
+      <trans-unit id="procia.home.loading" datatype="html">
+        <source>Chargement…</source>
+        <target state="translated">Cargando…</target>
+      </trans-unit>
+      <trans-unit id="procia.home.empty" datatype="html">
+        <source>Aucune procédure pour le moment.</source>
+        <target state="translated">Ningún procedimiento por ahora.</target>
+      </trans-unit>
+      <trans-unit id="procia.home.col-title" datatype="html">
+        <source>Titre</source>
+        <target state="translated">Título</target>
+      </trans-unit>
+      <trans-unit id="procia.home.col-action" datatype="html">
+        <source>Action</source>
+        <target state="translated">Acción</target>
+      </trans-unit>
+      <trans-unit id="procia.home.open" datatype="html">
+        <source>Ouvrir</source>
+        <target state="translated">Abrir</target>
+      </trans-unit>
+      <trans-unit id="procia.home.load-failed" datatype="html">
+        <source>La liste des procédures n’a pas pu être chargée.</source>
+        <target state="translated">No se pudo cargar la lista de procedimientos.</target>
+      </trans-unit>
+      <trans-unit id="procia.window.title" datatype="html">
+        <source>Nouvelle procédure</source>
+        <target state="translated">Nuevo procedimiento</target>
+      </trans-unit>
+      <trans-unit id="procia.window.subtitle" datatype="html">
+        <source>Choisissez vos critères : l’IA rédige le document, vous validez puis faites signer.</source>
+        <target state="translated">Elija sus criterios: la IA redacta el documento, usted lo valida y lo hace firmar.</target>
+      </trans-unit>
+      <trans-unit id="procia.window.close" datatype="html">
+        <source>Fermer</source>
+        <target state="translated">Cerrar</target>
+      </trans-unit>
+      <trans-unit id="procia.window.not-found" datatype="html">
+        <source>Procédure introuvable.</source>
+        <target state="translated">Procedimiento no encontrado.</target>
+      </trans-unit>
+      <trans-unit id="procia.mode.ai" datatype="html">
+        <source>IA</source>
+        <target state="translated">IA</target>
+      </trans-unit>
+      <trans-unit id="procia.mode.local" datatype="html">
+        <source>Modèle local</source>
+        <target state="translated">Modelo local</target>
+      </trans-unit>
+      <trans-unit id="procia.form.organisation" datatype="html">
+        <source>Organisation</source>
+        <target state="translated">Organización</target>
+      </trans-unit>
+      <trans-unit id="procia.form.organisation-ph" datatype="html">
+        <source>Nom de votre entreprise</source>
+        <target state="translated">Nombre de su empresa</target>
+      </trans-unit>
+      <trans-unit id="procia.form.redacteur" datatype="html">
+        <source>Créateur (rédacteur)</source>
+        <target state="translated">Creador (redactor)</target>
+      </trans-unit>
+      <trans-unit id="procia.form.pilot" datatype="html">
+        <source>Fonction du pilote</source>
+        <target state="translated">Función del piloto</target>
+      </trans-unit>
+      <trans-unit id="procia.form.category" datatype="html">
+        <source>Catégorie</source>
+        <target state="translated">Categoría</target>
+      </trans-unit>
+      <trans-unit id="procia.form.category-choose" datatype="html">
+        <source>— Choisir une catégorie —</source>
+        <target state="translated">— Elegir una categoría —</target>
+      </trans-unit>
+      <trans-unit id="procia.form.subcategory" datatype="html">
+        <source>Sous-catégorie</source>
+        <target state="translated">Subcategoría</target>
+      </trans-unit>
+      <trans-unit id="procia.form.sub-choose" datatype="html">
+        <source>— Choisir une sous-catégorie —</source>
+        <target state="translated">— Elegir una subcategoría —</target>
+      </trans-unit>
+      <trans-unit id="procia.form.sub-first" datatype="html">
+        <source>— Choisissez d’abord une catégorie —</source>
+        <target state="translated">— Elija primero una categoría —</target>
+      </trans-unit>
+      <trans-unit id="procia.form.type" datatype="html">
+        <source>Type</source>
+        <target state="translated">Tipo</target>
+      </trans-unit>
+      <trans-unit id="procia.form.detail" datatype="html">
+        <source>Détail</source>
+        <target state="translated">Detalle</target>
+      </trans-unit>
+      <trans-unit id="procia.form.sector" datatype="html">
+        <source>Secteur</source>
+        <target state="translated">Sector</target>
+      </trans-unit>
+      <trans-unit id="procia.form.referentials" datatype="html">
+        <source>Référentiels</source>
+        <target state="translated">Referenciales</target>
+      </trans-unit>
+      <trans-unit id="procia.form.context" datatype="html">
+        <source>Contexte (facultatif)</source>
+        <target state="translated">Contexto (opcional)</target>
+      </trans-unit>
+      <trans-unit id="procia.form.context-ph" datatype="html">
+        <source>Ex. : 2 lignes d’assemblage, 3 équipes, réclamations clients en hausse…</source>
+        <target state="translated">Ej.: 2 líneas de montaje, 3 equipos, reclamaciones de clientes en aumento…</target>
+      </trans-unit>
+      <trans-unit id="procia.form.generate" datatype="html">
+        <source>Générer la procédure avec l’IA</source>
+        <target state="translated">Generar el procedimiento con la IA</target>
+      </trans-unit>
+      <trans-unit id="procia.form.hint-required" datatype="html">
+        <source>Catégorie et sous-catégorie sont obligatoires.</source>
+        <target state="translated">La categoría y la subcategoría son obligatorias.</target>
+      </trans-unit>
+      <trans-unit id="procia.form.hint-draft" datatype="html">
+        <source>L’IA propose, vous décidez : le résultat est un brouillon.</source>
+        <target state="translated">La IA propone, usted decide: el resultado es un borrador.</target>
+      </trans-unit>
+      <trans-unit id="procia.form.options-failed" datatype="html">
+        <source>Les listes de critères n’ont pas pu être chargées.</source>
+        <target state="translated">No se pudieron cargar las listas de criterios.</target>
+      </trans-unit>
+      <trans-unit id="procia.empty.title" datatype="html">
+        <source>Votre procédure apparaîtra ici</source>
+        <target state="translated">Su procedimiento aparecerá aquí</target>
+      </trans-unit>
+      <trans-unit id="procia.empty.line1" datatype="html">
+        <source>Un document complet : texte, tableaux, logigramme, organigramme, diagramme tortue.</source>
+        <target state="translated">Un documento completo: texto, tablas, diagrama de flujo, organigrama, diagrama de tortuga.</target>
+      </trans-unit>
+      <trans-unit id="procia.empty.line2" datatype="html">
+        <source>Puis validation, modification, export Word ou PDF, signatures.</source>
+        <target state="translated">Luego validación, modificación, exportación Word o PDF, firmas.</target>
+      </trans-unit>
+      <trans-unit id="procia.load.ai" datatype="html">
+        <source>L’IA rédige votre procédure…</source>
+        <target state="translated">La IA está redactando su procedimiento…</target>
+      </trans-unit>
+      <trans-unit id="procia.load.local" datatype="html">
+        <source>Préparation du modèle…</source>
+        <target state="translated">Preparando el modelo…</target>
+      </trans-unit>
+      <trans-unit id="procia.load.opening" datatype="html">
+        <source>Chargement de la procédure…</source>
+        <target state="translated">Cargando el procedimiento…</target>
+      </trans-unit>
+      <trans-unit id="procia.load.cancel" datatype="html">
+        <source>Annuler</source>
+        <target state="translated">Cancelar</target>
+      </trans-unit>
+      <trans-unit id="procia.error.unknown" datatype="html">
+        <source>Erreur inconnue.</source>
+        <target state="translated">Error desconocido.</target>
+      </trans-unit>
+      <trans-unit id="procia.error.cancelled" datatype="html">
+        <source>Génération annulée.</source>
+        <target state="translated">Generación cancelada.</target>
+      </trans-unit>
+      <trans-unit id="procia.error.use-local" datatype="html">
+        <source>Utiliser le modèle local à la place</source>
+        <target state="translated">Usar el modelo local en su lugar</target>
+      </trans-unit>
+      <trans-unit id="procia.solo.text" datatype="html">
+        <source>Aperçu du document seul. Pour un PDF à imprimer : bouton « Export PDF » de l’édition.</source>
+        <target state="translated">Vista previa del documento solo. Para un PDF imprimible: botón «Exportar PDF» de la edición.</target>
+      </trans-unit>
+      <trans-unit id="procia.solo.back" datatype="html">
+        <source>Retour à l’édition</source>
+        <target state="translated">Volver a la edición</target>
+      </trans-unit>
+      <trans-unit id="procia.bar.validate" datatype="html">
+        <source>Valider le brouillon</source>
+        <target state="translated">Validar el borrador</target>
+      </trans-unit>
+      <trans-unit id="procia.bar.to-signatures" datatype="html">
+        <source>Aller aux signatures ↓</source>
+        <target state="translated">Ir a las firmas ↓</target>
+      </trans-unit>
+      <trans-unit id="procia.bar.request-change" datatype="html">
+        <source>Demander une modification</source>
+        <target state="translated">Solicitar una modificación</target>
+      </trans-unit>
+      <trans-unit id="procia.bar.add-section" datatype="html">
+        <source>+ Ajouter une section</source>
+        <target state="translated">+ Añadir una sección</target>
+      </trans-unit>
+      <trans-unit id="procia.bar.export-word" datatype="html">
+        <source>Export Word</source>
+        <target state="translated">Exportar Word</target>
+      </trans-unit>
+      <trans-unit id="procia.bar.export-pdf" datatype="html">
+        <source>Export PDF</source>
+        <target state="translated">Exportar PDF</target>
+      </trans-unit>
+      <trans-unit id="procia.bar.copy-word" datatype="html">
+        <source>Copier pour Word</source>
+        <target state="translated">Copiar para Word</target>
+      </trans-unit>
+      <trans-unit id="procia.bar.preview" datatype="html">
+        <source>Aperçu / impression</source>
+        <target state="translated">Vista previa / impresión</target>
+      </trans-unit>
+      <trans-unit id="procia.bar.copy-text" datatype="html">
+        <source>Copier le texte</source>
+        <target state="translated">Copiar el texto</target>
+      </trans-unit>
+      <trans-unit id="procia.bar.publish" datatype="html">
+        <source>Valider et créer le processus</source>
+        <target state="translated">Validar y crear el proceso</target>
+      </trans-unit>
+      <trans-unit id="procia.common.close" datatype="html">
+        <source>Fermer</source>
+        <target state="translated">Cerrar</target>
+      </trans-unit>
+      <trans-unit id="procia.common.cancel" datatype="html">
+        <source>Annuler</source>
+        <target state="translated">Cancelar</target>
+      </trans-unit>
+      <trans-unit id="procia.common.undo" datatype="html">
+        <source>Annuler</source>
+        <target state="translated">Deshacer</target>
+      </trans-unit>
+      <trans-unit id="procia.common.retry" datatype="html">
+        <source>Réessayer</source>
+        <target state="translated">Reintentar</target>
+      </trans-unit>
+      <trans-unit id="procia.modif.placeholder" datatype="html">
+        <source>Décrivez ce qui doit changer (le créateur sera notifié par e-mail).</source>
+        <target state="translated">Describa qué debe cambiar (se notificará al creador por correo electrónico).</target>
+      </trans-unit>
+      <trans-unit id="procia.modif.aria" datatype="html">
+        <source>Demande de modification</source>
+        <target state="translated">Solicitud de modificación</target>
+      </trans-unit>
+      <trans-unit id="procia.modif.submit" datatype="html">
+        <source>Enregistrer la demande</source>
+        <target state="translated">Registrar la solicitud</target>
+      </trans-unit>
+      <trans-unit id="procia.add.aria" datatype="html">
+        <source>Section à ajouter</source>
+        <target state="translated">Sección a añadir</target>
+      </trans-unit>
+      <trans-unit id="procia.add.other" datatype="html">
+        <source>Autre section (je la décris)</source>
+        <target state="translated">Otra sección (la describo)</target>
+      </trans-unit>
+      <trans-unit id="procia.add.description" datatype="html">
+        <source>Décrivez la section souhaitée…</source>
+        <target state="translated">Describa la sección deseada…</target>
+      </trans-unit>
+      <trans-unit id="procia.add.description-aria" datatype="html">
+        <source>Description de la section</source>
+        <target state="translated">Descripción de la sección</target>
+      </trans-unit>
+      <trans-unit id="procia.add.ai" datatype="html">
+        <source>Générer la section avec l’IA</source>
+        <target state="translated">Generar la sección con la IA</target>
+      </trans-unit>
+      <trans-unit id="procia.add.empty" datatype="html">
+        <source>Ajouter une section vide</source>
+        <target state="translated">Añadir una sección vacía</target>
+      </trans-unit>
+      <trans-unit id="procia.add.busy" datatype="html">
+        <source>L’IA rédige…</source>
+        <target state="translated">La IA está redactando…</target>
+      </trans-unit>
+      <trans-unit id="procia.add.default-name" datatype="html">
+        <source>Nouvelle section</source>
+        <target state="translated">Nueva sección</target>
+      </trans-unit>
+      <trans-unit id="procia.ai-edit.placeholder" datatype="html">
+        <source>Que faut-il changer ? Ex. : « reformule plus simplement », « ajoute une colonne Délai », « ajoute 2 risques », « ajoute une étape de validation client »…</source>
+        <target state="translated">¿Qué hay que cambiar? Ej.: «reformula de forma más sencilla», «añade una columna Plazo», «añade 2 riesgos», «añade una etapa de validación del cliente»…</target>
+      </trans-unit>
+      <trans-unit id="procia.ai-edit.aria" datatype="html">
+        <source>Instruction de modification</source>
+        <target state="translated">Instrucción de modificación</target>
+      </trans-unit>
+      <trans-unit id="procia.ai-edit.apply" datatype="html">
+        <source>Appliquer avec l’IA</source>
+        <target state="translated">Aplicar con la IA</target>
+      </trans-unit>
+      <trans-unit id="procia.ai-edit.busy" datatype="html">
+        <source>L’IA modifie…</source>
+        <target state="translated">La IA está modificando…</target>
+      </trans-unit>
+      <trans-unit id="procia.export.fallback-title" datatype="html">
+        <source>L’export <x id="kind"/> direct n’a pas abouti : <x id="why"/>.</source>
+        <target state="translated">La exportación <x id="kind"/> directa no se completó: <x id="why"/>.</target>
+      </trans-unit>
+      <trans-unit id="procia.export.fallback-text" datatype="html">
+        <source>Solutions équivalentes, disponibles dès le brouillon : « Copier pour Word » colle le document mis en forme dans Word, où vous pouvez le modifier ; « Aperçu / impression » affiche le document seul, que vous pouvez imprimer ou enregistrer en PDF depuis le navigateur.</source>
+        <target state="translated">Soluciones equivalentes, disponibles desde el borrador: «Copiar para Word» pega el documento con formato en Word, donde puede modificarlo; «Vista previa / impresión» muestra el documento solo, que puede imprimir o guardar en PDF desde el navegador.</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.local-note" datatype="html">
+        <source>Modèle local générique : l’IA n’est pas disponible dans cette vue. Cliquez dans un texte pour l’adapter à la main.</source>
+        <target state="translated">Modelo local genérico: la IA no está disponible en esta vista. Haga clic en un texto para adaptarlo a mano.</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.meta" datatype="html">
+        <source>Version <x id="version"/> · <x id="status"/> · empreinte SHA-256 <x id="hash"/> · les textes du document sont modifiables en cliquant dessus</source>
+        <target state="translated">Versión <x id="version"/> · <x id="status"/> · huella SHA-256 <x id="hash"/> · los textos del documento se pueden modificar haciendo clic en ellos</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.kind" datatype="html">
+        <source>PROCÉDURE</source>
+        <target state="translated">PROCEDIMIENTO</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.code" datatype="html">
+        <source>Code</source>
+        <target state="translated">Código</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.col-version" datatype="html">
+        <source>Version</source>
+        <target state="translated">Versión</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.application" datatype="html">
+        <source>Application</source>
+        <target state="translated">Aplicación</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.status" datatype="html">
+        <source>Statut</source>
+        <target state="translated">Estado</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.pilot" datatype="html">
+        <source>Pilote</source>
+        <target state="translated">Piloto</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.redacteur" datatype="html">
+        <source>Rédacteur</source>
+        <target state="translated">Redactor</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.organisation" datatype="html">
+        <source>Organisation</source>
+        <target state="translated">Organización</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.ai-edit" datatype="html">
+        <source>Modifier avec l’IA</source>
+        <target state="translated">Modificar con la IA</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.ai-unavailable" datatype="html">
+        <source>IA indisponible dans cette vue : modifiez directement le texte</source>
+        <target state="translated">IA no disponible en esta vista: modifique directamente el texto</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.delete" datatype="html">
+        <source>Supprimer</source>
+        <target state="translated">Eliminar</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.trigger" datatype="html">
+        <source>Déclencheur : </source>
+        <target state="translated">Desencadenante: </target>
+      </trans-unit>
+      <trans-unit id="procia.doc.decision" datatype="html">
+        <source>Décision : en cas de réponse négative, retour à l’étape <x id="step"/>.</source>
+        <target state="translated">Decisión: en caso de respuesta negativa, volver a la etapa <x id="step"/>.</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.criticality" datatype="html">
+        <source>Criticité</source>
+        <target state="translated">Criticidad</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.col-no" datatype="html">
+        <source>N°</source>
+        <target state="translated">N.º</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.col-activity" datatype="html">
+        <source>Activité</source>
+        <target state="translated">Actividad</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.col-owner" datatype="html">
+        <source>Responsable</source>
+        <target state="translated">Responsable</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.col-input" datatype="html">
+        <source>Entrée</source>
+        <target state="translated">Entrada</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.col-output" datatype="html">
+        <source>Sortie</source>
+        <target state="translated">Salida</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.col-record" datatype="html">
+        <source>Enregistrement</source>
+        <target state="translated">Registro</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.col-date" datatype="html">
+        <source>Date</source>
+        <target state="translated">Fecha</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.col-nature" datatype="html">
+        <source>Nature de la modification</source>
+        <target state="translated">Naturaleza de la modificación</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.col-author" datatype="html">
+        <source>Auteur</source>
+        <target state="translated">Autor</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.col-function" datatype="html">
+        <source>Fonction</source>
+        <target state="translated">Función</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.col-name" datatype="html">
+        <source>Nom</source>
+        <target state="translated">Nombre</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.col-state" datatype="html">
+        <source>État</source>
+        <target state="translated">Estado</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.col-when" datatype="html">
+        <source>Date et empreinte</source>
+        <target state="translated">Fecha y huella</target>
+      </trans-unit>
+      <trans-unit id="procia.doc.procedure-prefix" datatype="html">
+        <source>Procédure : </source>
+        <target state="translated">Procedimiento: </target>
+      </trans-unit>
+      <trans-unit id="procia.doc.hash-line" datatype="html">
+        <source>Empreinte SHA-256 du contenu : </source>
+        <target state="translated">Huella SHA-256 del contenido: </target>
+      </trans-unit>
+      <trans-unit id="procia.doc.raster-failed" datatype="html">
+        <source>Rendu d’un schéma impossible.</source>
+        <target state="translated">No se pudo representar un diagrama.</target>
+      </trans-unit>
+      <trans-unit id="procia.status.brouillon" datatype="html">
+        <source>Brouillon</source>
+        <target state="translated">Borrador</target>
+      </trans-unit>
+      <trans-unit id="procia.status.modif" datatype="html">
+        <source>Modification demandée</source>
+        <target state="translated">Modificación solicitada</target>
+      </trans-unit>
+      <trans-unit id="procia.status.valide" datatype="html">
+        <source>Validé · prêt pour signature</source>
+        <target state="translated">Validado · listo para firma</target>
+      </trans-unit>
+      <trans-unit id="procia.status.signature" datatype="html">
+        <source>En signature</source>
+        <target state="translated">En firma</target>
+      </trans-unit>
+      <trans-unit id="procia.status.approuve" datatype="html">
+        <source>Approuvé</source>
+        <target state="translated">Aprobado</target>
+      </trans-unit>
+      <trans-unit id="procia.svg.trigger" datatype="html">
+        <source>Déclencheur</source>
+        <target state="translated">Desencadenante</target>
+      </trans-unit>
+      <trans-unit id="procia.svg.end" datatype="html">
+        <source>Fin du processus</source>
+        <target state="translated">Fin del proceso</target>
+      </trans-unit>
+      <trans-unit id="procia.svg.yes" datatype="html">
+        <source>Oui</source>
+        <target state="translated">Sí</target>
+      </trans-unit>
+      <trans-unit id="procia.svg.no" datatype="html">
+        <source>Non</source>
+        <target state="translated">No</target>
+      </trans-unit>
+      <trans-unit id="procia.svg.pilot" datatype="html">
+        <source>Pilote du processus</source>
+        <target state="translated">Piloto del proceso</target>
+      </trans-unit>
+      <trans-unit id="procia.svg.resources" datatype="html">
+        <source>Ressources (avec quoi ?)</source>
+        <target state="translated">Recursos (¿con qué?)</target>
+      </trans-unit>
+      <trans-unit id="procia.svg.methods" datatype="html">
+        <source>Méthodes et documents (comment ?)</source>
+        <target state="translated">Métodos y documentos (¿cómo?)</target>
+      </trans-unit>
+      <trans-unit id="procia.svg.skills" datatype="html">
+        <source>Compétences (avec qui ?)</source>
+        <target state="translated">Competencias (¿con quién?)</target>
+      </trans-unit>
+      <trans-unit id="procia.svg.inputs" datatype="html">
+        <source>Entrées</source>
+        <target state="translated">Entradas</target>
+      </trans-unit>
+      <trans-unit id="procia.svg.outputs" datatype="html">
+        <source>Sorties</source>
+        <target state="translated">Salidas</target>
+      </trans-unit>
+      <trans-unit id="procia.svg.process" datatype="html">
+        <source>PROCESSUS</source>
+        <target state="translated">PROCESO</target>
+      </trans-unit>
+      <trans-unit id="procia.svg.indicators" datatype="html">
+        <source>Indicateurs de pilotage (quoi mesurer ?)</source>
+        <target state="translated">Indicadores de pilotaje (¿qué medir?)</target>
+      </trans-unit>
+      <trans-unit id="procia.notes.title" datatype="html">
+        <source>Notes de l’IA à l’attention du relecteur (non incluses dans le document)</source>
+        <target state="translated">Notas de la IA para el revisor (no incluidas en el documento)</target>
+      </trans-unit>
+      <trans-unit id="procia.sources.title" datatype="html">
+        <source>Sources utilisées par l’IA</source>
+        <target state="translated">Fuentes utilizadas por la IA</target>
+      </trans-unit>
+      <trans-unit id="procia.sources.ged" datatype="html">
+        <source>GED</source>
+        <target state="translated">GED</target>
+      </trans-unit>
+      <trans-unit id="procia.sources.norm" datatype="html">
+        <source>Norme</source>
+        <target state="translated">Norma</target>
+      </trans-unit>
+      <trans-unit id="procia.sources.web" datatype="html">
+        <source>Web</source>
+        <target state="translated">Web</target>
+      </trans-unit>
+      <trans-unit id="procia.journal.title" datatype="html">
+        <source>Journal d’audit (<x id="count"/>)</source>
+        <target state="translated">Registro de auditoría (<x id="count"/>)</target>
+      </trans-unit>
+      <trans-unit id="procia.motif.text" datatype="html">
+        <source>texte modifié</source>
+        <target state="translated">texto modificado</target>
+      </trans-unit>
+      <trans-unit id="procia.motif.deleted" datatype="html">
+        <source>section supprimée : <x id="title"/></source>
+        <target state="translated">sección eliminada: <x id="title"/></target>
+      </trans-unit>
+      <trans-unit id="procia.motif.restored" datatype="html">
+        <source>suppression annulée : <x id="title"/></source>
+        <target state="translated">eliminación deshecha: <x id="title"/></target>
+      </trans-unit>
+      <trans-unit id="procia.edit.save-failed" datatype="html">
+        <source>La modification n’a pas pu être enregistrée.</source>
+        <target state="translated">No se pudo guardar la modificación.</target>
+      </trans-unit>
+      <trans-unit id="procia.toast.deleted" datatype="html">
+        <source>Section « <x id="title"/> » supprimée.</source>
+        <target state="translated">Sección «<x id="title"/>» eliminada.</target>
+      </trans-unit>
+      <trans-unit id="procia.toast.section-edited" datatype="html">
+        <source>Section modifiée.</source>
+        <target state="translated">Sección modificada.</target>
+      </trans-unit>
+      <trans-unit id="procia.toast.section-added" datatype="html">
+        <source>Section « <x id="name"/> » ajoutée avant l’historique.</source>
+        <target state="translated">Sección «<x id="name"/>» añadida antes del historial.</target>
+      </trans-unit>
+      <trans-unit id="procia.toast.validated" datatype="html">
+        <source>Brouillon validé. Vous pouvez demander les signatures.</source>
+        <target state="translated">Borrador validado. Puede solicitar las firmas.</target>
+      </trans-unit>
+      <trans-unit id="procia.toast.modif" datatype="html">
+        <source>Demande enregistrée, statut « Modification demandée ».</source>
+        <target state="translated">Solicitud registrada, estado «Modificación solicitada».</target>
+      </trans-unit>
+      <trans-unit id="procia.toast.export-start" datatype="html">
+        <source>Préparation de l’export <x id="kind"/>…</source>
+        <target state="translated">Preparando la exportación <x id="kind"/>…</target>
+      </trans-unit>
+      <trans-unit id="procia.toast.export-ready" datatype="html">
+        <source>Export prêt : <x id="name"/></source>
+        <target state="translated">Exportación lista: <x id="name"/></target>
+      </trans-unit>
+      <trans-unit id="procia.toast.export-failed" datatype="html">
+        <source>Export direct impossible : voir les solutions proposées.</source>
+        <target state="translated">Exportación directa imposible: vea las soluciones propuestas.</target>
+      </trans-unit>
+      <trans-unit id="procia.toast.text-copied" datatype="html">
+        <source>Texte du document copié.</source>
+        <target state="translated">Texto del documento copiado.</target>
+      </trans-unit>
+      <trans-unit id="procia.toast.copy-failed" datatype="html">
+        <source>Copie impossible dans cette vue.</source>
+        <target state="translated">Copia imposible en esta vista.</target>
+      </trans-unit>
+      <trans-unit id="procia.toast.preparing" datatype="html">
+        <source>Préparation du document…</source>
+        <target state="translated">Preparando el documento…</target>
+      </trans-unit>
+      <trans-unit id="procia.toast.word-copied" datatype="html">
+        <source>Document copié : collez-le dans Word (Ctrl+V), tableaux et schémas inclus.</source>
+        <target state="translated">Documento copiado: péguelo en Word (Ctrl+V), tablas y diagramas incluidos.</target>
+      </trans-unit>
+      <trans-unit id="procia.toast.word-failed" datatype="html">
+        <source>Copie impossible (<x id="why"/>). L’aperçu s’ouvre : sélectionnez tout (Ctrl+A) puis copiez.</source>
+        <target state="translated">Copia imposible (<x id="why"/>). Se abre la vista previa: seleccione todo (Ctrl+A) y copie.</target>
+      </trans-unit>
+      <trans-unit id="procia.copy.no-rich" datatype="html">
+        <source>presse-papiers riche indisponible</source>
+        <target state="translated">portapapeles enriquecido no disponible</target>
+      </trans-unit>
+      <trans-unit id="procia.toast.published" datatype="html">
+        <source>Document créé dans la GED : <x id="code"/>.</source>
+        <target state="translated">Documento creado en la GED: <x id="code"/>.</target>
+      </trans-unit>
+      <trans-unit id="procia.mail.modif-subject" datatype="html">
+        <source>Demande de modification : <x id="title"/></source>
+        <target state="translated">Solicitud de modificación: <x id="title"/></target>
+      </trans-unit>
+      <trans-unit id="procia.mail.modif-body" datatype="html">
+        <source>Bonjour <x id="name"/>,
+
+Une modification est demandée sur « <x id="title"/> » (V<x id="version"/>) :
+
+<x id="message"/></source>
+        <target state="translated">Hola, <x id="name"/>:
+
+Se solicita una modificación en «<x id="title"/>» (V<x id="version"/>):
+
+<x id="message"/></target>
+      </trans-unit>
+      <trans-unit id="procia.mail.sign-subject" datatype="html">
+        <source>Signature demandée : <x id="title"/></source>
+        <target state="translated">Firma solicitada: <x id="title"/></target>
+      </trans-unit>
+      <trans-unit id="procia.mail.sign-body" datatype="html">
+        <source>Bonjour <x id="name"/>,
+
+Merci de relire et signer la procédure « <x id="title"/> » (<x id="code"/>, V<x id="version"/>, empreinte <x id="hash"/>) en tant que <x id="function"/>.
+
+Cordialement,
+<x id="author"/></source>
+        <target state="translated">Hola, <x id="name"/>:
+
+Le ruego que revise y firme el procedimiento «<x id="title"/>» (<x id="code"/>, V<x id="version"/>, huella <x id="hash"/>) como <x id="function"/>.
+
+Atentamente,
+<x id="author"/></target>
+      </trans-unit>
+      <trans-unit id="procia.sig.title" datatype="html">
+        <source>Signatures</source>
+        <target state="translated">Firmas</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.intro" datatype="html">
+        <source>Le pilote approuve obligatoirement ; les autres signataires sont optionnels (ou obligatoires si vous cochez la case). Toute modification du contenu invalide les signatures.</source>
+        <target state="translated">El piloto aprueba obligatoriamente; los demás firmantes son opcionales (u obligatorios si marca la casilla). Cualquier modificación del contenido invalida las firmas.</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.person" datatype="html">
+        <source>Signataire</source>
+        <target state="translated">Firmante</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.pilot-function" datatype="html">
+        <source>Pilote · <x id="function"/></source>
+        <target state="translated">Piloto · <x id="function"/></target>
+      </trans-unit>
+      <trans-unit id="procia.sig.pilot-prefix" datatype="html">
+        <source>Pilote · </source>
+        <target state="translated">Piloto · </target>
+      </trans-unit>
+      <trans-unit id="procia.sig.required-suffix" datatype="html">
+        <source> (obligatoire)</source>
+        <target state="translated"> (obligatorio)</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.optional-suffix" datatype="html">
+        <source> (optionnel)</source>
+        <target state="translated"> (opcional)</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.mandatory" datatype="html">
+        <source>Obligatoire</source>
+        <target state="translated">Obligatorio</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.remove" datatype="html">
+        <source>Retirer</source>
+        <target state="translated">Quitar</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.signed" datatype="html">
+        <source>Signé</source>
+        <target state="translated">Firmado</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.requested" datatype="html">
+        <source>Signature demandée</source>
+        <target state="translated">Firma solicitada</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.not-requested" datatype="html">
+        <source>Non demandée</source>
+        <target state="translated">No solicitada</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.signed-at" datatype="html">
+        <source>le <x id="date"/> · empreinte <x id="hash"/></source>
+        <target state="translated">el <x id="date"/> · huella <x id="hash"/></target>
+      </trans-unit>
+      <trans-unit id="procia.sig.send-mail" datatype="html">
+        <source>Envoyer la demande par e-mail</source>
+        <target state="translated">Enviar la solicitud por correo electrónico</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.sign" datatype="html">
+        <source>Signer</source>
+        <target state="translated">Firmar</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.type-name" datatype="html">
+        <source>Tapez votre nom complet pour signer</source>
+        <target state="translated">Escriba su nombre completo para firmar</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.certify" datatype="html">
+        <source>Je certifie avoir lu ce document et j’approuve son contenu (V<x id="version"/>, empreinte <x id="hash"/>).</source>
+        <target state="translated">Certifico haber leído este documento y apruebo su contenido (V<x id="version"/>, huella <x id="hash"/>).</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.apply" datatype="html">
+        <source>Apposer ma signature</source>
+        <target state="translated">Estampar mi firma</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.add" datatype="html">
+        <source>+ Ajouter un signataire</source>
+        <target state="translated">+ Añadir un firmante</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.request" datatype="html">
+        <source>Demander les signatures</source>
+        <target state="translated">Solicitar las firmas</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.hint-validate" datatype="html">
+        <source>Validez d’abord le brouillon pour pouvoir demander les signatures.</source>
+        <target state="translated">Valide primero el borrador para poder solicitar las firmas.</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.hint-person" datatype="html">
+        <source>Renseignez la personne de chaque signataire.</source>
+        <target state="translated">Indique la persona de cada firmante.</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.requested-toast" datatype="html">
+        <source>Demandes créées : envoyez-les par e-mail.</source>
+        <target state="translated">Solicitudes creadas: envíelas por correo electrónico.</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.typed-mismatch" datatype="html">
+        <source>Saisissez exactement le nom indiqué et cochez la case.</source>
+        <target state="translated">Escriba exactamente el nombre indicado y marque la casilla.</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.approved" datatype="html">
+        <source>Procédure approuvée, version <x id="version"/>.</source>
+        <target state="translated">Procedimiento aprobado, versión <x id="version"/>.</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.step-up" datatype="html">
+        <source>La signature exige votre code à usage unique.</source>
+        <target state="translated">La firma requiere su código de un solo uso.</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.save-failed" datatype="html">
+        <source>Les signataires n’ont pas pu être enregistrés.</source>
+        <target state="translated">No se pudieron guardar los firmantes.</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.state-signed" datatype="html">
+        <source>Signé</source>
+        <target state="translated">Firmado</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.state-pending" datatype="html">
+        <source>En attente</source>
+        <target state="translated">Pendiente</target>
+      </trans-unit>
+      <trans-unit id="procia.sig.state-none" datatype="html">
+        <source>Non demandé</source>
+        <target state="translated">No solicitado</target>
+      </trans-unit>
+      <trans-unit id="procia.publish.intro" datatype="html">
+        <source>La procédure approuvée devient un document de la GED, classé sous le processus documentaire choisi.</source>
+        <target state="translated">El procedimiento aprobado se convierte en un documento de la GED, clasificado en el proceso documental elegido.</target>
+      </trans-unit>
+      <trans-unit id="procia.publish.loading" datatype="html">
+        <source>Chargement…</source>
+        <target state="translated">Cargando…</target>
+      </trans-unit>
+      <trans-unit id="procia.publish.load-failed" datatype="html">
+        <source>Les processus documentaires n’ont pas pu être chargés.</source>
+        <target state="translated">No se pudieron cargar los procesos documentales.</target>
+      </trans-unit>
+      <trans-unit id="procia.publish.none" datatype="html">
+        <source>Aucun processus documentaire : créez-en un dans la GED.</source>
+        <target state="translated">Ningún proceso documental: cree uno en la GED.</target>
+      </trans-unit>
+      <trans-unit id="procia.publish.process" datatype="html">
+        <source>Processus documentaire</source>
+        <target state="translated">Proceso documental</target>
+      </trans-unit>
+      <trans-unit id="procia.publish.submit" datatype="html">
+        <source>Créer le document</source>
+        <target state="translated">Crear el documento</target>
+      </trans-unit>
+      <trans-unit id="procia.publish.link" datatype="html">
+        <source>Document GED : <x id="code"/></source>
+        <target state="translated">Documento GED: <x id="code"/></target>
       </trans-unit>
       <trans-unit id="nav.produits" datatype="html">
         <source>Produits</source>

@@ -1,0 +1,118 @@
+# ADR 0166 — Rédaction de procédures assistée par l'IA (« Nouveau processus »)
+
+- **Statut** : Proposé
+- **Date** : 2026-12-18
+- **Portée** : `apps/api-quality-engine` — module `procedure` (`domain/`, `application/`,
+  `infrastructure/` dont `render/`, `grounding/`, `websearch/`, `web/`), migrations
+  `V194__procedures_redigees.sql` et `V195__procedure_rag_ingestion.sql`,
+  `aigateway/AiGatewayClient` (appels `websearch/procedure`, `rag/ingest`, `rag/query`)
+- **S'appuie sur** : ADR 0081 (hors de portée = 404), ADR 0102 (fournisseur IA épinglé
+  par client, échec fermé), ADR 0167 (recherche web à sens unique), ADR 0046 et 0049
+  (RAG par client), le scellement hybride et l'ancrage déjà employés par le rapport 8D
+  et le plan de surveillance
+
+## Contexte
+
+Décision des fondateurs : la section « Analyses IA » reçoit une fenêtre « Nouveau
+processus » qui fait rédiger une procédure documentée à partir de listes fermées
+(catégorie, sous-catégorie, type, niveau de détail, secteur, référentiels, fonction du
+pilote) et d'un contexte libre. La maquette validée fixe le document produit (sections,
+organigramme, diagramme tortue, logigramme, historique, approbation), son cycle de vie
+(brouillon → validé → signatures → approuvé, demande de modification), ses exports Word
+et PDF, et le versement dans la GED (« Valider et créer le processus »).
+
+## Décision
+
+1. **Module en quatre couches** (§18.3). L'agrégat `Procedure` porte toutes les règles de
+   la maquette : invalidation de la validation et des signatures à toute modification du
+   contenu, version mineure suivante (`1.1`) ouverte par une modification après
+   approbation, version majeure suivante à l'approbation, pilote signataire obligatoire en
+   première ligne, signature réservée au compte désigné, sur l'empreinte SHA-256 qu'il a
+   lue, nom saisi égal au nom du signataire, case de certification cochée.
+2. **Une demande de modification sur une procédure approuvée** ouvre la version mineure
+   suivante, comme toute modification après approbation : la version approuvée reste dans
+   l'historique, avec son empreinte scellée et ancrée. La maquette n'interdit pas cette
+   demande sur une procédure approuvée ; elle ne réécrit pas non plus la version approuvée.
+3. **Le rédacteur peut signer** s'il est désigné, et désigner d'autres signataires,
+   obligatoires ou optionnels (décision des fondateurs).
+4. **Génération** par la passerelle IA seule (§18.2 #4, ADR 0102), sortie JSON de la forme
+   demandée par l'invite de la maquette, validée champ par champ : une forme inattendue
+   fait refuser la réponse (502), un champ absent vaut vide. Trois sources, toutes
+   montrées à l'utilisateur (§22 #13) : les normes adoptées par le client, cinq passages
+   de sa GED (corpus RAG des versions publiées, ingestion incrémentale, V195), une
+   recherche web à sens unique (ADR 0167). Les sources entrent dans l'invite délimitées,
+   comme données. Une source muette rend une liste vide ; l'IA, elle, échoue fermé. Le
+   mode « modèle local » produit le document générique de la maquette sans aucun appel.
+   - Les passages de la GED sont lus par `/v1/ai/rag/retrieve`, qui ne rédige aucune
+     réponse : la GED ne part chez le fournisseur que dans l'invite de rédaction.
+   - Chaque bloc de source est filtré seul (`/v1/ai/guard/screen`, filtre anti-injection
+     même que celui de la complétion) : une source suspecte est écartée, la génération se
+     poursuit, le nombre écarté est inscrit au journal. Filtrage indisponible : aucune
+     source extérieure n'entre dans l'invite.
+   - L'alimentation du corpus se fait en arrière-plan (un fil, file bornée, une par
+     client), version par version ; un échec est réessayé après 15 min, délai doublé à
+     chaque échec, abandonné après 6 tentatives (V197).
+   - Les gestes qui appellent l'IA (rédiger, réécrire ou ajouter une section) n'ouvrent
+     pas de transaction autour du modèle : le service n'en ouvre une que pour écrire.
+5. **Signature et approbation** : chaque signature exige le second facteur
+   (`StepUpGuard`). La dernière signature attendue approuve la procédure ; l'empreinte
+   approuvée est alors signée en hybride (contexte `procedure`) puis ancrée (§18.2 #5).
+   Le message signé est `procedure:{client}:{procédure}:{version}:{sha256}` (UTF-8) ;
+   l'ancrage reçoit l'empreinte SHA-256 du contenu approuvé. L'approbation s'enregistre avant
+   le scellement, pour qu'une copie périmée (409) soit refusée avant tout ancrage. Un
+   échec du scellement annule l'approbation (transaction du contrôleur). Les signataires
+   ne changent plus une fois les signatures demandées ni après l'approbation (409).
+6. **Droits** (sans nouvelle permission) : rédiger, modifier, valider, désigner et
+   solliciter les signataires relèvent de `document.edit` ; lire, exporter, demander une
+   modification et signer, de `document.acknowledge`, mais sans `document.edit` on ne voit
+   que les procédures qu'on a créées ou qu'on doit signer (404 au-delà, ADR 0081) ;
+   verser dans la GED relève de `document.publish`.
+7. **Persistance** : table `procedures` (V194), client issu du jeton, RLS posée par le
+   socle, code `PR-<préfixe>-NNN` unique par client, verrou optimiste (409), contenu et
+   listes en JSONB sous une forme propre à la persistance. L'enregistrement du contenu
+   porte la version lue (`lockVersion`, 400 s'il manque) : une copie périmée est refusée
+   (409). La liste ne lit que les colonnes de résumé.
+8. **Versement dans la GED** par ses services (`DocumentService`, `DocumentFileService`),
+   jamais par ses tables : document de type procédure rangé sous le processus
+   documentaire choisi, propriétaire le pilote, version portant le texte du document et
+   son PDF ; une version suivante s'ajoute au même document. La version arrive approuvée
+   et publiée, avec la preuve de son approbation scellée (ADR 0168).
+
+## Limite à arbitrer par les fondateurs — tranchée (ADR 0168)
+
+La version versée dans la GED restait **en brouillon** : la GED n'admettait une version
+approuvée qu'au terme de son propre circuit. Les fondateurs ont retenu la seconde voie :
+la GED ouvre une entrée qui reconnaît l'approbation scellée et ancrée dans « Nouveau
+processus ». Elle vérifie le sceau (signature hybride, empreinte recalculée sur le contenu
+approuvé, ancrage) avant tout dépôt, puis approuve et publie la version et conserve la
+preuve ; le rédacteur peut avoir signé seul. Voir l'ADR 0168.
+
+## Alternatives écartées
+
+- **Règles dans le service** : un second appelant les contournerait (§18.3 règle 1).
+- **Sérialisation de l'agrégat tel quel en base** : renommer un champ du domaine
+  rendrait illisibles les procédures enregistrées.
+- **Appel direct d'un fournisseur de modèle** : interdit (§18.2 #4).
+
+## Conséquences
+
+- Nouvelle surface `/api/v1/procedures` ; chaque étape métier est inscrite au journal
+  d'audit chaîné du client (`procedure.generated`, `.content.updated`,
+  `.section.ai-edited`, `.section.added`, `.signatories.updated`, `.validated`,
+  `.signatures.requested`, `.signed`, `.approved`, `.modification.requested`,
+  `.exported`, `.published`). Un export n'écrit rien dans la procédure.
+- Les courriels de la maquette (demande de signature, demande de modification) sont des
+  liens `mailto:` ouverts par l'écran ; le serveur n'en envoie pas.
+
+## Tests d'invariant
+
+- Domaine (JUnit nu) : `ProcedureTest`.
+- Application (ports simulés) : `ProcedureServiceTest`, `ProcedureApplicationHelpersTest`.
+- Infrastructure : `ProcedureAdaptersTest`, `ProcedureRepositoryOnPostgresTest`
+  (PostgreSQL réel), bancs de rendu et d'ingestion existants du module.
+- Web : `ProcedureControllerTest` (`@WebMvcTest` : droits, second facteur, forme JSON,
+  statuts des refus).
+
+## Références
+
+CLAUDE.md §12, §18.2 #2, #4, #5, §18.3 ; ADR 0081, 0102, 0167.

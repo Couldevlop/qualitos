@@ -277,6 +277,12 @@ const routes: Routes = [
         loadChildren: () => import('./features/nlq/nlq.module').then(m => m.NlqModule)
       },
       {
+        // Analyses IA › Nouveau processus : procédure documentée rédigée par l'IA.
+        path: 'procedures-ia',
+        loadChildren: () =>
+          import('./features/procedures-ia/procedures-ia.module').then(m => m.ProceduresIaModule)
+      },
+      {
         path: 'nlq-explore',
         loadChildren: () =>
           import('./features/nlq-explore/nlq-explore.module').then(m => m.NlqExploreModule)

@@ -78,3 +78,13 @@
 .vbadge-approved  { background: #e8f5e9; color: #1b5e20; }
 .vbadge-published { background: #e3f2fd; color: #0d47a1; }
 .vbadge-obsolete  { background: #fbe9e7; color: #b71c1c; }
+
+.sealed-card { margin-top: var(--qos-space-4); }
+.sealed + .sealed { border-top: 1px solid rgba(0,0,0,0.08); padding-top: var(--qos-space-3); }
+.sealed-head { display: flex; align-items: center; gap: 8px; margin: 0 0 var(--qos-space-2); }
+.sealed-head mat-icon { color: #1b5e20; }
+.sealed-facts { display: grid; gap: var(--qos-space-2); margin: 0; }
+.sealed-facts dt { font-size: 12px; color: rgba(0,0,0,0.6); }
+.sealed-facts dd { margin: 0; }
+.sealed-signatories { margin: 0; padding-left: 18px; }
+.hash { font-family: 'IBM Plex Mono', monospace; font-size: 12px; overflow-wrap: anywhere; }

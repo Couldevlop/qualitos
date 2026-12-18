@@ -12,7 +12,7 @@ import java.sql.Types;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Persistance d'une suggestion de rattachement (V193). Les énumérations sont des chaînes. */
+/** Persistance d'une suggestion de rattachement (V199). Les énumérations sont des chaînes. */
 @Entity
 @Table(name = "standard_evidence_suggestions",
         uniqueConstraints = @UniqueConstraint(name = "uk_evidence_suggestion_target",

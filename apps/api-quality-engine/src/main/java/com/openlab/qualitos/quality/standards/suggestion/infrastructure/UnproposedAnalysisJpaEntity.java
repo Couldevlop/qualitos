@@ -9,7 +9,7 @@ import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Une analyse restée sans proposition (V193) : la clé, et rien de ce que l'IA a dit. */
+/** Une analyse restée sans proposition (V199) : la clé, et rien de ce que l'IA a dit. */
 @Entity
 @Table(name = "standard_evidence_unproposed_analyses",
         uniqueConstraints = @UniqueConstraint(name = "uk_evidence_unproposed_analysis",

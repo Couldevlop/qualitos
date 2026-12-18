@@ -1,0 +1,35 @@
+# Réglages SearXNG de QualitOS (ADR 0167) — développement (docker-compose).
+# La même configuration est portée, pour Kubernetes, par la ConfigMap de
+# infra/k8s/deps/35-searxng.yaml : toute modification se reporte aux deux.
+#
+# Instance INTERNE : seul l'ai-service l'interroge, au format JSON, avec une
+# requête construite à partir des listes fermées de la fenêtre « Nouvelle
+# procédure ». Pas de limiteur (aucun accès public), pas de proxy d'images.
+# La clé secrète n'est pas ici : elle vient de la variable SEARXNG_SECRET.
+use_default_settings:
+  engines:
+    keep_only:
+      - bing
+      - brave
+      - duckduckgo
+      - mojeek
+      - qwant
+      - wikipedia
+general:
+  instance_name: "QualitOS — recherche interne"
+  enable_metrics: false
+search:
+  safe_search: 1
+  autocomplete: ""
+  default_lang: "fr"
+  formats:
+    - html
+    - json
+server:
+  limiter: false
+  public_instance: false
+  image_proxy: false
+  method: "GET"
+outgoing:
+  request_timeout: 4.0
+  max_request_timeout: 6.0

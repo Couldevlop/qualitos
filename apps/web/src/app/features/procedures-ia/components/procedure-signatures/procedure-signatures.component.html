@@ -1,0 +1,60 @@
+<section class="procia-sig" aria-labelledby="procia-sig-title">
+  <h3 id="procia-sig-title" i18n="@@procia.sig.title">Signatures</h3>
+  <p class="procia-meta" i18n="@@procia.sig.intro">Le pilote approuve obligatoirement ; les autres signataires sont optionnels (ou obligatoires si vous cochez la case). Toute modification du contenu invalide les signatures.</p>
+
+  <div class="procia-sr" *ngFor="let r of rows; let i = index; trackBy: trackRow">
+    <div class="procia-sr__person">
+      <qos-user-picker [ngModel]="r.accountId" [disabled]="!editable(r)" [label]="personLabel"
+                       (userSelected)="onPerson(r, $event)"></qos-user-picker>
+      <small *ngIf="r.email" class="procia-sr__email">{{ r.email }}</small>
+    </div>
+
+    <mat-form-field appearance="outline" class="procia-sr__fn">
+      <mat-label i18n="@@procia.doc.col-function">Fonction</mat-label>
+      <input *ngIf="r.pilot" matInput [value]="pilotFunctionText(r)" disabled>
+      <mat-select *ngIf="!r.pilot" [value]="r.functionCode" [disabled]="!editable(r)"
+                  (selectionChange)="onFunction(r, $event.value)">
+        <mat-option *ngFor="let f of functions" [value]="f.code">{{ f.label }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <div class="procia-sr__req">
+      <span *ngIf="r.pilot" class="procia-badge" i18n="@@procia.sig.mandatory">Obligatoire</span>
+      <mat-checkbox *ngIf="!r.pilot" [checked]="r.required" [disabled]="!editable(r)"
+                    (change)="onRequired(r, $event.checked)" i18n="@@procia.sig.mandatory">Obligatoire</mat-checkbox>
+    </div>
+
+    <div class="procia-sr__rm">
+      <button *ngIf="!r.pilot && editable(r)" mat-stroked-button type="button" class="procia-s procia-danger"
+              (click)="remove(r)" i18n="@@procia.sig.remove">Retirer</button>
+    </div>
+
+    <div class="procia-sr__st">
+      <span class="procia-badge" [ngClass]="statusClass(r)">{{ statusText(r) }}</span>
+      <span *ngIf="r.status === 'SIGNED'">{{ signedText(r) }}</span>
+      <ng-container *ngIf="r.status === 'REQUESTED'">
+        <a mat-stroked-button class="procia-s" [href]="mailHref(r)" target="_blank" rel="noopener"
+           i18n="@@procia.sig.send-mail">Envoyer la demande par e-mail</a>
+        <button *ngIf="canSign(r)" mat-flat-button color="primary" type="button" class="procia-s"
+                (click)="toggleSign(r)" i18n="@@procia.sig.sign">Signer</button>
+      </ng-container>
+    </div>
+
+    <div class="procia-signbox" *ngIf="canSign(r) && signingId === r.id">
+      <label class="procia-signbox__label" [for]="'procia-typed-' + i" i18n="@@procia.sig.type-name">Tapez votre nom complet pour signer</label>
+      <input class="procia-input" [id]="'procia-typed-' + i" [(ngModel)]="typedName" [placeholder]="r.displayName ?? ''"
+             autocomplete="off" maxlength="200">
+      <mat-checkbox [(ngModel)]="certified" class="procia-signbox__chk">{{ certifyText() }}</mat-checkbox>
+      <button mat-flat-button type="button" class="procia-s procia-orange" [disabled]="busy || locked"
+              (click)="sign(r)" i18n="@@procia.sig.apply">Apposer ma signature</button>
+    </div>
+  </div>
+
+  <div class="procia-row procia-sig__actions">
+    <button mat-stroked-button type="button" class="procia-s" (click)="add()"
+            i18n="@@procia.sig.add">+ Ajouter un signataire</button>
+    <button mat-flat-button type="button" class="procia-s procia-orange" [disabled]="!canRequest" (click)="request()"
+            i18n="@@procia.sig.request">Demander les signatures</button>
+  </div>
+  <p class="procia-hint" *ngIf="hint" aria-live="polite">{{ hint }}</p>
+</section>

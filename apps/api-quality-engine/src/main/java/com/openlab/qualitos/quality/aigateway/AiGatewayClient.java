@@ -713,6 +713,171 @@ public class AiGatewayClient {
     }
 
     /**
+     * Recherche web à sens unique pour la rédaction d'une procédure
+     * ({@code POST /v1/ai/websearch/procedure}, ADR 0167). Le corps ne porte que des
+     * codes de listes fermées : l'ai-service bâtit lui-même la requête et la refuse
+     * si un code sort de ses listes. Ce n'est pas un appel de modèle : ni garde-fou
+     * de débit, ni routage de fournisseur.
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> webSearchProcedure(Map<String, Object> body) {
+        if (!TenantContext.hasTenant()) {
+            throw new MissingTenantContextException();
+        }
+        Consumer<HttpHeaders> auth = authHeaders(UUID.fromString(TenantContext.getTenantId()));
+        try {
+            Map<String, Object> resp = client.post()
+                    .uri("/v1/ai/websearch/procedure")
+                    .headers(auth)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .body(Map.class);
+            if (resp == null) {
+                throw new AiGatewayException("Réponse vide de la passerelle IA (websearch)");
+            }
+            return resp;
+        } catch (RestClientException e) {
+            throw new AiGatewayException("Passerelle IA indisponible (websearch) : " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Verse des documents du client à son corpus RAG ({@code POST /v1/ai/rag/ingest},
+     * ADR 0046). La collection est celle du client du jeton, jamais d'un paramètre.
+     * Indexation par plongements, pas de modèle génératif : ni garde-fou de débit,
+     * ni routage.
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> ragIngest(List<Map<String, Object>> sources) {
+        if (!TenantContext.hasTenant()) {
+            throw new MissingTenantContextException();
+        }
+        Consumer<HttpHeaders> auth = authHeaders(UUID.fromString(TenantContext.getTenantId()));
+        try {
+            Map<String, Object> resp = client.post()
+                    .uri("/v1/ai/rag/ingest")
+                    .headers(auth)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("sources", sources))
+                    .retrieve()
+                    .body(Map.class);
+            if (resp == null) {
+                throw new AiGatewayException("Réponse vide de la passerelle IA (rag/ingest)");
+            }
+            return resp;
+        } catch (RestClientException e) {
+            throw new AiGatewayException("Passerelle IA indisponible (rag/ingest) : " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Filtre chaque fragment d'invite avec le filtre anti-injection de la passerelle
+     * ({@code POST /v1/ai/guard/screen}), sans appel de modèle : un verdict par
+     * fragment, dans l'ordre. Ni garde-fou de débit, ni routage.
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> screenPrompts(List<String> fragments) {
+        if (!TenantContext.hasTenant()) {
+            throw new MissingTenantContextException();
+        }
+        Consumer<HttpHeaders> auth = authHeaders(UUID.fromString(TenantContext.getTenantId()));
+        try {
+            Map<String, Object> resp = client.post()
+                    .uri("/v1/ai/guard/screen")
+                    .headers(auth)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("fragments", fragments))
+                    .retrieve()
+                    .body(Map.class);
+            if (resp == null) {
+                throw new AiGatewayException("Réponse vide de la passerelle IA (guard/screen)");
+            }
+            return resp;
+        } catch (RestClientException e) {
+            throw new AiGatewayException("Passerelle IA indisponible (guard/screen) : " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Les passages du corpus RAG du client, sans réponse rédigée
+     * ({@code POST /v1/ai/rag/retrieve}). Aucun modèle n'est appelé : l'appelant
+     * fonde sa propre invite sur ces passages, qui ne passent ainsi qu'une fois par un
+     * fournisseur, avec les garde-fous de cette invite-là (§18.2 #4). Ni garde-fou de
+     * débit, ni routage, comme l'indexation.
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> ragRetrieve(String question, int topK) {
+        if (!TenantContext.hasTenant()) {
+            throw new MissingTenantContextException();
+        }
+        Consumer<HttpHeaders> auth = authHeaders(UUID.fromString(TenantContext.getTenantId()));
+        Map<String, Object> body = new HashMap<>();
+        body.put("question", question);
+        body.put("top_k", topK);
+        try {
+            Map<String, Object> resp = client.post()
+                    .uri("/v1/ai/rag/retrieve")
+                    .headers(auth)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .body(Map.class);
+            if (resp == null) {
+                throw new AiGatewayException("Réponse vide de la passerelle IA (rag/retrieve)");
+            }
+            return resp;
+        } catch (HttpClientErrorException e) {
+            throw new AiRequestRejectedException(
+                    "Requête refusée par la passerelle IA (" + e.getStatusCode().value() + ")", e);
+        } catch (RestClientException e) {
+            throw new AiGatewayException("Passerelle IA indisponible (rag/retrieve) : " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Interroge le corpus RAG du client ({@code POST /v1/ai/rag/query}). La réponse
+     * est rédigée par un modèle : garde-fou de débit et fournisseur épinglé du client
+     * (ADR 0102), comme tout appel de modèle.
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> ragQuery(String question, int topK) {
+        if (!TenantContext.hasTenant()) {
+            throw new MissingTenantContextException();
+        }
+        Consumer<HttpHeaders> auth = authHeaders(UUID.fromString(TenantContext.getTenantId()));
+        Map<String, Object> body = new HashMap<>();
+        body.put("question", question);
+        body.put("top_k", topK);
+        routeToTenantProvider(body);
+        AiCallContext ctx = new AiCallContext(TenantContext.getTenantId(), "rag-query",
+                question == null ? 0 : question.length());
+        guard.check(ctx);
+        try {
+            Map<String, Object> resp = client.post()
+                    .uri("/v1/ai/rag/query")
+                    .headers(auth)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .body(Map.class);
+            if (resp == null) {
+                throw new AiGatewayException("Réponse vide de la passerelle IA (rag/query)");
+            }
+            guard.recordSuccess(ctx.tenantId());
+            return resp;
+        } catch (RestClientException e) {
+            if (e instanceof HttpClientErrorException http) {
+                guard.recordSuccess(ctx.tenantId());
+                throw new AiRequestRejectedException(
+                        "Requête refusée par la passerelle IA (" + http.getStatusCode().value() + ")", e);
+            }
+            guard.recordFailure(ctx.tenantId());
+            throw new AiGatewayException("Passerelle IA indisponible (rag/query) : " + e.getMessage(), e);
+        }
+    }
+
+    /**
      * En-têtes d'authentification de l'appel, selon le mode configuré. Centralisé ici :
      * chaque point d'appel posait auparavant {@code X-Dev-Claims} en dur, si bien
      * qu'aucun n'était utilisable en configuration de production.

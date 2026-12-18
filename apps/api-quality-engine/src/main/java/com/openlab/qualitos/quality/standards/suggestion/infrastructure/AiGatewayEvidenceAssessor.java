@@ -50,7 +50,7 @@ public class AiGatewayEvidenceAssessor implements SuggestionPorts.EvidenceAssess
     static final int MAX_CLAUSE_CHARS = 1_500;
     static final int TOKENS_PER_CANDIDATE = 350;
     static final int MAX_TOKENS = 2_000;
-    /** Le titre d'un document tient sur une ligne, à la longueur de sa colonne (V193). */
+    /** Le titre d'un document tient sur une ligne, à la longueur de sa colonne (V199). */
     static final int MAX_TITLE_CHARS = 500;
     static final String OPEN = "<<<DOCUMENT>>>";
     static final String CLOSE = "<<<FIN DU DOCUMENT>>>";
