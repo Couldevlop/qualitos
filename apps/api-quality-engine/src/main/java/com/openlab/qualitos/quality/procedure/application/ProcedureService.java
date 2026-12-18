@@ -60,6 +60,7 @@ public class ProcedureService {
     private final ProcedureAuditPort audit;
     private final GedPublicationPort gedPublication;
     private final SourceScreeningPort screening;
+    private final ProcedureTransactions transactions;
     private final TenantProvider tenants;
     private final ActorProvider actors;
     private final Clock clock;
@@ -68,7 +69,8 @@ public class ProcedureService {
                             GedGroundingPort ged, WebSearchPort web, TenantNormsPort norms,
                             DirectoryPort directory, ProcedureSealPort seals, ProcedureAuditPort audit,
                             GedPublicationPort gedPublication, SourceScreeningPort screening,
-                            TenantProvider tenants, ActorProvider actors, Clock clock) {
+                            ProcedureTransactions transactions, TenantProvider tenants, ActorProvider actors,
+                            Clock clock) {
         this.repository = repository;
         this.ai = ai;
         this.render = render;
@@ -80,6 +82,7 @@ public class ProcedureService {
         this.audit = audit;
         this.gedPublication = gedPublication;
         this.screening = screening;
+        this.transactions = transactions;
         this.tenants = tenants;
         this.actors = actors;
         this.clock = clock;
@@ -159,16 +162,22 @@ public class ProcedureService {
             draft = LocalProcedureModel.of(criteria);
         }
 
-        String prefix = "PR-" + criteria.category().prefix() + "-";
-        String code = prefix + String.format("%03d", repository.nextSequence(tenant, prefix));
-        Instant now = clock.instant();
-        Procedure p = Procedure.draft(UUID.randomUUID(), tenant, code, draft.titre(), c.mode(), criteria,
-                ProcedureDraftMapper.sections(draft), draft.notes(), sources, actor, actors.currentUserName(),
-                now, LocalDate.now(clock));
-        Procedure saved = repository.save(p);
-        audit.record(tenant, actor, "procedure.generated", saved.id(), saved.code() + " — " + saved.titre()
-                + (dropped == 0 ? "" : " — " + dropped + " source(s) écartée(s) au filtrage anti-injection"));
-        return saved;
+        // Les sources et le modèle ont répondu hors transaction : seule l'écriture en ouvre une.
+        ProcedureAiPort.Draft written = draft;
+        int droppedSources = dropped;
+        return transactions.write(() -> {
+            String prefix = "PR-" + criteria.category().prefix() + "-";
+            String code = prefix + String.format("%03d", repository.nextSequence(tenant, prefix));
+            Instant now = clock.instant();
+            Procedure p = Procedure.draft(UUID.randomUUID(), tenant, code, written.titre(), c.mode(), criteria,
+                    ProcedureDraftMapper.sections(written), written.notes(), sources, actor,
+                    actors.currentUserName(), now, LocalDate.now(clock));
+            Procedure saved = repository.save(p);
+            audit.record(tenant, actor, "procedure.generated", saved.id(), saved.code() + " — " + saved.titre()
+                    + (droppedSources == 0 ? ""
+                    : " — " + droppedSources + " source(s) écartée(s) au filtrage anti-injection"));
+            return saved;
+        });
     }
 
     /** Les sources retenues pour l'invite, et le nombre de celles écartées. */
@@ -416,11 +425,18 @@ public class ProcedureService {
     // ---------- outils ----------
 
     /** Enregistre puis consigne au journal chaîné : le code et la version, jamais le contenu ni un nom. */
+    /**
+     * Enregistre et journalise ensemble, dans une transaction d'écriture : ouverte ici
+     * quand le geste a appelé l'IA hors transaction, rejointe sinon. Le verrou
+     * optimiste refuse l'écriture si la procédure a changé pendant l'appel.
+     */
     private Procedure saveAndAudit(Procedure p, String action) {
-        Procedure saved = repository.save(p);
-        audit.record(saved.tenantId(), actors.currentUserId(), action, saved.id(),
-                saved.code() + " v" + saved.version());
-        return saved;
+        return transactions.write(() -> {
+            Procedure saved = repository.save(p);
+            audit.record(saved.tenantId(), actors.currentUserId(), action, saved.id(),
+                    saved.code() + " v" + saved.version());
+            return saved;
+        });
     }
 
     private Procedure load(UUID id, boolean seesAll) {

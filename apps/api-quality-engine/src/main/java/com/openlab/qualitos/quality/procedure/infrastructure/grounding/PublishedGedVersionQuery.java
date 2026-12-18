@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -20,16 +21,24 @@ import java.util.UUID;
  */
 public interface PublishedGedVersionQuery extends Repository<DocumentVersion, UUID> {
 
-    /** Les versions publiées en vigueur pas encore versées au corpus, les plus récentes d'abord. */
-    @Query("select v from DocumentVersion v join fetch v.document d "
+    /**
+     * Les versions publiées en vigueur à verser au corpus, les plus récentes d'abord :
+     * jamais tentées, ou en échec dont l'échéance est passée et les tentatives non
+     * épuisées. Le fichier est chargé avec la version : l'extraction se fait hors
+     * transaction, sur le fil de fond.
+     */
+    @Query("select v from DocumentVersion v join fetch v.document d left join fetch v.blob "
             + "where d.tenantId = :tenantId and d.status = :active and d.currentVersionId = v.id "
             + "and v.status = :published and not exists (select i.id from ProcedureRagIngestionJpaEntity i "
-            + "where i.tenantId = :tenantId and i.documentVersionId = v.id) "
+            + "where i.tenantId = :tenantId and i.documentVersionId = v.id and (i.status = 'INGESTED' "
+            + "or i.attempts >= :maxAttempts or i.nextAttemptAt > :now)) "
             + "order by v.publishedAt desc, v.id")
-    List<DocumentVersion> findPublishedNotIngested(@Param("tenantId") UUID tenantId,
-                                                   @Param("published") VersionStatus published,
-                                                   @Param("active") DocumentStatus active,
-                                                   Pageable page);
+    List<DocumentVersion> findDueForIngestion(@Param("tenantId") UUID tenantId,
+                                              @Param("published") VersionStatus published,
+                                              @Param("active") DocumentStatus active,
+                                              @Param("now") Instant now,
+                                              @Param("maxAttempts") int maxAttempts,
+                                              Pageable page);
 
     /**
      * Code et titre des versions citées, si elles sont toujours la version publiée en

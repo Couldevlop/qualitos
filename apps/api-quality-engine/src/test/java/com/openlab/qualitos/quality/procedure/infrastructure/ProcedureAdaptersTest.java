@@ -336,6 +336,24 @@ class ProcedureAdaptersTest {
     }
 
     @Test
+    void the_write_transaction_commits_the_work_or_rolls_it_back() {
+        org.springframework.transaction.PlatformTransactionManager manager =
+                mock(org.springframework.transaction.PlatformTransactionManager.class);
+        org.springframework.transaction.TransactionStatus status =
+                mock(org.springframework.transaction.TransactionStatus.class);
+        when(manager.getTransaction(any())).thenReturn(status);
+        ProcedureContextAdapters.Transactions tx = new ProcedureContextAdapters.Transactions(manager);
+
+        assertThat(tx.write(() -> "écrit")).isEqualTo("écrit");
+        verify(manager).commit(status);
+
+        assertThatThrownBy(() -> tx.write(() -> {
+            throw new IllegalStateException("refus");
+        })).isInstanceOf(IllegalStateException.class);
+        verify(manager).rollback(status);
+    }
+
+    @Test
     void the_adopted_norms_are_sorted_and_distinct() {
         TenantStandardCodesProvider provider = mock(TenantStandardCodesProvider.class);
         when(provider.findAdoptedStandardCodes()).thenReturn(List.of("ISO_9001", "ISO_14001", "ISO_9001"));

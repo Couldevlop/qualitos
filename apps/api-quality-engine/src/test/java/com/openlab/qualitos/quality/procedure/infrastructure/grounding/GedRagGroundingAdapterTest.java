@@ -3,19 +3,13 @@ package com.openlab.qualitos.quality.procedure.infrastructure.grounding;
 import com.openlab.qualitos.quality.aigateway.AiGatewayClient;
 import com.openlab.qualitos.quality.aigateway.AiGatewayException;
 import com.openlab.qualitos.quality.common.TenantContext;
-import com.openlab.qualitos.quality.docs.Document;
 import com.openlab.qualitos.quality.docs.DocumentStatus;
-import com.openlab.qualitos.quality.docs.DocumentVersion;
 import com.openlab.qualitos.quality.docs.VersionStatus;
 import com.openlab.qualitos.quality.procedure.application.GedGroundingPort.GroundingPassage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,14 +31,11 @@ import static org.mockito.Mockito.when;
 class GedRagGroundingAdapterTest {
 
     private static final UUID TENANT = UUID.randomUUID();
-    private static final Instant NOW = Instant.parse("2026-12-18T10:00:00Z");
 
     private final AiGatewayClient ai = mock(AiGatewayClient.class);
     private final PublishedGedVersionQuery versions = mock(PublishedGedVersionQuery.class);
-    private final ProcedureRagIngestionJpaRepository ingestions = mock(ProcedureRagIngestionJpaRepository.class);
-    private final GedTextExtractor extractor = mock(GedTextExtractor.class);
-    private final GedRagGroundingAdapter adapter = new GedRagGroundingAdapter(ai, versions, ingestions, extractor,
-            Clock.fixed(NOW, ZoneOffset.UTC));
+    private final GedRagFeeder feeder = mock(GedRagFeeder.class);
+    private final GedRagGroundingAdapter adapter = new GedRagGroundingAdapter(ai, versions, feeder);
 
     record Label(UUID getVersionId, String getCode, String getTitle)
             implements PublishedGedVersionQuery.PublishedVersionLabel {
@@ -60,17 +51,6 @@ class GedRagGroundingAdapterTest {
         TenantContext.clear();
     }
 
-    private static DocumentVersion version(UUID id, String code, String title, int number) {
-        Document d = new Document();
-        d.setCode(code);
-        d.setTitle(title);
-        DocumentVersion v = new DocumentVersion();
-        v.setId(id);
-        v.setDocument(d);
-        v.setVersionNumber(number);
-        return v;
-    }
-
     private static Map<String, Object> hit(String id, double score, String excerpt) {
         Map<String, Object> m = new HashMap<>();
         m.put("document_id", id);
@@ -80,68 +60,19 @@ class GedRagGroundingAdapterTest {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
-    void published_versions_are_fed_once_then_the_corpus_is_queried() {
-        UUID withText = UUID.randomUUID();
-        UUID empty = UUID.randomUUID();
-        DocumentVersion a = version(withText, "PR-QUA-002", "Audits internes", 3);
-        DocumentVersion b = version(empty, "FO-QUA-001", "Formulaire", 1);
-        when(versions.findPublishedNotIngested(eq(TENANT), eq(VersionStatus.PUBLISHED), eq(DocumentStatus.ACTIVE), any()))
-                .thenReturn(List.of(a, b));
-        when(extractor.text(a)).thenReturn("Texte de la proc\u00e9dure d'audit");
-        when(extractor.text(b)).thenReturn("  ");
-        when(ai.ragRetrieve(anyString(), anyInt())).thenReturn(Map.of("documents", List.of()));
-
-        assertThat(adapter.passages("audits internes", 5)).isEmpty();
-
-        ArgumentCaptor<List<Map<String, Object>>> sources = ArgumentCaptor.forClass(List.class);
-        verify(ai).ragIngest(sources.capture());
-        assertThat(sources.getValue()).singleElement().satisfies(s -> assertThat(s)
-                .containsEntry("source_id", "ged-" + withText)
-                .containsEntry("title", "PR-QUA-002 \u2014 Audits internes")
-                .containsEntry("licence", "tenant-owned").containsEntry("origin", "qualitos.documents")
-                .containsEntry("version", "3").containsEntry("content", "Texte de la proc\u00e9dure d'audit"));
-        ArgumentCaptor<List<ProcedureRagIngestionJpaEntity>> saved = ArgumentCaptor.forClass(List.class);
-        verify(ingestions).recordAll(saved.capture());
-        assertThat(saved.getValue()).extracting(ProcedureRagIngestionJpaEntity::getDocumentVersionId)
-                .containsExactly(withText, empty);
-        assertThat(saved.getValue()).allSatisfy(e -> {
-            assertThat(e.getTenantId()).isEqualTo(TENANT);
-            assertThat(e.getIngestedAt()).isEqualTo(NOW);
-            assertThat(e.getContentSha256()).hasSize(64);
-            assertThat(e.getId()).isNotNull();
-        });
-    }
-
-    @Test
-    void only_empty_texts_are_recorded_without_calling_ingest() {
-        DocumentVersion b = version(UUID.randomUUID(), "FO-1", "F", 1);
-        when(versions.findPublishedNotIngested(any(), any(), any(), any())).thenReturn(List.of(b));
-        when(extractor.text(b)).thenReturn("");
-        when(ai.ragRetrieve(anyString(), anyInt())).thenReturn(Map.of());
-
-        assertThat(adapter.passages("x", 3)).isEmpty();
-        verify(ai, never()).ragIngest(anyList());
-        verify(ingestions).recordAll(anyList());
-    }
-
-    @Test
-    void a_failed_ingestion_is_not_recorded_and_the_query_still_runs() {
-        DocumentVersion a = version(UUID.randomUUID(), "PR-1", "P", 1);
-        when(versions.findPublishedNotIngested(any(), any(), any(), any())).thenReturn(List.of(a));
-        when(extractor.text(a)).thenReturn("texte");
-        when(ai.ragIngest(anyList())).thenThrow(new AiGatewayException("down"));
+    void each_query_asks_for_a_background_feed_and_never_feeds_itself() {
         when(ai.ragRetrieve(anyString(), anyInt())).thenReturn(Map.of("documents", "pas une liste"));
 
-        assertThat(adapter.passages("x", 3)).isEmpty();
-        verify(ingestions, never()).recordAll(anyList());
+        assertThat(adapter.passages("audits", 3)).isEmpty();
+
+        verify(feeder).request(TENANT);
+        verify(ai, never()).ragIngest(anyList());
     }
 
     @Test
     void hits_are_mapped_to_their_current_published_document() {
         UUID v1 = UUID.randomUUID();
         UUID v2 = UUID.randomUUID();
-        when(versions.findPublishedNotIngested(any(), any(), any(), any())).thenReturn(List.of());
         when(ai.ragRetrieve(anyString(), anyInt())).thenReturn(Map.of("documents", List.of(
                 hit("ged-" + v1 + "#0", 0.8, "Premier\u0000 extrait"),
                 hit("ged-" + v1 + "#1", 0.9, "Meilleur " + "e".repeat(700)),
@@ -162,7 +93,6 @@ class GedRagGroundingAdapterTest {
         });
         verify(ai).ragRetrieve("audits", 15);
         verify(ai, never()).ragQuery(anyString(), anyInt());
-        verify(ai, never()).ragIngest(anyList());
     }
 
     /** Les fragments d'une version remplacée, mieux classés, n'évincent pas le passage en vigueur. */
@@ -171,7 +101,6 @@ class GedRagGroundingAdapterTest {
         UUID old1 = UUID.randomUUID();
         UUID old2 = UUID.randomUUID();
         UUID current = UUID.randomUUID();
-        when(versions.findPublishedNotIngested(any(), any(), any(), any())).thenReturn(List.of());
         when(ai.ragRetrieve(anyString(), anyInt())).thenReturn(Map.of("documents", List.of(
                 hit("ged-" + old1 + "#0", 0.99, "ancienne r\u00e9daction"),
                 hit("ged-" + old2 + "#0", 0.98, "plus ancienne encore"),
@@ -188,7 +117,6 @@ class GedRagGroundingAdapterTest {
     void the_limit_is_bounded_and_honoured() {
         UUID v1 = UUID.randomUUID();
         UUID v2 = UUID.randomUUID();
-        when(versions.findPublishedNotIngested(any(), any(), any(), any())).thenReturn(List.of());
         when(ai.ragRetrieve(anyString(), anyInt())).thenReturn(Map.of("documents", List.of(
                 hit("ged-" + v1, 0.9, "a"), hit("ged-" + v2 + "#3", 0.8, null))));
         when(versions.findPublishedLabels(any(), anyCollection(), any(), any())).thenReturn(List.of(
@@ -202,27 +130,25 @@ class GedRagGroundingAdapterTest {
 
     @Test
     void failures_and_missing_context_give_no_passage() {
-        when(versions.findPublishedNotIngested(any(), any(), any(), any())).thenThrow(new IllegalStateException("db"));
         when(ai.ragRetrieve(anyString(), anyInt())).thenThrow(new AiGatewayException("down"));
         assertThat(adapter.passages("x", 3)).isEmpty();
 
-        GedRagGroundingAdapter other = new GedRagGroundingAdapter(ai, versions, ingestions, extractor, Clock.systemUTC());
         UUID v1 = UUID.randomUUID();
         AiGatewayClient ai2 = mock(AiGatewayClient.class);
         PublishedGedVersionQuery q2 = mock(PublishedGedVersionQuery.class);
-        when(q2.findPublishedNotIngested(any(), any(), any(), any())).thenReturn(List.of());
         when(ai2.ragRetrieve(anyString(), anyInt())).thenReturn(Map.of("documents", List.of(hit("ged-" + v1, 1, "x"))));
         when(q2.findPublishedLabels(any(), anyCollection(), any(), any())).thenThrow(new IllegalStateException("db"));
-        assertThat(new GedRagGroundingAdapter(ai2, q2, ingestions, extractor, Clock.systemUTC()).passages("x", 3)).isEmpty();
-        assertThat(other).isNotNull();
+        assertThat(new GedRagGroundingAdapter(ai2, q2, feeder).passages("x", 3)).isEmpty();
+        when(ai2.ragRetrieve(anyString(), anyInt())).thenReturn(null);
+        assertThat(new GedRagGroundingAdapter(ai2, q2, feeder).passages("x", 3)).isEmpty();
 
         assertThat(adapter.passages("  ", 3)).isEmpty();
         assertThat(adapter.passages(null, 3)).isEmpty();
         TenantContext.clear();
         AiGatewayClient untouched = mock(AiGatewayClient.class);
-        assertThat(new GedRagGroundingAdapter(untouched, versions, ingestions, extractor, Clock.systemUTC())
-                .passages("x", 3)).isEmpty();
-        verifyNoInteractions(untouched);
+        GedRagFeeder idle = mock(GedRagFeeder.class);
+        assertThat(new GedRagGroundingAdapter(untouched, versions, idle).passages("x", 3)).isEmpty();
+        verifyNoInteractions(untouched, idle);
     }
 
     @Test
@@ -233,19 +159,5 @@ class GedRagGroundingAdapterTest {
         assertThat(GedRagGroundingAdapter.versionId(null)).isNull();
         assertThat(GedRagGroundingAdapter.versionId("autre")).isNull();
         assertThat(GedRagGroundingAdapter.excerpt(null)).isEmpty();
-        assertThat(GedRagGroundingAdapter.sha256("")).isEqualTo(
-                "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
-    }
-
-    @Test
-    void a_version_without_document_still_feeds_with_an_empty_title() {
-        DocumentVersion v = new DocumentVersion();
-        v.setId(UUID.randomUUID());
-        v.setVersionNumber(1);
-        when(versions.findPublishedNotIngested(any(), any(), any(), any())).thenReturn(List.of(v));
-        when(extractor.text(v)).thenReturn("texte");
-        when(ai.ragRetrieve(anyString(), anyInt())).thenReturn(null);
-        assertThat(adapter.passages("x", 3)).isEmpty();
-        verify(ai).ragIngest(anyList());
     }
 }

@@ -77,8 +77,8 @@ public class ProcedureController {
         return service.list(seesAll());
     }
 
+    // Sans transaction : l'IA répond hors transaction, le service ouvre la sienne pour écrire.
     @PostMapping("/generate")
-    @Transactional
     @RequiresPermission(Permission.DOCUMENT_EDIT)
     @Operation(summary = "Drafts a procedure with the AI, or from the local template")
     public ResponseEntity<ProcedureWebDto.View> generate(@RequestBody ProcedureWebDto.GeneratePayload p) {
@@ -103,7 +103,6 @@ public class ProcedureController {
     }
 
     @PostMapping("/{id}/sections/{sectionId}/ai-edit")
-    @Transactional
     @RequiresPermission(Permission.DOCUMENT_EDIT)
     @Operation(summary = "Rewrites one section with the AI")
     public ProcedureWebDto.View aiEdit(@PathVariable UUID id, @PathVariable String sectionId,
@@ -112,7 +111,6 @@ public class ProcedureController {
     }
 
     @PostMapping("/{id}/sections")
-    @Transactional
     @RequiresPermission(Permission.DOCUMENT_EDIT)
     @Operation(summary = "Adds a section before the revision history, drafted by the AI or empty")
     public ProcedureWebDto.View addSection(@PathVariable UUID id, @RequestBody ProcedureWebDto.AddSectionPayload p) {

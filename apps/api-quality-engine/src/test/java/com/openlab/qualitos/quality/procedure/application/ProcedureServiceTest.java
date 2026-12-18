@@ -46,9 +46,12 @@ class ProcedureServiceTest {
         int saves;
         /** Le refus que rendrait la base (copie périmée), une fois. */
         RuntimeException refuseNext;
+        /** Ce que l'écriture vérifie à chaque enregistrement. */
+        Runnable onSave = () -> { };
 
         @Override
         public Procedure save(Procedure p) {
+            onSave.run();
             if (refuseNext != null) {
                 RuntimeException e = refuseNext;
                 refuseNext = null;
@@ -106,6 +109,9 @@ class ProcedureServiceTest {
             fragments -> fragments.stream().map(f -> f.contains("ignore")).toList();
     private List<WebResult> webResults = List.of(new WebResult("Guide", "https://exemple.org/guide", "Résumé"));
     private ProcedureService service;
+    /** La transaction d'écriture simulée : ouverte ou non, et combien de fois. */
+    private boolean inTransaction;
+    private int transactions;
 
     @BeforeEach
     void setUp() {
@@ -117,12 +123,14 @@ class ProcedureServiceTest {
         ProcedureAiPort ai = new ProcedureAiPort() {
             @Override
             public Draft draft(String system, String user) {
+                assertThat(inTransaction).as("l'IA répond hors transaction").isFalse();
                 aiCalls.add(user);
                 return LocalProcedureModel.of(ProcedureSamples.criteria());
             }
 
             @Override
             public Section section(String system, String user) {
+                assertThat(inTransaction).as("l'IA répond hors transaction").isFalse();
                 aiCalls.add(user);
                 return sectionAnswer;
             }
@@ -138,9 +146,13 @@ class ProcedureServiceTest {
                 return new byte[]{'P', 'K'};
             }
         };
-        GedGroundingPort ged = (q, limit) -> List.of(new GroundingPassage("PR-QUA-000", "Procédure mère",
+        GedGroundingPort ged = (q, limit) -> {
+            assertThat(inTransaction).as("la GED est interrogée hors transaction").isFalse();
+            return List.of(new GroundingPassage("PR-QUA-000", "Procédure mère",
                 "Passage", 0.8));
+        };
         WebSearchPort web = q -> {
+            assertThat(inTransaction).as("le web est interrogé hors transaction").isFalse();
             lastQuery = q;
             return webResults;
         };
@@ -158,6 +170,19 @@ class ProcedureServiceTest {
                             "99999999-9999-9999-9999-999999999999"), request.code());
                 },
                 fragments -> screening.apply(fragments),
+                new ProcedureTransactions() {
+                    @Override
+                    public <T> T write(java.util.function.Supplier<T> work) {
+                        boolean outer = inTransaction;
+                        inTransaction = true;
+                        transactions++;
+                        try {
+                            return work.get();
+                        } finally {
+                            inTransaction = outer;
+                        }
+                    }
+                },
                 () -> TENANT,
                 new ActorProvider() {
                     @Override
@@ -217,6 +242,19 @@ class ProcedureServiceTest {
             assertThat(a.tenant()).isEqualTo(TENANT);
             assertThat(a.actor()).isEqualTo(CREATOR);
         });
+    }
+
+    @Test
+    void the_ai_gestures_write_in_their_own_short_transaction() {
+        repository.onSave = () -> assertThat(inTransaction).as("l'écriture est transactionnelle").isTrue();
+        audits.clear();
+        Procedure p = generated();
+        assertThat(transactions).isEqualTo(1);
+        service.aiEditSection(p.id(), "objet", "Plus court");
+        service.addSection(p.id(), new ProcedureDto.AddSectionCommand(null, "Annexe", "Une annexe", true));
+        assertThat(transactions).isEqualTo(3);
+        assertThat(audits).extracting(AuditLine::action).containsExactly("procedure.generated",
+                "procedure.section.ai-edited", "procedure.section.added");
     }
 
     @Test

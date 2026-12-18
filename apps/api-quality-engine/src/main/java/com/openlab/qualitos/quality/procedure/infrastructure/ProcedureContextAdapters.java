@@ -17,7 +17,10 @@ import com.openlab.qualitos.quality.procedure.application.DirectoryPort;
 import com.openlab.qualitos.quality.procedure.application.ProcedureAuditPort;
 import com.openlab.qualitos.quality.procedure.application.ProcedureDirectoryUnavailableException;
 import com.openlab.qualitos.quality.procedure.application.ProcedureSealPort;
+import com.openlab.qualitos.quality.procedure.application.ProcedureTransactions;
 import com.openlab.qualitos.quality.procedure.application.SourceScreeningPort;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import com.openlab.qualitos.quality.procedure.application.TenantNormsPort;
 import com.openlab.qualitos.quality.procedure.application.TenantProvider;
 
@@ -26,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.UUID;
 
 /**
@@ -167,6 +171,23 @@ final class ProcedureContextAdapters {
                 out.add(b);
             }
             return List.copyOf(out);
+        }
+    }
+
+    /**
+     * La transaction d'écriture du service, par le gestionnaire de transactions de
+     * Spring : rejointe si une transaction est déjà ouverte, ouverte sinon.
+     */
+    static final class Transactions implements ProcedureTransactions {
+        private final TransactionTemplate template;
+
+        Transactions(PlatformTransactionManager manager) {
+            this.template = new TransactionTemplate(manager);
+        }
+
+        @Override
+        public <T> T write(Supplier<T> work) {
+            return template.execute(status -> work.get());
         }
     }
 

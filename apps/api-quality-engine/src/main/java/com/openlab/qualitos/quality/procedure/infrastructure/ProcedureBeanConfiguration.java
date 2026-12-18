@@ -14,6 +14,7 @@ import com.openlab.qualitos.quality.procedure.application.ProcedureService;
 import com.openlab.qualitos.quality.procedure.application.WebSearchPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import java.time.Clock;
 
@@ -33,7 +34,8 @@ public class ProcedureBeanConfiguration {
                                              com.openlab.qualitos.quality.derogation.application.DirectoryPort core,
                                              HybridSignatureService signer, BlockchainAnchorPort blockchain,
                                              AuditEventService auditEvents, DocumentService documents,
-                                             DocumentFileService files, Clock clock) {
+                                             DocumentFileService files,
+                                             PlatformTransactionManager transactionManager, Clock clock) {
         return new ProcedureService(
                 new ProcedureRepositoryAdapter(jpa, new ProcedureMapper(objectMapper)),
                 new AiProcedureAdapter(ai, objectMapper),
@@ -44,6 +46,7 @@ public class ProcedureBeanConfiguration {
                 new ProcedureContextAdapters.Audit(auditEvents),
                 new GedPublicationAdapter(documents, files),
                 new ProcedureContextAdapters.Screening(ai),
+                new ProcedureContextAdapters.Transactions(transactionManager),
                 new ProcedureContextAdapters.Tenant(),
                 new ProcedureContextAdapters.Actor(),
                 clock);

@@ -25,8 +25,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Les requêtes du corpus RAG sur un VRAI PostgreSQL, migrations Flyway jouées (V195
- * comprise) : seule la version publiée en vigueur d'un document actif du client est
- * à verser, et une fois versée elle ne l'est plus.
+ * et V197 comprises) : seule la version publiée en vigueur d'un document actif du
+ * client est à verser ; une fois versée elle ne l'est plus ; en échec, elle ne
+ * revient qu'à son échéance et tant que ses tentatives ne sont pas épuisées.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -98,8 +99,8 @@ class ProcedureRagIngestionOnPostgresTest {
         document(tenant, "PR-RAG-011", VersionStatus.DRAFT);
         document(UUID.randomUUID(), "PR-RAG-012", VersionStatus.PUBLISHED);
 
-        List<DocumentVersion> pending = query.findPublishedNotIngested(tenant, VersionStatus.PUBLISHED,
-                DocumentStatus.ACTIVE, PageRequest.of(0, 50));
+        Instant now = Instant.now();
+        List<DocumentVersion> pending = due(tenant, now);
         assertThat(pending).extracting(DocumentVersion::getId).containsExactly(published);
         assertThat(pending.get(0).getDocument().getCode()).isEqualTo("PR-RAG-010");
         assertThat(query.findPublishedLabels(tenant, List.of(published), VersionStatus.PUBLISHED, DocumentStatus.ACTIVE))
@@ -111,10 +112,36 @@ class ProcedureRagIngestionOnPostgresTest {
         assertThat(query.findPublishedLabels(UUID.randomUUID(), List.of(published), VersionStatus.PUBLISHED,
                 DocumentStatus.ACTIVE)).isEmpty();
 
-        ingestions.recordAll(List.of(new ProcedureRagIngestionJpaEntity(UUID.randomUUID(), tenant, published,
-                "a".repeat(64), Instant.now())));
+        // Un échec : écartée jusqu'à son échéance, reproposée ensuite.
+        ProcedureRagIngestionJpaEntity row = new ProcedureRagIngestionJpaEntity(UUID.randomUUID(), tenant, published);
+        row.failed(now, now.plusSeconds(900));
+        ingestions.save(row);
+        assertThat(due(tenant, now)).isEmpty();
+        assertThat(due(tenant, now.plusSeconds(901))).extracting(DocumentVersion::getId).containsExactly(published);
 
-        assertThat(query.findPublishedNotIngested(tenant, VersionStatus.PUBLISHED, DocumentStatus.ACTIVE,
-                PageRequest.of(0, 50))).isEmpty();
+        // Tentatives épuisées : plus jamais reproposée.
+        row = ingestions.findByTenantIdAndDocumentVersionId(tenant, published).orElseThrow();
+        for (int i = 1; i < GedRagFeeder.MAX_ATTEMPTS; i++) {
+            row.failed(now, now);
+        }
+        ingestions.save(row);
+        assertThat(due(tenant, now.plusSeconds(86_400))).isEmpty();
+
+        // Versée : plus jamais reproposée, et l'empreinte est gardée.
+        row = ingestions.findByTenantIdAndDocumentVersionId(tenant, published).orElseThrow();
+        row.ingested("a".repeat(64), now);
+        ingestions.save(row);
+        assertThat(ingestions.findByTenantIdAndDocumentVersionId(tenant, published)).get()
+                .satisfies(r -> {
+                    assertThat(r.getStatus()).isEqualTo("INGESTED");
+                    assertThat(r.getContentSha256()).isEqualTo("a".repeat(64));
+                    assertThat(r.getNextAttemptAt()).isNull();
+                });
+        assertThat(due(tenant, now.plusSeconds(86_400))).isEmpty();
+    }
+
+    private List<DocumentVersion> due(UUID tenant, Instant now) {
+        return query.findDueForIngestion(tenant, VersionStatus.PUBLISHED, DocumentStatus.ACTIVE, now,
+                GedRagFeeder.MAX_ATTEMPTS, PageRequest.of(0, 50));
     }
 }

@@ -344,4 +344,16 @@ class ProcedureControllerTest {
                 .andExpect(status().is(status))
                 .andExpect(jsonPath("$.type").value("https://qualitos.io/errors/" + type));
     }
+
+    /** Les gestes qui appellent l'IA ne tiennent pas de connexion pendant la réponse du modèle. */
+    @Test
+    void the_ai_gestures_open_no_transaction_around_the_model() throws Exception {
+        for (String name : new String[] {"generate", "aiEdit", "addSection"}) {
+            java.lang.reflect.Method m = java.util.Arrays.stream(ProcedureController.class.getMethods())
+                    .filter(x -> x.getName().equals(name)).findFirst().orElseThrow();
+            org.assertj.core.api.Assertions.assertThat(
+                    m.isAnnotationPresent(org.springframework.transaction.annotation.Transactional.class))
+                    .as(name).isFalse();
+        }
+    }
 }

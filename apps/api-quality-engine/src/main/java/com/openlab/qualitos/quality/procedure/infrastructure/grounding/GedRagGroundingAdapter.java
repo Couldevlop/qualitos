@@ -2,24 +2,15 @@ package com.openlab.qualitos.quality.procedure.infrastructure.grounding;
 
 import com.openlab.qualitos.quality.aigateway.AiGatewayClient;
 import com.openlab.qualitos.quality.common.TenantContext;
-import com.openlab.qualitos.quality.docs.Document;
 import com.openlab.qualitos.quality.docs.DocumentStatus;
-import com.openlab.qualitos.quality.docs.DocumentVersion;
 import com.openlab.qualitos.quality.docs.VersionStatus;
 import com.openlab.qualitos.quality.procedure.application.GedGroundingPort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.time.Clock;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,10 +18,12 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
- * La GED du client comme source de la rédaction (ADR 0046, 0049) : avant chaque
- * interrogation, les versions publiées en vigueur pas encore indexées sont versées à
- * son corpus RAG — par lots, une fois chacune —, puis le corpus est interrogé et
- * chaque passage est rendu avec le code et le titre de son document.
+ * La GED du client comme source de la rédaction (ADR 0046, 0049) : chaque
+ * interrogation demande au {@link GedRagFeeder} de verser au corpus RAG les versions
+ * publiées en vigueur pas encore indexées — en arrière-plan, la rédaction ne l'attend
+ * pas —, puis le corpus est interrogé et chaque passage est rendu avec le code et le
+ * titre de son document. Une version publiée à l'instant entre donc au corpus pour
+ * les rédactions suivantes.
  *
  * <p>L'interrogation ne rapporte que des passages : aucune réponse n'est rédigée par
  * un modèle, l'invite de la rédaction est la seule à partir chez le fournisseur
@@ -66,18 +59,12 @@ public class GedRagGroundingAdapter implements GedGroundingPort {
 
     private final AiGatewayClient ai;
     private final PublishedGedVersionQuery versions;
-    private final ProcedureRagIngestionJpaRepository ingestions;
-    private final GedTextExtractor extractor;
-    private final Clock clock;
+    private final GedRagFeeder feeder;
 
-    public GedRagGroundingAdapter(AiGatewayClient ai, PublishedGedVersionQuery versions,
-                                  ProcedureRagIngestionJpaRepository ingestions, GedTextExtractor extractor,
-                                  Clock clock) {
+    public GedRagGroundingAdapter(AiGatewayClient ai, PublishedGedVersionQuery versions, GedRagFeeder feeder) {
         this.ai = ai;
         this.versions = versions;
-        this.ingestions = ingestions;
-        this.extractor = extractor;
-        this.clock = clock;
+        this.feeder = feeder;
     }
 
     @Override
@@ -87,7 +74,7 @@ public class GedRagGroundingAdapter implements GedGroundingPort {
         }
         UUID tenant = UUID.fromString(TenantContext.getTenantId());
         int k = Math.max(1, Math.min(20, limit));
-        feed(tenant);
+        feeder.request(tenant);
         Map<String, Object> response;
         try {
             String q = query.trim();
@@ -98,50 +85,6 @@ public class GedRagGroundingAdapter implements GedGroundingPort {
             return List.of();
         }
         return toPassages(tenant, response, k);
-    }
-
-    /** Verse au corpus les versions publiées pas encore indexées, par lot borné. */
-    void feed(UUID tenant) {
-        List<DocumentVersion> pending;
-        try {
-            pending = versions.findPublishedNotIngested(tenant, VersionStatus.PUBLISHED, DocumentStatus.ACTIVE,
-                    PageRequest.of(0, BATCH));
-        } catch (RuntimeException e) {
-            log.warn("Lecture des versions GED \u00e0 indexer impossible ({})", e.getClass().getSimpleName());
-            return;
-        }
-        if (pending.isEmpty()) {
-            return;
-        }
-        Instant now = clock.instant();
-        List<Map<String, Object>> sources = new ArrayList<>();
-        List<ProcedureRagIngestionJpaEntity> done = new ArrayList<>();
-        for (DocumentVersion v : pending) {
-            String text = extractor.text(v);
-            done.add(new ProcedureRagIngestionJpaEntity(UUID.randomUUID(), tenant, v.getId(), sha256(text), now));
-            if (text.isBlank()) {
-                continue;
-            }
-            Document d = v.getDocument();
-            String title = (d == null ? "" : d.getCode() + " \u2014 " + d.getTitle());
-            Map<String, Object> source = new HashMap<>();
-            source.put("source_id", SOURCE_PREFIX + v.getId());
-            source.put("title", title.length() > 500 ? title.substring(0, 500) : title);
-            source.put("content", text);
-            source.put("origin", ORIGIN);
-            source.put("licence", LICENCE);
-            source.put("version", String.valueOf(v.getVersionNumber()));
-            source.put("url", "");
-            sources.add(source);
-        }
-        try {
-            if (!sources.isEmpty()) {
-                ai.ragIngest(sources);
-            }
-            ingestions.recordAll(done);
-        } catch (RuntimeException e) {
-            log.warn("Alimentation du corpus RAG interrompue ({})", e.getClass().getSimpleName());
-        }
     }
 
     private List<GroundingPassage> toPassages(UUID tenant, Map<String, Object> response, int limit) {
@@ -213,14 +156,5 @@ public class GedRagGroundingAdapter implements GedGroundingPort {
     static String excerpt(Object value) {
         String s = value == null ? "" : CONTROLS.matcher(String.valueOf(value)).replaceAll(" ").trim();
         return s.length() > EXCERPT_MAX ? s.substring(0, EXCERPT_MAX) : s;
-    }
-
-    static String sha256(String text) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                    .digest(text.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 indisponible", e);
-        }
     }
 }
