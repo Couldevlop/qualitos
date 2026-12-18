@@ -9,6 +9,7 @@ import com.openlab.qualitos.quality.procedure.domain.Procedure;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureCatalog;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureCatalog.Option;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureCriteria;
+import com.openlab.qualitos.quality.procedure.domain.ProcedureListing;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureNotFoundException;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureRepository;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureSection;
@@ -101,13 +102,13 @@ public class ProcedureService {
 
     /**
      * Les procédures du client. Sans droit de rédaction, on ne voit que celles qu'on a
-     * créées ou qu'on doit signer.
+     * créées ou qu'on doit signer. Seules les colonnes de résumé sont lues.
      */
     public List<ProcedureDto.Summary> list(boolean seesAll) {
         UUID tenant = tenants.requireTenantId();
-        UUID actor = actors.currentUserId();
-        return repository.findAll(tenant).stream()
-                .filter(p -> visible(p, seesAll, actor))
+        List<ProcedureListing> rows = seesAll ? repository.findListing(tenant)
+                : repository.findListingVisibleTo(tenant, actors.currentUserId());
+        return rows.stream()
                 .map(p -> new ProcedureDto.Summary(p.id(), p.code(), p.titre(), p.version(), p.status(),
                         p.updatedAt()))
                 .toList();
@@ -166,9 +167,13 @@ public class ProcedureService {
 
     public Procedure updateContent(UUID id, ProcedureDto.ContentCommand c) {
         Procedure p = load(id, true);
+        p.checkUnchangedSince(c.lockVersion());
         boolean changed = p.replaceContent(c.titre(), c.organisation(), c.code(), c.dateApplication(),
                 c.sections(), c.motif(), actors.currentUserName(), clock.instant(), LocalDate.now(clock));
-        return changed ? repository.save(p) : p;
+        if (!changed) {
+            return p;
+        }
+        return saveAndAudit(p, "procedure.content.updated");
     }
 
     /** « Modifier avec l'IA » : la section réécrite garde sa place, son identifiant et sa nature. */
@@ -189,7 +194,7 @@ public class ProcedureService {
         ProcedureSection rewritten = ProcedureDraftMapper.section(current.id(), answer, current.type());
         p.replaceSection(sectionId, rewritten, what, actors.currentUserName(), clock.instant(),
                 LocalDate.now(clock));
-        return repository.save(p);
+        return saveAndAudit(p, "procedure.section.ai-edited");
     }
 
     /**
@@ -222,7 +227,7 @@ public class ProcedureService {
             section = ProcedureSection.text(sectionId, name, List.of(EMPTY_SECTION_TEXT));
         }
         p.addSection(section, actors.currentUserName(), clock.instant(), LocalDate.now(clock));
-        return repository.save(p);
+        return saveAndAudit(p, "procedure.section.added");
     }
 
     // ---------- relecture ----------
@@ -266,7 +271,7 @@ public class ProcedureService {
                     function, l.required()));
         }
         p.replaceSignatories(drafts, clock.instant());
-        return repository.save(p);
+        return saveAndAudit(p, "procedure.signatories.updated");
     }
 
     public Procedure requestSignatures(UUID id) {
@@ -301,7 +306,11 @@ public class ProcedureService {
 
     // ---------- exports et GED ----------
 
-    /** Word ou PDF, dès le brouillon ; l'export est inscrit au journal de la procédure. */
+    /**
+     * Word ou PDF, dès le brouillon. L'export est inscrit au journal d'audit chaîné du
+     * client, pas dans la procédure : relire n'est pas modifier, et une ligne par export
+     * dans l'agrégat le ferait grossir sans fin et changerait sa version.
+     */
     public ProcedureDto.ExportFile export(UUID id, String format, boolean seesAll) {
         Procedure p = load(id, seesAll);
         RenderableProcedure doc = ProcedureRenderMapper.renderable(p, clock.getZone());
@@ -315,9 +324,8 @@ public class ProcedureService {
         } else {
             throw new ProcedureValidationException("Format d'export inconnu : pdf ou docx.");
         }
-        p.recordExport(format.toUpperCase(Locale.ROOT), file.filename(), actors.currentUserName(),
-                clock.instant());
-        repository.save(p);
+        audit.record(p.tenantId(), actors.currentUserId(), "procedure.exported", p.id(),
+                p.code() + " v" + p.version() + " — " + format.toUpperCase(Locale.ROOT));
         return file;
     }
 
@@ -346,6 +354,14 @@ public class ProcedureService {
     }
 
     // ---------- outils ----------
+
+    /** Enregistre puis consigne au journal chaîné : le code et la version, jamais le contenu ni un nom. */
+    private Procedure saveAndAudit(Procedure p, String action) {
+        Procedure saved = repository.save(p);
+        audit.record(saved.tenantId(), actors.currentUserId(), action, saved.id(),
+                saved.code() + " v" + saved.version());
+        return saved;
+    }
 
     private Procedure load(UUID id, boolean seesAll) {
         UUID tenant = tenants.requireTenantId();

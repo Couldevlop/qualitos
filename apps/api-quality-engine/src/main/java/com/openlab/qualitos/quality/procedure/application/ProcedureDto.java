@@ -44,9 +44,12 @@ public final class ProcedureDto {
                                   GenerationMode mode) {
     }
 
-    /** L'en-tête et les sections tels que l'écran les a modifiés. */
+    /**
+     * L'en-tête et les sections tels que l'écran les a modifiés, avec la version
+     * (verrou optimiste) de la procédure sur laquelle il a travaillé.
+     */
     public record ContentCommand(String titre, String organisation, String code, String dateApplication,
-                                 List<ProcedureSection> sections, String motif) {
+                                 List<ProcedureSection> sections, String motif, long lockVersion) {
     }
 
     /** « + Ajouter une section » : une section proposée par la liste, ou décrite. */

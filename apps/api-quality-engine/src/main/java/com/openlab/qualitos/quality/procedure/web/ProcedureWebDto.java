@@ -46,14 +46,18 @@ public final class ProcedureWebDto {
         }
     }
 
+    /** {@code lockVersion} : la version lue par l'écran, exigée ; une copie périmée reçoit 409. */
     public record ContentPayload(String titre, String organisation, String code, String dateApplication,
-                                 List<SectionPayload> sections, String motif) {
+                                 List<SectionPayload> sections, String motif, Long lockVersion) {
         ProcedureDto.ContentCommand toCommand() {
             if (sections == null) {
                 throw new ProcedureValidationException("Le document doit compter au moins une section.");
             }
+            if (lockVersion == null) {
+                throw new ProcedureValidationException("Version de la procédure manquante : rechargez-la.");
+            }
             return new ProcedureDto.ContentCommand(titre, organisation, code, dateApplication,
-                    sections.stream().map(SectionPayload::toDomain).toList(), motif);
+                    sections.stream().map(SectionPayload::toDomain).toList(), motif, lockVersion);
         }
     }
 
@@ -175,12 +179,15 @@ public final class ProcedureWebDto {
         }
     }
 
-    /** La procédure telle que l'écran la montre (contrat REST de la fenêtre « Nouvelle procédure »). */
+    /**
+     * La procédure telle que l'écran la montre (contrat REST de la fenêtre « Nouvelle procédure »).
+     * {@code lockVersion} est renvoyée telle quelle avec la modification suivante du contenu.
+     */
     public record View(UUID id, String code, String titre, String organisation, String dateApplication,
                        String version, ProcedureStatus status, GenerationMode mode, String contentHash,
                        CriteriaView criteria, List<SectionPayload> sections, List<String> notes,
                        List<SourceView> sources, List<RevisionView> revisions, List<SignatoryView> signatories,
-                       List<JournalView> journal, UUID gedDocumentId, String gedDocumentCode) {
+                       List<JournalView> journal, UUID gedDocumentId, String gedDocumentCode, long lockVersion) {
         static View of(Procedure p) {
             return new View(p.id(), p.code(), p.titre(), p.organisation(), p.dateApplication(), p.version(),
                     p.status(), p.mode(), p.contentHash(), CriteriaView.of(p.criteria()),
@@ -188,7 +195,8 @@ public final class ProcedureWebDto {
                     p.sources().stream().map(SourceView::of).toList(),
                     p.revisions().stream().map(RevisionView::of).toList(),
                     p.signatories().stream().map(SignatoryView::of).toList(),
-                    p.journal().stream().map(JournalView::of).toList(), p.gedDocumentId(), p.gedDocumentCode());
+                    p.journal().stream().map(JournalView::of).toList(), p.gedDocumentId(), p.gedDocumentCode(),
+                    p.lockVersion());
         }
     }
 

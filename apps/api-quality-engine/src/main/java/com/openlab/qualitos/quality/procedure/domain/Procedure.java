@@ -30,6 +30,7 @@ public final class Procedure {
 
     public static final String DEFAULT_ORGANISATION = "Votre organisation";
     public static final String DEFAULT_DATE = "À définir";
+    public static final String STALE_COPY = "La procédure a changé entre-temps : rechargez-la avant de reprendre.";
     /** La GED range un titre en 255 caractères au plus : une procédure versée y garde le sien. */
     static final int TITRE_MAX = 255;
     static final int MAX_SECTIONS = 40;
@@ -134,6 +135,18 @@ public final class Procedure {
     }
 
     // ---------- contenu ----------
+
+    /**
+     * Le verrou optimiste vu du client : la copie sur laquelle il a travaillé doit être
+     * la dernière enregistrée. Sinon deux rédacteurs s'écraseraient en silence.
+     *
+     * @throws ProcedureStateException si la procédure a changé depuis sa lecture
+     */
+    public void checkUnchangedSince(long readLockVersion) {
+        if (readLockVersion != lockVersion) {
+            throw new ProcedureStateException(STALE_COPY);
+        }
+    }
 
     /**
      * Remplace l'en-tête et les sections (édition en place, suppression, annulation
@@ -423,11 +436,6 @@ public final class Procedure {
         sealSignature = signature;
         anchorTxRef = txRef;
         sealedHash = contentHash;
-    }
-
-    public void recordExport(String kind, String filename, String actorName, Instant now) {
-        log(now, actorName, "Export " + kind + " : " + filename);
-        updatedAt = now;
     }
 
     /** Le versement en GED d'une version approuvée, une seule fois par version. */

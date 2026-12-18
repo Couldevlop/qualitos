@@ -1,8 +1,10 @@
 package com.openlab.qualitos.quality.procedure.infrastructure;
 
 import com.openlab.qualitos.quality.procedure.domain.Procedure;
+import com.openlab.qualitos.quality.procedure.domain.ProcedureListing;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureRepository;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureStateException;
+import com.openlab.qualitos.quality.procedure.domain.ProcedureStatus;
 import org.springframework.dao.OptimisticLockingFailureException;
 
 import java.util.List;
@@ -51,8 +53,27 @@ public class ProcedureRepositoryAdapter implements ProcedureRepository {
     }
 
     @Override
-    public List<Procedure> findAll(UUID tenantId) {
-        return jpa.findByTenantIdOrderByUpdatedAtDesc(tenantId).stream().map(mapper::toDomain).toList();
+    public List<ProcedureListing> findListing(UUID tenantId) {
+        return jpa.findListing(tenantId).stream().map(ProcedureRepositoryAdapter::listing).toList();
+    }
+
+    @Override
+    public List<ProcedureListing> findListingVisibleTo(UUID tenantId, UUID accountId) {
+        List<UUID> ids = jpa.findIdsVisibleTo(tenantId, accountId, signatoryProbe(accountId));
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return jpa.findListingByIds(tenantId, ids).stream().map(ProcedureRepositoryAdapter::listing).toList();
+    }
+
+    /** Le motif JSONB d'un signataire : un tableau qui contient une ligne de ce compte. */
+    static String signatoryProbe(UUID accountId) {
+        return "[{\"accountId\":\"" + Objects.requireNonNull(accountId, "compte") + "\"}]";
+    }
+
+    private static ProcedureListing listing(ProcedureJpaRepository.ListingRow r) {
+        return new ProcedureListing(r.getId(), r.getCode(), r.getTitre(), r.getVersion(),
+                ProcedureStatus.valueOf(r.getStatus()), r.getUpdatedAt());
     }
 
     @Override

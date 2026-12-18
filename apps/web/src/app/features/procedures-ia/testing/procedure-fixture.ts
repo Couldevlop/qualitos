@@ -90,6 +90,7 @@ export function view(over: Partial<ProcedureView> = {}): ProcedureView {
     journal: [{ at: '2026-12-18T10:00:00Z', actorName: 'Rémi Rédacteur', message: 'Brouillon généré par l’IA.' }],
     gedDocumentId: null,
     gedDocumentCode: null,
+    lockVersion: 0,
     ...over
   };
 }

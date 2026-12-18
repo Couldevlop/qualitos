@@ -405,13 +405,10 @@ class ProcedureTest {
     }
 
     @Test
-    void sealing_exporting_and_publishing_follow_the_approval() {
+    void sealing_and_publishing_follow_the_approval() {
         Procedure p = ProcedureSamples.inSignature(false);
         assertThatThrownBy(() -> p.recordSeal("s", "t")).isInstanceOf(ProcedureStateException.class);
         assertThatThrownBy(p::checkPublishable).isInstanceOf(ProcedureStateException.class);
-
-        p.recordExport("PDF", "pr-qua-001.pdf", "Claire", LATER);
-        assertThat(p.journal().get(0).message()).isEqualTo("Export PDF : pr-qua-001.pdf");
 
         p.sign(p.pilot().id(), PILOT, "Paul Pilote", true, p.contentHash(), LATER, TODAY);
         UUID doc = UUID.randomUUID();
@@ -422,6 +419,19 @@ class ProcedureTest {
         assertThat(p.journal().get(0).message())
                 .isEqualTo("Processus créé dans la GED : PR-QUA-001 (version 1.0).");
         assertThatThrownBy(p::checkPublishable).hasMessage("Cette version est déjà versée dans la GED.");
+    }
+
+    @Test
+    void a_copy_read_before_the_last_save_is_stale() {
+        Procedure p = ProcedureSamples.draft();
+        p.checkUnchangedSince(0L);
+        Procedure saved = new Procedure(p.id(), TENANT, p.code(), p.titre(), p.organisation(), p.dateApplication(),
+                p.version(), p.status(), p.mode(), p.criteria(), p.sections(), p.notes(), p.sources(), p.revisions(),
+                p.signatories(), p.journal(), p.contentHash(), null, null, null, null, null, null, CREATOR, NOW, NOW,
+                3L);
+        saved.checkUnchangedSince(3L);
+        assertThatThrownBy(() -> saved.checkUnchangedSince(2L)).isInstanceOf(ProcedureStateException.class)
+                .hasMessage(Procedure.STALE_COPY);
     }
 
     @Test

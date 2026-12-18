@@ -90,6 +90,7 @@ class ProcedureControllerTest {
                 .andExpect(jsonPath("$.status").value("SIGNATURE"))
                 .andExpect(jsonPath("$.mode").value("AI"))
                 .andExpect(jsonPath("$.contentHash").isString())
+                .andExpect(jsonPath("$.lockVersion").value(0))
                 .andExpect(jsonPath("$.criteria.redacteur.displayName").value("Claire Martin"))
                 .andExpect(jsonPath("$.criteria.category.code").value("QUA"))
                 .andExpect(jsonPath("$.criteria.type.code").value("SUPPORT"))
@@ -226,6 +227,7 @@ class ProcedureControllerTest {
         when(service.updateContent(eq(ID), any())).thenReturn(procedure());
         mockMvc.perform(put("/api/v1/procedures/{id}/content", ID).with(csrf()).contentType(JSON).content(
                         "{\"titre\":\"T\",\"organisation\":\"O\",\"code\":\"C\",\"dateApplication\":\"D\",\"motif\":\"m\","
+                                + "\"lockVersion\":4,"
                                 + "\"sections\":[{\"id\":\"objet\",\"titre\":\"Objet\",\"type\":\"text\",\"paras\":[\"p\"]},"
                                 + "{\"id\":\"tortue\",\"titre\":\"Tortue\",\"type\":\"turtle\",\"entrees\":[\"e\"],"
                                 + "\"sorties\":[],\"ressources\":[],\"methodes\":[],\"competences\":[]},"
@@ -242,6 +244,17 @@ class ProcedureControllerTest {
         assertThat(s.get(1).turtle().entrees()).containsExactly("e");
         assertThat(s.get(2).steps().get(0).non()).isEqualTo(1);
         assertThat(c.getValue().motif()).isEqualTo("m");
+        assertThat(c.getValue().lockVersion()).isEqualTo(4L);
+    }
+
+    @Test
+    @WithMockUser(roles = "QUALITY_MANAGER")
+    void a_content_without_the_version_read_is_refused() throws Exception {
+        mockMvc.perform(put("/api/v1/procedures/{id}/content", ID).with(csrf()).contentType(JSON)
+                        .content("{\"titre\":\"T\",\"sections\":[]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Version de la procédure manquante : rechargez-la."));
+        verifyNoInteractions(service);
     }
 
     @Test

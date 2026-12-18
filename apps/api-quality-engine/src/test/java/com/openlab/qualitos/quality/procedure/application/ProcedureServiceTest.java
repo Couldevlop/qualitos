@@ -5,6 +5,7 @@ import com.openlab.qualitos.quality.procedure.application.WebSearchPort.WebResul
 import com.openlab.qualitos.quality.procedure.application.WebSearchPort.WebSearchQuery;
 import com.openlab.qualitos.quality.procedure.domain.GenerationMode;
 import com.openlab.qualitos.quality.procedure.domain.Procedure;
+import com.openlab.qualitos.quality.procedure.domain.ProcedureListing;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureNotFoundException;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureRepository;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureSamples;
@@ -57,8 +58,21 @@ class ProcedureServiceTest {
         }
 
         @Override
-        public List<Procedure> findAll(UUID tenantId) {
-            return rows.values().stream().filter(p -> p.tenantId().equals(tenantId)).toList();
+        public List<ProcedureListing> findListing(UUID tenantId) {
+            return rows.values().stream().filter(p -> p.tenantId().equals(tenantId)).map(MemoryRepository::listing)
+                    .toList();
+        }
+
+        @Override
+        public List<ProcedureListing> findListingVisibleTo(UUID tenantId, UUID accountId) {
+            return rows.values().stream().filter(p -> p.tenantId().equals(tenantId))
+                    .filter(p -> accountId.equals(p.createdBy())
+                            || p.signatories().stream().anyMatch(s -> accountId.equals(s.accountId())))
+                    .map(MemoryRepository::listing).toList();
+        }
+
+        private static ProcedureListing listing(Procedure p) {
+            return new ProcedureListing(p.id(), p.code(), p.titre(), p.version(), p.status(), p.updatedAt());
         }
 
         @Override
@@ -237,13 +251,34 @@ class ProcedureServiceTest {
         int before = repository.saves;
 
         service.updateContent(p.id(), new ProcedureDto.ContentCommand(p.titre(), p.organisation(), p.code(),
-                p.dateApplication(), p.sections(), null));
+                p.dateApplication(), p.sections(), null, 0L));
         assertThat(repository.saves).isEqualTo(before);
 
+        assertThat(audits).extracting(AuditLine::action).doesNotContain("procedure.content.updated");
+
         service.updateContent(p.id(), new ProcedureDto.ContentCommand("Autre titre", p.organisation(), p.code(),
-                p.dateApplication(), p.sections(), null));
+                p.dateApplication(), p.sections(), null, 0L));
         assertThat(repository.saves).isEqualTo(before + 1);
         assertThat(service.get(p.id(), true).titre()).isEqualTo("Autre titre");
+        assertThat(audits).last().satisfies(a -> {
+            assertThat(a.action()).isEqualTo("procedure.content.updated");
+            assertThat(a.actor()).isEqualTo(CREATOR);
+            assertThat(a.id()).isEqualTo(p.id());
+            // Le code et la version, jamais le titre ni un nom.
+            assertThat(a.summary()).isEqualTo("PR-QUA-007 v0.1");
+        });
+    }
+
+    @Test
+    void a_content_saved_from_a_stale_copy_is_refused_before_any_change() {
+        Procedure p = generated();
+        int before = repository.saves;
+
+        assertThatThrownBy(() -> service.updateContent(p.id(), new ProcedureDto.ContentCommand("Autre titre",
+                p.organisation(), p.code(), p.dateApplication(), p.sections(), null, 1L)))
+                .isInstanceOf(ProcedureStateException.class).hasMessage(Procedure.STALE_COPY);
+        assertThat(repository.saves).isEqualTo(before);
+        assertThat(service.get(p.id(), true).titre()).isNotEqualTo("Autre titre");
     }
 
     @Test
@@ -259,6 +294,10 @@ class ProcedureServiceTest {
             assertThat(s.paras()).containsExactly("Réécrit");
         });
         assertThat(aiCalls.get(1)).contains("Voici la section actuelle (JSON)", "Simplifie");
+        assertThat(audits).last().satisfies(a -> {
+            assertThat(a.action()).isEqualTo("procedure.section.ai-edited");
+            assertThat(a.summary()).isEqualTo("PR-QUA-007 v0.1");
+        });
     }
 
     @Test
@@ -308,6 +347,8 @@ class ProcedureServiceTest {
             assertThat(s.type()).isEqualTo(SectionType.LIST);
         });
         assertThat(aiCalls.get(aiCalls.size() - 1)).contains("Ajoute la section « Contacts »", "Annuaire");
+        assertThat(audits).filteredOn(line -> line.action().equals("procedure.section.added")).hasSize(5)
+                .allSatisfy(line -> assertThat(line.summary()).isEqualTo("PR-QUA-007 v0.1"));
 
         assertThatThrownBy(() -> service.addSection(p.id(), new ProcedureDto.AddSectionCommand("INCONNUE", null,
                 null, false))).isInstanceOf(ProcedureValidationException.class);
@@ -355,6 +396,10 @@ class ProcedureServiceTest {
                 new ProcedureDto.SignatoryCommand(null, null, "AUTRE", false)));
         assertThat(open.signatories().get(0).accountId()).isNull();
         assertThat(open.signatories().get(1).displayName()).isEmpty();
+        assertThat(audits).last().satisfies(a -> {
+            assertThat(a.action()).isEqualTo("procedure.signatories.updated");
+            assertThat(a.summary()).isEqualTo("PR-QUA-007 v0.1");
+        });
     }
 
     @Test
@@ -428,12 +473,14 @@ class ProcedureServiceTest {
     }
 
     @Test
-    void exports_are_named_like_the_mockup_and_journaled() {
+    void exports_are_named_like_the_mockup_and_audited_without_touching_the_procedure() {
         Procedure p = generated();
+        int journal = p.journal().size();
 
         int before = repository.saves;
         ProcedureDto.ExportFile pdf = service.export(p.id(), "pdf", true);
-        assertThat(repository.saves).isEqualTo(before + 1);
+        // Relire n'est pas modifier : ni écriture, ni ligne au journal de la procédure.
+        assertThat(repository.saves).isEqualTo(before);
         assertThat(pdf.contentType()).isEqualTo("application/pdf");
         assertThat(pdf.filename()).startsWith("pr-qua-007-").endsWith("-v0.1-brouillon.pdf");
         assertThat(pdf.content()).startsWith('%', 'P');
@@ -441,7 +488,9 @@ class ProcedureServiceTest {
         ProcedureDto.ExportFile docx = service.export(p.id(), "docx", true);
         assertThat(docx.contentType()).contains("wordprocessingml");
         assertThat(docx.filename()).endsWith(".docx");
-        assertThat(service.get(p.id(), true).journal().get(0).message()).startsWith("Export DOCX : ");
+        assertThat(service.get(p.id(), true).journal()).hasSize(journal);
+        assertThat(audits).filteredOn(a -> a.action().equals("procedure.exported"))
+                .extracting(AuditLine::summary).containsExactly("PR-QUA-007 v0.1 — PDF", "PR-QUA-007 v0.1 — DOCX");
 
         assertThatThrownBy(() -> service.export(p.id(), "odt", true))
                 .isInstanceOf(ProcedureValidationException.class);
@@ -486,7 +535,7 @@ class ProcedureServiceTest {
         List<ProcedureSection> sections = new ArrayList<>(current.sections());
         sections.set(0, ProcedureSection.text("objet", "Objet", List.of("Nouveau texte")));
         service.updateContent(p.id(), new ProcedureDto.ContentCommand(current.titre(), current.organisation(),
-                current.code(), current.dateApplication(), sections, null));
+                current.code(), current.dateApplication(), sections, null, 0L));
         service.validate(p.id());
         Procedure again = service.requestSignatures(p.id());
         actor = PILOT;

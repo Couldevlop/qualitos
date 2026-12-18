@@ -44,8 +44,10 @@ describe('ProceduresIaService', () => {
   });
 
   it('envoie chaque geste à son adresse', () => {
-    svc.updateContent('p', { titre: 't', organisation: 'o', code: 'c', dateApplication: 'd', sections: [], motif: 'm' }).subscribe();
-    expect(http.expectOne({ method: 'PUT', url: `${base}/p/content` }).request.body.motif).toBe('m');
+    svc.updateContent('p', { titre: 't', organisation: 'o', code: 'c', dateApplication: 'd', sections: [], motif: 'm', lockVersion: 3 }).subscribe();
+    const put = http.expectOne({ method: 'PUT', url: `${base}/p/content` }).request.body;
+    expect(put.motif).toBe('m');
+    expect(put.lockVersion).toBe(3);
 
     svc.aiEditSection('p', 's 1', 'plus court').subscribe();
     expect(http.expectOne({ method: 'POST', url: `${base}/p/sections/s%201/ai-edit` }).request.body)

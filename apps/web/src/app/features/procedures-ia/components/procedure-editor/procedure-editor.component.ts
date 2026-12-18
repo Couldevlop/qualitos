@@ -512,7 +512,8 @@ export class ProcedureEditorComponent implements OnInit, OnChanges, OnDestroy {
       code: this.doc.code,
       dateApplication: this.doc.dateApplication,
       sections: clone(this.doc.sections),
-      motif
+      motif,
+      lockVersion: this.doc.lockVersion
     };
   }
 

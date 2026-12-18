@@ -94,6 +94,7 @@ describe('ProcedureEditorComponent', () => {
     comp.editPara(comp.doc.sections[0], 1, 'Autre.');
     expect(svc.updateContent).toHaveBeenCalledTimes(1);
     expect(lastBody().motif).toBe('texte modifié');
+    expect(lastBody().lockVersion).toBe(0);
     expect(lastBody().sections[0].paras).toEqual(['Premier paragraphe.', 'Autre.']);
     expect(emitted.length).toBe(1);
   });
@@ -107,9 +108,12 @@ describe('ProcedureEditorComponent', () => {
     comp.editItem(comp.doc.sections[1], 0, 'ISO 14001');
     expect(svc.updateContent).toHaveBeenCalledTimes(1);
     expect(comp.saving).toBeTrue();
-    first.next(view({ titre: 'Titre A', status: 'BROUILLON' }));
+    expect(lastBody().lockVersion).toBe(0);
+    first.next(view({ titre: 'Titre A', status: 'BROUILLON', lockVersion: 1 }));
     first.complete();
     expect(svc.updateContent).toHaveBeenCalledTimes(2);
+    // L'envoi en file part avec la version que le précédent a rendue : pas de 409 contre soi-même.
+    expect(lastBody().lockVersion).toBe(1);
     expect(lastBody().titre).toBe('Titre A');
     expect(lastBody().sections[1].items).toEqual(['ISO 14001']);
     expect(comp.doc.sections[1].items).toEqual(['ISO 14001']);

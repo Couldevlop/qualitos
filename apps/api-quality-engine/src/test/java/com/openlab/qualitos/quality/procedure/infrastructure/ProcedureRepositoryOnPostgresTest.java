@@ -154,8 +154,46 @@ class ProcedureRepositoryOnPostgresTest {
         Procedure p = repo.save(draft(a, "PR-QUA-001"));
 
         assertThat(repo.findById(b, p.id())).isEmpty();
-        assertThat(repo.findAll(b)).isEmpty();
-        assertThat(repo.findAll(a)).extracting(Procedure::id).containsExactly(p.id());
+        assertThat(repo.findListing(b)).isEmpty();
+        assertThat(repo.findListingVisibleTo(b, CREATOR)).isEmpty();
+        assertThat(repo.findListing(a)).singleElement().satisfies(l -> {
+            assertThat(l.id()).isEqualTo(p.id());
+            assertThat(l.code()).isEqualTo("PR-QUA-001");
+            assertThat(l.titre()).isEqualTo("Maîtrise des non-conformités");
+            assertThat(l.version()).isEqualTo("0.1");
+            assertThat(l.status()).isEqualTo(ProcedureStatus.BROUILLON);
+            assertThat(l.updatedAt()).isEqualTo(NOW);
+        });
+    }
+
+    /**
+     * La liste d'un compte sans droit de rédaction se filtre en base : ce qu'il a créé
+     * et ce qu'il doit signer (inclusion JSONB), le plus récent d'abord ; rien d'autre.
+     */
+    @Test
+    void the_listing_of_a_reader_is_filtered_in_the_database() {
+        ProcedureRepositoryAdapter repo = repository();
+        UUID tenant = UUID.randomUUID();
+        Procedure mine = repo.save(draft(tenant, "PR-QUA-001"));
+        Procedure toSign = draft(tenant, "PR-QUA-002");
+        toSign.validate("Claire", NOW.plusSeconds(60));
+        toSign.replaceSignatories(List.of(new Procedure.SignatoryDraft(null, PILOT, "Paul Pilote", "paul@acme.test",
+                null, true)), NOW.plusSeconds(60));
+        repo.save(toSign);
+        Procedure other = Procedure.draft(UUID.randomUUID(), tenant, "PR-QUA-003", "Autre", GenerationMode.AI,
+                ProcedureSamples.criteria(), ProcedureSamples.sections(), List.of(), List.of(), UUID.randomUUID(),
+                "Odile", NOW, TODAY);
+        repo.save(other);
+
+        assertThat(repo.findListingVisibleTo(tenant, PILOT)).extracting(l -> l.code())
+                .containsExactly("PR-QUA-002");
+        assertThat(repo.findListingVisibleTo(tenant, CREATOR)).extracting(l -> l.code())
+                .containsExactly("PR-QUA-002", "PR-QUA-001");
+        assertThat(repo.findListingVisibleTo(tenant, UUID.randomUUID())).isEmpty();
+        assertThat(repo.findListing(tenant)).hasSize(3);
+        assertThat(mine.id()).isNotNull();
+        assertThat(ProcedureRepositoryAdapter.signatoryProbe(PILOT))
+                .isEqualTo("[{\"accountId\":\"" + PILOT + "\"}]");
     }
 
     @Test

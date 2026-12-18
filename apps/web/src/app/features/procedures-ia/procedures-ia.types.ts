@@ -148,6 +148,8 @@ export interface ProcedureView {
   journal: ProcedureJournalEntry[];
   gedDocumentId: string | null;
   gedDocumentCode: string | null;
+  /** Verrou optimiste : renvoyé tel quel avec la modification suivante du contenu. */
+  lockVersion: number;
 }
 
 export interface GenerateProcedureRequest {
@@ -171,6 +173,8 @@ export interface ProcedureContentUpdate {
   dateApplication: string;
   sections: ProcedureSection[];
   motif: string;
+  /** La version lue : une copie périmée reçoit 409 et l'écran recharge. */
+  lockVersion: number;
 }
 
 export interface AddSectionRequest {
