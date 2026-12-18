@@ -74,7 +74,7 @@ relecture, un nouveau versement est refusé par la GED (409).
 ## Alternatives écartées
 
 - **Règles dans le service** : un second appelant les contournerait (§18.3 règle 1).
-- **Signature de l'agrégat sérialisé tel quel en base** : renommer un champ du domaine
+- **Sérialisation de l'agrégat tel quel en base** : renommer un champ du domaine
   rendrait illisibles les procédures enregistrées.
 - **Appel direct d'un fournisseur de modèle** : interdit (§18.2 #4).
 
@@ -83,9 +83,9 @@ relecture, un nouveau versement est refusé par la GED (409).
 - Nouvelle surface `/api/v1/procedures` ; les exports sont inscrits au journal de la
   procédure, chaque étape métier au journal d'audit chaîné du client
   (`procedure.generated`, `.validated`, `.signatures.requested`, `.signed`, `.approved`,
-  `.published`).
-- Les notifications par courriel de la maquette (demande de signature, demande de
-  modification) ne sont pas émises par le serveur dans ce lot.
+  `.modification.requested`, `.published`).
+- Les courriels de la maquette (demande de signature, demande de modification) sont des
+  liens `mailto:` ouverts par l'écran ; le serveur n'en envoie pas.
 
 ## Tests d'invariant
 

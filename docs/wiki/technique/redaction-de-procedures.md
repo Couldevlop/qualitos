@@ -58,7 +58,8 @@ leurs statuts communs.
 ## Journal d'audit
 
 Actions `procedure.generated`, `procedure.validated`, `procedure.signatures.requested`,
-`procedure.signed`, `procedure.approved`, `procedure.published` ; type de ressource
+`procedure.signed`, `procedure.approved`, `procedure.modification.requested`,
+`procedure.published` ; type de ressource
 `procedure`.
 
 ## Tests
