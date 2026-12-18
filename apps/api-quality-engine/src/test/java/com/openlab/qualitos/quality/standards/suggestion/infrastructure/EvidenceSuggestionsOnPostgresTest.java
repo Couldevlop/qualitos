@@ -7,6 +7,7 @@ import com.openlab.qualitos.quality.standards.suggestion.domain.DocumentRef;
 import com.openlab.qualitos.quality.standards.suggestion.domain.EvidenceSuggestion;
 import com.openlab.qualitos.quality.standards.suggestion.domain.RefusalReason;
 import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionOrigin;
+import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionStateException;
 import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionStatus;
 import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionTarget;
 import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionVerdict;
@@ -19,6 +20,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -69,6 +73,8 @@ class EvidenceSuggestionsOnPostgresTest {
 
     @Autowired EvidenceSuggestionRepositoryAdapter repository;
     @Autowired JdbcTemplate jdbc;
+    @Autowired UnproposedAnalysisRepositoryAdapter unproposed;
+    @Autowired PlatformTransactionManager transactions;
 
     static final Instant NOW = Instant.parse("2026-12-18T09:00:00Z");
 
@@ -145,6 +151,50 @@ class EvidenceSuggestionsOnPostgresTest {
         repository.save(pending(tenant, evidence, "5.2", NOW));
         assertThatThrownBy(() -> repository.save(pending(tenant, evidence, "5.2", NOW)))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void accepter_et_refuser_en_meme_temps_ne_peuvent_aboutir_tous_deux() {
+        UUID tenant = UUID.randomUUID();
+        EvidenceSuggestion s = repository.save(pending(tenant, UUID.randomUUID(), "5.2", NOW));
+        TransactionTemplate decision = new TransactionTemplate(transactions);
+        TransactionTemplate concurrente = new TransactionTemplate(transactions);
+        concurrente.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+
+        assertThatThrownBy(() -> decision.executeWithoutResult(status -> {
+            EvidenceSuggestion acceptee = repository.findById(tenant, s.getId()).orElseThrow();
+            // Une autre personne refuse la même suggestion, et sa décision est validée la première.
+            concurrente.executeWithoutResult(other -> {
+                EvidenceSuggestion refusee = repository.findById(tenant, s.getId()).orElseThrow();
+                refusee.refuse(UUID.randomUUID(), NOW, RefusalReason.OUT_OF_SCOPE);
+                repository.save(refusee);
+            });
+            acceptee.acceptAsPartial(UUID.randomUUID(), NOW);
+            repository.save(acceptee);
+        })).isInstanceOf(SuggestionStateException.class);
+
+        EvidenceSuggestion lue = repository.findById(tenant, s.getId()).orElseThrow();
+        assertThat(lue.getStatus()).isEqualTo(SuggestionStatus.REFUSED);
+        assertThat(lue.getRefusalReason()).isEqualTo(RefusalReason.OUT_OF_SCOPE);
+    }
+
+    @Test
+    void une_analyse_sans_proposition_tient_a_la_version_du_document_et_reste_hors_des_suggestions() {
+        UUID tenant = UUID.randomUUID();
+        UUID evidence = UUID.randomUUID();
+        UUID v3 = UUID.randomUUID();
+        ClauseKey target = new ClauseKey("iso-14001", "5.2");
+
+        unproposed.record(tenant, evidence, target, v3, NOW);
+        unproposed.record(tenant, evidence, target, v3, NOW.plusSeconds(5));
+
+        assertThat(unproposed.exists(tenant, evidence, target, v3)).isTrue();
+        assertThat(unproposed.exists(tenant, evidence, target, UUID.randomUUID())).isFalse();
+        assertThat(unproposed.exists(UUID.randomUUID(), evidence, target, v3)).isFalse();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM standard_evidence_unproposed_analyses "
+                + "WHERE tenant_id = ?", Integer.class, tenant)).isEqualTo(1);
+        assertThat(repository.findByTenant(tenant)).isEmpty();
+        assertThat(repository.existsFor(tenant, evidence, target)).isFalse();
     }
 
     @Test

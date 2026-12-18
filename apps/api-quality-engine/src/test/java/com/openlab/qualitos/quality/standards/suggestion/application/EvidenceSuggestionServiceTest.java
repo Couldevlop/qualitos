@@ -19,6 +19,7 @@ import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionNotFou
 import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionStateException;
 import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionStatus;
 import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionVerdict;
+import com.openlab.qualitos.quality.standards.suggestion.domain.UnproposedAnalysisRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -28,6 +29,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -58,6 +60,8 @@ class EvidenceSuggestionServiceTest {
     static final String PAGE2 = "La santé et la sécurité des travailleurs sont protégées sur chaque site.";
 
     InMemoryRepository repository;
+    InMemoryUnproposed unproposed;
+    RuntimeException outage;
     Map<UUID, SourceEvidence> evidence;
     FakeCatalog standards;
     List<CatalogueLink> links;
@@ -72,6 +76,8 @@ class EvidenceSuggestionServiceTest {
     @BeforeEach
     void setUp() {
         repository = new InMemoryRepository();
+        unproposed = new InMemoryUnproposed();
+        outage = null;
         evidence = new HashMap<>();
         evidence.put(EVIDENCE, new SourceEvidence(EVIDENCE, QMS, Q52, DOCUMENT));
         standards = new FakeCatalog();
@@ -86,7 +92,7 @@ class EvidenceSuggestionServiceTest {
         attached = new ArrayList<>();
         audited = new ArrayList<>();
         truncated = false;
-        service = new EvidenceSuggestionService(repository,
+        service = new EvidenceSuggestionService(repository, unproposed,
                 (adoption, id) -> Optional.ofNullable(evidence.get(id)).filter(e -> e.adoptionId().equals(adoption)),
                 standards,
                 codes -> links.stream().filter(l -> codes.contains(l.source().standardCode())
@@ -94,6 +100,9 @@ class EvidenceSuggestionServiceTest {
                 id -> content,
                 request -> {
                     requests.add(request);
+                    if (outage != null) {
+                        throw outage;
+                    }
                     return new Outcome(new DocumentExcerpt(request.pages(), truncated), answers);
                 },
                 (adoption, clause, document, note, actor) -> {
@@ -149,6 +158,63 @@ class EvidenceSuggestionServiceTest {
         assertThat(again.outcome()).isEqualTo(AnalysisOutcome.NO_CANDIDATE);
         assertThat(repository.store).hasSize(before);
         assertThat(requests).hasSize(1);
+    }
+
+    @Test
+    void une_analyse_sans_proposition_ne_resollicite_pas_l_ia_sur_la_meme_version() {
+        answers.add(answer("C1", SuggestionVerdict.DOES_NOT_FIT, "Nous nous engageons à améliorer en continu"));
+        answers.add(answer("C2", SuggestionVerdict.FITS, "Une citation qui n'est nulle part dans le document"));
+
+        SuggestionDto.AnalysisResult first = service.analyze(QMS, EVIDENCE);
+        SuggestionDto.AnalysisResult again = service.analyze(QMS, EVIDENCE);
+
+        assertThat(first.outcome()).isEqualTo(AnalysisOutcome.NOTHING_TO_PROPOSE);
+        assertThat(again.outcome()).isEqualTo(AnalysisOutcome.NOTHING_TO_PROPOSE);
+        assertThat(requests).as("l'IA n'est sollicitée qu'une fois").hasSize(1);
+        UUID version = content.get().ref().versionId();
+        assertThat(unproposed.keys).containsExactlyInAnyOrder(
+                InMemoryUnproposed.key(TENANT, EVIDENCE, E52, version),
+                InMemoryUnproposed.key(TENANT, EVIDENCE, S52, version));
+        // « Ne convient pas » n'est ni une suggestion, ni un compte, ni un filtre de l'écran.
+        assertThat(repository.store.values()).extracting(EvidenceSuggestion::getStatus)
+                .containsExactly(SuggestionStatus.NOT_PROPOSED);
+        SuggestionDto.Overview overview = service.overview(null);
+        assertThat(overview.pending()).isEmpty();
+        assertThat(overview.refused()).isEmpty();
+        assertThat(overview.validated()).isEmpty();
+        assertThat(overview.counters()).isEqualTo(new SuggestionDto.Counters(0, 0, 0));
+        assertThat(overview.targetStandards()).containsExactly("iso-45001");
+        assertThat(overview.compliance().pendingPoints()).isZero();
+    }
+
+    @Test
+    void une_nouvelle_version_du_document_se_reanalyse() {
+        answers.add(answer("C1", SuggestionVerdict.DOES_NOT_FIT, "Nous nous engageons à améliorer en continu"));
+        service.analyze(QMS, EVIDENCE);
+        DocumentRef v4 = new DocumentRef(DOCUMENT, "Politique qualité v4", UUID.randomUUID(), 4, "PUBLISHED",
+                true, "hash4");
+        content = Optional.of(new DocumentContent(v4, List.of(PAGE1, PAGE2), true));
+
+        service.analyze(QMS, EVIDENCE);
+
+        assertThat(requests).hasSize(2);
+        assertThat(requests.get(1).candidates()).extracting(EvidenceAssessor.CandidateClause::clause)
+                .containsExactly(E52, S52);
+    }
+
+    @Test
+    void seul_ce_qui_n_a_rien_donne_est_consigne_et_une_panne_ne_consigne_rien() {
+        answers.add(answer("C1", SuggestionVerdict.DOES_NOT_FIT, "Nous nous engageons à améliorer en continu"));
+        answers.add(answer("C2", SuggestionVerdict.FITS, "travailleurs sont protégées sur chaque site"));
+        service.analyze(QMS, EVIDENCE);
+        UUID version = content.get().ref().versionId();
+        assertThat(unproposed.keys).containsExactly(InMemoryUnproposed.key(TENANT, EVIDENCE, E52, version));
+
+        content = Optional.of(new DocumentContent(new DocumentRef(DOCUMENT, "Politique qualité v5",
+                UUID.randomUUID(), 5, "PUBLISHED", true, "hash5"), List.of(PAGE1, PAGE2), true));
+        outage = new IllegalStateException("passerelle IA indisponible");
+        assertThatThrownBy(() -> service.analyze(QMS, EVIDENCE)).isSameAs(outage);
+        assertThat(unproposed.keys).hasSize(1);
     }
 
     @Test
@@ -360,7 +426,7 @@ class EvidenceSuggestionServiceTest {
     @Test
     void la_construction_exige_chaque_port() {
         assertThatThrownBy(() -> new EvidenceSuggestionService(null, null, null, null, null, null, null,
-                null, null, null, null)).isInstanceOf(NullPointerException.class);
+                null, null, null, null, null)).isInstanceOf(NullPointerException.class);
     }
 
     // ------------------------------------------------------------------ doublures
@@ -395,6 +461,26 @@ class EvidenceSuggestionServiceTest {
                 return new Compliance(0, 0, Map.of());
             }
             return new Compliance(10, 4, Map.of("5.2", adoptionId.equals(EMS) ? 2 : 3, "6.1", 1));
+        }
+    }
+
+    static final class InMemoryUnproposed implements UnproposedAnalysisRepository {
+
+        final Set<String> keys = new HashSet<>();
+
+        static String key(UUID tenantId, UUID evidenceId, ClauseKey target, UUID versionId) {
+            return tenantId + "|" + evidenceId + "|" + target + "|" + versionId;
+        }
+
+        @Override
+        public boolean exists(UUID tenantId, UUID sourceEvidenceId, ClauseKey target, UUID documentVersionId) {
+            return keys.contains(key(tenantId, sourceEvidenceId, target, documentVersionId));
+        }
+
+        @Override
+        public void record(UUID tenantId, UUID sourceEvidenceId, ClauseKey target, UUID documentVersionId,
+                           Instant at) {
+            keys.add(key(tenantId, sourceEvidenceId, target, documentVersionId));
         }
     }
 

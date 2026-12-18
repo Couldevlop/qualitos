@@ -52,12 +52,21 @@ dépôt. Le document est lu dans sa version en vigueur (publiée), à défaut la
 dont le statut est affiché. Le texte envoyé tient sous le plafond du garde-fou IA
 (`qualitos.ai.guard.max-prompt-chars`, invite système comprise) et sous celui de
 l'ai-service ; un document plus long n'est lu qu'en tête, et la suggestion le dit.
+Un PDF se lit en une seule passe, limitée à 500 pages et à une mémoire de travail fixe ;
+un fichier qui dépasse le plafond de lecture une fois décompressé n'est pas lu. Le texte
+et le titre du document sont neutralisés (caractères de contrôle, chevrons doublés)
+avant d'entrer dans l'invite : ils ne peuvent pas fermer le bloc du document.
 
 **Validation de la réponse.** Une réponse sur une clé inconnue ou en double est ignorée ;
 un verdict « ne convient pas » ne crée rien ; un passage cité introuvable dans le texte
 lu écarte la réponse (on ne montre jamais une citation inventée). La page du passage est
 celle du texte où il a été retrouvé, et n'existe que pour un PDF. La confiance affichée
-est celle de l'IA, non celle du catalogue.
+est celle de l'IA, non celle du catalogue. Une clause que l'IA a lue sans que rien n'en
+sorte est consignée pour cette preuve et cette version du document
+(`standard_evidence_unproposed_analyses`) : une nouvelle analyse ne la resoumet pas à
+l'IA, faute de quoi chacun pourrait épuiser le quota IA du client (ADR 0017). Ce registre
+ne porte ni verdict ni justification, ne s'affiche pas et ne compte nulle part ; une
+nouvelle version du document se réanalyse.
 
 **Décision humaine.** Accepter (verdict « Convient » seulement), accepter comme partielle,
 ou refuser avec un motif obligatoire : contenu insuffisant, hors périmètre, autre. Les
@@ -65,7 +74,9 @@ gestes sont réservés à QUALITY_MANAGER, DIRECTOR_QUALITY, ADMIN_TENANT, SUPER
 l'analyse et la lecture sont ouvertes à tout utilisateur authentifié du client. Les
 transitions sont des méthodes de l'agrégat ; accepter vérifie que la preuve d'origine
 existe encore, puis rattache le document à chaque exigence de la clause cible qui ne le
-porte pas déjà. Chaque décision est inscrite au journal d'audit : qui, quand, motif,
+porte pas déjà. Deux décisions simultanées sur la même suggestion ne peuvent aboutir
+toutes deux (verrou optimiste) : la seconde reçoit un 409 et ce qu'elle avait posé est
+annulé. Chaque décision est inscrite au journal d'audit : qui, quand, motif,
 document, version, empreinte du contenu, nombre de preuves créées.
 
 **Conformité.** Une suggestion en attente ne compte pas. L'écran montre la part prouvée

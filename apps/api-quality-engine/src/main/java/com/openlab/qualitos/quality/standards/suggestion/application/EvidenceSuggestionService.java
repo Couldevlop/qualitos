@@ -24,6 +24,7 @@ import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionStateE
 import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionStatus;
 import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionTarget;
 import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionVerdict;
+import com.openlab.qualitos.quality.standards.suggestion.domain.UnproposedAnalysisRepository;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -59,6 +60,7 @@ import java.util.stream.Collectors;
 public class EvidenceSuggestionService {
 
     private final EvidenceSuggestionRepository repository;
+    private final UnproposedAnalysisRepository unproposed;
     private final SuggestionPorts.SourceEvidenceLookup sources;
     private final SuggestionPorts.StandardsCatalog standards;
     private final SuggestionPorts.CatalogueLinks catalogue;
@@ -72,6 +74,7 @@ public class EvidenceSuggestionService {
 
     @SuppressWarnings("java:S107") // un port par dépendance : c'est ce qui rend le cas d'usage testable
     public EvidenceSuggestionService(EvidenceSuggestionRepository repository,
+                                     UnproposedAnalysisRepository unproposed,
                                      SuggestionPorts.SourceEvidenceLookup sources,
                                      SuggestionPorts.StandardsCatalog standards,
                                      SuggestionPorts.CatalogueLinks catalogue,
@@ -83,6 +86,7 @@ public class EvidenceSuggestionService {
                                      SuggestionPorts.ActorProvider actors,
                                      Clock clock) {
         this.repository = Objects.requireNonNull(repository);
+        this.unproposed = Objects.requireNonNull(unproposed);
         this.sources = Objects.requireNonNull(sources);
         this.standards = Objects.requireNonNull(standards);
         this.catalogue = Objects.requireNonNull(catalogue);
@@ -99,7 +103,8 @@ public class EvidenceSuggestionService {
 
     /**
      * Analyse une preuve tout juste rattachée. Rejouable : une clause cible déjà
-     * proposée pour cette preuve n'est pas soumise une seconde fois.
+     * proposée pour cette preuve n'est pas soumise une seconde fois, ni une clause
+     * cible que l'IA a déjà lue sans rien proposer dans cette version du document.
      */
     public AnalysisResult analyze(UUID adoptionId, UUID evidenceId) {
         UUID tenantId = tenants.requireTenantId();
@@ -126,6 +131,7 @@ public class EvidenceSuggestionService {
             return new AnalysisResult(AnalysisOutcome.DOCUMENT_UNREADABLE, 0, 0);
         }
         DocumentContent content = read.get();
+        UUID versionId = content.ref().versionId();
         SuggestionOrigin origin = new SuggestionOrigin(evidenceId, adoptionId, source.clause(), content.ref());
         Instant now = clock.instant();
 
@@ -137,6 +143,9 @@ public class EvidenceSuggestionService {
 
         List<CandidateClause> candidates = new ArrayList<>();
         for (Candidate c : proposable) {
+            if (unproposed.exists(tenantId, evidenceId, c.target(), versionId)) {
+                continue;
+            }
             Adoption target = adoptionByCode.get(c.target().standardCode());
             standards.findClause(target.adoptionId(), c.target().clauseCode())
                     .filter(text -> !text.requirements().isEmpty())
@@ -156,6 +165,7 @@ public class EvidenceSuggestionService {
         Map<String, CandidateClause> byKey = candidates.stream()
                 .collect(Collectors.toMap(CandidateClause::key, Function.identity()));
         Set<String> answered = new HashSet<>();
+        Set<String> saved = new HashSet<>();
         for (RawAssessment raw : outcome.assessments()) {
             CandidateClause candidate = byKey.get(raw.candidateKey());
             // L'IA ne répond que sur les candidats donnés, et une seule fois chacun.
@@ -170,7 +180,15 @@ public class EvidenceSuggestionService {
             repository.save(EvidenceSuggestion.propose(UUID.randomUUID(), tenantId, origin,
                     new SuggestionTarget(target.adoptionId(), candidate.clause(), candidate.linkType()),
                     assessment.get(), now));
+            saved.add(raw.candidateKey());
             proposed++;
+        }
+        // L'IA a lu cette version pour ces clauses : ce qui n'a rien donné ne lui est
+        // plus resoumis. Une panne de la passerelle, elle, remonte avant d'arriver ici.
+        for (CandidateClause c : candidates) {
+            if (!saved.contains(c.key())) {
+                unproposed.record(tenantId, evidenceId, c.clause(), versionId, now);
+            }
         }
         return new AnalysisResult(proposed > 0 ? AnalysisOutcome.PROPOSED : AnalysisOutcome.NOTHING_TO_PROPOSE,
                 proposed, tooWeak.size());

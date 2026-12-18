@@ -21,22 +21,29 @@ import com.openlab.qualitos.quality.standards.suggestion.domain.EvidenceSuggesti
 import com.openlab.qualitos.quality.standards.suggestion.domain.EvidenceSuggestionRepository;
 import com.openlab.qualitos.quality.standards.suggestion.domain.RefusalReason;
 import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionOrigin;
+import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionStateException;
 import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionTarget;
 import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionVerdict;
+import com.openlab.qualitos.quality.standards.suggestion.domain.UnproposedAnalysisRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -142,6 +149,46 @@ class SuggestionAdaptersTest {
     }
 
     @Test
+    void une_decision_devancee_par_une_autre_est_un_conflit_d_etat() {
+        EvidenceSuggestionJpaRepository jpa = mock(EvidenceSuggestionJpaRepository.class);
+        EvidenceSuggestion s = pending();
+        when(jpa.findById(s.getId())).thenReturn(Optional.empty());
+        when(jpa.saveAndFlush(any())).thenThrow(
+                new ObjectOptimisticLockingFailureException(EvidenceSuggestionJpaEntity.class, s.getId()));
+        EvidenceSuggestionRepositoryAdapter adapter = new EvidenceSuggestionRepositoryAdapter(jpa, new ObjectMapper());
+
+        assertThatThrownBy(() -> adapter.save(s)).isInstanceOf(SuggestionStateException.class)
+                .hasMessageContaining("entre-temps");
+    }
+
+    @Test
+    void une_analyse_sans_proposition_se_consigne_une_fois_meme_en_concurrence() {
+        UnproposedAnalysisJpaRepository jpa = mock(UnproposedAnalysisJpaRepository.class);
+        UnproposedAnalysisRepositoryAdapter adapter = new UnproposedAnalysisRepositoryAdapter(jpa);
+        UUID evidence = UUID.randomUUID();
+        UUID version = UUID.randomUUID();
+        ClauseKey target = new ClauseKey("iso-14001", "5.2");
+
+        when(jpa.existsByTenantIdAndSourceEvidenceIdAndTargetStandardCodeAndTargetClauseCodeAndDocumentVersionId(
+                TENANT, evidence, "iso-14001", "5.2", version)).thenReturn(true);
+        adapter.record(TENANT, evidence, target, version, NOW);
+        verify(jpa, never()).saveAndFlush(any());
+
+        UUID other = UUID.randomUUID();
+        when(jpa.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("uk_evidence_unproposed_analysis"));
+        adapter.record(TENANT, evidence, target, other, NOW);
+        ArgumentCaptor<UnproposedAnalysisJpaEntity> row = ArgumentCaptor.forClass(UnproposedAnalysisJpaEntity.class);
+        verify(jpa).saveAndFlush(row.capture());
+        assertThat(row.getValue().getId()).isNotNull();
+        assertThat(row.getValue().getTenantId()).isEqualTo(TENANT);
+        assertThat(row.getValue().getSourceEvidenceId()).isEqualTo(evidence);
+        assertThat(row.getValue().getTargetStandardCode()).isEqualTo("iso-14001");
+        assertThat(row.getValue().getDocumentVersionId()).isEqualTo(other);
+        assertThat(row.getValue().getTargetClauseCode()).isEqualTo("5.2");
+        assertThat(row.getValue().getAnalyzedAt()).isEqualTo(NOW);
+    }
+
+    @Test
     void le_client_vient_du_contexte_du_jeton() {
         SuggestionContextProviders providers = new SuggestionContextProviders();
         SuggestionPorts.TenantProvider tenants = providers.suggestionTenantProvider();
@@ -154,7 +201,8 @@ class SuggestionAdaptersTest {
     @Test
     void le_cas_d_usage_se_construit_a_partir_de_ses_adaptateurs() {
         EvidenceSuggestionService service = new EvidenceSuggestionBeanConfiguration().evidenceSuggestionService(
-                mock(EvidenceSuggestionRepository.class), mock(StandardsHubAdapter.class),
+                mock(EvidenceSuggestionRepository.class), mock(UnproposedAnalysisRepository.class),
+                mock(StandardsHubAdapter.class),
                 mock(SuggestionPorts.CatalogueLinks.class), mock(SuggestionPorts.DocumentContentReader.class),
                 mock(SuggestionPorts.EvidenceAssessor.class), mock(SuggestionPorts.AuditTrail.class),
                 () -> TENANT, () -> ACTOR, Clock.systemUTC());

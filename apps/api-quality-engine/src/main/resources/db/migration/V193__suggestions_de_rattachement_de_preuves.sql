@@ -63,6 +63,9 @@ CREATE TABLE standard_evidence_suggestions (
     decided_by               UUID,
     decided_at               TIMESTAMPTZ,
     created_at               TIMESTAMPTZ   NOT NULL,
+    -- Verrou optimiste : accepter et refuser en même temps ne peuvent aboutir
+    -- tous deux ; la seconde décision échoue et ses preuves sont annulées.
+    version                  BIGINT        NOT NULL DEFAULT 0,
 
     CONSTRAINT pk_standard_evidence_suggestions PRIMARY KEY (id),
     -- Une preuve ne se propose qu'une fois par clause visée : une seconde
@@ -93,3 +96,30 @@ CREATE INDEX idx_evidence_suggestion_tenant_created
 
 COMMENT ON TABLE standard_evidence_suggestions IS
     'Standards Hub — suggestions de rattachement d''une preuve aux clauses équivalentes d''autres normes (ADR 0165).';
+
+-- LES ANALYSES RESTÉES SANS PROPOSITION.
+--
+-- Quand l'IA conclut « ne convient pas », ou que sa réponse est écartée (passage
+-- introuvable, réponse incomplète ou absente), rien n'est proposé — et rien ne
+-- doit l'être. Sans trace, chaque nouvelle analyse de la même preuve resoumettait
+-- pourtant la même version du document à l'IA, et n'importe quel utilisateur
+-- pouvait épuiser ainsi le quota et le disjoncteur IA de son organisation
+-- (ADR 0017). Cette table garde la seule clé de ce qui a été lu : ni verdict, ni
+-- justification. Elle ne s'affiche nulle part et n'entre dans aucun compte ;
+-- une nouvelle version du document se réanalyse.
+CREATE TABLE standard_evidence_unproposed_analyses (
+    id                       UUID          NOT NULL,
+    tenant_id                UUID          NOT NULL,
+    source_evidence_id       UUID          NOT NULL,
+    target_standard_code     VARCHAR(100)  NOT NULL,
+    target_clause_code       VARCHAR(30)   NOT NULL,
+    document_version_id      UUID          NOT NULL,
+    analyzed_at              TIMESTAMPTZ   NOT NULL,
+
+    CONSTRAINT pk_standard_evidence_unproposed_analyses PRIMARY KEY (id),
+    CONSTRAINT uk_evidence_unproposed_analysis
+        UNIQUE (tenant_id, source_evidence_id, target_standard_code, target_clause_code, document_version_id)
+);
+
+COMMENT ON TABLE standard_evidence_unproposed_analyses IS
+    'Standards Hub — analyses de preuve restées sans proposition, pour ne pas resolliciter l''IA sur la même version (ADR 0165).';

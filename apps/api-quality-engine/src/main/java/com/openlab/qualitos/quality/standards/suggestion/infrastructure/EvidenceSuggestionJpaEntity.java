@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
 import org.hibernate.annotations.JdbcTypeCode;
 
 import java.sql.Types;
@@ -108,6 +109,15 @@ public class EvidenceSuggestionJpaEntity {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    /**
+     * Verrou optimiste : deux décisions concurrentes sur la même suggestion (accepter
+     * et refuser) ne peuvent pas aboutir toutes deux — la seconde échoue, et ce
+     * qu'elle avait posé est annulé avec sa transaction.
+     */
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
+
     public UUID getId() { return id; }
     public void setId(UUID v) { this.id = v; }
     public UUID getTenantId() { return tenantId; }
@@ -166,4 +176,5 @@ public class EvidenceSuggestionJpaEntity {
     public void setDecidedAt(Instant v) { this.decidedAt = v; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant v) { this.createdAt = v; }
+    public Long getVersion() { return version; }
 }

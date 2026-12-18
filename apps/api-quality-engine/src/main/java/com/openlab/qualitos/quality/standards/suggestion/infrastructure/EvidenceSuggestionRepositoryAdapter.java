@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openlab.qualitos.quality.standards.suggestion.domain.ClauseKey;
 import com.openlab.qualitos.quality.standards.suggestion.domain.EvidenceSuggestion;
 import com.openlab.qualitos.quality.standards.suggestion.domain.EvidenceSuggestionRepository;
+import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionStateException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
@@ -35,7 +37,15 @@ public class EvidenceSuggestionRepositoryAdapter implements EvidenceSuggestionRe
         if (existing != null && !existing.getTenantId().equals(suggestion.getTenantId())) {
             throw new IllegalStateException("Écriture refusée : la suggestion appartient à un autre client");
         }
-        EvidenceSuggestionJpaEntity saved = jpa.save(EvidenceSuggestionMapper.toEntity(suggestion, existing, json));
+        EvidenceSuggestionJpaEntity saved;
+        try {
+            // Écrite aussitôt : un conflit de version se voit ici, avant que le
+            // journal d'audit ne consigne une décision qu'une autre a devancée.
+            saved = jpa.saveAndFlush(EvidenceSuggestionMapper.toEntity(suggestion, existing, json));
+        } catch (OptimisticLockingFailureException concurrent) {
+            throw new SuggestionStateException(
+                    "Cette suggestion a fait l'objet d'une décision entre-temps : rechargez-la");
+        }
         return EvidenceSuggestionMapper.toDomain(saved, json);
     }
 

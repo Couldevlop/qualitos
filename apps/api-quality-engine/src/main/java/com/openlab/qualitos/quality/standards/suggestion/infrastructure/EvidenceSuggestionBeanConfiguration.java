@@ -3,6 +3,7 @@ package com.openlab.qualitos.quality.standards.suggestion.infrastructure;
 import com.openlab.qualitos.quality.standards.suggestion.application.EvidenceSuggestionService;
 import com.openlab.qualitos.quality.standards.suggestion.application.SuggestionPorts;
 import com.openlab.qualitos.quality.standards.suggestion.domain.EvidenceSuggestionRepository;
+import com.openlab.qualitos.quality.standards.suggestion.domain.UnproposedAnalysisRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -16,6 +17,7 @@ public class EvidenceSuggestionBeanConfiguration {
     @SuppressWarnings("java:S107")
     public EvidenceSuggestionService evidenceSuggestionService(
             EvidenceSuggestionRepository repository,
+            UnproposedAnalysisRepository unproposed,
             StandardsHubAdapter standardsHub,
             SuggestionPorts.CatalogueLinks catalogue,
             SuggestionPorts.DocumentContentReader documents,
@@ -24,7 +26,7 @@ public class EvidenceSuggestionBeanConfiguration {
             SuggestionPorts.TenantProvider suggestionTenantProvider,
             SuggestionPorts.ActorProvider suggestionActorProvider,
             Clock clock) {
-        return new EvidenceSuggestionService(repository, standardsHub, standardsHub, catalogue, documents,
+        return new EvidenceSuggestionService(repository, unproposed, standardsHub, standardsHub, catalogue, documents,
                 assessor, standardsHub, audit, suggestionTenantProvider, suggestionActorProvider, clock);
     }
 }
