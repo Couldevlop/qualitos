@@ -9,6 +9,7 @@ import com.openlab.qualitos.quality.docs.DocumentService;
 import com.openlab.qualitos.quality.docs.DocumentStateException;
 import com.openlab.qualitos.quality.docs.DocumentType;
 import com.openlab.qualitos.quality.docs.VersionStatus;
+import com.openlab.qualitos.quality.docs.sealed.application.SealedApprovalService;
 import com.openlab.qualitos.quality.procedure.application.GedPublicationPort;
 import com.openlab.qualitos.quality.procedure.application.ProcedureService;
 import com.openlab.qualitos.quality.procedure.domain.GenerationMode;
@@ -265,9 +266,11 @@ class ProcedureRepositoryOnPostgresTest {
 
     /**
      * Le versement contre les VRAIS services de la GED (le dépôt du fichier, qui exige
-     * le stockage objet, est simulé) : document de type procédure sous le processus
-     * choisi, première version en brouillon portant le texte ; un second versement
-     * pendant que ce brouillon existe est refusé par la GED.
+     * le stockage objet, est simulé, comme l'entrée de l'approbation scellée, que
+     * {@code SealedApprovalOnPostgresTest} exerce sur la base) : document de type
+     * procédure sous le processus choisi, première version portant le texte, sceau
+     * présenté sur cette version ; un second versement pendant que ce brouillon existe
+     * est refusé par la GED.
      */
     @Test
     void the_publication_goes_through_the_real_ged_services() {
@@ -279,12 +282,15 @@ class ProcedureRepositoryOnPostgresTest {
         try {
             UUID process = catalog.createProcess(new DocumentDto.ProcessRequest("Processus qualité", null)).id();
             DocumentFileService files = org.mockito.Mockito.mock(DocumentFileService.class);
-            GedPublicationAdapter adapter = new GedPublicationAdapter(documents, files);
+            SealedApprovalService sealed = org.mockito.Mockito.mock(SealedApprovalService.class);
+            GedPublicationAdapter adapter = new GedPublicationAdapter(documents, files, sealed);
+            GedPublicationPort.SealProof seal = new GedPublicationPort.SealProof(UUID.randomUUID(), "1.0",
+                    "a".repeat(64), "{}", "enveloppe", "tx-1", List.of());
             byte[] pdf = "%PDF-1.7".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
 
             GedPublicationPort.Published out = adapter.publish(new GedPublicationPort.PublishRequest(null,
                     "PR-QUA-001", "t".repeat(255), "Procédure PR-QUA-001", PILOT, process, "Texte du document",
-                    "Version 1.0 approuvée", pdf, "pr-qua-001.pdf"));
+                    "Version 1.0 approuvée", pdf, "pr-qua-001.pdf", seal));
 
             DocumentDto.DocumentResponse doc = documents.findById(out.documentId());
             assertThat(out.code()).isEqualTo("PR-QUA-001");
@@ -298,12 +304,14 @@ class ProcedureRepositoryOnPostgresTest {
             });
             org.mockito.Mockito.verify(files).upload(out.documentId(), doc.versions().get(0).id(),
                     GedPublicationAdapter.PDF, "pr-qua-001.pdf", pdf);
+            org.mockito.Mockito.verify(sealed).accept(org.mockito.ArgumentMatchers.eq(out.documentId()),
+                    org.mockito.ArgumentMatchers.eq(doc.versions().get(0).id()), org.mockito.ArgumentMatchers.any());
 
             assertThatThrownBy(() -> adapter.publish(new GedPublicationPort.PublishRequest(out.documentId(),
-                    "PR-QUA-001", "T", "D", PILOT, process, "Texte 2", "Version 2.0 approuvée", pdf, "f.pdf")))
+                    "PR-QUA-001", "T", "D", PILOT, process, "Texte 2", "Version 2.0 approuvée", pdf, "f.pdf", seal)))
                     .isInstanceOf(DocumentStateException.class);
             assertThatThrownBy(() -> adapter.publish(new GedPublicationPort.PublishRequest(null, "PR-QUA-002", "T",
-                    "D", PILOT, UUID.randomUUID(), "t", "n", pdf, "f.pdf")))
+                    "D", PILOT, UUID.randomUUID(), "t", "n", pdf, "f.pdf", seal)))
                     .isInstanceOf(RuntimeException.class);
         } finally {
             TenantContext.clear();

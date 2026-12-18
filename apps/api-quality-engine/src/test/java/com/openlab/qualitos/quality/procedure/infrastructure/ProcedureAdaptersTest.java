@@ -17,6 +17,10 @@ import com.openlab.qualitos.quality.docs.DocumentDto;
 import com.openlab.qualitos.quality.docs.DocumentFileService;
 import com.openlab.qualitos.quality.docs.DocumentService;
 import com.openlab.qualitos.quality.docs.DocumentType;
+import com.openlab.qualitos.quality.docs.sealed.application.SealedApprovalService;
+import com.openlab.qualitos.quality.docs.sealed.domain.SealSource;
+import com.openlab.qualitos.quality.docs.sealed.domain.SealedApproval;
+import com.openlab.qualitos.quality.docs.sealed.domain.SealedApprovalRefusedException;
 import com.openlab.qualitos.quality.ims.domain.port.TenantStandardCodesProvider;
 import com.openlab.qualitos.quality.procedure.application.DirectoryPort;
 import com.openlab.qualitos.quality.procedure.application.GedPublicationPort;
@@ -26,6 +30,7 @@ import com.openlab.qualitos.quality.procedure.application.ProcedureDirectoryUnav
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -42,6 +47,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.same;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -136,6 +146,10 @@ class ProcedureAdaptersTest {
 
     // ---------- GED ----------
 
+    private static final GedPublicationPort.SealProof SEAL = new GedPublicationPort.SealProof(UUID.randomUUID(),
+            "1.0", "a".repeat(64), "{}", "enveloppe", "tx-1", List.of(new GedPublicationPort.SignedBy(USER, "Claire",
+            "Responsable qualité", Instant.parse("2026-12-10T09:00:00Z"), "a".repeat(64))));
+
     @Test
     void a_first_publication_creates_the_procedure_document_with_its_pdf() {
         DocumentService documents = mock(DocumentService.class);
@@ -148,9 +162,11 @@ class ProcedureAdaptersTest {
         UUID process = UUID.randomUUID();
         byte[] pdf = "%PDF".getBytes(StandardCharsets.US_ASCII);
 
-        GedPublicationPort.Published out = new GedPublicationAdapter(documents, files).publish(
+        SealedApprovalService sealed = mock(SealedApprovalService.class);
+
+        GedPublicationPort.Published out = new GedPublicationAdapter(documents, files, sealed).publish(
                 new GedPublicationPort.PublishRequest(null, "PR-QUA-001", "Titre", "Desc", USER, process, "texte",
-                        "note", pdf, "f.pdf"));
+                        "note", pdf, "f.pdf", SEAL));
 
         ArgumentCaptor<DocumentDto.CreateDocumentRequest> req =
                 ArgumentCaptor.forClass(DocumentDto.CreateDocumentRequest.class);
@@ -159,17 +175,58 @@ class ProcedureAdaptersTest {
         assertThat(req.getValue().processId()).isEqualTo(process);
         assertThat(req.getValue().ownerId()).isEqualTo(USER);
         assertThat(req.getValue().initialContent()).isEqualTo("texte");
-        verify(files).upload(doc, v2, GedPublicationAdapter.PDF, "f.pdf", pdf);
+        // Le sceau est vérifié AVANT le dépôt, puis accepté sur la version déposée.
+        InOrder order = inOrder(sealed, documents, files);
+        ArgumentCaptor<SealedApproval> approval = ArgumentCaptor.forClass(SealedApproval.class);
+        order.verify(sealed).verify(approval.capture());
+        order.verify(documents).createDocument(any());
+        order.verify(files).upload(doc, v2, GedPublicationAdapter.PDF, "f.pdf", pdf);
+        order.verify(sealed).accept(eq(doc), eq(v2), same(approval.getValue()));
+        assertThat(approval.getValue().source()).isEqualTo(SealSource.PROCEDURE);
+        assertThat(approval.getValue().sourceId()).isEqualTo(SEAL.procedureId());
+        assertThat(approval.getValue().sourceVersion()).isEqualTo("1.0");
+        assertThat(approval.getValue().sealedHash()).isEqualTo(SEAL.sealedHash());
+        assertThat(approval.getValue().sealedContent()).isEqualTo("{}");
+        assertThat(approval.getValue().sealSignature()).isEqualTo("enveloppe");
+        assertThat(approval.getValue().anchorTxRef()).isEqualTo("tx-1");
+        assertThat(approval.getValue().signatories()).singleElement().satisfies(s -> {
+            assertThat(s.accountId()).isEqualTo(USER);
+            assertThat(s.displayName()).isEqualTo("Claire");
+            assertThat(s.function()).isEqualTo("Responsable qualité");
+        });
         assertThat(out).isEqualTo(new GedPublicationPort.Published(doc, "PR-QUA-001"));
+    }
+
+    @Test
+    void an_unverifiable_seal_leaves_nothing_in_the_ged() {
+        DocumentService documents = mock(DocumentService.class);
+        DocumentFileService files = mock(DocumentFileService.class);
+        SealedApprovalService sealed = mock(SealedApprovalService.class);
+        doThrow(new SealedApprovalRefusedException("refus")).when(sealed).verify(any());
+        GedPublicationAdapter adapter = new GedPublicationAdapter(documents, files, sealed);
+
+        assertThatThrownBy(() -> adapter.publish(new GedPublicationPort.PublishRequest(null, "C", "T", "D", USER,
+                UUID.randomUUID(), "t", "n", new byte[]{1}, "f.pdf", SEAL)))
+                .isInstanceOf(SealedApprovalRefusedException.class);
+        verifyNoInteractions(documents, files);
+        verify(sealed, never()).accept(any(), any(), any());
+    }
+
+    @Test
+    void a_missing_seal_or_signatory_list_maps_to_nothing_the_ged_can_accept() {
+        assertThat(GedPublicationAdapter.approval(null)).isNull();
+        assertThat(GedPublicationAdapter.approval(new GedPublicationPort.SealProof(UUID.randomUUID(), "1.0", "h",
+                "{}", "s", "a", null)).signatories()).isEmpty();
     }
 
     @Test
     void a_created_document_without_version_is_an_error() {
         DocumentService documents = mock(DocumentService.class);
         when(documents.createDocument(any())).thenReturn(document(UUID.randomUUID(), "C", List.of()));
-        GedPublicationAdapter adapter = new GedPublicationAdapter(documents, mock(DocumentFileService.class));
+        GedPublicationAdapter adapter = new GedPublicationAdapter(documents, mock(DocumentFileService.class),
+                mock(SealedApprovalService.class));
         assertThatThrownBy(() -> adapter.publish(new GedPublicationPort.PublishRequest(null, "C", "T", "D", USER,
-                UUID.randomUUID(), "t", "n", new byte[0], "f.pdf"))).isInstanceOf(IllegalStateException.class);
+                UUID.randomUUID(), "t", "n", new byte[0], "f.pdf", SEAL))).isInstanceOf(IllegalStateException.class);
     }
 
     @Test
@@ -182,9 +239,11 @@ class ProcedureAdaptersTest {
         when(documents.findById(doc)).thenReturn(document(doc, "PR-QUA-001", List.of()));
         byte[] pdf = {1};
 
-        GedPublicationPort.Published out = new GedPublicationAdapter(documents, files).publish(
+        SealedApprovalService sealed = mock(SealedApprovalService.class);
+
+        GedPublicationPort.Published out = new GedPublicationAdapter(documents, files, sealed).publish(
                 new GedPublicationPort.PublishRequest(doc, "PR-QUA-001", "T", "D", USER, UUID.randomUUID(), "texte",
-                        "note", pdf, "f.pdf"));
+                        "note", pdf, "f.pdf", SEAL));
 
         ArgumentCaptor<DocumentDto.CreateVersionRequest> req =
                 ArgumentCaptor.forClass(DocumentDto.CreateVersionRequest.class);
@@ -192,6 +251,7 @@ class ProcedureAdaptersTest {
         assertThat(req.getValue().content()).isEqualTo("texte");
         assertThat(req.getValue().changeNote()).isEqualTo("note");
         verify(files).upload(doc, v, GedPublicationAdapter.PDF, "f.pdf", pdf);
+        verify(sealed).accept(eq(doc), eq(v), any(SealedApproval.class));
         assertThat(out.code()).isEqualTo("PR-QUA-001");
     }
 

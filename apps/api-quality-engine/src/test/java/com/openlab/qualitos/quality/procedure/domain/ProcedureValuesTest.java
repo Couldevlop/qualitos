@@ -140,6 +140,16 @@ class ProcedureValuesTest {
     }
 
     @Test
+    void the_fingerprint_is_the_sha256_of_the_canonical_form_handed_to_the_ged() throws Exception {
+        List<ProcedureSection> s = List.of(ProcedureSection.text("a", "Titre", List.of("l1")));
+        String canonical = ContentFingerprint.canonical("T", s);
+        assertThat(canonical).startsWith("{\"t\":\"T\",\"s\":[");
+        byte[] d = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(canonical.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        assertThat(ContentFingerprint.of("T", s)).isEqualTo(java.util.HexFormat.of().formatHex(d));
+    }
+
+    @Test
     void a_signature_request_needs_someone_left_to_ask() {
         Procedure p = ProcedureSamples.draft();
         p.validate("x", ProcedureSamples.NOW);
