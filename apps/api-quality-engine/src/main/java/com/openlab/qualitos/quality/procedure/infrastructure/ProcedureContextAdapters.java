@@ -2,6 +2,7 @@ package com.openlab.qualitos.quality.procedure.infrastructure;
 
 import com.openlab.qualitos.crypto.application.HybridSignatureService;
 import com.openlab.qualitos.crypto.domain.model.SignatureEnvelope;
+import com.openlab.qualitos.quality.aigateway.AiGatewayClient;
 import com.openlab.qualitos.quality.auditlog.ActorType;
 import com.openlab.qualitos.quality.auditlog.AuditEventDto;
 import com.openlab.qualitos.quality.auditlog.AuditEventService;
@@ -16,11 +17,14 @@ import com.openlab.qualitos.quality.procedure.application.DirectoryPort;
 import com.openlab.qualitos.quality.procedure.application.ProcedureAuditPort;
 import com.openlab.qualitos.quality.procedure.application.ProcedureDirectoryUnavailableException;
 import com.openlab.qualitos.quality.procedure.application.ProcedureSealPort;
+import com.openlab.qualitos.quality.procedure.application.SourceScreeningPort;
 import com.openlab.qualitos.quality.procedure.application.TenantNormsPort;
 import com.openlab.qualitos.quality.procedure.application.TenantProvider;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -119,6 +123,35 @@ final class ProcedureContextAdapters {
             } catch (DirectoryUnavailableException e) {
                 throw new ProcedureDirectoryUnavailableException(e.getMessage(), e);
             }
+        }
+    }
+
+    /**
+     * Le filtrage anti-injection par source, par la passerelle IA (même filtre que
+     * {@code /v1/ai/complete}). Une réponse mal formée lève : le service traite alors
+     * le filtrage comme indisponible.
+     */
+    static final class Screening implements SourceScreeningPort {
+        private final AiGatewayClient ai;
+
+        Screening(AiGatewayClient ai) {
+            this.ai = ai;
+        }
+
+        @Override
+        public List<Boolean> suspicious(List<String> fragments) {
+            Object raw = ai.screenPrompts(fragments).get("results");
+            if (!(raw instanceof List<?> results) || results.size() != fragments.size()) {
+                throw new IllegalStateException("Réponse de filtrage inattendue");
+            }
+            List<Boolean> out = new ArrayList<>();
+            for (Object r : results) {
+                if (!(r instanceof Map<?, ?> m) || !(m.get("suspicious") instanceof Boolean b)) {
+                    throw new IllegalStateException("Verdict de filtrage inattendu");
+                }
+                out.add(b);
+            }
+            return List.copyOf(out);
         }
     }
 

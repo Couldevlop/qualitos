@@ -43,6 +43,7 @@ public class ProcedureBeanConfiguration {
                 new ProcedureContextAdapters.Seal(signer, blockchain),
                 new ProcedureContextAdapters.Audit(auditEvents),
                 new GedPublicationAdapter(documents, files),
+                new ProcedureContextAdapters.Screening(ai),
                 new ProcedureContextAdapters.Tenant(),
                 new ProcedureContextAdapters.Actor(),
                 clock);

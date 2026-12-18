@@ -59,6 +59,7 @@ public class ProcedureService {
     private final ProcedureSealPort seals;
     private final ProcedureAuditPort audit;
     private final GedPublicationPort gedPublication;
+    private final SourceScreeningPort screening;
     private final TenantProvider tenants;
     private final ActorProvider actors;
     private final Clock clock;
@@ -66,8 +67,8 @@ public class ProcedureService {
     public ProcedureService(ProcedureRepository repository, ProcedureAiPort ai, ProcedureRenderPort render,
                             GedGroundingPort ged, WebSearchPort web, TenantNormsPort norms,
                             DirectoryPort directory, ProcedureSealPort seals, ProcedureAuditPort audit,
-                            GedPublicationPort gedPublication, TenantProvider tenants, ActorProvider actors,
-                            Clock clock) {
+                            GedPublicationPort gedPublication, SourceScreeningPort screening,
+                            TenantProvider tenants, ActorProvider actors, Clock clock) {
         this.repository = repository;
         this.ai = ai;
         this.render = render;
@@ -78,6 +79,7 @@ public class ProcedureService {
         this.seals = seals;
         this.audit = audit;
         this.gedPublication = gedPublication;
+        this.screening = screening;
         this.tenants = tenants;
         this.actors = actors;
         this.clock = clock;
@@ -136,12 +138,17 @@ public class ProcedureService {
 
         ProcedureAiPort.Draft draft;
         List<AiSource> sources = new ArrayList<>();
+        int dropped = 0;
         if (c.mode() == GenerationMode.AI) {
             List<String> normCodes = norms.adoptedStandardCodes();
-            List<GroundingPassage> passages = ged.passages(ProcedurePrompts.groundingQuery(criteria), GED_PASSAGES);
-            List<WebResult> results = web.search(new WebSearchQuery(
-                    criteria.referentials().stream().map(Option::code).toList(), criteria.category().code(),
-                    criteria.subcategory().code(), criteria.sector().code(), criteria.type().name()));
+            Screened screened = screen(
+                    ged.passages(ProcedurePrompts.groundingQuery(criteria), GED_PASSAGES),
+                    web.search(new WebSearchQuery(
+                            criteria.referentials().stream().map(Option::code).toList(), criteria.category().code(),
+                            criteria.subcategory().code(), criteria.sector().code(), criteria.type().name())));
+            List<GroundingPassage> passages = screened.passages();
+            List<WebResult> results = screened.results();
+            dropped = screened.dropped();
             draft = ai.draft(ProcedurePrompts.SYSTEM,
                     ProcedurePrompts.generation(criteria, normCodes, passages, results));
             normCodes.forEach(n -> sources.add(new AiSource(SourceKind.NORME, n, n, "")));
@@ -159,8 +166,54 @@ public class ProcedureService {
                 ProcedureDraftMapper.sections(draft), draft.notes(), sources, actor, actors.currentUserName(),
                 now, LocalDate.now(clock));
         Procedure saved = repository.save(p);
-        audit.record(tenant, actor, "procedure.generated", saved.id(), saved.code() + " — " + saved.titre());
+        audit.record(tenant, actor, "procedure.generated", saved.id(), saved.code() + " — " + saved.titre()
+                + (dropped == 0 ? "" : " — " + dropped + " source(s) écartée(s) au filtrage anti-injection"));
         return saved;
+    }
+
+    /** Les sources retenues pour l'invite, et le nombre de celles écartées. */
+    record Screened(List<GroundingPassage> passages, List<WebResult> results, int dropped) {
+    }
+
+    /**
+     * Filtre chaque source seule, sur le bloc exact qui entrerait dans l'invite : une
+     * source suspecte est écartée, la génération se poursuit avec les autres. Si le
+     * filtrage ne répond pas, aucune source extérieure n'est retenue (échec fermé) :
+     * une source qu'on n'a pas pu filtrer n'entre pas dans l'invite.
+     */
+    Screened screen(List<GroundingPassage> passages, List<WebResult> results) {
+        List<String> fragments = new ArrayList<>();
+        for (int i = 0; i < passages.size(); i++) {
+            fragments.add(ProcedurePrompts.gedSource(i + 1, passages.get(i)));
+        }
+        for (int i = 0; i < results.size(); i++) {
+            fragments.add(ProcedurePrompts.webSource(i + 1, results.get(i)));
+        }
+        if (fragments.isEmpty()) {
+            return new Screened(passages, results, 0);
+        }
+        List<Boolean> flags;
+        try {
+            flags = screening.suspicious(fragments);
+        } catch (RuntimeException e) {
+            flags = null;
+        }
+        if (flags == null || flags.size() != fragments.size()) {
+            return new Screened(List.of(), List.of(), fragments.size());
+        }
+        List<GroundingPassage> keptGed = new ArrayList<>();
+        for (int i = 0; i < passages.size(); i++) {
+            if (Boolean.FALSE.equals(flags.get(i))) {
+                keptGed.add(passages.get(i));
+            }
+        }
+        List<WebResult> keptWeb = new ArrayList<>();
+        for (int i = 0; i < results.size(); i++) {
+            if (Boolean.FALSE.equals(flags.get(passages.size() + i))) {
+                keptWeb.add(results.get(i));
+            }
+        }
+        return new Screened(keptGed, keptWeb, fragments.size() - keptGed.size() - keptWeb.size());
     }
 
     // ---------- contenu ----------

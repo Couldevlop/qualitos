@@ -28,6 +28,7 @@ from application.usecase import (
     SupplierRiskUseCase,
     TranscribeUseCase,
 )
+from application.usecase.screen_prompts import ScreenPromptsUseCase
 from domain.model.completion import ProviderName
 from domain.port.ai_provider import AIProvider
 from domain.port.embedder import Embedder
@@ -187,6 +188,11 @@ class Container:
             federated_client=federated_client,
             web_search=web_search,
         )
+
+    def screen_prompts(self) -> ScreenPromptsUseCase:
+        # Same injection filter instance as the completion: what passes here
+        # does not trip /complete for the same reason.
+        return ScreenPromptsUseCase(self.injection_filter)
 
     def complete_text(self) -> CompleteTextUseCase:
         return CompleteTextUseCase(

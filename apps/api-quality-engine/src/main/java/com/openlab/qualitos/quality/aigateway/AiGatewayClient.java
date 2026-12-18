@@ -772,6 +772,34 @@ public class AiGatewayClient {
     }
 
     /**
+     * Filtre chaque fragment d'invite avec le filtre anti-injection de la passerelle
+     * ({@code POST /v1/ai/guard/screen}), sans appel de modèle : un verdict par
+     * fragment, dans l'ordre. Ni garde-fou de débit, ni routage.
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> screenPrompts(List<String> fragments) {
+        if (!TenantContext.hasTenant()) {
+            throw new MissingTenantContextException();
+        }
+        Consumer<HttpHeaders> auth = authHeaders(UUID.fromString(TenantContext.getTenantId()));
+        try {
+            Map<String, Object> resp = client.post()
+                    .uri("/v1/ai/guard/screen")
+                    .headers(auth)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("fragments", fragments))
+                    .retrieve()
+                    .body(Map.class);
+            if (resp == null) {
+                throw new AiGatewayException("Réponse vide de la passerelle IA (guard/screen)");
+            }
+            return resp;
+        } catch (RestClientException e) {
+            throw new AiGatewayException("Passerelle IA indisponible (guard/screen) : " + e.getMessage(), e);
+        }
+    }
+
+    /**
      * Les passages du corpus RAG du client, sans réponse rédigée
      * ({@code POST /v1/ai/rag/retrieve}). Aucun modèle n'est appelé : l'appelant
      * fonde sa propre invite sur ces passages, qui ne passent ainsi qu'une fois par un

@@ -275,6 +275,24 @@ class ProcedureAdaptersTest {
     }
 
     @Test
+    void screening_reads_one_verdict_per_fragment_and_refuses_a_malformed_answer() {
+        ProcedureContextAdapters.Screening screening = new ProcedureContextAdapters.Screening(gateway);
+        when(gateway.screenPrompts(List.of("a", "b"))).thenReturn(java.util.Map.of("results", List.of(
+                java.util.Map.of("suspicious", false), java.util.Map.of("suspicious", true))));
+        assertThat(screening.suspicious(List.of("a", "b"))).containsExactly(false, true);
+
+        when(gateway.screenPrompts(List.of("c"))).thenReturn(java.util.Map.of("results", List.of()));
+        assertThatThrownBy(() -> screening.suspicious(List.of("c"))).isInstanceOf(IllegalStateException.class);
+        when(gateway.screenPrompts(List.of("d"))).thenReturn(java.util.Map.of("results", "x"));
+        assertThatThrownBy(() -> screening.suspicious(List.of("d"))).isInstanceOf(IllegalStateException.class);
+        when(gateway.screenPrompts(List.of("e"))).thenReturn(java.util.Map.of("results",
+                List.of(java.util.Map.of("suspicious", "oui"))));
+        assertThatThrownBy(() -> screening.suspicious(List.of("e"))).isInstanceOf(IllegalStateException.class);
+        when(gateway.screenPrompts(List.of("f"))).thenReturn(java.util.Map.of("results", List.of("x")));
+        assertThatThrownBy(() -> screening.suspicious(List.of("f"))).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
     void the_adopted_norms_are_sorted_and_distinct() {
         TenantStandardCodesProvider provider = mock(TenantStandardCodesProvider.class);
         when(provider.findAdoptedStandardCodes()).thenReturn(List.of("ISO_9001", "ISO_14001", "ISO_9001"));

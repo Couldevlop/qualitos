@@ -61,22 +61,25 @@ public final class ProcedurePrompts {
                     .append("\n<<<FIN SOURCE>>>");
         }
         for (int i = 0; i < ged.size(); i++) {
-            GroundingPassage g = ged.get(i);
-            b.append("\n<<<SOURCE GED ").append(i + 1).append(" — ")
-                    .append(untrusted(g.documentCode(), 100)).append(" — ")
-                    .append(untrusted(g.documentTitle(), 200)).append(">>>\n")
-                    .append(untrusted(g.excerpt(), EXCERPT_MAX))
-                    .append("\n<<<FIN SOURCE>>>");
+            b.append('\n').append(gedSource(i + 1, ged.get(i)));
         }
         for (int i = 0; i < web.size(); i++) {
-            WebResult w = web.get(i);
-            b.append("\n<<<SOURCE WEB ").append(i + 1).append(" — ")
-                    .append(untrusted(w.title(), 200)).append(" — ")
-                    .append(untrusted(w.url(), URL_MAX)).append(">>>\n")
-                    .append(untrusted(w.snippet(), EXCERPT_MAX))
-                    .append("\n<<<FIN SOURCE>>>");
+            b.append('\n').append(webSource(i + 1, web.get(i)));
         }
         return b.toString();
+    }
+
+    /** Le bloc d'un passage GED, tel qu'il entre dans l'invite (et tel qu'il est filtré). */
+    static String gedSource(int n, GroundingPassage g) {
+        return "<<<SOURCE GED " + n + " — " + untrusted(g.documentCode(), 100) + " — "
+                + untrusted(g.documentTitle(), 200) + ">>>\n" + untrusted(g.excerpt(), EXCERPT_MAX)
+                + "\n<<<FIN SOURCE>>>";
+    }
+
+    /** Le bloc d'un résultat web, tel qu'il entre dans l'invite (et tel qu'il est filtré). */
+    static String webSource(int n, WebResult w) {
+        return "<<<SOURCE WEB " + n + " — " + untrusted(w.title(), 200) + " — " + untrusted(w.url(), URL_MAX)
+                + ">>>\n" + untrusted(w.snippet(), EXCERPT_MAX) + "\n<<<FIN SOURCE>>>";
     }
 
     /** Le contexte d'une section ({@code ctxStr} de la maquette). */
