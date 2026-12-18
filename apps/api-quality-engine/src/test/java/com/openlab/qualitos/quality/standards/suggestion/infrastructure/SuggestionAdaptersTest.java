@@ -121,6 +121,27 @@ class SuggestionAdaptersTest {
     }
 
     @Test
+    void la_liste_de_ce_qui_manque_se_relit_et_refuse_un_contenu_corrompu() throws Exception {
+        ObjectMapper json = new ObjectMapper();
+        assertThat(EvidenceSuggestionMapper.read(null, json)).isEmpty();
+        assertThat(EvidenceSuggestionMapper.read("  ", json)).isEmpty();
+        assertThat(EvidenceSuggestionMapper.read(EvidenceSuggestionMapper.write(List.of("a", "b"), json), json))
+                .containsExactly("a", "b");
+        assertThatThrownBy(() -> EvidenceSuggestionMapper.read("pas du json", json))
+                .isInstanceOf(IllegalStateException.class);
+
+        ObjectMapper broken = mock(ObjectMapper.class);
+        when(broken.writeValueAsString(org.mockito.ArgumentMatchers.any()))
+                .thenThrow(new com.fasterxml.jackson.core.JsonGenerationException("ko", (com.fasterxml.jackson.core.JsonGenerator) null));
+        assertThatThrownBy(() -> EvidenceSuggestionMapper.write(List.of("a"), broken))
+                .isInstanceOf(IllegalStateException.class);
+        EvidenceSuggestion s = pending();
+        s.acceptAsPartial(ACTOR, NOW);
+        AuditLogSuggestionTrail trail = new AuditLogSuggestionTrail(mock(AuditEventService.class), broken);
+        assertThatThrownBy(() -> trail.recordDecision(s, 1)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
     void le_client_vient_du_contexte_du_jeton() {
         SuggestionContextProviders providers = new SuggestionContextProviders();
         SuggestionPorts.TenantProvider tenants = providers.suggestionTenantProvider();
