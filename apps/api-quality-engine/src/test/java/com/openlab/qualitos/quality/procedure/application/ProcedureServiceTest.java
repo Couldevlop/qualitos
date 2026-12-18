@@ -1,0 +1,503 @@
+package com.openlab.qualitos.quality.procedure.application;
+
+import com.openlab.qualitos.quality.procedure.application.GedGroundingPort.GroundingPassage;
+import com.openlab.qualitos.quality.procedure.application.WebSearchPort.WebResult;
+import com.openlab.qualitos.quality.procedure.application.WebSearchPort.WebSearchQuery;
+import com.openlab.qualitos.quality.procedure.domain.GenerationMode;
+import com.openlab.qualitos.quality.procedure.domain.Procedure;
+import com.openlab.qualitos.quality.procedure.domain.ProcedureNotFoundException;
+import com.openlab.qualitos.quality.procedure.domain.ProcedureRepository;
+import com.openlab.qualitos.quality.procedure.domain.ProcedureSamples;
+import com.openlab.qualitos.quality.procedure.domain.ProcedureSection;
+import com.openlab.qualitos.quality.procedure.domain.ProcedureSignatureForbiddenException;
+import com.openlab.qualitos.quality.procedure.domain.ProcedureStateException;
+import com.openlab.qualitos.quality.procedure.domain.ProcedureStatus;
+import com.openlab.qualitos.quality.procedure.domain.ProcedureValidationException;
+import com.openlab.qualitos.quality.procedure.domain.SectionType;
+import com.openlab.qualitos.quality.procedure.domain.SignatoryStatus;
+import com.openlab.qualitos.quality.procedure.domain.SourceKind;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.Clock;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import static com.openlab.qualitos.quality.procedure.domain.ProcedureSamples.CREATOR;
+import static com.openlab.qualitos.quality.procedure.domain.ProcedureSamples.NOW;
+import static com.openlab.qualitos.quality.procedure.domain.ProcedureSamples.OTHER;
+import static com.openlab.qualitos.quality.procedure.domain.ProcedureSamples.PILOT;
+import static com.openlab.qualitos.quality.procedure.domain.ProcedureSamples.TENANT;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/** Le service avec des ports simulés : aucune base, aucun Spring. */
+class ProcedureServiceTest {
+
+    /** Le dépôt en mémoire, par client. */
+    static final class MemoryRepository implements ProcedureRepository {
+        final Map<UUID, Procedure> rows = new HashMap<>();
+        int saves;
+
+        @Override
+        public Procedure save(Procedure p) {
+            saves++;
+            rows.put(p.id(), p);
+            return p;
+        }
+
+        @Override
+        public Optional<Procedure> findById(UUID tenantId, UUID id) {
+            return Optional.ofNullable(rows.get(id)).filter(p -> p.tenantId().equals(tenantId));
+        }
+
+        @Override
+        public List<Procedure> findAll(UUID tenantId) {
+            return rows.values().stream().filter(p -> p.tenantId().equals(tenantId)).toList();
+        }
+
+        @Override
+        public int nextSequence(UUID tenantId, String prefix) {
+            return 7;
+        }
+    }
+
+    record AuditLine(UUID tenant, UUID actor, String action, UUID id, String summary) {
+    }
+
+    private final MemoryRepository repository = new MemoryRepository();
+    private final List<AuditLine> audits = new ArrayList<>();
+    private final List<String> aiCalls = new ArrayList<>();
+    private final List<GedPublicationPort.PublishRequest> published = new ArrayList<>();
+    private final List<String> sealed = new ArrayList<>();
+    private final Map<UUID, DirectoryPort.Person> people = new HashMap<>();
+    private WebSearchQuery lastQuery;
+    private UUID actor = CREATOR;
+    private ProcedureAiPort.Section sectionAnswer;
+    private ProcedureService service;
+
+    @BeforeEach
+    void setUp() {
+        people.put(CREATOR, new DirectoryPort.Person("Claire Martin", "claire@acme.test"));
+        people.put(PILOT, new DirectoryPort.Person("Paul Pilote", "paul@acme.test"));
+        people.put(OTHER, new DirectoryPort.Person("Odile Autre", "odile@acme.test"));
+        sectionAnswer = new ProcedureAiPort.Section("Objet revu", "text", List.of("Réécrit"), null, null, null,
+                null, null, null);
+        ProcedureAiPort ai = new ProcedureAiPort() {
+            @Override
+            public Draft draft(String system, String user) {
+                aiCalls.add(user);
+                return LocalProcedureModel.of(ProcedureSamples.criteria());
+            }
+
+            @Override
+            public Section section(String system, String user) {
+                aiCalls.add(user);
+                return sectionAnswer;
+            }
+        };
+        ProcedureRenderPort render = new ProcedureRenderPort() {
+            @Override
+            public byte[] renderPdf(RenderableProcedure p) {
+                return new byte[]{'%', 'P'};
+            }
+
+            @Override
+            public byte[] renderDocx(RenderableProcedure p) {
+                return new byte[]{'P', 'K'};
+            }
+        };
+        GedGroundingPort ged = (q, limit) -> List.of(new GroundingPassage("PR-QUA-000", "Procédure mère",
+                "Passage", 0.8));
+        WebSearchPort web = q -> {
+            lastQuery = q;
+            return List.of(new WebResult("Guide", "https://exemple.org/guide", "Résumé"));
+        };
+        service = new ProcedureService(repository, ai, render, ged, web, () -> List.of("ISO_9001"),
+                id -> Optional.ofNullable(people.get(id)),
+                (tenant, sha) -> {
+                    sealed.add(sha);
+                    return new ProcedureSealPort.Seal("enveloppe", "tx-" + sealed.size());
+                },
+                (tenant, a, action, id, summary) -> audits.add(new AuditLine(tenant, a, action, id, summary)),
+                request -> {
+                    published.add(request);
+                    return new GedPublicationPort.Published(UUID.fromString(
+                            "99999999-9999-9999-9999-999999999999"), request.code());
+                },
+                () -> TENANT,
+                new ActorProvider() {
+                    @Override
+                    public UUID currentUserId() {
+                        return actor;
+                    }
+
+                    @Override
+                    public String currentUserName() {
+                        return people.containsKey(actor) ? people.get(actor).displayName() : "";
+                    }
+                },
+                Clock.fixed(NOW, ZoneOffset.UTC));
+    }
+
+    private ProcedureDto.GenerateCommand command(GenerationMode mode) {
+        return new ProcedureDto.GenerateCommand("ACME", CREATOR, "RESP_QUALITE", "QUA", "QUA-1", "SUPPORT",
+                "STANDARD", "AUTOMOBILE", List.of("ISO_9001"), "Deux sites", mode);
+    }
+
+    private Procedure generated() {
+        return service.generate(command(GenerationMode.AI));
+    }
+
+    @Test
+    void the_options_are_the_closed_lists() {
+        ProcedureDto.Options o = service.options();
+        assertThat(o.categories()).isNotEmpty();
+        assertThat(o.categories().get(0).subcategories()).isNotEmpty();
+        assertThat(o.types()).isNotEmpty();
+        assertThat(o.details()).allSatisfy(d -> assertThat(d.steps()).isNotBlank());
+        assertThat(o.pilotFunctions()).isNotEmpty();
+        assertThat(o.signatoryFunctions()).isNotEmpty();
+        assertThat(o.sectors()).isNotEmpty();
+        assertThat(o.referentials()).isNotEmpty();
+        assertThat(o.additionalSections()).isNotEmpty();
+    }
+
+    @Test
+    void an_ai_generation_is_grounded_shown_with_its_sources_coded_and_audited() {
+        Procedure p = generated();
+
+        assertThat(p.code()).isEqualTo("PR-QUA-007");
+        assertThat(p.mode()).isEqualTo(GenerationMode.AI);
+        assertThat(p.criteria().redacteurName()).isEqualTo("Claire Martin");
+        assertThat(p.criteria().redacteurEmail()).isEqualTo("claire@acme.test");
+        assertThat(p.sources()).extracting(s -> s.kind()).containsExactly(SourceKind.NORME, SourceKind.GED,
+                SourceKind.WEB);
+        assertThat(aiCalls).singleElement().satisfies(prompt -> {
+            assertThat(prompt).contains("<<<SOURCE NORMES ADOPTÉES>>>", "<<<SOURCE GED 1", "<<<SOURCE WEB 1");
+        });
+        // La recherche web ne reçoit que des codes des listes fermées, jamais le contexte libre.
+        assertThat(lastQuery).isEqualTo(new WebSearchQuery(List.of("ISO_9001"), "QUA", "QUA-1", "AUTOMOBILE",
+                "SUPPORT"));
+        assertThat(audits).singleElement().satisfies(a -> {
+            assertThat(a.action()).isEqualTo("procedure.generated");
+            assertThat(a.tenant()).isEqualTo(TENANT);
+            assertThat(a.actor()).isEqualTo(CREATOR);
+        });
+    }
+
+    @Test
+    void a_local_generation_calls_no_source_and_no_ai() {
+        Procedure p = service.generate(new ProcedureDto.GenerateCommand(null, null, "RESP_QUALITE", "QUA",
+                "QUA-1", "SUPPORT", "SYNTHETIQUE", "TOUS", null, null, GenerationMode.LOCAL));
+
+        assertThat(aiCalls).isEmpty();
+        assertThat(lastQuery).isNull();
+        assertThat(p.sources()).isEmpty();
+        assertThat(p.criteria().redacteurAccountId()).isNull();
+        assertThat(p.mode()).isEqualTo(GenerationMode.LOCAL);
+    }
+
+    @Test
+    void a_generation_needs_a_mode_and_a_redacteur_from_the_directory() {
+        assertThatThrownBy(() -> service.generate(command(null))).isInstanceOf(ProcedureValidationException.class);
+        people.remove(CREATOR);
+        assertThatThrownBy(() -> service.generate(command(GenerationMode.AI)))
+                .isInstanceOf(ProcedureValidationException.class)
+                .hasMessage("Le rédacteur n'est pas dans l'annuaire.");
+    }
+
+    @Test
+    void without_drafting_rights_one_sees_only_what_one_created_or_must_sign() {
+        Procedure p = generated();
+
+        actor = OTHER;
+        assertThat(service.list(false)).isEmpty();
+        assertThatThrownBy(() -> service.get(p.id(), false)).isInstanceOf(ProcedureNotFoundException.class);
+        assertThat(service.list(true)).singleElement().satisfies(s -> {
+            assertThat(s.code()).isEqualTo("PR-QUA-007");
+            assertThat(s.status()).isEqualTo(ProcedureStatus.BROUILLON);
+        });
+
+        actor = CREATOR;
+        assertThat(service.list(false)).hasSize(1);
+        assertThat(service.get(p.id(), false).id()).isEqualTo(p.id());
+        assertThatThrownBy(() -> service.get(UUID.randomUUID(), true))
+                .isInstanceOf(ProcedureNotFoundException.class);
+    }
+
+    @Test
+    void an_unchanged_content_is_not_written_again() {
+        Procedure p = generated();
+        int before = repository.saves;
+
+        service.updateContent(p.id(), new ProcedureDto.ContentCommand(p.titre(), p.organisation(), p.code(),
+                p.dateApplication(), p.sections(), null));
+        assertThat(repository.saves).isEqualTo(before);
+
+        service.updateContent(p.id(), new ProcedureDto.ContentCommand("Autre titre", p.organisation(), p.code(),
+                p.dateApplication(), p.sections(), null));
+        assertThat(repository.saves).isEqualTo(before + 1);
+        assertThat(service.get(p.id(), true).titre()).isEqualTo("Autre titre");
+    }
+
+    @Test
+    void an_ai_edit_keeps_the_place_and_the_nature_of_the_section() {
+        Procedure p = generated();
+
+        int before = repository.saves;
+        Procedure edited = service.aiEditSection(p.id(), "objet", "Simplifie");
+        assertThat(repository.saves).isEqualTo(before + 1);
+
+        assertThat(edited.section("objet")).get().satisfies(s -> {
+            assertThat(s.type()).isEqualTo(SectionType.TEXT);
+            assertThat(s.paras()).containsExactly("Réécrit");
+        });
+        assertThat(aiCalls.get(1)).contains("Voici la section actuelle (JSON)", "Simplifie");
+    }
+
+    @Test
+    void an_ai_edit_is_refused_before_the_call_when_it_cannot_apply() {
+        Procedure p = generated();
+        aiCalls.clear();
+
+        assertThatThrownBy(() -> service.aiEditSection(p.id(), "org", "x"))
+                .isInstanceOf(ProcedureStateException.class);
+        assertThatThrownBy(() -> service.aiEditSection(p.id(), "absente", "x"))
+                .isInstanceOf(ProcedureValidationException.class);
+        assertThatThrownBy(() -> service.aiEditSection(p.id(), "objet", "  "))
+                .isInstanceOf(ProcedureValidationException.class);
+        assertThat(aiCalls).isEmpty();
+    }
+
+    @Test
+    void a_section_is_added_from_the_catalogue_or_described_with_or_without_ai() {
+        Procedure p = generated();
+        String firstOption = service.options().additionalSections().get(0).code();
+        String firstLabel = service.options().additionalSections().get(0).label();
+
+        Procedure a = service.addSection(p.id(), new ProcedureDto.AddSectionCommand(firstOption, null, null, false));
+        assertThat(a.sections()).anySatisfy(s -> {
+            assertThat(s.titre()).isEqualTo(firstLabel);
+            assertThat(s.paras()).containsExactly(ProcedureService.EMPTY_SECTION_TEXT);
+        });
+
+        Procedure b = service.addSection(p.id(), new ProcedureDto.AddSectionCommand(null, "", "Liste des contacts",
+                false));
+        assertThat(b.sections()).anyMatch(s -> s.titre().equals("Liste des contacts"));
+
+        Procedure c = service.addSection(p.id(), new ProcedureDto.AddSectionCommand(null, null, null, false));
+        assertThat(c.sections()).anyMatch(s -> s.titre().equals(ProcedureService.NEW_SECTION));
+
+        String longDescription = "d".repeat(120);
+        Procedure d = service.addSection(p.id(), new ProcedureDto.AddSectionCommand(null, null, longDescription,
+                false));
+        assertThat(d.sections()).anyMatch(s -> s.titre().equals("d".repeat(80)));
+
+        sectionAnswer = new ProcedureAiPort.Section("Contacts", null, null, List.of("Qualité"), null, null, null,
+                null, null);
+        Procedure e = service.addSection(p.id(), new ProcedureDto.AddSectionCommand(null, "Contacts", "Annuaire",
+                true));
+        assertThat(e.sections()).anySatisfy(s -> {
+            assertThat(s.titre()).isEqualTo("Contacts");
+            assertThat(s.type()).isEqualTo(SectionType.LIST);
+        });
+        assertThat(aiCalls.get(aiCalls.size() - 1)).contains("Ajoute la section « Contacts »", "Annuaire");
+
+        assertThatThrownBy(() -> service.addSection(p.id(), new ProcedureDto.AddSectionCommand("INCONNUE", null,
+                null, false))).isInstanceOf(ProcedureValidationException.class);
+    }
+
+    private Procedure readyToSign(boolean withOther) {
+        Procedure p = generated();
+        service.validate(p.id());
+        List<ProcedureDto.SignatoryCommand> lines = new ArrayList<>();
+        lines.add(new ProcedureDto.SignatoryCommand(null, PILOT, "IGNORE", true));
+        if (withOther) {
+            lines.add(new ProcedureDto.SignatoryCommand(null, OTHER, "AUDITEUR_INTERNE", true));
+        }
+        service.replaceSignatories(p.id(), lines);
+        return service.requestSignatures(p.id());
+    }
+
+    @Test
+    void signatories_come_from_the_directory_and_the_first_keeps_the_pilot_function() {
+        Procedure p = readyToSign(true);
+
+        assertThat(p.status()).isEqualTo(ProcedureStatus.SIGNATURE);
+        assertThat(p.pilot().displayName()).isEqualTo("Paul Pilote");
+        assertThat(p.pilot().function().code()).isEqualTo("RESP_QUALITE");
+        assertThat(p.signatories().get(1).function().code()).isEqualTo("AUDITEUR_INTERNE");
+        assertThat(p.signatories()).allMatch(s -> s.status() == SignatoryStatus.REQUESTED);
+        assertThat(audits).extracting(AuditLine::action).contains("procedure.validated",
+                "procedure.signatures.requested");
+    }
+
+    @Test
+    void signatory_lines_are_checked() {
+        Procedure p = generated();
+        assertThatThrownBy(() -> service.replaceSignatories(p.id(), List.of()))
+                .isInstanceOf(ProcedureValidationException.class);
+        assertThatThrownBy(() -> service.replaceSignatories(p.id(), null))
+                .isInstanceOf(ProcedureValidationException.class);
+        UUID stranger = UUID.randomUUID();
+        assertThatThrownBy(() -> service.replaceSignatories(p.id(),
+                List.of(new ProcedureDto.SignatoryCommand(null, stranger, null, true))))
+                .hasMessage("Un signataire n'est pas dans l'annuaire.");
+
+        Procedure open = service.replaceSignatories(p.id(), List.of(
+                new ProcedureDto.SignatoryCommand(null, null, null, true),
+                new ProcedureDto.SignatoryCommand(null, null, "AUTRE", false)));
+        assertThat(open.signatories().get(0).accountId()).isNull();
+        assertThat(open.signatories().get(1).displayName()).isEmpty();
+    }
+
+    @Test
+    void the_last_expected_signature_approves_seals_and_anchors() {
+        Procedure p = readyToSign(true);
+        String hash = p.contentHash();
+
+        actor = PILOT;
+        int before = repository.saves;
+        Procedure afterPilot = service.sign(p.id(), p.pilot().id(),
+                new ProcedureDto.SignCommand("Paul Pilote", true, hash));
+        assertThat(afterPilot.status()).isEqualTo(ProcedureStatus.SIGNATURE);
+        assertThat(sealed).isEmpty();
+
+        actor = OTHER;
+        Procedure approved = service.sign(p.id(), p.signatories().get(1).id(),
+                new ProcedureDto.SignCommand("Odile Autre", true, hash));
+
+        assertThat(approved.status()).isEqualTo(ProcedureStatus.APPROUVE);
+        assertThat(approved.version()).isEqualTo("1.0");
+        assertThat(repository.saves).isEqualTo(before + 2);
+        assertThat(sealed).containsExactly(hash);
+        assertThat(approved.sealSignature()).isEqualTo("enveloppe");
+        assertThat(approved.anchorTxRef()).isEqualTo("tx-1");
+        assertThat(audits).extracting(AuditLine::action).containsSubsequence("procedure.signed",
+                "procedure.signed", "procedure.approved");
+    }
+
+    @Test
+    void only_the_designated_account_signs() {
+        Procedure p = readyToSign(false);
+        actor = OTHER;
+        // Un compte qui n'est pas signataire ne voit même pas la procédure.
+        assertThatThrownBy(() -> service.sign(p.id(), p.pilot().id(),
+                new ProcedureDto.SignCommand("Paul Pilote", true, p.contentHash())))
+                .isInstanceOf(ProcedureNotFoundException.class);
+
+        Procedure two = readyToSign(true);
+        assertThatThrownBy(() -> service.sign(two.id(), two.pilot().id(),
+                new ProcedureDto.SignCommand("Paul Pilote", true, two.contentHash())))
+                .isInstanceOf(ProcedureSignatureForbiddenException.class);
+    }
+
+    @Test
+    void the_author_may_sign_when_designated() {
+        Procedure p = generated();
+        service.validate(p.id());
+        service.replaceSignatories(p.id(), List.of(new ProcedureDto.SignatoryCommand(null, CREATOR, null, true)));
+        service.requestSignatures(p.id());
+
+        Procedure approved = service.sign(p.id(), p.pilot().id(),
+                new ProcedureDto.SignCommand("Claire Martin", true, p.contentHash()));
+        assertThat(approved.status()).isEqualTo(ProcedureStatus.APPROUVE);
+    }
+
+    @Test
+    void a_modification_request_withdraws_the_signatures() {
+        Procedure p = readyToSign(false);
+        actor = PILOT;
+
+        int before = repository.saves;
+        Procedure m = service.requestModification(p.id(), "Préciser le délai", false);
+        assertThat(repository.saves).isEqualTo(before + 1);
+
+        assertThat(m.status()).isEqualTo(ProcedureStatus.MODIF);
+        assertThat(m.signatories()).allMatch(s -> s.status() == SignatoryStatus.DRAFT);
+        assertThat(audits).last().satisfies(a -> {
+            assertThat(a.action()).isEqualTo("procedure.modification.requested");
+            assertThat(a.actor()).isEqualTo(PILOT);
+        });
+    }
+
+    @Test
+    void exports_are_named_like_the_mockup_and_journaled() {
+        Procedure p = generated();
+
+        int before = repository.saves;
+        ProcedureDto.ExportFile pdf = service.export(p.id(), "pdf", true);
+        assertThat(repository.saves).isEqualTo(before + 1);
+        assertThat(pdf.contentType()).isEqualTo("application/pdf");
+        assertThat(pdf.filename()).startsWith("pr-qua-007-").endsWith("-v0.1-brouillon.pdf");
+        assertThat(pdf.content()).startsWith('%', 'P');
+
+        ProcedureDto.ExportFile docx = service.export(p.id(), "docx", true);
+        assertThat(docx.contentType()).contains("wordprocessingml");
+        assertThat(docx.filename()).endsWith(".docx");
+        assertThat(service.get(p.id(), true).journal().get(0).message()).startsWith("Export DOCX : ");
+
+        assertThatThrownBy(() -> service.export(p.id(), "odt", true))
+                .isInstanceOf(ProcedureValidationException.class);
+    }
+
+    @Test
+    void the_approved_version_goes_to_the_ged_once_under_the_chosen_process() {
+        Procedure p = readyToSign(false);
+        UUID process = UUID.randomUUID();
+        assertThatThrownBy(() -> service.publish(p.id(), process)).isInstanceOf(ProcedureStateException.class);
+        assertThatThrownBy(() -> service.publish(p.id(), null)).isInstanceOf(ProcedureValidationException.class);
+
+        actor = PILOT;
+        service.sign(p.id(), p.pilot().id(), new ProcedureDto.SignCommand("Paul Pilote", true, p.contentHash()));
+        actor = CREATOR;
+        int before = repository.saves;
+        Procedure done = service.publish(p.id(), process);
+        assertThat(repository.saves).isEqualTo(before + 1);
+
+        assertThat(published).singleElement().satisfies(r -> {
+            assertThat(r.existingDocumentId()).isNull();
+            assertThat(r.processId()).isEqualTo(process);
+            assertThat(r.ownerAccountId()).isEqualTo(PILOT);
+            assertThat(r.pdfFilename()).endsWith("-v1.0.pdf");
+            assertThat(r.textContent()).contains("Procédure : ", "(PR-QUA-007, V1.0)");
+            assertThat(r.changeNote()).contains("Version 1.0 approuvée");
+        });
+        assertThat(done.gedDocumentCode()).isEqualTo("PR-QUA-007");
+        assertThat(audits).extracting(AuditLine::action).contains("procedure.published");
+        assertThatThrownBy(() -> service.publish(p.id(), process)).isInstanceOf(ProcedureStateException.class);
+    }
+
+    @Test
+    void a_later_version_goes_to_the_same_ged_document() {
+        Procedure p = readyToSign(false);
+        actor = PILOT;
+        service.sign(p.id(), p.pilot().id(), new ProcedureDto.SignCommand("Paul Pilote", true, p.contentHash()));
+        actor = CREATOR;
+        service.publish(p.id(), UUID.randomUUID());
+
+        Procedure current = service.get(p.id(), true);
+        List<ProcedureSection> sections = new ArrayList<>(current.sections());
+        sections.set(0, ProcedureSection.text("objet", "Objet", List.of("Nouveau texte")));
+        service.updateContent(p.id(), new ProcedureDto.ContentCommand(current.titre(), current.organisation(),
+                current.code(), current.dateApplication(), sections, null));
+        service.validate(p.id());
+        Procedure again = service.requestSignatures(p.id());
+        actor = PILOT;
+        service.sign(p.id(), again.pilot().id(), new ProcedureDto.SignCommand("Paul Pilote", true,
+                again.contentHash()));
+        actor = CREATOR;
+        service.publish(p.id(), UUID.randomUUID());
+
+        assertThat(published).hasSize(2);
+        assertThat(published.get(1).existingDocumentId())
+                .isEqualTo(UUID.fromString("99999999-9999-9999-9999-999999999999"));
+        assertThat(published.get(1).pdfFilename()).endsWith("-v2.0.pdf");
+    }
+}

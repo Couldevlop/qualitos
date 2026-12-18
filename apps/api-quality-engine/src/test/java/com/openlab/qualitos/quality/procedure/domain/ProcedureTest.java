@@ -103,6 +103,10 @@ class ProcedureTest {
         }
         assertThatThrownBy(() -> p.replaceContent("T", "O", "C", "D", tooMany, null, "x", NOW, TODAY))
                 .isInstanceOf(ProcedureValidationException.class);
+        assertThatThrownBy(() -> p.replaceContent("t".repeat(Procedure.TITRE_MAX + 1), "O", "C", "D",
+                p.sections(), null, "x", NOW, TODAY)).hasMessageContaining("titre : 255");
+        assertThat(p.replaceContent("t".repeat(Procedure.TITRE_MAX), "O", "C", "D", p.sections(), null, "x", NOW,
+                TODAY)).isTrue();
         assertThatThrownBy(() -> p.replaceContent(" ", "O", "C", "D", p.sections(), null, "x", NOW, TODAY))
                 .hasMessage("Le titre et le code ne peuvent pas être vides.");
         assertThatThrownBy(() -> p.replaceContent("T", "O", "", "D", p.sections(), null, "x", NOW, TODAY))

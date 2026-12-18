@@ -30,6 +30,8 @@ public final class Procedure {
 
     public static final String DEFAULT_ORGANISATION = "Votre organisation";
     public static final String DEFAULT_DATE = "À définir";
+    /** La GED range un titre en 255 caractères au plus : une procédure versée y garde le sien. */
+    static final int TITRE_MAX = 255;
     static final int MAX_SECTIONS = 40;
     static final int MAX_SIGNATORIES = 20;
 
@@ -114,7 +116,7 @@ public final class Procedure {
             throw new ProcedureValidationException("Aucune étape reçue.");
         }
         checkStructure(sections);
-        String t = ProcedureText.clean(titre, ProcedureText.TITLE, "titre");
+        String t = ProcedureText.clean(titre, TITRE_MAX, "titre");
         String org = criteria.organisation().isEmpty() ? DEFAULT_ORGANISATION : criteria.organisation();
         Procedure p = new Procedure(id, tenantId, ProcedureText.clean(code, 64, "code"),
                 t.isEmpty() ? criteria.subcategory().label() : t, org, DEFAULT_DATE,
@@ -144,7 +146,7 @@ public final class Procedure {
                                   String newDateApplication, List<ProcedureSection> newSections,
                                   String motif, String actorName, Instant now, LocalDate today) {
         checkStructure(newSections);
-        String t = ProcedureText.clean(newTitre, ProcedureText.TITLE, "titre");
+        String t = ProcedureText.clean(newTitre, TITRE_MAX, "titre");
         String o = ProcedureText.clean(newOrganisation, ProcedureText.TITLE, "organisation");
         String c = ProcedureText.clean(newCode, 64, "code");
         String d = ProcedureText.clean(newDateApplication, 64, "date d'application");

@@ -239,7 +239,10 @@ public class ProcedureService {
     public Procedure requestModification(UUID id, String message, boolean seesAll) {
         Procedure p = load(id, seesAll);
         p.requestModification(message, actors.currentUserName(), clock.instant(), LocalDate.now(clock));
-        return repository.save(p);
+        Procedure saved = repository.save(p);
+        audit.record(saved.tenantId(), actors.currentUserId(), "procedure.modification.requested", saved.id(),
+                saved.code() + " v" + saved.version());
+        return saved;
     }
 
     // ---------- signatures ----------
