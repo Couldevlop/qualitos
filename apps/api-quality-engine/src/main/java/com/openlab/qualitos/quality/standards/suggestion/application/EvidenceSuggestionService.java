@@ -184,9 +184,10 @@ public class EvidenceSuggestionService {
             proposed++;
         }
         // L'IA a lu cette version pour ces clauses : ce qui n'a rien donné ne lui est
-        // plus resoumis. Une panne de la passerelle, elle, remonte avant d'arriver ici.
+        // plus resoumis. Une panne de la passerelle remonte avant d'arriver ici, et un
+        // refus qui ne tient pas au document (accès, débit) laisse la version à analyser.
         for (CandidateClause c : candidates) {
-            if (!saved.contains(c.key())) {
+            if (outcome.conclusive() && !saved.contains(c.key())) {
                 unproposed.record(tenantId, evidenceId, c.clause(), versionId, now);
             }
         }

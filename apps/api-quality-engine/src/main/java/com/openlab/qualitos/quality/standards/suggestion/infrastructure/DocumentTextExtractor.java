@@ -1,7 +1,6 @@
 package com.openlab.qualitos.quality.standards.suggestion.infrastructure;
 
 import org.apache.pdfbox.Loader;
-import org.apache.pdfbox.io.MemoryUsageSetting;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.text.PDFTextStripper;
@@ -29,7 +28,7 @@ import java.util.Optional;
  * et un document de plusieurs centaines de pages n'a pas à être extrait en entier.
  *
  * <p>Un PDF se lit en UNE passe sur l'arbre des pages, bornée à {@link #MAX_PAGES}
- * pages et à une mémoire de travail fixe : relancer l'extraction page par page
+ * pages : relancer l'extraction page par page
  * reparcourait l'arbre à chaque page, et un fichier de quelques dizaines de
  * milliers de pages blanches — qui n'atteint jamais le plafond de caractères —
  * tenait le moteur plusieurs minutes.
@@ -40,8 +39,6 @@ final class DocumentTextExtractor {
     static final String DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
     /** Au-delà, les pages ne sont pas lues : l'IA n'en lirait de toute façon que la tête. */
     static final int MAX_PAGES = 500;
-    /** Mémoire de travail de PDFBox (flux décodés) : un flux qui la dépasse rend le fichier illisible. */
-    static final long MAX_PDF_WORKING_MEMORY_BYTES = 32L * 1024 * 1024;
     private static final List<String> PLAIN = List.of("text/plain", "text/markdown", "text/csv");
 
     record Extracted(List<String> pages, boolean paginated) {
@@ -75,8 +72,7 @@ final class DocumentTextExtractor {
     }
 
     private static List<String> pdfPages(byte[] bytes, int cap) throws IOException {
-        try (PDDocument doc = Loader.loadPDF(bytes, null, null, null,
-                MemoryUsageSetting.setupMainMemoryOnly(MAX_PDF_WORKING_MEMORY_BYTES).streamCache)) {
+        try (PDDocument doc = Loader.loadPDF(bytes)) {
             PageSplitter splitter = new PageSplitter(cap);
             splitter.setStartPage(1);
             splitter.setEndPage(Math.min(doc.getNumberOfPages(), MAX_PAGES));

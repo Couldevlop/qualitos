@@ -16,6 +16,8 @@ import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionVerdic
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.client.HttpClientErrorException;
 
 import java.util.List;
 import java.util.regex.Pattern;
@@ -134,6 +136,7 @@ class AiGatewayEvidenceAssessorTest {
         Outcome outcome = tiny.assess(request(List.of("texte")));
         assertThat(outcome.assessments()).isEmpty();
         assertThat(outcome.excerpt().pages()).isEmpty();
+        assertThat(outcome.conclusive()).as("l'IA n'a rien lu").isFalse();
         verify(ai, never()).complete(anyString(), anyString(), anyInt());
     }
 
@@ -141,10 +144,31 @@ class AiGatewayEvidenceAssessorTest {
     void un_refus_de_la_passerelle_ne_produit_aucune_suggestion_une_panne_remonte() {
         when(ai.complete(anyString(), anyString(), anyInt()))
                 .thenThrow(new AiRequestRejectedException("422", null));
-        assertThat(assessor.assess(request(List.of("texte"))).assessments()).isEmpty();
+        Outcome refused = assessor.assess(request(List.of("texte")));
+        assertThat(refused.assessments()).isEmpty();
+        assertThat(refused.conclusive()).isTrue();
 
         doThrow(new AiGatewayException("panne")).when(ai).complete(anyString(), anyString(), anyInt());
         assertThatThrownBy(() -> assessor.assess(request(List.of("texte")))).isInstanceOf(AiGatewayException.class);
+    }
+
+    @Test
+    void seul_un_refus_qui_tient_au_contenu_vaut_pour_la_version() {
+        assertThat(AiGatewayEvidenceAssessor.aboutContent(rejected(HttpStatus.BAD_REQUEST))).isTrue();
+        assertThat(AiGatewayEvidenceAssessor.aboutContent(rejected(HttpStatus.PAYLOAD_TOO_LARGE))).isTrue();
+        assertThat(AiGatewayEvidenceAssessor.aboutContent(rejected(HttpStatus.UNPROCESSABLE_ENTITY))).isTrue();
+        assertThat(AiGatewayEvidenceAssessor.aboutContent(rejected(HttpStatus.UNAUTHORIZED))).isFalse();
+        assertThat(AiGatewayEvidenceAssessor.aboutContent(rejected(HttpStatus.FORBIDDEN))).isFalse();
+        assertThat(AiGatewayEvidenceAssessor.aboutContent(rejected(HttpStatus.REQUEST_TIMEOUT))).isFalse();
+        assertThat(AiGatewayEvidenceAssessor.aboutContent(rejected(HttpStatus.TOO_MANY_REQUESTS))).isFalse();
+
+        when(ai.complete(anyString(), anyString(), anyInt())).thenThrow(rejected(HttpStatus.TOO_MANY_REQUESTS));
+        assertThat(assessor.assess(request(List.of("texte"))).conclusive()).isFalse();
+    }
+
+    static AiRequestRejectedException rejected(HttpStatus status) {
+        return new AiRequestRejectedException(String.valueOf(status.value()),
+                HttpClientErrorException.create(status, status.getReasonPhrase(), null, null, null));
     }
 
     @Test

@@ -13,11 +13,13 @@ import com.openlab.qualitos.quality.standards.suggestion.domain.CatalogueLinkTyp
 import com.openlab.qualitos.quality.standards.suggestion.domain.DocumentExcerpt;
 import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionVerdict;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * L'IA juge, clause par clause, si le document répond aux clauses que le
@@ -52,6 +54,11 @@ public class AiGatewayEvidenceAssessor implements SuggestionPorts.EvidenceAssess
     static final int MAX_TITLE_CHARS = 500;
     static final String OPEN = "<<<DOCUMENT>>>";
     static final String CLOSE = "<<<FIN DU DOCUMENT>>>";
+    /**
+     * Refus de la passerelle qui ne tiennent pas au document : accès, délai, débit.
+     * Ils ne disent rien de cette version, qui reste à analyser.
+     */
+    static final Set<Integer> NOT_ABOUT_CONTENT = Set.of(401, 403, 408, 429);
 
     static final String SYSTEM_PROMPT = """
             Tu es auditeur de systèmes de management. Tu reçois le texte d'un document déposé \
@@ -88,7 +95,7 @@ public class AiGatewayEvidenceAssessor implements SuggestionPorts.EvidenceAssess
         String header = header(request);
         int budget = documentBudget(header, request.pages().size());
         if (budget < MIN_DOCUMENT_CHARS) {
-            return new Outcome(DocumentExcerpt.fit(List.of(), 0), List.of());
+            return new Outcome(DocumentExcerpt.fit(List.of(), 0), List.of(), false);
         }
         // Le texte est neutralisé AVANT d'être coupé : l'extrait rendu est exactement
         // ce que l'IA a lu, et c'est là que le passage cité est cherché.
@@ -102,9 +109,15 @@ public class AiGatewayEvidenceAssessor implements SuggestionPorts.EvidenceAssess
         } catch (AiRequestRejectedException refused) {
             // La passerelle refuse le contenu (injection suspectée, taille) : pas une
             // panne, et pas de suggestion. Une panne, elle, remonte à l'appelant.
-            return new Outcome(excerpt, List.of());
+            return new Outcome(excerpt, List.of(), aboutContent(refused));
         }
-        return new Outcome(excerpt, parse(result.text()));
+        return new Outcome(excerpt, parse(result.text()), true);
+    }
+
+    /** Le refus porte-t-il sur ce contenu, et vaudrait-il donc à l'identique pour cette version ? */
+    static boolean aboutContent(AiRequestRejectedException refused) {
+        return !(refused.getCause() instanceof HttpStatusCodeException http)
+                || !NOT_ABOUT_CONTENT.contains(http.getStatusCode().value());
     }
 
     /** Ce qui reste au document, sous les deux plafonds. */

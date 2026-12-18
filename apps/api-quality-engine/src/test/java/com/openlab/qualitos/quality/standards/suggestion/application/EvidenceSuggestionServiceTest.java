@@ -62,6 +62,7 @@ class EvidenceSuggestionServiceTest {
     InMemoryRepository repository;
     InMemoryUnproposed unproposed;
     RuntimeException outage;
+    boolean conclusive;
     Map<UUID, SourceEvidence> evidence;
     FakeCatalog standards;
     List<CatalogueLink> links;
@@ -78,6 +79,7 @@ class EvidenceSuggestionServiceTest {
         repository = new InMemoryRepository();
         unproposed = new InMemoryUnproposed();
         outage = null;
+        conclusive = true;
         evidence = new HashMap<>();
         evidence.put(EVIDENCE, new SourceEvidence(EVIDENCE, QMS, Q52, DOCUMENT));
         standards = new FakeCatalog();
@@ -103,7 +105,7 @@ class EvidenceSuggestionServiceTest {
                     if (outage != null) {
                         throw outage;
                     }
-                    return new Outcome(new DocumentExcerpt(request.pages(), truncated), answers);
+                    return new Outcome(new DocumentExcerpt(request.pages(), truncated), answers, conclusive);
                 },
                 (adoption, clause, document, note, actor) -> {
                     attached.add(adoption + "|" + clause + "|" + document + "|" + note + "|" + actor);
@@ -215,6 +217,18 @@ class EvidenceSuggestionServiceTest {
         outage = new IllegalStateException("passerelle IA indisponible");
         assertThatThrownBy(() -> service.analyze(QMS, EVIDENCE)).isSameAs(outage);
         assertThat(unproposed.keys).hasSize(1);
+    }
+
+    @Test
+    void une_reponse_non_concluante_laisse_la_version_a_analyser() {
+        conclusive = false;
+        service.analyze(QMS, EVIDENCE);
+        assertThat(unproposed.keys).isEmpty();
+
+        conclusive = true;
+        service.analyze(QMS, EVIDENCE);
+        assertThat(requests).hasSize(2);
+        assertThat(unproposed.keys).hasSize(2);
     }
 
     @Test

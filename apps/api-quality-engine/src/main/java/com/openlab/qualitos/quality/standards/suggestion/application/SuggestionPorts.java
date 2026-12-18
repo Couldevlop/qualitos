@@ -110,8 +110,15 @@ public final class SuggestionPorts {
                              String justification, String passage, List<String> missing) {
         }
 
-        /** Ce que l'IA a réellement lu, et ce qu'elle en a conclu. */
-        record Outcome(DocumentExcerpt excerpt, List<RawAssessment> assessments) {
+        /**
+         * Ce que l'IA a réellement lu, et ce qu'elle en a conclu.
+         *
+         * @param conclusive vrai quand la réponse vaut pour cette version du document : l'IA a
+         *                   répondu, ou la passerelle a refusé ce contenu même. Faux quand l'IA
+         *                   n'a pas été sollicitée ou que le refus ne tient pas au contenu (accès,
+         *                   débit) : une analyse ultérieure doit alors pouvoir la solliciter.
+         */
+        record Outcome(DocumentExcerpt excerpt, List<RawAssessment> assessments, boolean conclusive) {
         }
 
         Outcome assess(Request request);
