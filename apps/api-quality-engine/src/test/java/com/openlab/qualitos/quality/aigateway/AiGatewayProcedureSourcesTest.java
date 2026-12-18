@@ -108,6 +108,50 @@ class AiGatewayProcedureSourcesTest {
     }
 
     @Test
+    void the_purge_posts_the_document_and_the_version_kept_without_any_tenant() {
+        clientReturning(200, "{\"purged\":true}").ragPurge("ged-document-d1", "ged-v2");
+
+        assertThat(path.get()).isEqualTo("/v1/ai/rag/purge");
+        assertThat(body.get()).contains("\"document\":\"ged-document-d1\"", "\"keep_source_id\":\"ged-v2\"")
+                .doesNotContain("tenant");
+        // Le client voyage dans l'en-tête d'authentification, jamais dans le corps.
+        assertThat(claims.get()).contains(TENANT.toString());
+    }
+
+    @Test
+    void the_purge_of_a_whole_document_sends_an_empty_kept_version() {
+        clientReturning(200, "{\"purged\":true}").ragPurge("ged-document-d1", null);
+
+        assertThat(body.get()).contains("\"keep_source_id\":\"\"");
+    }
+
+    @Test
+    void a_purge_without_document_is_never_sent() {
+        AiGatewayClient client = clientReturning(200, "{\"purged\":true}");
+        assertThatThrownBy(() -> client.ragPurge(" ", "ged-v2")).isInstanceOf(AiGatewayException.class);
+        assertThatThrownBy(() -> client.ragPurge(null, "ged-v2")).isInstanceOf(AiGatewayException.class);
+        assertThat(path.get()).isNull();
+    }
+
+    @Test
+    void an_unconfirmed_purge_fails() {
+        assertThatThrownBy(() -> clientReturning(200, "{\"purged\":false}").ragPurge("ged-document-d1", "v"))
+                .isInstanceOf(AiGatewayException.class).hasMessageContaining("rag/purge");
+    }
+
+    @Test
+    void a_purge_with_an_empty_body_fails() {
+        assertThatThrownBy(() -> clientReturning(200, "").ragPurge("ged-document-d1", "v"))
+                .isInstanceOf(AiGatewayException.class);
+    }
+
+    @Test
+    void a_purge_outage_is_a_gateway_failure() {
+        assertThatThrownBy(() -> clientReturning(503, "{}").ragPurge("ged-document-d1", "v"))
+                .isInstanceOf(AiGatewayException.class).hasMessageContaining("rag/purge");
+    }
+
+    @Test
     void the_rag_query_posts_the_question() {
         Map<String, Object> resp = clientReturning(200, "{\"answer\":\"a\",\"documents\":[]}")
                 .ragQuery("ma\u00eetrise des NC", 5);
@@ -193,6 +237,7 @@ class AiGatewayProcedureSourcesTest {
         assertThatThrownBy(() -> client.screenPrompts(List.of("x"))).isInstanceOf(MissingTenantContextException.class);
         assertThatThrownBy(() -> client.webSearchProcedure(Map.of())).isInstanceOf(MissingTenantContextException.class);
         assertThatThrownBy(() -> client.ragIngest(List.of())).isInstanceOf(MissingTenantContextException.class);
+        assertThatThrownBy(() -> client.ragPurge("d", "v")).isInstanceOf(MissingTenantContextException.class);
         assertThatThrownBy(() -> client.ragQuery("x", 1)).isInstanceOf(MissingTenantContextException.class);
     }
 }

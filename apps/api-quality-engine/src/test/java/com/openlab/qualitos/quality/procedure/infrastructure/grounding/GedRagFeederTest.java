@@ -203,6 +203,70 @@ class GedRagFeederTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void an_ingested_version_purges_the_earlier_versions_of_its_document() {
+        UUID docId = UUID.randomUUID();
+        UUID current = UUID.randomUUID();
+        UUID blankId = UUID.randomUUID();
+        DocumentVersion v = version(current, "PR-QUA-002", "Audits internes", 4);
+        v.getDocument().setId(docId);
+        DocumentVersion blank = version(blankId, "FO-QUA-001", "Formulaire", 2);
+        UUID blankDoc = UUID.randomUUID();
+        blank.getDocument().setId(blankDoc);
+        when(versions.findDueForIngestion(any(), any(), any(), any(), anyInt(), any())).thenReturn(List.of(v, blank));
+        when(extractor.text(v)).thenReturn("Texte en vigueur");
+        when(extractor.text(blank)).thenReturn(" ");
+        when(ingestions.findByTenantIdAndDocumentVersionId(any(), any())).thenReturn(Optional.empty());
+
+        feeder.run(TENANT);
+
+        ArgumentCaptor<List<Map<String, Object>>> sources = ArgumentCaptor.forClass(List.class);
+        verify(ai).ragIngest(sources.capture());
+        assertThat(sources.getValue().get(0)).containsEntry("document", "ged-document-" + docId);
+        // Indexer d'abord, purger ensuite : le document n'est jamais absent du corpus.
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(ai);
+        order.verify(ai).ragIngest(anyList());
+        order.verify(ai).ragPurge("ged-document-" + docId, "ged-" + current);
+        // Une nouvelle version sans texte retire tout de même l'ancienne, qui n'est plus en vigueur.
+        verify(ai).ragPurge("ged-document-" + blankDoc, "ged-" + blankId);
+        assertThat(savedRows()).extracting(ProcedureRagIngestionJpaEntity::getStatus)
+                .containsExactly("INGESTED", "INGESTED");
+    }
+
+    @Test
+    void a_failed_purge_records_the_version_as_failed_so_it_is_retried() {
+        UUID id = UUID.randomUUID();
+        DocumentVersion v = version(id, "PR-1", "P", 2);
+        v.getDocument().setId(UUID.randomUUID());
+        when(versions.findDueForIngestion(any(), any(), any(), any(), anyInt(), any())).thenReturn(List.of(v));
+        when(extractor.text(v)).thenReturn("texte");
+        org.mockito.Mockito.doThrow(new AiGatewayException("down")).when(ai).ragPurge(any(), any());
+        when(ingestions.findByTenantIdAndDocumentVersionId(any(), any())).thenReturn(Optional.empty());
+
+        feeder.run(TENANT);
+
+        assertThat(savedRows()).singleElement().satisfies(r -> {
+            assertThat(r.getStatus()).isEqualTo("FAILED");
+            assertThat(r.getAttempts()).isEqualTo(1);
+        });
+    }
+
+    @Test
+    void a_version_without_document_is_not_purged() {
+        DocumentVersion v = new DocumentVersion();
+        v.setId(UUID.randomUUID());
+        v.setVersionNumber(1);
+        when(versions.findDueForIngestion(any(), any(), any(), any(), anyInt(), any())).thenReturn(List.of(v));
+        when(extractor.text(v)).thenReturn("texte");
+        when(ingestions.findByTenantIdAndDocumentVersionId(any(), any())).thenReturn(Optional.empty());
+
+        feeder.run(TENANT);
+
+        verify(ai).ragIngest(anyList());
+        verify(ai, never()).ragPurge(any(), any());
+    }
+
+    @Test
     void a_new_failure_doubles_the_wait() {
         UUID id = UUID.randomUUID();
         DocumentVersion v = version(id, "PR-1", "P", 1);

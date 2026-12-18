@@ -56,6 +56,8 @@ class RagSourceSchema(BaseModel):
     licence: str = Field(..., min_length=1, max_length=50)
     version: str = Field(default="", max_length=100)
     url: str = Field(default="", max_length=1000)
+    #: Shared by every version of the same document (purge of replaced versions).
+    document: str = Field(default="", max_length=200)
 
 
 class RagIngestRequestSchema(BaseModel):
@@ -66,6 +68,23 @@ class RagIngestResponseSchema(BaseModel):
     documents_read: int
     fragments_indexed: int
     skipped_empty: int
+
+
+class RagPurgeRequestSchema(BaseModel):
+    """Fragments to remove from the caller's own collection.
+
+    Exactly one of `document` (every version of a document, minus
+    `keep_source_id`) or `source_id` (one version). No tenant field: the
+    collection is the token tenant's (§18.2 #2).
+    """
+
+    document: str = Field(default="", max_length=200)
+    source_id: str = Field(default="", max_length=200)
+    keep_source_id: str = Field(default="", max_length=200)
+
+
+class RagPurgeResponseSchema(BaseModel):
+    purged: bool
 
 
 class RagCollectionErasureSchema(BaseModel):

@@ -11,7 +11,7 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 
 from domain.model.rag import RagDocument
 from domain.model.errors import VectorStoreUnavailableError
-from domain.port.vector_store import CollectionErasure, VectorStore
+from domain.port.vector_store import CollectionErasure, FragmentScope, VectorStore
 from .in_memory_vector_store import InMemoryVectorStore
 
 
@@ -138,6 +138,45 @@ class QdrantVectorStore(VectorStore):
             )
             out.append((doc, float(h.score)))
         return out
+
+    def delete_fragments(self, tenant_id: UUID, scope: FragmentScope) -> None:
+        if self._client is None:
+            self._fallback.delete_fragments(tenant_id, scope)
+            return
+        from qdrant_client.http.models import (  # type: ignore[import-not-found]
+            FieldCondition,
+            Filter,
+            FilterSelector,
+            MatchValue,
+        )
+
+        if scope.source_id:
+            selected = Filter(
+                must=[FieldCondition(key="source_id", match=MatchValue(value=scope.source_id))]
+            )
+        else:
+            selected = Filter(
+                must=[FieldCondition(key="document", match=MatchValue(value=scope.document))],
+                must_not=(
+                    [FieldCondition(key="source_id", match=MatchValue(value=scope.keep_source_id))]
+                    if scope.keep_source_id
+                    else None
+                ),
+            )
+        # The collection is the tenant's own: the filter never reaches another one.
+        coll = _collection_name(tenant_id)
+        try:
+            if not self._client.collection_exists(coll):  # type: ignore[union-attr]
+                return
+            self._client.delete(  # type: ignore[union-attr]
+                collection_name=coll,
+                points_selector=FilterSelector(filter=selected),
+                wait=True,
+            )
+        except Exception as exc:
+            raise VectorStoreUnavailableError(
+                f"Qdrant refused or failed to purge fragments of {coll}: {type(exc).__name__}"
+            ) from exc
 
     def delete_collection(self, tenant_id: UUID) -> CollectionErasure:
         # Without a reachable Qdrant client, nothing can be said about the

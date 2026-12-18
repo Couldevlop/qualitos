@@ -21,6 +21,7 @@ from application.usecase.rag_ingest import (
 )
 from domain.model.tenant import TenantContext, UserContext
 from domain.port.pii_filter import PiiFilter, PiiScanResult
+from domain.port.vector_store import FragmentScope
 from infrastructure.vector.in_memory_vector_store import InMemoryVectorStore
 
 TENANT = UUID("11111111-1111-1111-1111-111111111111")
@@ -322,6 +323,32 @@ def test_reindexer_un_document_remplace_l_ancienne_version(
     contents = [d.content for d, _ in hits]
     assert any("révisée" in c for c in contents)
     assert not any("initiale" in c for c in contents)
+
+
+def test_chaque_fragment_porte_les_cles_de_purge(
+    usecase: RagIngestUseCase, store: InMemoryVectorStore, embedder: FakeEmbedder
+) -> None:
+    usecase.execute(user_for(), [source(document="ged-document-d1")])
+
+    doc = store.search(TENANT, embedder.embed(["contrôle"])[0], 5, 0.0)[0][0]
+    assert doc.metadata["source_id"] == "doc-proc-001"
+    assert doc.metadata["document"] == "ged-document-d1"
+
+
+def test_la_purge_retire_les_versions_remplacees_du_seul_tenant_appelant(
+    usecase: RagIngestUseCase, store: InMemoryVectorStore, embedder: FakeEmbedder
+) -> None:
+    for tenant in (TENANT, OTHER_TENANT):
+        usecase.execute(user_for(tenant), [
+            source(source_id="ged-v1", document="ged-document-d1", content="Contrôle initial."),
+            source(source_id="ged-v2", document="ged-document-d1", content="Contrôle révisé."),
+        ])
+
+    usecase.purge(user_for(TENANT), FragmentScope(document="ged-document-d1", keep_source_id="ged-v2"))
+
+    vector = embedder.embed(["contrôle"])[0]
+    assert [d.metadata["source_id"] for d, _ in store.search(TENANT, vector, 10, 0.0)] == ["ged-v2"]
+    assert len(store.search(OTHER_TENANT, vector, 10, 0.0)) == 2
 
 
 def test_un_document_indexe_est_effectivement_retrouvable(
