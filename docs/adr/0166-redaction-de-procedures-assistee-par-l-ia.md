@@ -43,10 +43,25 @@ et PDF, et le versement dans la GED (« Valider et créer le processus »).
    recherche web à sens unique (ADR 0167). Les sources entrent dans l'invite délimitées,
    comme données. Une source muette rend une liste vide ; l'IA, elle, échoue fermé. Le
    mode « modèle local » produit le document générique de la maquette sans aucun appel.
+   - Les passages de la GED sont lus par `/v1/ai/rag/retrieve`, qui ne rédige aucune
+     réponse : la GED ne part chez le fournisseur que dans l'invite de rédaction.
+   - Chaque bloc de source est filtré seul (`/v1/ai/guard/screen`, filtre anti-injection
+     même que celui de la complétion) : une source suspecte est écartée, la génération se
+     poursuit, le nombre écarté est inscrit au journal. Filtrage indisponible : aucune
+     source extérieure n'entre dans l'invite.
+   - L'alimentation du corpus se fait en arrière-plan (un fil, file bornée, une par
+     client), version par version ; un échec est réessayé après 15 min, délai doublé à
+     chaque échec, abandonné après 6 tentatives (V197).
+   - Les gestes qui appellent l'IA (rédiger, réécrire ou ajouter une section) n'ouvrent
+     pas de transaction autour du modèle : le service n'en ouvre une que pour écrire.
 5. **Signature et approbation** : chaque signature exige le second facteur
    (`StepUpGuard`). La dernière signature attendue approuve la procédure ; l'empreinte
    approuvée est alors signée en hybride (contexte `procedure`) puis ancrée (§18.2 #5).
-   Un échec du scellement annule l'approbation (transaction du contrôleur).
+   Le message signé est `procedure:{client}:{procédure}:{version}:{sha256}` (UTF-8) ;
+   l'ancrage reçoit l'empreinte SHA-256 de ce message. L'approbation s'enregistre avant
+   le scellement, pour qu'une copie périmée (409) soit refusée avant tout ancrage. Un
+   échec du scellement annule l'approbation (transaction du contrôleur). Les signataires
+   ne changent plus une fois les signatures demandées ni après l'approbation (409).
 6. **Droits** (sans nouvelle permission) : rédiger, modifier, valider, désigner et
    solliciter les signataires relèvent de `document.edit` ; lire, exporter, demander une
    modification et signer, de `document.acknowledge`, mais sans `document.edit` on ne voit
@@ -54,7 +69,9 @@ et PDF, et le versement dans la GED (« Valider et créer le processus »).
    verser dans la GED relève de `document.publish`.
 7. **Persistance** : table `procedures` (V194), client issu du jeton, RLS posée par le
    socle, code `PR-<préfixe>-NNN` unique par client, verrou optimiste (409), contenu et
-   listes en JSONB sous une forme propre à la persistance.
+   listes en JSONB sous une forme propre à la persistance. L'enregistrement du contenu
+   porte la version lue (`lockVersion`, 400 s'il manque) : une copie périmée est refusée
+   (409). La liste ne lit que les colonnes de résumé.
 8. **Versement dans la GED** par ses services (`DocumentService`, `DocumentFileService`),
    jamais par ses tables : document de type procédure rangé sous le processus
    documentaire choisi, propriétaire le pilote, version portant le texte du document et
@@ -80,10 +97,11 @@ relecture, un nouveau versement est refusé par la GED (409).
 
 ## Conséquences
 
-- Nouvelle surface `/api/v1/procedures` ; les exports sont inscrits au journal de la
-  procédure, chaque étape métier au journal d'audit chaîné du client
-  (`procedure.generated`, `.validated`, `.signatures.requested`, `.signed`, `.approved`,
-  `.modification.requested`, `.published`).
+- Nouvelle surface `/api/v1/procedures` ; chaque étape métier est inscrite au journal
+  d'audit chaîné du client (`procedure.generated`, `.content.updated`,
+  `.section.ai-edited`, `.section.added`, `.signatories.updated`, `.validated`,
+  `.signatures.requested`, `.signed`, `.approved`, `.modification.requested`,
+  `.exported`, `.published`). Un export n'écrit rien dans la procédure.
 - Les courriels de la maquette (demande de signature, demande de modification) sont des
   liens `mailto:` ouverts par l'écran ; le serveur n'en envoie pas.
 

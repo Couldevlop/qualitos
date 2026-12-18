@@ -31,7 +31,9 @@ avant d'avoir été signé.
   sur des passages de votre GED (versions publiées) et sur une recherche web. Ces sources
   sont **affichées** sous le document. La recherche web n'emploie que les critères des
   listes — jamais votre contexte, ni le nom de votre organisation, ni un extrait de votre
-  GED.
+  GED. Une source qui ressemble à une tentative de manipulation de l'IA est écartée, et la
+  rédaction se poursuit avec les autres. Un document publié à l'instant dans la GED est
+  pris en compte pour les rédactions suivantes.
 - **Modèle local** : un document générique est produit sans appel à l'IA, à adapter à la
   main.
 - Le document reçoit un code `PR-<catégorie>-NNN` et la version **0.1** (brouillon). Les
@@ -44,6 +46,8 @@ avant d'avoir été signé.
   selon votre instruction, à la même place. **+ Ajouter une section** propose des
   sections courantes (glossaire, interfaces…) ou une section que vous décrivez ; elle se
   place avant l'historique.
+- Si quelqu'un a enregistré la procédure pendant que vous la modifiiez, votre
+  enregistrement est refusé : rechargez-la avant de reprendre.
 - Toute modification après validation **retire la validation et les signatures** : le
   document repasse en brouillon. Après approbation, elle ouvre la **version suivante**
   (1.1, 1.2…) ; la version approuvée reste dans l'historique.
@@ -54,7 +58,8 @@ avant d'avoir été signé.
 2. Le **pilote** est le premier signataire, obligatoire. Ajoutez d'autres signataires,
    choisis dans l'annuaire, **obligatoires ou optionnels**. Le rédacteur peut être
    signataire.
-3. **Demander les signatures**.
+3. **Demander les signatures**. Les signataires ne changent plus ensuite, ni après
+   l'approbation : pour en changer, demandez une modification.
 4. Chaque signataire relit le document, coche la certification, saisit son nom et
    **confirme avec son second facteur**. Sa signature porte l'empreinte du texte qu'il a
    lu : si le document a changé entre-temps, la signature est refusée et il doit relire.
@@ -68,7 +73,8 @@ validation et les signatures, et passe le document en « Modification demandée 
 ### 5. Exporter et verser dans la GED
 
 - **Export Word** et **Export PDF** sont disponibles dès le brouillon ; le nom du fichier
-  indique « brouillon » tant que la procédure n'est pas approuvée.
+  indique « brouillon » tant que la procédure n'est pas approuvée. Chaque export est
+  inscrit au journal d'audit de votre organisation ; il ne modifie pas la procédure.
 - **Valider et créer le processus** (procédure approuvée) crée le document de type
   *Procédure* dans la GED, sous le processus documentaire que vous choisissez, avec le
   PDF de la version approuvée. Une version suivante s'ajoute au même document.
