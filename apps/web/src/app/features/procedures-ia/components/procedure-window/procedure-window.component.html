@@ -113,8 +113,9 @@
                               (viewChange)="onView($event)" (soloChange)="setSolo($event)"></qos-procedure-editor>
       </ng-container>
 
-      <div *ngSwitchDefault class="procia-load" role="status">
+      <div *ngSwitchDefault class="procia-load" role="status" aria-live="polite">
         <b>{{ loadingText }}</b>
+        <p *ngIf="state === 'generating'" i18n="@@procia.load.ai-running">Rédaction en cours… Vous pouvez fermer cette fenêtre : la procédure apparaîtra dans « Procédures en cours ».</p>
         <div class="procia-loadbar"><i></i></div>
         <button *ngIf="state === 'generating'" mat-stroked-button type="button" (click)="cancel()"
                 i18n="@@procia.load.cancel">Annuler</button>

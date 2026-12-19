@@ -28788,6 +28788,14 @@ Cordialement,
         <source>Document GED : <x id="code"/></source>
         <target state="translated">مستند إدارة المستندات: <x id="code"/></target>
       </trans-unit>
+      <trans-unit id="procia.load.ai-running" datatype="html">
+        <source>Rédaction en cours… Vous pouvez fermer cette fenêtre : la procédure apparaîtra dans « Procédures en cours ».</source>
+        <target state="translated">جارٍ التحرير… يمكنك إغلاق هذه النافذة: سيظهر الإجراء ضمن «الإجراءات الجارية».</target>
+      </trans-unit>
+      <trans-unit id="procia.error.wait-exceeded" datatype="html">
+        <source>La rédaction prend plus de temps que prévu. Si elle aboutit, la procédure apparaîtra dans « Procédures en cours ».</source>
+        <target state="translated">يستغرق التحرير وقتًا أطول من المتوقع. إذا اكتمل، سيظهر الإجراء ضمن «الإجراءات الجارية».</target>
+      </trans-unit>
       <trans-unit id="procia.sig.frozen" datatype="html">
         <source>Les signataires ne changent plus une fois les signatures demandées : pour les modifier, demandez une modification de la procédure.</source>
         <target state="translated">لا يمكن تغيير الموقّعين بعد طلب التوقيعات: لتعديلهم، اطلب تعديل الإجراء.</target>

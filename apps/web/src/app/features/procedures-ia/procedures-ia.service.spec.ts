@@ -1,10 +1,16 @@
 import { HttpHeaders } from '@angular/common/http';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 
 import { environment } from '../../../environments/environment';
-import { ProceduresIaService } from './procedures-ia.service';
+import {
+  GENERATION_MAX_WAIT_MS,
+  GENERATION_POLL_MS,
+  GenerationWaitExceeded,
+  ProceduresIaService
+} from './procedures-ia.service';
+import { GenerateProcedureRequest, ProcedureView } from './procedures-ia.types';
 import { view } from './testing/procedure-fixture';
 
 describe('ProceduresIaService', () => {
@@ -95,5 +101,79 @@ describe('ProceduresIaService', () => {
       { status: 409, statusText: 'Conflict' });
     await done;
     expect(message).toBe('Refusé');
+  });
+
+  describe('rédaction par l’IA', () => {
+    const req: GenerateProcedureRequest = {
+      organisation: '', redacteurAccountId: null, pilotFunction: 'RQ', category: 'QUA', subcategory: 'QUA-1',
+      type: 'SUPPORT', detail: 'STANDARD', sector: 'ALL', referentials: [], context: '', mode: 'AI'
+    };
+    const jobUrl = `${base}/generations/job%201`;
+
+    function started(): void {
+      const t = http.expectOne({ method: 'POST', url: `${base}/generate` });
+      expect(t.request.body).toEqual(req);
+      t.flush({ id: 'job 1', status: 'EN_COURS' }, { status: 202, statusText: 'Accepted' });
+    }
+
+    it('suit la tâche puis rend la procédure créée', fakeAsync(() => {
+      let got: ProcedureView | null = null;
+      svc.draftWithAi(req).subscribe(v => { got = v; });
+      started();
+      tick(GENERATION_POLL_MS - 1);
+      http.expectNone(jobUrl);
+      tick(1);
+      http.expectOne({ method: 'GET', url: jobUrl }).flush({ id: 'job 1', status: 'EN_COURS' });
+      tick(GENERATION_POLL_MS);
+      http.expectOne({ method: 'GET', url: jobUrl }).flush({ id: 'job 1', status: 'TERMINEE', procedureId: 'proc-9' });
+      http.expectOne({ method: 'GET', url: `${base}/proc-9` }).flush(view());
+      expect(got).not.toBeNull();
+      tick(GENERATION_POLL_MS);
+      http.expectNone(jobUrl);
+    }));
+
+    it('rend le refus d’une tâche en échec avec son statut', fakeAsync(() => {
+      let err: { status?: number; error?: { type?: string } } | null = null;
+      svc.draftWithAi(req).subscribe({ error: e => { err = e; } });
+      started();
+      tick(GENERATION_POLL_MS);
+      http.expectOne(jobUrl).flush({
+        id: 'job 1', status: 'ECHEC',
+        error: { type: 'procedure-ai-output', status: 502, detail: 'Réponse non exploitable.' }
+      });
+      expect(err!.status).toBe(502);
+      expect(err!.error!.type).toBe('procedure-ai-output');
+    }));
+
+    it('une tâche en échec sans refus détaillé vaut une erreur serveur', fakeAsync(() => {
+      let status: number | undefined;
+      svc.draftWithAi(req).subscribe({ error: e => { status = e.status; } });
+      started();
+      tick(GENERATION_POLL_MS);
+      http.expectOne(jobUrl).flush({ id: 'job 1', status: 'ECHEC' });
+      expect(status).toBe(500);
+    }));
+
+    it('cesse d’attendre au-delà du plafond', fakeAsync(() => {
+      let err: unknown = null;
+      svc.draftWithAi(req).subscribe({ error: e => { err = e; } });
+      started();
+      for (let waited = GENERATION_POLL_MS; waited < GENERATION_MAX_WAIT_MS; waited += GENERATION_POLL_MS) {
+        tick(GENERATION_POLL_MS);
+        http.expectOne(jobUrl).flush({ id: 'job 1', status: 'EN_COURS' });
+      }
+      tick(GENERATION_MAX_WAIT_MS);
+      http.match(jobUrl).forEach(t => t.flush({ id: 'job 1', status: 'EN_COURS' }));
+      expect(err).toEqual(jasmine.any(GenerationWaitExceeded));
+      discardPeriodicTasks();
+    }));
+
+    it('se désabonner cesse d’interroger le serveur', fakeAsync(() => {
+      const sub = svc.draftWithAi(req).subscribe();
+      started();
+      sub.unsubscribe();
+      tick(GENERATION_POLL_MS * 3);
+      http.expectNone(jobUrl);
+    }));
   });
 });

@@ -152,6 +152,26 @@ export interface ProcedureView {
   lockVersion: number;
 }
 
+/** L'état d'une rédaction par l'IA, menée en arrière-plan par le serveur. */
+export type GenerationStatus = 'EN_COURS' | 'TERMINEE' | 'ECHEC';
+
+/** Le refus d'une rédaction en échec, tel que l'appel direct l'aurait rendu. */
+export interface GenerationError {
+  type: string;
+  status: number;
+  detail: string;
+}
+
+/** Une rédaction par l'IA : la procédure créée quand elle aboutit, son refus quand elle échoue. */
+export interface GenerationJob {
+  id: string;
+  status: GenerationStatus;
+  procedureId?: string;
+  error?: GenerationError;
+  startedAt?: string;
+  finishedAt?: string;
+}
+
 export interface GenerateProcedureRequest {
   organisation: string;
   redacteurAccountId: string | null;
