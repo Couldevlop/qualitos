@@ -10,6 +10,7 @@ import { SharedModule } from '../../shared/shared.module';
 import { UiModule } from '../../shared/ui/ui.module';
 import { UserPickerModule } from '../../shared/user-picker/user-picker.module';
 import { PersonNameModule } from '../../shared/person-name/person-name.module';
+import { AiProviderKeysModule } from './ai-keys/ai-provider-keys.module';
 import { CredentialRevealModule } from '../../shared/credential-reveal/credential-reveal.module';
 import { AdminShellComponent } from './pages/admin-shell/admin-shell.component';
 import { CatalogsComponent } from './pages/catalogs/catalogs.component';
@@ -123,6 +124,6 @@ const routes: Routes = [
     AiPolicyComponent, NcSettingsComponent, PartnerAccessComponent, CatalogsComponent],
   // UserPickerModule : les titulaires des rôles MOC se choisissent dans l'annuaire (ADR 0091).
   imports: [SharedModule, UiModule, FormsModule, DragDropModule, MatMenuModule, MatTabsModule, MailSettingsModule,
-    UserPickerModule, PersonNameModule, CredentialRevealModule, RouterModule.forChild(routes)]
+    UserPickerModule, PersonNameModule, CredentialRevealModule, AiProviderKeysModule, RouterModule.forChild(routes)]
 })
 export class AdminModule {}

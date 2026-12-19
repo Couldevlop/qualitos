@@ -4210,6 +4210,98 @@ Portail clients</source>
         <source>Fournisseur modifié</source>
         <target state="translated">提供方已更改</target>
       </trans-unit>
+      <trans-unit id="ai-keys.title" datatype="html">
+        <source>Clés des fournisseurs externes</source>
+        <target state="translated">外部提供商密钥</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.help.platform" datatype="html">
+        <source>La clé de la plateforme sert tous les clients qui n'ont pas saisi la leur. Sans clé ici, c'est celle de l'environnement du service d'IA qui s'applique.</source>
+        <target state="translated">平台密钥用于所有未输入自有密钥的客户。此处没有密钥时，适用 AI 服务环境中的密钥。</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.help.tenant" datatype="html">
+        <source>Votre clé remplace celle de la plateforme pour votre organisation : les demandes partent alors sous votre compte chez le fournisseur. Sans clé propre, celle de la plateforme s'applique.</source>
+        <target state="translated">您的密钥将替代平台密钥用于您的组织：请求将以您在提供商处的账户发送。没有自有密钥时，适用平台密钥。</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.help.never-shown" datatype="html">
+        <source>Une clé enregistrée est chiffrée et ne vous sera jamais réaffichée : seuls ses quatre derniers caractères permettent de la reconnaître. Le modèle local n'a pas de clé.</source>
+        <target state="translated">已保存的密钥经过加密，永远不会再次显示：只能通过最后四个字符识别。本地模型没有密钥。</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.load-failed" datatype="html">
+        <source>Les clés des fournisseurs n'ont pas pu être chargées.</source>
+        <target state="translated">无法加载提供商密钥。</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.vault-unavailable" datatype="html">
+        <source>Le chiffrement des clés n'est pas en service sur cette installation (clé maître absente) : aucune clé ne peut être enregistrée.</source>
+        <target state="translated">此安装未启用密钥加密（缺少主密钥）：无法保存任何密钥。</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.configured" datatype="html">
+        <source>Configurée, se termine par <x id="INTERPOLATION"/></source>
+        <target state="translated">已配置，结尾为 <x id="INTERPOLATION"/></target>
+      </trans-unit>
+      <trans-unit id="ai-keys.none.platform" datatype="html">
+        <source>Aucune clé : celle de l'environnement s'applique</source>
+        <target state="translated">无密钥：适用环境密钥</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.none.tenant" datatype="html">
+        <source>Aucune clé propre : celle de la plateforme s'applique</source>
+        <target state="translated">无自有密钥：适用平台密钥</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.updated" datatype="html">
+        <source>Saisie le <x id="INTERPOLATION"/> par</source>
+        <target state="translated">于 <x id="INTERPOLATION"/> 由</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.field" datatype="html">
+        <source>Clé d'API</source>
+        <target state="translated">API 密钥</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.field-replace" datatype="html">
+        <source>Nouvelle clé d'API</source>
+        <target state="translated">新的 API 密钥</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.field-invalid" datatype="html">
+        <source>Une clé compte au moins 16 caractères, sans espace.</source>
+        <target state="translated">密钥至少 16 个字符，不含空格。</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.remove" datatype="html">
+        <source>Retirer la clé</source>
+        <target state="translated">移除密钥</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.saved" datatype="html">
+        <source>Clé enregistrée.</source>
+        <target state="translated">密钥已保存。</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.save-failed" datatype="html">
+        <source>La clé n'a pas pu être enregistrée.</source>
+        <target state="translated">无法保存密钥。</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.removed" datatype="html">
+        <source>Clé retirée.</source>
+        <target state="translated">密钥已移除。</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.remove-failed" datatype="html">
+        <source>La clé n'a pas pu être retirée.</source>
+        <target state="translated">无法移除密钥。</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.step-up" datatype="html">
+        <source>Changer une clé exige votre code à usage unique.</source>
+        <target state="translated">更改密钥需要您的一次性验证码。</target>
+      </trans-unit>
+      <trans-unit id="platform.nav.ai-keys" datatype="html">
+        <source>Clés d’IA</source>
+        <target state="translated">AI 密钥</target>
+      </trans-unit>
+      <trans-unit id="platform.nav.ai-keys.hint" datatype="html">
+        <source>Les clés des fournisseurs d’IA externes</source>
+        <target state="translated">外部 AI 提供商的密钥</target>
+      </trans-unit>
+      <trans-unit id="platform.ai-keys.title" datatype="html">
+        <source>Clés d'IA</source>
+        <target state="translated">AI 密钥</target>
+      </trans-unit>
+      <trans-unit id="platform.ai-keys.subtitle" datatype="html">
+        <source>Le compte sous lequel partent les demandes des clients qui n'ont pas saisi leur clé.</source>
+        <target state="translated">未输入自有密钥的客户的请求将以此账户发送。</target>
+      </trans-unit>
       <trans-unit id="ai-systems.detail.action-failed" datatype="html">
         <source>L'opération sur le système a échoué.</source>
         <target state="translated">对该系统的操作失败。</target>

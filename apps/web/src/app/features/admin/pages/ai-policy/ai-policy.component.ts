@@ -140,6 +140,25 @@ export class AiPolicyComponent implements OnInit {
     });
   }
 
+  /**
+   * Relit la politique après qu'une clé a été posée ou retirée (ADR 0169) : un
+   * fournisseur doté d'une clé devient choisissable. Sans barre de chargement,
+   * pour ne pas démonter l'écran des clés qui vient de répondre, et sans
+   * écraser un choix en cours qui reste possible.
+   */
+  relire(): void {
+    const enCours = this.dirty ? this.choice : null;
+    this.service.get().subscribe({
+      next: p => {
+        this.reprendre(p);
+        if (enCours && (enCours === 'default' || !this.unavailable(enCours))) {
+          this.choice = enCours;
+        }
+      },
+      error: err => this.echouer(err, $localize`:@@admin.ai.load-failed:Le fournisseur d'IA n'a pas pu être chargé.`)
+    });
+  }
+
   private reprendre(p: AiPolicy): void {
     this.policy = p;
     this.choice = this.savedChoice;

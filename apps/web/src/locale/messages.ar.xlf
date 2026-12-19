@@ -4210,6 +4210,98 @@ Portail clients</source>
         <source>Fournisseur modifié</source>
         <target state="translated">تم تغيير المزوّد</target>
       </trans-unit>
+      <trans-unit id="ai-keys.title" datatype="html">
+        <source>Clés des fournisseurs externes</source>
+        <target state="translated">مفاتيح المزوّدين الخارجيين</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.help.platform" datatype="html">
+        <source>La clé de la plateforme sert tous les clients qui n'ont pas saisi la leur. Sans clé ici, c'est celle de l'environnement du service d'IA qui s'applique.</source>
+        <target state="translated">يخدم مفتاح المنصة جميع العملاء الذين لم يُدخلوا مفتاحهم. وبدون مفتاح هنا، يُطبَّق مفتاح بيئة خدمة الذكاء الاصطناعي.</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.help.tenant" datatype="html">
+        <source>Votre clé remplace celle de la plateforme pour votre organisation : les demandes partent alors sous votre compte chez le fournisseur. Sans clé propre, celle de la plateforme s'applique.</source>
+        <target state="translated">يحلّ مفتاحك محلّ مفتاح المنصة لمؤسستك: تُرسَل الطلبات عندئذٍ باسم حسابك لدى المزوّد. وبدون مفتاح خاص، يُطبَّق مفتاح المنصة.</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.help.never-shown" datatype="html">
+        <source>Une clé enregistrée est chiffrée et ne vous sera jamais réaffichée : seuls ses quatre derniers caractères permettent de la reconnaître. Le modèle local n'a pas de clé.</source>
+        <target state="translated">يُشفَّر المفتاح المحفوظ ولن يُعرض عليك مجددًا أبدًا: لا يتيح التعرّف عليه سوى أحرفه الأربعة الأخيرة. النموذج المحلي ليس له مفتاح.</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.load-failed" datatype="html">
+        <source>Les clés des fournisseurs n'ont pas pu être chargées.</source>
+        <target state="translated">تعذّر تحميل مفاتيح المزوّدين.</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.vault-unavailable" datatype="html">
+        <source>Le chiffrement des clés n'est pas en service sur cette installation (clé maître absente) : aucune clé ne peut être enregistrée.</source>
+        <target state="translated">تشفير المفاتيح غير مُفعَّل في هذا التثبيت (المفتاح الرئيسي مفقود): لا يمكن حفظ أي مفتاح.</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.configured" datatype="html">
+        <source>Configurée, se termine par <x id="INTERPOLATION"/></source>
+        <target state="translated">مُهيّأ، ينتهي بـ <x id="INTERPOLATION"/></target>
+      </trans-unit>
+      <trans-unit id="ai-keys.none.platform" datatype="html">
+        <source>Aucune clé : celle de l'environnement s'applique</source>
+        <target state="translated">لا مفتاح: يُطبَّق مفتاح البيئة</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.none.tenant" datatype="html">
+        <source>Aucune clé propre : celle de la plateforme s'applique</source>
+        <target state="translated">لا مفتاح خاص: يُطبَّق مفتاح المنصة</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.updated" datatype="html">
+        <source>Saisie le <x id="INTERPOLATION"/> par</source>
+        <target state="translated">أُدخل في <x id="INTERPOLATION"/> بواسطة</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.field" datatype="html">
+        <source>Clé d'API</source>
+        <target state="translated">مفتاح API</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.field-replace" datatype="html">
+        <source>Nouvelle clé d'API</source>
+        <target state="translated">مفتاح API جديد</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.field-invalid" datatype="html">
+        <source>Une clé compte au moins 16 caractères, sans espace.</source>
+        <target state="translated">يتكوّن المفتاح من 16 حرفًا على الأقل، دون مسافات.</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.remove" datatype="html">
+        <source>Retirer la clé</source>
+        <target state="translated">إزالة المفتاح</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.saved" datatype="html">
+        <source>Clé enregistrée.</source>
+        <target state="translated">تم حفظ المفتاح.</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.save-failed" datatype="html">
+        <source>La clé n'a pas pu être enregistrée.</source>
+        <target state="translated">تعذّر حفظ المفتاح.</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.removed" datatype="html">
+        <source>Clé retirée.</source>
+        <target state="translated">تمت إزالة المفتاح.</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.remove-failed" datatype="html">
+        <source>La clé n'a pas pu être retirée.</source>
+        <target state="translated">تعذّرت إزالة المفتاح.</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.step-up" datatype="html">
+        <source>Changer une clé exige votre code à usage unique.</source>
+        <target state="translated">يتطلّب تغيير المفتاح رمزك لمرة واحدة.</target>
+      </trans-unit>
+      <trans-unit id="platform.nav.ai-keys" datatype="html">
+        <source>Clés d’IA</source>
+        <target state="translated">مفاتيح الذكاء الاصطناعي</target>
+      </trans-unit>
+      <trans-unit id="platform.nav.ai-keys.hint" datatype="html">
+        <source>Les clés des fournisseurs d’IA externes</source>
+        <target state="translated">مفاتيح مزوّدي الذكاء الاصطناعي الخارجيين</target>
+      </trans-unit>
+      <trans-unit id="platform.ai-keys.title" datatype="html">
+        <source>Clés d'IA</source>
+        <target state="translated">مفاتيح الذكاء الاصطناعي</target>
+      </trans-unit>
+      <trans-unit id="platform.ai-keys.subtitle" datatype="html">
+        <source>Le compte sous lequel partent les demandes des clients qui n'ont pas saisi leur clé.</source>
+        <target state="translated">الحساب الذي تُرسَل باسمه طلبات العملاء الذين لم يُدخلوا مفتاحهم.</target>
+      </trans-unit>
       <trans-unit id="ai-systems.detail.action-failed" datatype="html">
         <source>L'opération sur le système a échoué.</source>
         <target state="translated">فشلت العملية على النظام.</target>

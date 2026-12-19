@@ -76,6 +76,10 @@
       </div>
     </section>
 
+    <!-- La cle propre du client (ADR 0169) : posee ou retiree, elle change les
+         fournisseurs utilisables, d'ou la relecture du choix ci-dessus. -->
+    <qos-ai-provider-keys scope="tenant" (changed)="relire()"></qos-ai-provider-keys>
+
     <section class="bloc bloc--portee" aria-labelledby="ia-portee">
       <h2 class="bloc__titre" id="ia-portee" i18n="@@admin.ai.scope">Ce que ce choix couvre</h2>
       <ul class="portee">
