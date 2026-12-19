@@ -166,7 +166,7 @@ class ProcedureServiceTest {
     }
 
     /** Le fil de fond simulé : exécute sur-le-champ, garde pour plus tard, ou refuse. */
-    enum ExecutorMode { INLINE, DEFERRED, FULL }
+    enum ExecutorMode { INLINE, DEFERRED, FULL, TENANT_BUSY }
 
     /** L'horloge du service, qu'un test avance pour franchir l'échéance d'une tâche. */
     static final class MovableClock extends Clock {
@@ -195,6 +195,11 @@ class ProcedureServiceTest {
     private ExecutorMode executorMode = ExecutorMode.INLINE;
     private final List<Runnable> deferred = new ArrayList<>();
     private final List<RuntimeException> described = new ArrayList<>();
+    private final List<UUID> cancelled = new ArrayList<>();
+    private final Map<UUID, UUID> running = new HashMap<>();
+    private int submitted;
+    /** Le refus des garde-fous IA simulé à l'admission, s'il y en a un. */
+    private RuntimeException admissionRefusal;
     private final MemoryRepository repository = new MemoryRepository();
     private final List<AuditLine> audits = new ArrayList<>();
     private final List<String> aiCalls = new ArrayList<>();
@@ -290,21 +295,40 @@ class ProcedureServiceTest {
                 jobs,
                 new GenerationExecutor() {
                     @Override
-                    public boolean submit(UUID tenantId, UUID jobId, Runnable work) {
+                    public Admission submit(UUID tenantId, UUID jobId, Runnable work) {
                         assertThat(inTransaction).as("la tâche part une fois son inscription validée").isFalse();
+                        submitted++;
                         switch (executorMode) {
                             case INLINE -> work.run();
-                            case DEFERRED -> deferred.add(work);
+                            case DEFERRED -> {
+                                running.put(jobId, tenantId);
+                                deferred.add(work);
+                            }
+                            case TENANT_BUSY -> {
+                                return Admission.TENANT_BUSY;
+                            }
                             default -> {
-                                return false;
+                                return Admission.FULL;
                             }
                         }
-                        return true;
+                        return Admission.ACCEPTED;
+                    }
+
+                    @Override
+                    public void cancel(UUID jobId) {
+                        cancelled.add(jobId);
+                        running.remove(jobId);
                     }
 
                     @Override
                     public Map<UUID, UUID> inFlight() {
-                        return Map.of();
+                        return Map.copyOf(running);
+                    }
+                },
+                tenantId -> {
+                    assertThat(tenantId).isEqualTo(TENANT);
+                    if (admissionRefusal != null) {
+                        throw admissionRefusal;
                     }
                 },
                 e -> {
@@ -981,6 +1005,65 @@ class ProcedureServiceTest {
         });
         executorMode = ExecutorMode.INLINE;
         assertThat(generated()).isNotNull();
+    }
+
+    @Test
+    void a_tenant_holding_all_its_places_is_told_to_wait() {
+        executorMode = ExecutorMode.TENANT_BUSY;
+
+        assertThatThrownBy(this::started).isInstanceOf(ProcedureGenerationTenantBusyException.class);
+
+        assertThat(jobs.rows.values()).singleElement().satisfies(j -> {
+            assertThat(j.status()).isEqualTo(GenerationStatus.ECHEC);
+            assertThat(j.failure()).isEqualTo(ProcedureService.TENANT_BUSY);
+            assertThat(j.failure().status()).isEqualTo(429);
+        });
+    }
+
+    @Test
+    void a_refusal_of_the_ai_guards_takes_no_place() {
+        admissionRefusal = new IllegalStateException("quota épuisé");
+
+        assertThatThrownBy(this::started).isSameAs(admissionRefusal);
+
+        assertThat(jobs.rows).isEmpty();
+        assertThat(submitted).isZero();
+        assertThat(transactions).isZero();
+        assertThat(aiCalls).isEmpty();
+    }
+
+    @Test
+    void an_abandoned_job_gives_back_its_place() {
+        executorMode = ExecutorMode.DEFERRED;
+        GenerationJob read = started();
+        clock.now = NOW.plus(GenerationJob.MAX_DURATION).plusSeconds(1);
+        service.generation(read.id());
+        assertThat(cancelled).containsExactly(read.id());
+
+        clock.now = NOW;
+        actor = OTHER;
+        GenerationJob overdueAtStart = started();
+        clock.now = NOW.plus(GenerationJob.MAX_DURATION).plusSeconds(1);
+        GenerationJob next = started();
+        assertThat(cancelled).containsExactly(read.id(), overdueAtStart.id());
+
+        service.interrupt(TENANT, next.id());
+        assertThat(cancelled).containsExactly(read.id(), overdueAtStart.id(), next.id());
+    }
+
+    @Test
+    void the_sweep_gives_back_the_places_of_the_jobs_it_failed() {
+        executorMode = ExecutorMode.DEFERRED;
+        GenerationJob orphan = started();
+        actor = OTHER;
+        clock.now = NOW.plus(GenerationJob.MAX_DURATION).minusSeconds(1);
+        GenerationJob alive = started();
+        clock.now = NOW.plus(GenerationJob.MAX_DURATION).plusSeconds(1);
+
+        assertThat(service.failOverdueGenerations()).isEqualTo(1);
+
+        assertThat(cancelled).containsExactly(orphan.id());
+        assertThat(running).containsOnlyKeys(alive.id());
     }
 
     @Test

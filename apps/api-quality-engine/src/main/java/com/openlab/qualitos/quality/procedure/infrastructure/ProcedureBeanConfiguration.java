@@ -14,6 +14,8 @@ import com.openlab.qualitos.quality.procedure.application.GenerationExecutor;
 import com.openlab.qualitos.quality.procedure.application.ProcedureRenderPort;
 import com.openlab.qualitos.quality.procedure.application.ProcedureService;
 import com.openlab.qualitos.quality.procedure.application.WebSearchPort;
+import com.openlab.qualitos.quality.ai.guard.AiGuard;
+import com.openlab.qualitos.quality.procedure.infrastructure.generation.AiGuardGenerationAdmission;
 import com.openlab.qualitos.quality.procedure.infrastructure.generation.BackgroundGenerationExecutor;
 import com.openlab.qualitos.quality.procedure.infrastructure.generation.GenerationFailureAdapter;
 import com.openlab.qualitos.quality.procedure.infrastructure.generation.GenerationJobRepositoryAdapter;
@@ -49,7 +51,8 @@ public class ProcedureBeanConfiguration {
                                              DocumentFileService files, SealedApprovalService sealedApprovals,
                                              PlatformTransactionManager transactionManager,
                                              ProcedureGenerationJobJpaRepository generationJobs,
-                                             GenerationExecutor generationExecutor, Clock clock) {
+                                             GenerationExecutor generationExecutor, AiGuard aiGuard,
+                                             Clock clock) {
         return new ProcedureService(
                 new ProcedureRepositoryAdapter(jpa, new ProcedureMapper(objectMapper)),
                 new AiProcedureAdapter(ai, objectMapper),
@@ -63,6 +66,7 @@ public class ProcedureBeanConfiguration {
                 new ProcedureContextAdapters.Transactions(transactionManager),
                 new GenerationJobRepositoryAdapter(generationJobs),
                 generationExecutor,
+                new AiGuardGenerationAdmission(aiGuard),
                 new GenerationFailureAdapter(),
                 new ProcedureContextAdapters.Tenant(),
                 new ProcedureContextAdapters.Actor(),

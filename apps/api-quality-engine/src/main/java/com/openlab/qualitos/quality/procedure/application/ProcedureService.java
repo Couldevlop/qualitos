@@ -77,6 +77,7 @@ public class ProcedureService {
     private final ProcedureTransactions transactions;
     private final GenerationJobRepository jobs;
     private final GenerationExecutor executor;
+    private final GenerationAdmission admission;
     private final GenerationFailures failures;
     private final TenantProvider tenants;
     private final ActorProvider actors;
@@ -87,7 +88,8 @@ public class ProcedureService {
                             DirectoryPort directory, ProcedureSealPort seals, ProcedureAuditPort audit,
                             GedPublicationPort gedPublication, SourceScreeningPort screening,
                             ProcedureTransactions transactions, GenerationJobRepository jobs,
-                            GenerationExecutor executor, GenerationFailures failures, TenantProvider tenants,
+                            GenerationExecutor executor, GenerationAdmission admission,
+                            GenerationFailures failures, TenantProvider tenants,
                             ActorProvider actors, Clock clock) {
         this.repository = repository;
         this.ai = ai;
@@ -103,6 +105,7 @@ public class ProcedureService {
         this.transactions = transactions;
         this.jobs = jobs;
         this.executor = executor;
+        this.admission = admission;
         this.failures = failures;
         this.tenants = tenants;
         this.actors = actors;
@@ -183,11 +186,16 @@ public class ProcedureService {
     }
 
     /**
-     * Inscrit la tâche dans une transaction courte, validée AVANT que le fil de fond
-     * ne la lise, puis la lui confie. Une génération à la fois par demandeur : une
-     * tâche en cours refuse la suivante (409), sauf si son échéance est passée.
+     * Passe d'abord les garde-fous IA du client (débit, quota, disjoncteur) : un refus
+     * ne prend aucune place. Inscrit ensuite la tâche dans une transaction courte,
+     * validée AVANT que le fil de fond ne la lise, puis la lui confie. Une génération à
+     * la fois par demandeur : une tâche en cours refuse la suivante (409), sauf si son
+     * échéance est passée. Un client qui occupe toutes ses places reçoit 429, un fil
+     * plein 503.
      */
     private GenerationJob start(Request r) {
+        admission.admit(r.tenant());
+        List<UUID> expired = new ArrayList<>();
         GenerationJob job = transactions.write(() -> {
             Instant now = clock.instant();
             Optional<GenerationJob> running = jobs.findRunning(r.tenant(), r.actor());
@@ -197,20 +205,31 @@ public class ProcedureService {
                     throw new GenerationAlreadyRunningException();
                 }
                 jobs.save(previous);
+                expired.add(previous.id());
             }
             return jobs.save(GenerationJob.start(UUID.randomUUID(), r.tenant(), r.actor(), now));
         });
+        expired.forEach(executor::cancel);
         UUID jobId = job.id();
-        if (!executor.submit(r.tenant(), jobId, () -> runAi(r, jobId))) {
+        GenerationExecutor.Admission admitted = executor.submit(r.tenant(), jobId, () -> runAi(r, jobId));
+        if (admitted == GenerationExecutor.Admission.TENANT_BUSY) {
+            finish(r.tenant(), jobId, TENANT_BUSY);
+            throw new ProcedureGenerationTenantBusyException();
+        }
+        if (admitted != GenerationExecutor.Admission.ACCEPTED) {
             finish(r.tenant(), jobId, SATURATED);
             throw new ProcedureGenerationSaturatedException();
         }
         return job;
     }
 
-    /** L'échec inscrit quand le fil de fond refuse la tâche. */
+    /** L'échec inscrit quand le fil de fond est plein. */
     static final GenerationFailure SATURATED = new GenerationFailure("procedure-generation-saturated", 503,
             ProcedureGenerationSaturatedException.MESSAGE);
+
+    /** L'échec inscrit quand le client occupe déjà toutes ses places. */
+    static final GenerationFailure TENANT_BUSY = new GenerationFailure("procedure-generation-tenant-busy", 429,
+            ProcedureGenerationTenantBusyException.MESSAGE);
 
     /**
      * Le travail de fond : les sources et le modèle répondent hors transaction ; seule
@@ -261,7 +280,9 @@ public class ProcedureService {
             return job;
         }
         try {
-            return transactions.write(() -> jobs.save(job));
+            GenerationJob expired = transactions.write(() -> jobs.save(job));
+            executor.cancel(jobId);
+            return expired;
         } catch (ProcedureStateException e) {
             // Le fil de fond vient de la terminer : son état fait foi.
             return jobs.findById(tenant, jobId).orElseThrow(() -> new GenerationJobNotFoundException(jobId));
@@ -274,11 +295,24 @@ public class ProcedureService {
      */
     public void interrupt(UUID tenant, UUID jobId) {
         finish(tenant, jobId, GenerationFailure.INTERRUPTED);
+        executor.cancel(jobId);
     }
 
-    /** Le balayage : les tâches en cours dont l'échéance est passée, tous clients confondus. */
+    /**
+     * Le balayage : les tâches en cours dont l'échéance est passée, tous clients
+     * confondus, passent en échec ; celles que cette instance menait encore sont
+     * abandonnées, leur place rendue.
+     */
     public int failOverdueGenerations() {
-        return transactions.write(() -> jobs.failOverdue(clock.instant()));
+        int failed = transactions.write(() -> jobs.failOverdue(clock.instant()));
+        if (failed > 0) {
+            executor.inFlight().forEach((jobId, tenant) -> {
+                if (jobs.findById(tenant, jobId).map(j -> !j.running()).orElse(true)) {
+                    executor.cancel(jobId);
+                }
+            });
+        }
+        return failed;
     }
 
     /** Le brouillon de l'IA, les sources qui l'ont nourri, et la note du filtrage pour le journal. */

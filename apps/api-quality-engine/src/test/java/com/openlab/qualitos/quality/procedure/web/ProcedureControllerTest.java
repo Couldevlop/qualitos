@@ -10,6 +10,7 @@ import com.openlab.qualitos.quality.procedure.application.ProcedureAiOutputExcep
 import com.openlab.qualitos.quality.procedure.application.ProcedureDirectoryUnavailableException;
 import com.openlab.qualitos.quality.procedure.application.ProcedureDto;
 import com.openlab.qualitos.quality.procedure.application.ProcedureGenerationSaturatedException;
+import com.openlab.qualitos.quality.procedure.application.ProcedureGenerationTenantBusyException;
 import com.openlab.qualitos.quality.procedure.application.ProcedureService;
 import com.openlab.qualitos.quality.procedure.domain.GenerationAlreadyRunningException;
 import com.openlab.qualitos.quality.procedure.domain.GenerationFailure;
@@ -279,6 +280,10 @@ class ProcedureControllerTest {
         mockMvc.perform(post("/api/v1/procedures/generate").with(csrf()).contentType(JSON).content("{}"))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.type").value("https://qualitos.io/errors/procedure-generation-saturated"));
+        doThrow(new ProcedureGenerationTenantBusyException()).when(service).generate(any());
+        mockMvc.perform(post("/api/v1/procedures/generate").with(csrf()).contentType(JSON).content("{}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.type").value("https://qualitos.io/errors/procedure-generation-tenant-busy"));
         doThrow(new GenerationJobNotFoundException(ID)).when(service).generation(ID);
         mockMvc.perform(get("/api/v1/procedures/generations/{id}", ID))
                 .andExpect(status().isNotFound())

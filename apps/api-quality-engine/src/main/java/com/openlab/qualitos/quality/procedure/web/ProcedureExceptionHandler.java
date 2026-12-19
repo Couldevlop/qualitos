@@ -4,6 +4,7 @@ import com.openlab.qualitos.quality.common.ProblemDetails;
 import com.openlab.qualitos.quality.procedure.application.ProcedureAiOutputException;
 import com.openlab.qualitos.quality.procedure.application.ProcedureDirectoryUnavailableException;
 import com.openlab.qualitos.quality.procedure.application.ProcedureGenerationSaturatedException;
+import com.openlab.qualitos.quality.procedure.application.ProcedureGenerationTenantBusyException;
 import com.openlab.qualitos.quality.procedure.domain.GenerationAlreadyRunningException;
 import com.openlab.qualitos.quality.procedure.domain.GenerationJobNotFoundException;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureNotFoundException;
@@ -82,6 +83,13 @@ public class ProcedureExceptionHandler {
     public ProblemDetail generationSaturated(ProcedureGenerationSaturatedException ex) {
         return ProblemDetails.of(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), "procedure-generation-saturated",
                 "Procedure Generation Saturated");
+    }
+
+    /** Le client occupe déjà toutes ses places au fil de fond : les autres clients n'en pâtissent pas. */
+    @ExceptionHandler(ProcedureGenerationTenantBusyException.class)
+    public ProblemDetail generationTenantBusy(ProcedureGenerationTenantBusyException ex) {
+        return ProblemDetails.of(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage(), "procedure-generation-tenant-busy",
+                "Procedure Generation Tenant Busy");
     }
 
     @ExceptionHandler(ProcedureDirectoryUnavailableException.class)
