@@ -29,6 +29,23 @@ C'est le rôle le plus élevé. Il s'utilise avec parcimonie et **MFA obligatoir
    [Packs sectoriels](../modules/industry-packs.md).
 4. Désigner un **Admin Tenant** côté client, qui prendra ensuite la main sur les utilisateurs.
 
+### Clés des fournisseurs d'IA (`/platform/ia`, ADR 0169)
+
+La console de l'éditeur porte une entrée **Clés d'IA** : la clé d'API de la plateforme pour
+Mistral et pour Anthropic.
+
+- Elle sert **tous les clients** qui n'ont pas saisi la leur. Un client qui saisit sa clé
+  (`/admin/ia`) la remplace pour lui seul.
+- Sans clé ici, c'est la variable d'environnement de l'ai-service (`MISTRAL_API_KEY`,
+  `ANTHROPIC_API_KEY`) qui s'applique, comme avant.
+- La clé est chiffrée et **jamais réaffichée** : seuls ses quatre derniers caractères, la date
+  et l'auteur se montrent. L'enregistrer ou la retirer demande le **second facteur** et
+  s'inscrit au journal de votre compte, sans la clé.
+- Le modèle local n'a pas de clé.
+- Si l'écran annonce que le chiffrement n'est pas en service, la clé maître
+  `QUALITOS_AI_KEYS_SECRET_KEY` manque au moteur : voir la page technique
+  [Sécurité](../technique/securite.md).
+
 ### Superviser
 
 - Suivre l'usage des modules et la facturation par tenant.
