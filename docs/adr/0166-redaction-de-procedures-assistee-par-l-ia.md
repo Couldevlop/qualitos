@@ -145,8 +145,9 @@ JSON (`"durée de conservation":5 ans`), ses clés commencent par une espace
 - **Retour « non ».** Un schéma JSON ne lie pas une valeur à la longueur d'un tableau,
   et, à l'essai, `prefixItems` a fait produire à Ollama tous ses éléments. La lecture fait foi
   (`0 ≤ non ≤ n`) : le schéma impose au moins le minimum d'étapes du niveau de détail
-  demandé (5, 8 ou 11) et borne « non » à ce minimum. Toute réponse conforme passe la
-  lecture ; en contrepartie, une décision ne peut renvoyer au-delà de cette étape.
+  demandé (5, 8 ou 11) et borne « non » à ce minimum. Un retour conforme au schéma
+  passe donc toujours la lecture ; en contrepartie, une décision ne peut renvoyer
+  au-delà de cette étape.
 - **Lecture tolérante sur la forme, stricte sur le fond.** Les clés sont lues sans
   espaces de bord, casse ni accents ; une clé inconnue est ignorée ; deux clés qui se
   confondent font refuser la réponse. La rédaction exige, quel que soit le fournisseur :
@@ -162,7 +163,8 @@ JSON (`"durée de conservation":5 ans`), ses clés commencent par une espace
   comparaison porte sur la valeur entière, sans espaces de bord, casse ni accents ; les
   nombres et la nature d'étape ne sont pas des exemples. La réponse contrainte mesurée
   en est un cas : son objet vaut « Paragraphe rédigé ».
-  Mesure refaite avec le schéma final (niveau Standard : 8 étapes au moins) : 286 s,
+  Mesure refaite avec le schéma final et l'invite exacte (niveau Standard : « 8 à 10
+  étapes » ; les deux premières mesures demandaient « 6 à 8 étapes ») : 286 s,
   1 371 jetons, 8 étapes toutes `action` ; objet, domaine et chaque liste de la tortue
   commencent encore par « Paragraphe rédigé ». Cette réponse est refusée : avec ce
   modèle, la génération échoue, explicitement, au lieu de livrer le gabarit.
@@ -170,9 +172,9 @@ JSON (`"durée de conservation":5 ans`), ses clés commencent par une espace
   une invite plus longue : une invite de 19 967 caractères (plafond du garde IA du
   moteur : 20 000) compte 5 304 jetons, Ollama n'en lisait que 2 051. ai-service demande
   désormais `num_ctx` = 8 192 (`OLLAMA_NUM_CTX`, `0` pour le défaut d'Ollama) : une
-  invite au plafond y laisse environ 2 900 jetons de sortie. Mémoire mesurée sur
-  l'Ollama de l'hôte : Lucie-7B chargée à 8 192 occupe 5 127 Mio, contre 4 499 Mio
-  (4 717 553 909 octets) à 4 096.
+  invite au plafond y laisse environ 2 900 jetons de sortie. Mémoire : Lucie-7B chargée
+  à 8 192 occupe 5 127 Mio (mesure du fondateur sur l'Ollama de l'hôte) ; à 4 096,
+  `/api/ps` donnait 4 717 553 909 octets (4 499 Mio) en préprod.
 - **Délai.** Rédaction mesurée : 176 s puis 286 s sans source ; lire une invite au plafond prend
   176 s de plus. En préprod, `OLLAMA_TIMEOUT_S` passe de 240 à 600 s et le délai de
   lecture du moteur vers l'ai-service (`AI_READ_TIMEOUT_MS`, pour tous ses appels) à

@@ -37,7 +37,7 @@ final class ProcedureAiSchemas {
      * Le schéma d'une procédure rédigée. Un schéma JSON ne sait pas lier le retour « non »
      * d'une étape au nombre d'étapes, que la lecture exige ({@code 0 ≤ non ≤ n}) : les
      * étapes sont donc au moins {@code minSteps}, et « non » au plus {@code minSteps}.
-     * Toute réponse conforme au schéma passe alors la lecture.
+     * Un retour « non » conforme au schéma passe alors toujours la lecture.
      *
      * @param minSteps le moins d'étapes que demande l'invite, de 1 à {@link ProcedureSection#MAX_STEPS}
      */

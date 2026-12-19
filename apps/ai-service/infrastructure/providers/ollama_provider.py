@@ -21,8 +21,8 @@ _DEFAULT_TIMEOUT_S = 30.0
 # préprod avec Lucie-7B : une invite de 19 967 caractères, au plafond du garde IA du
 # moteur (20 000), compte 5 304 jetons ; à 4 096 Ollama n'en lit que 2 051). 8 192
 # laisse à cette invite environ 2 900 jetons de sortie (procédures rédigées mesurées :
-# 902 et 1 371 jetons). Coût mesuré : Lucie-7B chargée occupe 5 127 Mio à 8 192, contre
-# 4 499 Mio à 4 096. None : le défaut d'Ollama.
+# 902 et 1 371 jetons). Coût mesuré : Lucie-7B chargée occupe 5 127 Mio à 8 192 (Ollama
+# de l'hôte) ; à 4 096, /api/ps donnait 4 499 Mio en préprod. None : le défaut d'Ollama.
 _DEFAULT_NUM_CTX = 8192
 
 
