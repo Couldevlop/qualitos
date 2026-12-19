@@ -83,13 +83,13 @@ def _patch_container():
     rr = importlib.import_module("presentation.routers.rag_router")
 
     class _Fake:
-        def complete_text(self):
+        def complete_text(self, credentials=None):
             return CompleteTextUseCase(providers, pii, inj, audit)
 
-        def rag_query(self):
+        def rag_query(self, credentials=None):
             return RagQueryUseCase(store, emb, providers, pii, inj, audit)
 
-        def nlq_ask(self):
+        def nlq_ask(self, credentials=None):
             return NlqAskUseCase(providers, validator, executor, pii, inj, audit)
 
         def federated_round(self):

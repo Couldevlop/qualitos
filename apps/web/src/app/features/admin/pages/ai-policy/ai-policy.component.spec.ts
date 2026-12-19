@@ -5,10 +5,13 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
+import { AuthService } from '../../../../core/auth/auth.service';
 import { provideDirectoryStub } from '../../../../core/directory/testing/directory.stub';
 import { PersonNameModule } from '../../../../shared/person-name/person-name.module';
 import { SharedModule } from '../../../../shared/shared.module';
 import { UiModule } from '../../../../shared/ui/ui.module';
+import { AiProviderKeysModule } from '../../ai-keys/ai-provider-keys.module';
+import { AiProviderKeysService } from '../../ai-keys/ai-provider-keys.service';
 import { AiPolicyService } from '../../ai-policy.service';
 import { AiPolicy } from '../../ai-policy.types';
 import { AiPolicyComponent } from './ai-policy.component';
@@ -38,13 +41,17 @@ describe('AiPolicyComponent', () => {
     service = jasmine.createSpyObj<AiPolicyService>('AiPolicyService', ['get', 'pin', 'release']);
     service.get.and.returnValue(lecture === 'erreur' ? throwError(() => ({ status: 500 })) : of(lecture));
     snack = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
+    const keys = jasmine.createSpyObj<AiProviderKeysService>('AiProviderKeysService', ['list', 'set', 'remove']);
+    keys.list.and.returnValue(of({ scope: 'TENANT', vaultAvailable: true, keys: [] }));
     await TestBed.configureTestingModule({
       declarations: [AiPolicyComponent],
-      imports: [SharedModule, UiModule, FormsModule, PersonNameModule, NoopAnimationsModule],
+      imports: [SharedModule, UiModule, FormsModule, PersonNameModule, AiProviderKeysModule, NoopAnimationsModule],
       providers: [
         provideRouter([]),
         provideDirectoryStub(),
         { provide: AiPolicyService, useValue: service },
+        { provide: AiProviderKeysService, useValue: keys },
+        { provide: AuthService, useValue: jasmine.createSpyObj<AuthService>('AuthService', ['stepUp']) },
         { provide: MatSnackBar, useValue: snack }
       ]
     }).compileComponents();
@@ -158,5 +165,43 @@ describe('AiPolicyComponent', () => {
     await setup();
     expect(component.label(null)).toBe('inconnu');
     expect(component.save()).toBeUndefined();
+  });
+
+  it('montre les clés du client sous le choix du fournisseur', async () => {
+    await setup();
+    expect(hote().querySelector('qos-ai-provider-keys')).not.toBeNull();
+  });
+
+  it('une clé posée rend le fournisseur choisissable sans perdre le choix en cours', async () => {
+    await setup();
+    component.select('ollama');
+    const avecCle = politique({ providers: [
+      { name: 'ollama', onPremise: true, configured: true },
+      { name: 'anthropic', onPremise: false, configured: true },
+      { name: 'mistral', onPremise: false, configured: true }
+    ] });
+    service.get.and.returnValue(of(avecCle));
+    component.relire();
+    expect(component.unavailable('anthropic')).toBeFalse();
+    expect(component.choice).toBe('ollama');
+  });
+
+  it('un choix devenu impossible après le retrait d\'une clé revient au choix enregistré', async () => {
+    await setup();
+    component.select('mistral');
+    service.get.and.returnValue(of(politique({ providers: [
+      { name: 'ollama', onPremise: true, configured: true },
+      { name: 'anthropic', onPremise: false, configured: false },
+      { name: 'mistral', onPremise: false, configured: false }
+    ] })));
+    component.relire();
+    expect(component.choice).toBe('default');
+  });
+
+  it('une relecture qui échoue se dit', async () => {
+    await setup();
+    service.get.and.returnValue(throwError(() => ({ status: 500 })));
+    component.relire();
+    expect(snack.open).toHaveBeenCalled();
   });
 });

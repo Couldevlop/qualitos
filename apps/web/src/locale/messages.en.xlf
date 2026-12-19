@@ -4210,6 +4210,98 @@ Customer portal</target>
         <source>Fournisseur modifié</source>
         <target state="translated">Provider changed</target>
       </trans-unit>
+      <trans-unit id="ai-keys.title" datatype="html">
+        <source>Clés des fournisseurs externes</source>
+        <target state="translated">External provider keys</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.help.platform" datatype="html">
+        <source>La clé de la plateforme sert tous les clients qui n'ont pas saisi la leur. Sans clé ici, c'est celle de l'environnement du service d'IA qui s'applique.</source>
+        <target state="translated">The platform key serves every client that has not entered its own. Without a key here, the AI service's environment key applies.</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.help.tenant" datatype="html">
+        <source>Votre clé remplace celle de la plateforme pour votre organisation : les demandes partent alors sous votre compte chez le fournisseur. Sans clé propre, celle de la plateforme s'applique.</source>
+        <target state="translated">Your key replaces the platform key for your organisation: requests are then sent under your own account with the provider. Without your own key, the platform key applies.</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.help.never-shown" datatype="html">
+        <source>Une clé enregistrée est chiffrée et ne vous sera jamais réaffichée : seuls ses quatre derniers caractères permettent de la reconnaître. Le modèle local n'a pas de clé.</source>
+        <target state="translated">A saved key is encrypted and will never be shown again: only its last four characters let you recognise it. The local model has no key.</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.load-failed" datatype="html">
+        <source>Les clés des fournisseurs n'ont pas pu être chargées.</source>
+        <target state="translated">The provider keys could not be loaded.</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.vault-unavailable" datatype="html">
+        <source>Le chiffrement des clés n'est pas en service sur cette installation (clé maître absente) : aucune clé ne peut être enregistrée.</source>
+        <target state="translated">Key encryption is not in service on this installation (master key missing): no key can be saved.</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.configured" datatype="html">
+        <source>Configurée, se termine par <x id="INTERPOLATION"/></source>
+        <target state="translated">Configured, ends with <x id="INTERPOLATION"/></target>
+      </trans-unit>
+      <trans-unit id="ai-keys.none.platform" datatype="html">
+        <source>Aucune clé : celle de l'environnement s'applique</source>
+        <target state="translated">No key: the environment key applies</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.none.tenant" datatype="html">
+        <source>Aucune clé propre : celle de la plateforme s'applique</source>
+        <target state="translated">No own key: the platform key applies</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.updated" datatype="html">
+        <source>Saisie le <x id="INTERPOLATION"/> par</source>
+        <target state="translated">Entered on <x id="INTERPOLATION"/> by</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.field" datatype="html">
+        <source>Clé d'API</source>
+        <target state="translated">API key</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.field-replace" datatype="html">
+        <source>Nouvelle clé d'API</source>
+        <target state="translated">New API key</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.field-invalid" datatype="html">
+        <source>Une clé compte au moins 16 caractères, sans espace.</source>
+        <target state="translated">A key has at least 16 characters, with no spaces.</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.remove" datatype="html">
+        <source>Retirer la clé</source>
+        <target state="translated">Remove the key</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.saved" datatype="html">
+        <source>Clé enregistrée.</source>
+        <target state="translated">Key saved.</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.save-failed" datatype="html">
+        <source>La clé n'a pas pu être enregistrée.</source>
+        <target state="translated">The key could not be saved.</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.removed" datatype="html">
+        <source>Clé retirée.</source>
+        <target state="translated">Key removed.</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.remove-failed" datatype="html">
+        <source>La clé n'a pas pu être retirée.</source>
+        <target state="translated">The key could not be removed.</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.step-up" datatype="html">
+        <source>Changer une clé exige votre code à usage unique.</source>
+        <target state="translated">Changing a key requires your one-time code.</target>
+      </trans-unit>
+      <trans-unit id="platform.nav.ai-keys" datatype="html">
+        <source>Clés d’IA</source>
+        <target state="translated">AI keys</target>
+      </trans-unit>
+      <trans-unit id="platform.nav.ai-keys.hint" datatype="html">
+        <source>Les clés des fournisseurs d’IA externes</source>
+        <target state="translated">Keys of the external AI providers</target>
+      </trans-unit>
+      <trans-unit id="platform.ai-keys.title" datatype="html">
+        <source>Clés d'IA</source>
+        <target state="translated">AI keys</target>
+      </trans-unit>
+      <trans-unit id="platform.ai-keys.subtitle" datatype="html">
+        <source>Le compte sous lequel partent les demandes des clients qui n'ont pas saisi leur clé.</source>
+        <target state="translated">The account under which requests are sent for clients that have not entered their own key.</target>
+      </trans-unit>
       <trans-unit id="ai-systems.detail.action-failed" datatype="html">
         <source>L'opération sur le système a échoué.</source>
         <target state="translated">The operation on the system failed.</target>

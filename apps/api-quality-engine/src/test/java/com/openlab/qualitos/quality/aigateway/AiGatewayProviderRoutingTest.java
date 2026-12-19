@@ -2,6 +2,7 @@ package com.openlab.qualitos.quality.aigateway;
 
 import com.openlab.qualitos.quality.ai.guard.AiGuardProperties;
 import com.openlab.qualitos.quality.ai.guard.TokenBucketAiGuard;
+import com.openlab.qualitos.quality.airouting.InMemoryAiProviderKeyRepository;
 import com.openlab.qualitos.quality.airouting.InMemoryTenantAiPolicyRepository;
 import com.openlab.qualitos.quality.airouting.application.TenantAiPolicyResolver;
 import com.openlab.qualitos.quality.airouting.domain.AiProvider;
@@ -69,7 +70,8 @@ class AiGatewayProviderRoutingTest {
     private AiGatewayClient client(TenantAiPolicyResolver resolver) {
         return new AiGatewayClient("http://localhost:" + port, 2000, 5000, "dev-claims",
                 new TokenBucketAiGuard(new AiGuardProperties()),
-                new AiServiceTokenProvider("", "", "", "", 30, 1000, 1000), resolver);
+                new AiServiceTokenProvider("", "", "", "", 30, 1000, 1000), resolver,
+                InMemoryAiProviderKeyRepository.noKeys());
     }
 
     private void pin(UUID tenant, AiProvider provider) {

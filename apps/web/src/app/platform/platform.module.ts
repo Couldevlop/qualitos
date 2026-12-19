@@ -12,6 +12,8 @@ import { ClientOffboardingComponent } from './pages/client-offboarding/client-of
 import { ClientsComponent } from './pages/clients/clients.component';
 import { FirmEditDialogComponent } from './pages/firm-edit-dialog/firm-edit-dialog.component';
 import { MailSettingsModule } from '../features/admin/mail/mail-settings.module';
+import { AiProviderKeysModule } from '../features/admin/ai-keys/ai-provider-keys.module';
+import { PlatformAiKeysComponent } from './pages/platform-ai-keys/platform-ai-keys.component';
 import { FirmMailDialogComponent } from './pages/firm-mail-dialog/firm-mail-dialog.component';
 import { PartnerFirmsComponent } from './pages/partner-firms/partner-firms.component';
 import { PlatformAuditComponent } from './pages/platform-audit/platform-audit.component';
@@ -63,6 +65,8 @@ const routes: Routes = [
       { path: 'modules', component: PlatformModulesComponent },
       { path: 'cabinets', component: PartnerFirmsComponent },
       { path: 'piste-audit', component: PlatformAuditComponent },
+      // Clés de la plateforme pour les fournisseurs d'IA externes (ADR 0169).
+      { path: 'ia', component: PlatformAiKeysComponent },
       // Une adresse inconnue sous /platform revient aux clients plutôt que de
       // sortir vers la page « introuvable » du métier, qui est dans l'autre
       // coquille et renverrait l'éditeur hors de sa console.
@@ -75,13 +79,15 @@ const routes: Routes = [
   declarations: [PlatformShellComponent, ClientsComponent, ClientEditDialogComponent,
     PlatformModulesComponent, PartnerFirmsComponent, FirmEditDialogComponent,
     FirmMailDialogComponent,
-    PlatformAuditComponent, ClientOffboardingComponent],
+    PlatformAuditComponent, ClientOffboardingComponent, PlatformAiKeysComponent],
   // PersonNameModule : la piste d'audit garde l'identifiant de compte de
   // l'auteur d'un acte (un nom change, un acte consigné ne doit pas changer
   // avec lui) et l'écran le résout dans l'annuaire pour l'afficher.
   imports: [SharedModule, UiModule, FormsModule, MatMenuModule, CredentialRevealModule,
     // L'ecran de messagerie, partage avec la console du client (ADR 0127).
     MailSettingsModule,
+    // Les cles des fournisseurs d'IA, partagees avec la console du client (ADR 0169).
+    AiProviderKeysModule,
     PersonNameModule, RouterModule.forChild(routes)]
 })
 export class PlatformModule {}

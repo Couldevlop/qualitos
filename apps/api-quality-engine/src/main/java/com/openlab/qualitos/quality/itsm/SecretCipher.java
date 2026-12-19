@@ -38,7 +38,7 @@ public class SecretCipher {
     }
 
     @PostConstruct
-    void init() {
+    public void init() {
         // SHA-256 → 32 octets pour AES-256. Pour Vault Transit, on remplacera cette
         // dérivation par un appel au backend Transit (encrypt/decrypt par alias).
         try {

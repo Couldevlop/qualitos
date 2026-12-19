@@ -2,6 +2,7 @@ package com.openlab.qualitos.quality.aigateway;
 
 import com.openlab.qualitos.quality.ai.guard.AiGuardProperties;
 import com.openlab.qualitos.quality.ai.guard.TokenBucketAiGuard;
+import com.openlab.qualitos.quality.airouting.InMemoryAiProviderKeyRepository;
 import com.openlab.qualitos.quality.airouting.InMemoryTenantAiPolicyRepository;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
@@ -52,7 +53,8 @@ class AiGatewayForgetRagCollectionTest {
         return new AiGatewayClient("http://localhost:" + server.getAddress().getPort(), 2000, 5000, "dev-claims",
                 new TokenBucketAiGuard(new AiGuardProperties()),
                 new AiServiceTokenProvider("", "", "", "", 30, 1000, 1000),
-                InMemoryTenantAiPolicyRepository.noPolicy());
+                InMemoryTenantAiPolicyRepository.noPolicy(),
+                InMemoryAiProviderKeyRepository.noKeys());
     }
 
     @Test

@@ -1,0 +1,64 @@
+<section class="cles" aria-labelledby="cles-titre">
+  <h2 class="cles__titre" id="cles-titre" i18n="@@ai-keys.title">Clés des fournisseurs externes</h2>
+  <p class="cles__aide" *ngIf="platform" i18n="@@ai-keys.help.platform">La clé de la plateforme sert tous les clients qui n'ont pas saisi la leur. Sans clé ici, c'est celle de l'environnement du service d'IA qui s'applique.</p>
+  <p class="cles__aide" *ngIf="!platform" i18n="@@ai-keys.help.tenant">Votre clé remplace celle de la plateforme pour votre organisation : les demandes partent alors sous votre compte chez le fournisseur. Sans clé propre, celle de la plateforme s'applique.</p>
+  <p class="cles__aide" i18n="@@ai-keys.help.never-shown">Une clé enregistrée est chiffrée et ne vous sera jamais réaffichée : seuls ses quatre derniers caractères permettent de la reconnaître. Le modèle local n'a pas de clé.</p>
+
+  <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+
+  <p class="echec" *ngIf="failed" role="alert">
+    <span i18n="@@ai-keys.load-failed">Les clés des fournisseurs n'ont pas pu être chargées.</span>
+    <button mat-button type="button" (click)="charger()" i18n="@@common.retry">Réessayer</button>
+  </p>
+
+  <ng-container *ngIf="!failed && !loading && listing as l">
+    <p class="alerte" *ngIf="!l.vaultAvailable" role="alert" data-test="coffre-absent">
+      <mat-icon aria-hidden="true">lock</mat-icon>
+      <span i18n="@@ai-keys.vault-unavailable">Le chiffrement des clés n'est pas en service sur cette installation (clé maître absente) : aucune clé ne peut être enregistrée.</span>
+    </p>
+
+    <ul class="liste">
+      <li class="cle" *ngFor="let k of l.keys" [attr.data-test]="'cle-' + k.provider">
+        <div class="cle__entete">
+          <h3 class="cle__nom" [id]="'cle-nom-' + k.provider">{{ labels[k.provider] }}</h3>
+          <span class="badge badge--ok" *ngIf="k.configured" data-test="configuree">
+            <mat-icon aria-hidden="true">key</mat-icon>
+            <ng-container i18n="@@ai-keys.configured">Configurée, se termine par {{ k.lastFour }}</ng-container>
+          </span>
+          <span class="badge" *ngIf="!k.configured && platform" data-test="absente"
+                i18n="@@ai-keys.none.platform">Aucune clé : celle de l'environnement s'applique</span>
+          <span class="badge" *ngIf="!k.configured && !platform" data-test="absente"
+                i18n="@@ai-keys.none.tenant">Aucune clé propre : celle de la plateforme s'applique</span>
+        </div>
+        <p class="cle__trace" *ngIf="k.configured && k.updatedAt">
+          <ng-container i18n="@@ai-keys.updated">Saisie le {{ k.updatedAt | date:'longDate' }} par</ng-container>
+          <qos-person-name [accountId]="k.updatedBy"></qos-person-name>.
+        </p>
+
+        <div class="cle__saisie">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="cle__champ">
+            <mat-label *ngIf="!k.configured" i18n="@@ai-keys.field">Clé d'API</mat-label>
+            <mat-label *ngIf="k.configured" i18n="@@ai-keys.field-replace">Nouvelle clé d'API</mat-label>
+            <input matInput type="password" autocomplete="new-password" spellcheck="false"
+                   [attr.aria-describedby]="'cle-nom-' + k.provider"
+                   [disabled]="!l.vaultAvailable || busy !== null"
+                   [(ngModel)]="drafts[k.provider]" [attr.data-test]="'saisie-' + k.provider">
+            <mat-hint *ngIf="drafts[k.provider] && !valide(k.provider)"
+                      i18n="@@ai-keys.field-invalid">Une clé compte au moins 16 caractères, sans espace.</mat-hint>
+          </mat-form-field>
+          <button mat-flat-button color="primary" type="button"
+                  [disabled]="!l.vaultAvailable || !valide(k.provider) || busy !== null"
+                  (click)="enregistrer(k)" [attr.data-test]="'enregistrer-' + k.provider">
+            <mat-icon>save</mat-icon>
+            <span i18n="@@common.save">Enregistrer</span>
+          </button>
+          <button mat-stroked-button type="button" *ngIf="k.configured"
+                  [disabled]="busy !== null" (click)="retirer(k)" [attr.data-test]="'retirer-' + k.provider">
+            <mat-icon>key_off</mat-icon>
+            <span i18n="@@ai-keys.remove">Retirer la clé</span>
+          </button>
+        </div>
+      </li>
+    </ul>
+  </ng-container>
+</section>

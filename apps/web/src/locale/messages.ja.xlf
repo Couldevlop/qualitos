@@ -4210,6 +4210,98 @@ Portail clients</source>
         <source>Fournisseur modifié</source>
         <target state="translated">プロバイダーが変更されました</target>
       </trans-unit>
+      <trans-unit id="ai-keys.title" datatype="html">
+        <source>Clés des fournisseurs externes</source>
+        <target state="translated">外部プロバイダーのキー</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.help.platform" datatype="html">
+        <source>La clé de la plateforme sert tous les clients qui n'ont pas saisi la leur. Sans clé ici, c'est celle de l'environnement du service d'IA qui s'applique.</source>
+        <target state="translated">プラットフォームのキーは、独自のキーを入力していないすべての顧客に使われます。ここにキーがない場合は、AI サービスの環境のキーが適用されます。</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.help.tenant" datatype="html">
+        <source>Votre clé remplace celle de la plateforme pour votre organisation : les demandes partent alors sous votre compte chez le fournisseur. Sans clé propre, celle de la plateforme s'applique.</source>
+        <target state="translated">お客様のキーは、組織に対してプラットフォームのキーに代わって使われます。リクエストはプロバイダーにおけるお客様のアカウントで送信されます。独自のキーがない場合は、プラットフォームのキーが適用されます。</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.help.never-shown" datatype="html">
+        <source>Une clé enregistrée est chiffrée et ne vous sera jamais réaffichée : seuls ses quatre derniers caractères permettent de la reconnaître. Le modèle local n'a pas de clé.</source>
+        <target state="translated">保存されたキーは暗号化され、二度と表示されません。識別できるのは末尾の 4 文字だけです。ローカルモデルにはキーがありません。</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.load-failed" datatype="html">
+        <source>Les clés des fournisseurs n'ont pas pu être chargées.</source>
+        <target state="translated">プロバイダーのキーを読み込めませんでした。</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.vault-unavailable" datatype="html">
+        <source>Le chiffrement des clés n'est pas en service sur cette installation (clé maître absente) : aucune clé ne peut être enregistrée.</source>
+        <target state="translated">このインストールではキーの暗号化が稼働していません（マスターキーがありません）。キーは保存できません。</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.configured" datatype="html">
+        <source>Configurée, se termine par <x id="INTERPOLATION"/></source>
+        <target state="translated">設定済み、末尾 <x id="INTERPOLATION"/></target>
+      </trans-unit>
+      <trans-unit id="ai-keys.none.platform" datatype="html">
+        <source>Aucune clé : celle de l'environnement s'applique</source>
+        <target state="translated">キーなし：環境のキーが適用されます</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.none.tenant" datatype="html">
+        <source>Aucune clé propre : celle de la plateforme s'applique</source>
+        <target state="translated">独自のキーなし：プラットフォームのキーが適用されます</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.updated" datatype="html">
+        <source>Saisie le <x id="INTERPOLATION"/> par</source>
+        <target state="translated"><x id="INTERPOLATION"/> に入力、入力者</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.field" datatype="html">
+        <source>Clé d'API</source>
+        <target state="translated">API キー</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.field-replace" datatype="html">
+        <source>Nouvelle clé d'API</source>
+        <target state="translated">新しい API キー</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.field-invalid" datatype="html">
+        <source>Une clé compte au moins 16 caractères, sans espace.</source>
+        <target state="translated">キーは空白なしで 16 文字以上です。</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.remove" datatype="html">
+        <source>Retirer la clé</source>
+        <target state="translated">キーを削除</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.saved" datatype="html">
+        <source>Clé enregistrée.</source>
+        <target state="translated">キーを保存しました。</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.save-failed" datatype="html">
+        <source>La clé n'a pas pu être enregistrée.</source>
+        <target state="translated">キーを保存できませんでした。</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.removed" datatype="html">
+        <source>Clé retirée.</source>
+        <target state="translated">キーを削除しました。</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.remove-failed" datatype="html">
+        <source>La clé n'a pas pu être retirée.</source>
+        <target state="translated">キーを削除できませんでした。</target>
+      </trans-unit>
+      <trans-unit id="ai-keys.step-up" datatype="html">
+        <source>Changer une clé exige votre code à usage unique.</source>
+        <target state="translated">キーの変更にはワンタイムコードが必要です。</target>
+      </trans-unit>
+      <trans-unit id="platform.nav.ai-keys" datatype="html">
+        <source>Clés d’IA</source>
+        <target state="translated">AI キー</target>
+      </trans-unit>
+      <trans-unit id="platform.nav.ai-keys.hint" datatype="html">
+        <source>Les clés des fournisseurs d’IA externes</source>
+        <target state="translated">外部 AI プロバイダーのキー</target>
+      </trans-unit>
+      <trans-unit id="platform.ai-keys.title" datatype="html">
+        <source>Clés d'IA</source>
+        <target state="translated">AI キー</target>
+      </trans-unit>
+      <trans-unit id="platform.ai-keys.subtitle" datatype="html">
+        <source>Le compte sous lequel partent les demandes des clients qui n'ont pas saisi leur clé.</source>
+        <target state="translated">独自のキーを入力していない顧客のリクエストが送信されるアカウントです。</target>
+      </trans-unit>
       <trans-unit id="ai-systems.detail.action-failed" datatype="html">
         <source>L'opération sur le système a échoué.</source>
         <target state="translated">システムに対する操作が失敗しました。</target>

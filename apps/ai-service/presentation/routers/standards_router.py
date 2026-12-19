@@ -1,4 +1,4 @@
-"""Standards Hub AI endpoints.
+﻿"""Standards Hub AI endpoints.
 
   * POST /v1/ai/standards/generate-document (§8.8) : document normatif
     multi-sections pré-rempli (BROUILLON, validation humaine côté engine).
@@ -28,6 +28,7 @@ from domain.model.normdoc import (
     SectionSpec,
     TenantProfile,
 )
+from domain.model.provider_credentials import ProviderCredentials
 from domain.model.tenant import UserContext
 from presentation.container import Container
 from presentation.schemas.mock_audit import (
@@ -38,7 +39,7 @@ from presentation.schemas.normdoc import (
     GenerateNormDocRequestSchema,
     GenerateNormDocResponseSchema,
 )
-from presentation.security import current_user
+from presentation.security import current_user, provider_credentials
 
 router = APIRouter(prefix="/v1/ai/standards", tags=["standards"])
 _container = Container.build_default()
@@ -52,6 +53,7 @@ _container = Container.build_default()
 def generate_document(
     payload: GenerateNormDocRequestSchema,
     user: UserContext = Depends(current_user),
+    credentials: ProviderCredentials = Depends(provider_credentials),
 ) -> GenerateNormDocResponseSchema:
     try:
         spec = NormDocSpec(
@@ -75,7 +77,7 @@ def generate_document(
                 for s in payload.sections
             ),
         )
-        result = _container.generate_norm_doc().execute(
+        result = _container.generate_norm_doc(credentials).execute(
             user,
             GenerateNormDocRequest(
                 spec=spec,
@@ -102,6 +104,7 @@ def generate_document(
 def mock_audit(
     payload: MockAuditRequestSchema,
     user: UserContext = Depends(current_user),
+    credentials: ProviderCredentials = Depends(provider_credentials),
 ) -> MockAuditResponseSchema:
     try:
         spec = MockAuditSpec(
@@ -124,7 +127,7 @@ def mock_audit(
             min_questions=payload.min_questions,
             max_questions=payload.max_questions,
         )
-        result = _container.mock_audit().execute(
+        result = _container.mock_audit(credentials).execute(
             user,
             MockAuditUseCaseRequest(
                 spec=spec,

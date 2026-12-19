@@ -71,7 +71,9 @@ services:
       # qualitos-api-quality-engine-crypto). Sans ce volume, chaque redémarrage
       # tirerait des clés neuves et plus aucun reçu antérieur ne se vérifierait.
       QUALITOS_CRYPTO_KEY_DIR: /var/lib/qualitos/cles
-    extraSecretRefs: [qualitos-api-quality-engine-ai, qualitos-api-quality-engine-storage, qualitos-api-quality-engine-db, qualitos-api-quality-engine-crypto]
+    # qualitos-api-quality-engine-ai-keys : QUALITOS_AI_KEYS_SECRET_KEY, la cle
+    # maitre des cles de fournisseur d'IA saisies en console (ADR 0169).
+    extraSecretRefs: [qualitos-api-quality-engine-ai, qualitos-api-quality-engine-storage, qualitos-api-quality-engine-db, qualitos-api-quality-engine-crypto, qualitos-api-quality-engine-ai-keys]
     extraSecretMounts:
       - secret: qualitos-license
         mountPath: /etc/qualitos/license

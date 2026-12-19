@@ -9,6 +9,7 @@ from domain.model.errors import (
     ProviderUnavailableError,
     UnsafeSqlError,
 )
+from domain.model.provider_credentials import ProviderCredentials
 from domain.model.tenant import UserContext
 from presentation.container import Container
 from presentation.schemas.nlq import (
@@ -17,7 +18,7 @@ from presentation.schemas.nlq import (
     NlqRequestSchema,
     NlqResponseSchema,
 )
-from presentation.security import current_user
+from presentation.security import current_user, provider_credentials
 
 router = APIRouter(prefix="/v1/ai/nlq", tags=["nlq"])
 _container = Container.build_default()
@@ -31,9 +32,10 @@ _container = Container.build_default()
 def ask(
     payload: NlqRequestSchema,
     user: UserContext = Depends(current_user),
+    credentials: ProviderCredentials = Depends(provider_credentials),
 ) -> NlqResponseSchema:
     try:
-        answer = _container.nlq_ask().execute(
+        answer = _container.nlq_ask(credentials).execute(
             user,
             NlqAskRequest(
                 question=payload.question,

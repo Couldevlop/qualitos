@@ -1,5 +1,6 @@
 package com.openlab.qualitos.quality.aigateway;
 
+import com.openlab.qualitos.quality.airouting.InMemoryAiProviderKeyRepository;
 import com.openlab.qualitos.quality.airouting.InMemoryTenantAiPolicyRepository;
 
 import com.openlab.qualitos.quality.ai.guard.AiGuard;
@@ -91,7 +92,8 @@ class AiGatewayAuthModeTest {
     }
 
     private AiGatewayClient client(String mode) {
-        return new AiGatewayClient("http://localhost:" + port, 2000, 5000, mode, guard(), tokenProvider(), InMemoryTenantAiPolicyRepository.noPolicy());
+        return new AiGatewayClient("http://localhost:" + port, 2000, 5000, mode, guard(), tokenProvider(), InMemoryTenantAiPolicyRepository.noPolicy(),
+                InMemoryAiProviderKeyRepository.noKeys());
     }
 
     @Test
@@ -150,7 +152,8 @@ class AiGatewayAuthModeTest {
     void bearerSansConfiguration() {
         AiGatewayClient c = new AiGatewayClient("http://localhost:" + port, 2000, 5000, "bearer",
                 guard(), new AiServiceTokenProvider("", "", "", "", 30, 1000, 1000),
-                InMemoryTenantAiPolicyRepository.noPolicy());
+                InMemoryTenantAiPolicyRepository.noPolicy(),
+                InMemoryAiProviderKeyRepository.noKeys());
 
         assertThatThrownBy(() -> c.detectAnomaly(List.of(List.of(1.0)), null, null, null))
                 .isInstanceOf(AiGatewayException.class);

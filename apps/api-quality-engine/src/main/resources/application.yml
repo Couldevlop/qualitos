@@ -306,6 +306,14 @@ qualitos:
     client-secret: ${AI_CLIENT_SECRET:}
     scope: ${AI_SCOPE:}
     token-refresh-margin-s: ${AI_TOKEN_REFRESH_MARGIN_S:30}
+    # Cle maitre qui chiffre au repos les cles de fournisseur saisies dans les
+    # consoles (ADR 0169). SANS valeur par defaut : absente ou de moins de 32
+    # caracteres, le coffre refuse d'enregistrer une cle (jamais de clair en base)
+    # et les appels continuent avec les cles d'environnement de l'ai-service.
+    # Engendree UNE FOIS par deploy.sh et jamais regeneree : une cle neuve rendrait
+    # les cles deja enregistrees indechiffrables.
+    provider-keys:
+      secret-key: ${QUALITOS_AI_KEYS_SECRET_KEY:}
     token-connect-timeout-ms: ${AI_TOKEN_CONNECT_TIMEOUT_MS:3000}
     token-read-timeout-ms: ${AI_TOKEN_READ_TIMEOUT_MS:5000}
     # Garde-fous du chemin LLM (OWASP LLM04 — Model DoS), cloisonnés par tenant.

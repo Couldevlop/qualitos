@@ -76,6 +76,29 @@ code :
 3. **Fournisseur imposé par le client.** La politique du client est relue à chaque appel,
    sans repli : si elle est illisible, l'appel échoue — la souveraineté ne se dégrade
    jamais en silence (ADR 0102).
+   **Clés des fournisseurs (ADR 0169).** Les clés Mistral et Anthropic se saisissent en
+   console : clé de plateforme (`/api/v1/platform/ai/provider-keys`, `SUPER_ADMIN`) et clé
+   propre du client (`/api/v1/ai/provider-keys`, `authz.manage`, client tiré du jeton).
+   - *Stockage* : table `ai_provider_keys` (V201) sous RLS, colonne `scope` liée au
+     client par contrainte, une clé par fournisseur et par portée, `SELECT` retiré au
+     compte du NLQ. Chiffrement AES-256-GCM (`SecretCipher`, instance dédiée), clé maître
+     `QUALITOS_AI_KEYS_SECRET_KEY`, sans défaut : absente, le coffre est fermé (503).
+   - *Exploitation* : secret `qualitos-api-quality-engine-ai-keys` créé **une fois** par
+     `infra/k8s/deploy.sh` ; en mode léger, variable gardée dans le `.env` par
+     `qualitos-compose.sh`. Ne jamais la régénérer : les clés déjà saisies deviendraient
+     illisibles et les appels de ces clients échoueraient.
+   - *Transmission* : le moteur résout la clé effective (client, sinon plateforme, sinon
+     rien) et la joint en en-tête `X-Provider-Key-Mistral` / `X-Provider-Key-Anthropic`
+     aux seuls appels au modèle ; épinglé sur le modèle local, aucun en-tête. L'ai-service
+     ne les accepte que du client de service (403 pour un jeton de personne, 400 sans
+     écho pour une clé mal formée) et les applique à une copie de l'adaptateur le temps de
+     la requête ; sans en-tête, sa variable d'environnement reste le repli. Une clé
+     illisible fait échouer l'appel, sans repli.
+   - *Limite RLS assumée* : une session de client peut, au niveau de la base, écrire la
+     ligne de plateforme (sans client) ; c'est le code qui l'en empêche — aucune requête
+     d'un client ne vise la portée `PLATFORM` (test `AiProviderKeysOnPostgresTest`).
+   - Écriture et retrait : second facteur, journal sans la valeur
+     (`ai.provider-key.stored` / `.replaced` / `.removed`).
 4. **Sûreté de la requête en langage naturel.** Filtre d'injection, rédaction des données
    personnelles à l'entrée **et** à la sortie, invite contrainte, validateur `sqlglot`
    obligatoire (un seul ordre, `SELECT` seul, tables en liste blanche, `tenant_id`
