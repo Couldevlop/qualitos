@@ -16,7 +16,8 @@ export type ServiceSpy = jasmine.SpyObj<ProceduresIaService>;
 export type AuthSpy = jasmine.SpyObj<AuthService>;
 
 const METHODS: (keyof ProceduresIaService)[] = [
-  'options', 'list', 'get', 'generate', 'updateContent', 'aiEditSection', 'addSection', 'validate',
+  'options', 'list', 'get', 'generate', 'startGeneration', 'generation', 'draftWithAi', 'updateContent',
+  'aiEditSection', 'addSection', 'validate',
   'requestModification', 'updateSignatories', 'requestSignatures', 'sign', 'export', 'publish', 'documentProcesses'
 ];
 

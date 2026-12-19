@@ -34,6 +34,14 @@ avant d'avoir été signé.
   GED. Une source qui ressemble à une tentative de manipulation de l'IA est écartée, et la
   rédaction se poursuit avec les autres. Un document publié à l'instant dans la GED est
   pris en compte pour les rédactions suivantes.
+- La rédaction par l'IA peut prendre plus d'une minute. La fenêtre affiche « Rédaction en
+  cours… » puis le document. Vous pouvez la **fermer** pendant ce temps : la rédaction se
+  poursuit, et la procédure apparaît dans **Procédures en cours** dès qu'elle est prête.
+  Si la fenêtre attend plus de 5 minutes, elle cesse d'attendre et vous le dit ; la
+  procédure apparaîtra de même si la rédaction aboutit.
+- Une seule rédaction par l'IA à la fois par utilisateur : attendez qu'elle aboutisse
+  avant d'en lancer une autre. Le modèle local reste disponible pendant ce temps.
+- Si l'IA échoue, le message s'affiche avec **Utiliser le modèle local à la place**.
 - **Modèle local** : un document générique est produit sans appel à l'IA, à adapter à la
   main.
 - Le document reçoit un code `PR-<catégorie>-NNN` et la version **0.1** (brouillon). Les

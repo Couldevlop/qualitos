@@ -3,8 +3,9 @@
 - **Statut** : Proposé
 - **Date** : 2026-12-18
 - **Portée** : `apps/api-quality-engine` — module `procedure` (`domain/`, `application/`,
-  `infrastructure/` dont `render/`, `grounding/`, `websearch/`, `web/`), migrations
-  `V194__procedures_redigees.sql` et `V195__procedure_rag_ingestion.sql`,
+  `infrastructure/` dont `render/`, `grounding/`, `websearch/`, `generation/`, `web/`),
+  migrations `V194__procedures_redigees.sql`, `V195__procedure_rag_ingestion.sql` et
+  `V200__procedure_generation_jobs.sql`,
   `aigateway/AiGatewayClient` (appels `websearch/procedure`, `rag/ingest`, `rag/query`)
 - **S'appuie sur** : ADR 0081 (hors de portée = 404), ADR 0102 (fournisseur IA épinglé
   par client, échec fermé), ADR 0167 (recherche web à sens unique), ADR 0046 et 0049
@@ -54,6 +55,44 @@ et PDF, et le versement dans la GED (« Valider et créer le processus »).
      chaque échec, abandonné après 6 tentatives (V197).
    - Les gestes qui appellent l'IA (rédiger, réécrire ou ajouter une section) n'ouvrent
      pas de transaction autour du modèle : le service n'en ouvre une que pour écrire.
+   - **La rédaction par l'IA est une tâche de fond** (V200). Mesuré en préprod : un client
+     dont le fournisseur est un modèle local sur CPU attend environ 91 s la réponse de
+     `/v1/ai/complete`, l'ingress coupe à 60 s (504, « Erreur serveur ») et le moteur
+     termine l'appel dans le vide. `POST /api/v1/procedures/generate` en mode IA valide
+     les critères et le rédacteur dans la demande (400 et 503 annuaire immédiats), inscrit
+     la tâche dans une transaction courte, la confie au fil de fond et répond **202** avec
+     son identifiant (en-tête `Location`). `GET /api/v1/procedures/generations/{id}` rend
+     `EN_COURS`, `TERMINEE` avec l'identifiant de la procédure créée, ou `ECHEC` avec le
+     refus qu'aurait rendu l'appel direct (type de problème, statut, message :
+     `procedure-ai-output`, `ai-gateway-unavailable`, garde-fous IA…). Une exception
+     imprévue reçoit `procedure-generation-failed` et un message fixe. Le modèle local,
+     immédiat, reste synchrone (201 et la procédure).
+   - Avant toute inscription, la demande passe les garde-fous IA du client (débit, quota,
+     disjoncteur, OWASP LLM04) : un refus (429, 503) ne prend aucune place ; une
+     demande admise compte pour une unité de débit et de quota.
+   - Le fil de fond (4 fils, file de 16 demandes ; au-delà 503
+     `procedure-generation-saturated`) borne chaque client à 2 places, en cours et en
+     file confondues (au-delà 429 `procedure-generation-tenant-busy`) : un client ne
+     sature pas le fil des autres. Une tâche échue ou interrompue est annulée : retirée
+     de la file, son fil interrompu, sa place rendue. Le fil pose le client et le
+     contexte de sécurité de la demande pour la durée du travail, puis les retire. Le client et l'acteur sont lus au
+     moment de la demande. GED, web, filtrage et modèle répondent hors transaction ; la
+     procédure, son entrée `procedure.generated` et la fin de la tâche s'écrivent dans une
+     seule transaction courte. Une tâche qui n'est plus en cours à ce moment annule
+     l'écriture : aucune procédure n'apparaît après un échec annoncé.
+   - Une tâche n'est lisible que par son demandeur, chez son client (404 sinon, ADR 0081),
+     avec `document.edit` comme la génération. Une seule tâche en cours par demandeur
+     (index unique partiel, 409 `procedure-generation-running`) ; le modèle local n'est
+     pas retenu par elle.
+   - Une tâche porte une échéance de 20 min, au-delà de la somme des appels d'une
+     rédaction, chacun borné par le délai de lecture de la passerelle (260 s). Passée, la
+     tâche encore en cours est orpheline et passe en `ECHEC`
+     (`procedure-generation-interrupted`) : à la lecture, à la demande suivante du même
+     compte, et par un balayage toutes les 5 min. L'arrêt ordonné du moteur la passe en
+     échec tout de suite. Le verrou optimiste départage le fil de fond et la lecture qui
+     constate l'échéance.
+   - L'écran interroge l'état toutes les 2,5 s, au plus 5 min. Fermer la fenêtre cesse
+     d'attendre sans rien annuler : la procédure paraît dans « Procédures en cours ».
 5. **Signature et approbation** : chaque signature exige le second facteur
    (`StepUpGuard`). La dernière signature attendue approuve la procédure ; l'empreinte
    approuvée est alors signée en hybride (contexte `procedure`) puis ancrée (§18.2 #5).
@@ -106,10 +145,16 @@ preuve ; le rédacteur peut avoir signé seul. Voir l'ADR 0168.
 
 ## Tests d'invariant
 
-- Domaine (JUnit nu) : `ProcedureTest`.
+- Domaine (JUnit nu) : `ProcedureTest`, `GenerationJobTest`.
 - Application (ports simulés) : `ProcedureServiceTest`, `ProcedureApplicationHelpersTest`.
 - Infrastructure : `ProcedureAdaptersTest`, `ProcedureRepositoryOnPostgresTest`
-  (PostgreSQL réel), bancs de rendu et d'ingestion existants du module.
+  (PostgreSQL réel), bancs de rendu et d'ingestion existants du module ;
+  `GenerationJobRepositoryOnPostgresTest` (PostgreSQL réel : une tâche en cours par
+  demandeur, verrou optimiste, balayage), `GenerationJobRepositoryAdapterTest`,
+  `BackgroundGenerationExecutorTest` (contexte posé puis retiré, file bornée, places
+  par client, annulation), `AiGuardGenerationAdmissionTest`,
+  `GenerationFailureAdapterTest` (type, statut et message identiques à ceux des
+  gestionnaires, exception par exception), `ProcedureGenerationLifecycleTest`.
 - Web : `ProcedureControllerTest` (`@WebMvcTest` : droits, second facteur, forme JSON,
   statuts des refus).
 

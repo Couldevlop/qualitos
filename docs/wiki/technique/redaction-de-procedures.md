@@ -13,9 +13,9 @@ Module `com.openlab.qualitos.quality.procedure` de `apps/api-quality-engine` (§
 
 | Couche | Contenu |
 |---|---|
-| `domain/` | Agrégat `Procedure` (cycle de vie, versions, signatures, empreinte `ContentFingerprint`), listes fermées `ProcedureCatalog`, critères `ProcedureCriteria`, sections, port `ProcedureRepository`, exceptions |
-| `application/` | `ProcedureService` (classe simple), invites `ProcedurePrompts`, mise en sections `ProcedureDraftMapper`, modèle local `LocalProcedureModel`, rendu `ProcedureRenderMapper`, ports (IA, GED, web, normes, annuaire, scellement, audit, client, acteur) |
-| `infrastructure/` | `ProcedureJpaEntity` / `ProcedureJpaRepository` / `ProcedureMapper` / `ProcedureRepositoryAdapter`, `AiProcedureAdapter`, `GedPublicationAdapter`, `ProcedureContextAdapters`, `ProcedureBeanConfiguration` ; `render/` (PDF PDFBox, Word XWPF, diagrammes), `grounding/` (corpus RAG de la GED : interrogation `GedRagGroundingAdapter`, alimentation en arrière-plan `GedRagFeeder`), `websearch/` (appel ai-service) |
+| `domain/` | Agrégat `Procedure` (cycle de vie, versions, signatures, empreinte `ContentFingerprint`), listes fermées `ProcedureCatalog`, critères `ProcedureCriteria`, sections, port `ProcedureRepository` ; tâche de génération `GenerationJob` (états `GenerationStatus`, refus `GenerationFailure`, échéance) et son port `GenerationJobRepository` ; exceptions |
+| `application/` | `ProcedureService` (classe simple), invites `ProcedurePrompts`, mise en sections `ProcedureDraftMapper`, modèle local `LocalProcedureModel`, rendu `ProcedureRenderMapper`, ports (IA, GED, web, normes, annuaire, scellement, audit, client, acteur, fil de fond `GenerationExecutor`, traduction des échecs `GenerationFailures`), issue d'une demande `GenerationOutcome` |
+| `infrastructure/` | `ProcedureJpaEntity` / `ProcedureJpaRepository` / `ProcedureMapper` / `ProcedureRepositoryAdapter`, `AiProcedureAdapter`, `GedPublicationAdapter`, `ProcedureContextAdapters`, `ProcedureBeanConfiguration` ; `render/` (PDF PDFBox, Word XWPF, diagrammes), `grounding/` (corpus RAG de la GED : interrogation `GedRagGroundingAdapter`, alimentation en arrière-plan `GedRagFeeder`), `websearch/` (appel ai-service), `generation/` (table des tâches `ProcedureGenerationJobJpaEntity` / `GenerationJobRepositoryAdapter`, fil de fond `BackgroundGenerationExecutor`, `GenerationFailureAdapter`, balayage `ProcedureGenerationSweeper`, arrêt `ProcedureGenerationShutdown`) |
 | `web/` | `ProcedureController` (`@Transactional` sauf autour des appels à l'IA, `@RequiresPermission`, second facteur), `ProcedureExceptionHandler`, `ProcedureWebDto` |
 
 Côté `apps/ai-service` : routes `POST /v1/ai/websearch/procedure` (ADR 0167),
@@ -31,6 +31,36 @@ de modèle).
 Rédiger, réécrire ou ajouter une section appellent l'IA hors transaction ; le service
 ouvre une transaction courte pour enregistrer et journaliser (`ProcedureTransactions`).
 
+## Rédaction par l'IA en arrière-plan
+
+La réponse d'un modèle local sur CPU dépasse le délai de l'ingress (60 s) : la rédaction
+par l'IA est une tâche de fond (table `procedure_generation_jobs`, V200).
+
+1. `POST /generate` en mode `AI` valide les critères et le rédacteur dans la demande,
+   inscrit la tâche `EN_COURS` (transaction courte, validée avant que le fil ne la lise)
+   et répond 202 avec la tâche et l'en-tête `Location`.
+2. Avant l'inscription, `AiGuardGenerationAdmission` passe les garde-fous IA du client
+   (débit, quota, disjoncteur) : un refus ne prend aucune place.
+3. `BackgroundGenerationExecutor` (4 fils, file de 16, 2 places par client en cours et en
+   file) pose `TenantContext` et le `SecurityContext` de la demande, exécute
+   `ProcedureService.runAi`, puis les retire. Places du client occupées : 429
+   `procedure-generation-tenant-busy` ; file pleine : 503. Dans les deux cas la tâche
+   passe en échec. Une tâche échue ou interrompue est annulée et rend sa place.
+4. `runAi` interroge GED, web, filtrage et modèle hors transaction, puis enregistre dans
+   une seule transaction la procédure, l'entrée `procedure.generated` et la fin de la
+   tâche (`TERMINEE`, identifiant de la procédure). Un échec inscrit `ECHEC` avec le type,
+   le statut et le message du refus qu'aurait rendu l'appel direct
+   (`GenerationFailureAdapter`).
+5. L'écran lit `GET /generations/{id}` toutes les 2,5 s, au plus 5 min, puis ouvre la
+   procédure.
+
+Orphelines : échéance de 20 min (`GenerationJob.MAX_DURATION`). Passée, la tâche passe
+en `ECHEC` `procedure-generation-interrupted` à la lecture, à la demande suivante du même
+compte et par `ProcedureGenerationSweeper` (toutes les 5 min, hors profil `test` ;
+`qualitos.procedures.generation.sweep-delay-ms`). L'arrêt ordonné du moteur les passe en
+échec tout de suite (`ProcedureGenerationShutdown`). Le verrou optimiste départage le fil
+de fond et la lecture qui constate l'échéance.
+
 ## Contrat REST — `/api/v1/procedures`
 
 | Méthode et chemin | Droit | Effet |
@@ -38,7 +68,8 @@ ouvre une transaction courte pour enregistrer et journaliser (`ProcedureTransact
 | `GET /options` | `document.acknowledge` | Listes fermées de la fenêtre |
 | `GET /` | `document.acknowledge` | Résumés, plus récents d'abord |
 | `GET /{id}` | `document.acknowledge` | Vue complète |
-| `POST /generate` | `document.edit` | 201, brouillon 0.1 (mode `AI` ou `LOCAL`) |
+| `POST /generate` | `document.edit` | Mode `LOCAL` : 201, brouillon 0.1. Mode `AI` : 202, tâche `EN_COURS` (`id`, `Location`) ; 409 si le demandeur a déjà une tâche en cours |
+| `GET /generations/{jobId}` | `document.edit` | État de la tâche, pour son seul demandeur : `EN_COURS`, `TERMINEE` (`procedureId`), `ECHEC` (`error` : `type`, `status`, `detail`) ; 404 au-delà |
 | `PUT /{id}/content` | `document.edit` | En-tête et sections, avec le `lockVersion` lu (400 s'il manque, 409 si la procédure a changé) |
 | `POST /{id}/sections/{sectionId}/ai-edit` | `document.edit` | Réécriture d'une section par l'IA |
 | `POST /{id}/sections` | `document.edit` | Ajout d'une section avant l'historique |
@@ -56,8 +87,10 @@ est signataire ; au-delà, 404 (ADR 0081).
 Refus : 400 `procedure-invalid`, 403 `procedure-signature-forbidden`, 404
 `procedure-not-found`, 409 `procedure-invalid-state` (dont copie périmée) et
 `procedure-stale-content` (empreinte lue différente), 502 `procedure-ai-output`, 503
-`procedure-directory-unavailable` ; les refus de la passerelle IA et de la GED gardent
-leurs statuts communs.
+`procedure-directory-unavailable` ; pour la génération : 404
+`procedure-generation-not-found`, 409 `procedure-generation-running`, 429
+`procedure-generation-tenant-busy`, 503 `procedure-generation-saturated`. Les refus de la passerelle IA et de la GED gardent
+leurs statuts communs ; dans une tâche en échec, ils reviennent sous le même type.
 
 ## Données
 
@@ -70,6 +103,10 @@ leurs statuts communs.
   chaque échec, abandon après 6).
 - `V198__document_version_seals.sql` : preuve de l'approbation scellée sur la version de
   la GED (empreinte, contenu canonique, enveloppe de signature, ancrage, signataires).
+- `V200__procedure_generation_jobs.sql` : tâches de génération par l'IA (client,
+  demandeur, état, procédure créée, refus, début, échéance, fin, `lock_version`) ; index
+  unique partiel « une tâche en cours par demandeur ». Ni la commande ni le contexte
+  saisi n'y sont gardés. RLS posée par le socle sur `tenant_id`.
 
 ## Versement dans la GED (ADR 0168)
 
@@ -95,6 +132,10 @@ porte le code et la version, jamais le contenu ni un nom.
 
 ## Tests
 
-`ProcedureTest` (domaine), `ProcedureServiceTest` et `ProcedureApplicationHelpersTest`
-(application), `ProcedureAdaptersTest`, `ProcedureRepositoryOnPostgresTest` et les bancs
-`render/`, `grounding/`, `websearch/` (infrastructure), `ProcedureControllerTest` (web).
+`ProcedureTest` et `GenerationJobTest` (domaine), `ProcedureServiceTest` et
+`ProcedureApplicationHelpersTest` (application), `ProcedureAdaptersTest`,
+`ProcedureRepositoryOnPostgresTest` et les bancs `render/`, `grounding/`, `websearch/`,
+`generation/` (infrastructure, dont `GenerationJobRepositoryOnPostgresTest` sur
+PostgreSQL réel), `ProcedureControllerTest` (web). Front :
+`procedures-ia.service.spec.ts` (suivi de la tâche, refus, plafond d'attente) et
+`procedure-window.component.spec.ts`.

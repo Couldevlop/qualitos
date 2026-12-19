@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Subject, of, throwError } from 'rxjs';
 
+import { GenerationWaitExceeded } from '../../procedures-ia.service';
 import { ProcedureView } from '../../procedures-ia.types';
 import { options, view } from '../../testing/procedure-fixture';
 import { ServiceSpy, authSpy, configureProcedureTestBed, serviceSpy } from '../../testing/procedure-testbed';
@@ -54,7 +55,7 @@ describe('ProcedureWindowComponent', () => {
   });
 
   it('génère avec les CODES des listes, puis affiche le document', () => {
-    svc.generate.and.returnValue(of(view()));
+    svc.draftWithAi.and.returnValue(of(view()));
     setup();
     comp.form.controls.organisation.setValue('  Acme  ');
     comp.form.controls.category.setValue('QUA');
@@ -65,7 +66,8 @@ describe('ProcedureWindowComponent', () => {
     expect(comp.isRef('ISO9001')).toBeTrue();
     expect(comp.hint).toBe('L’IA propose, vous décidez : le résultat est un brouillon.');
     comp.generate();
-    expect(svc.generate).toHaveBeenCalledWith(jasmine.objectContaining({
+    expect(svc.generate).not.toHaveBeenCalled();
+    expect(svc.draftWithAi).toHaveBeenCalledWith(jasmine.objectContaining({
       organisation: 'Acme', category: 'QUA', subcategory: 'QUA-1', type: 'SUPPORT', detail: 'STANDARD',
       referentials: ['ISO9001'], mode: 'AI', redacteurAccountId: null
     }));
@@ -78,10 +80,11 @@ describe('ProcedureWindowComponent', () => {
     setup();
     comp.generate();
     expect(svc.generate).not.toHaveBeenCalled();
+    expect(svc.draftWithAi).not.toHaveBeenCalled();
   });
 
   it('propose le modèle local après un échec de l’IA', () => {
-    svc.generate.and.returnValue(throwError(() => ({ status: 503 })));
+    svc.draftWithAi.and.returnValue(throwError(() => ({ status: 503 })));
     setup();
     comp.form.controls.category.setValue('QUA');
     comp.form.controls.subcategory.setValue('QUA-1');
@@ -92,24 +95,55 @@ describe('ProcedureWindowComponent', () => {
     expect(text()).toContain('Utiliser le modèle local à la place');
     svc.generate.and.returnValue(of(view({ mode: 'LOCAL' })));
     comp.generate('LOCAL');
+    expect(svc.draftWithAi).toHaveBeenCalledTimes(1);
     expect(svc.generate.calls.mostRecent().args[0].mode).toBe('LOCAL');
     expect(comp.modeLabel).toBe('Modèle local');
   });
 
   it('« Annuler » abandonne la génération en cours', () => {
     const pending = new Subject<ProcedureView>();
-    svc.generate.and.returnValue(pending);
+    svc.draftWithAi.and.returnValue(pending);
     setup();
     comp.form.controls.category.setValue('QUA');
     comp.form.controls.subcategory.setValue('QUA-1');
     comp.generate();
     expect(comp.state).toBe('generating');
     expect(comp.loadingText).toBe('L’IA rédige votre procédure…');
+    fixture.detectChanges();
+    const live = fixture.nativeElement.querySelector('.procia-load') as HTMLElement;
+    expect(live.getAttribute('aria-live')).toBe('polite');
+    expect(live.textContent).toContain('Rédaction en cours…');
+    expect(live.textContent).toContain('« Procédures en cours »');
     expect(comp.canGenerate).toBeFalse();
     comp.cancel();
     expect(pending.observed).toBeFalse();
     expect(comp.error).toBe('Génération annulée.');
     expect(comp.busy).toBeFalse();
+  });
+
+  it('fermer la fenêtre cesse d’attendre la rédaction, sans rien casser', () => {
+    const pending = new Subject<ProcedureView>();
+    svc.draftWithAi.and.returnValue(pending);
+    setup();
+    comp.form.controls.category.setValue('QUA');
+    comp.form.controls.subcategory.setValue('QUA-1');
+    comp.generate();
+    expect(pending.observed).toBeTrue();
+    fixture.destroy();
+    expect(pending.observed).toBeFalse();
+  });
+
+  it('dit que la rédaction se poursuit quand l’attente dépasse son plafond', () => {
+    svc.draftWithAi.and.returnValue(throwError(() => new GenerationWaitExceeded()));
+    setup();
+    comp.form.controls.category.setValue('QUA');
+    comp.form.controls.subcategory.setValue('QUA-1');
+    comp.generate();
+    expect(comp.state).toBe('error');
+    expect(comp.error).toContain('« Procédures en cours »');
+    expect(comp.busy).toBeFalse();
+    fixture.detectChanges();
+    expect(text()).toContain('Utiliser le modèle local à la place');
   });
 
   it('rouvre une procédure et remet ses critères dans le formulaire', () => {

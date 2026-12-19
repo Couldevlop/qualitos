@@ -4,6 +4,7 @@ import com.openlab.qualitos.quality.authz.application.RecordScope;
 import com.openlab.qualitos.quality.authz.domain.Permission;
 import com.openlab.qualitos.quality.authz.web.RequiresPermission;
 import com.openlab.qualitos.quality.common.StepUpGuard;
+import com.openlab.qualitos.quality.procedure.application.GenerationOutcome;
 import com.openlab.qualitos.quality.procedure.application.ProcedureDto;
 import com.openlab.qualitos.quality.procedure.application.ProcedureService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
@@ -77,13 +79,32 @@ public class ProcedureController {
         return service.list(seesAll());
     }
 
-    // Sans transaction : l'IA répond hors transaction, le service ouvre la sienne pour écrire.
+    /**
+     * Le modèle local rend la procédure (201). L'IA rend une tâche de fond (202) dont
+     * l'état se lit à {@code /generations/{jobId}} : sa réponse dure plus longtemps que
+     * le délai de l'ingress. Sans transaction : le service ouvre les siennes, courtes.
+     */
     @PostMapping("/generate")
     @RequiresPermission(Permission.DOCUMENT_EDIT)
-    @Operation(summary = "Drafts a procedure with the AI, or from the local template")
-    public ResponseEntity<ProcedureWebDto.View> generate(@RequestBody ProcedureWebDto.GeneratePayload p) {
+    @Operation(summary = "Drafts a procedure from the local template (201), or starts an AI drafting job (202)")
+    public ResponseEntity<Object> generate(@RequestBody ProcedureWebDto.GeneratePayload p) {
+        GenerationOutcome outcome = service.generate(p.toCommand());
+        if (outcome instanceof GenerationOutcome.Started started) {
+            ProcedureWebDto.GenerationView job = ProcedureWebDto.GenerationView.of(started.job());
+            return ResponseEntity.accepted()
+                    .location(URI.create("/api/v1/procedures/generations/" + job.id()))
+                    .body(job);
+        }
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ProcedureWebDto.View.of(service.generate(p.toCommand())));
+                .body(ProcedureWebDto.View.of(((GenerationOutcome.Drafted) outcome).procedure()));
+    }
+
+    // Sans transaction : constater une échéance passée écrit, dans la transaction courte du service.
+    @GetMapping("/generations/{jobId}")
+    @RequiresPermission(Permission.DOCUMENT_EDIT)
+    @Operation(summary = "State of an AI drafting job, for its requester only")
+    public ProcedureWebDto.GenerationView generation(@PathVariable UUID jobId) {
+        return ProcedureWebDto.GenerationView.of(service.generation(jobId));
     }
 
     @GetMapping("/{id}")

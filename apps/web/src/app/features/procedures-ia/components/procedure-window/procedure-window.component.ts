@@ -6,7 +6,7 @@ import { Subject, Subscription } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
 import { safeErrorMessage } from '../../../../core/http/error-message';
-import { ProceduresIaService } from '../../procedures-ia.service';
+import { GenerationWaitExceeded, ProceduresIaService } from '../../procedures-ia.service';
 import {
   CategoryOption,
   GenerateProcedureRequest,
@@ -196,7 +196,9 @@ export class ProcedureWindowComponent implements OnInit, OnDestroy {
     this.error = '';
     this.state = mode === 'AI' ? 'generating' : 'preparing';
     this.genSub?.unsubscribe();
-    this.genSub = this.svc.generate(req).subscribe({
+    // L'IA rédige en arrière-plan : on suit la tâche jusqu'à la procédure. Le modèle local répond tout de suite.
+    const call = mode === 'AI' ? this.svc.draftWithAi(req) : this.svc.generate(req);
+    this.genSub = call.subscribe({
       next: view => {
         this.view = view;
         this.state = 'ready';
@@ -204,7 +206,9 @@ export class ProcedureWindowComponent implements OnInit, OnDestroy {
         this.genSub = null;
       },
       error: err => {
-        this.error = safeErrorMessage(err, $localize`:@@procia.error.unknown:Erreur inconnue.`);
+        this.error = err instanceof GenerationWaitExceeded
+          ? $localize`:@@procia.error.wait-exceeded:La rédaction prend plus de temps que prévu. Si elle aboutit, la procédure apparaîtra dans « Procédures en cours ».`
+          : safeErrorMessage(err, $localize`:@@procia.error.unknown:Erreur inconnue.`);
         this.state = 'error';
         this.busy = false;
         this.genSub = null;
