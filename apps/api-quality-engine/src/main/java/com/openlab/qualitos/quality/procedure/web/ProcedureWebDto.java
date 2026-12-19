@@ -3,7 +3,10 @@ package com.openlab.qualitos.quality.procedure.web;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.openlab.qualitos.quality.procedure.application.ProcedureDto;
 import com.openlab.qualitos.quality.procedure.domain.AiSource;
+import com.openlab.qualitos.quality.procedure.domain.GenerationFailure;
+import com.openlab.qualitos.quality.procedure.domain.GenerationJob;
 import com.openlab.qualitos.quality.procedure.domain.GenerationMode;
+import com.openlab.qualitos.quality.procedure.domain.GenerationStatus;
 import com.openlab.qualitos.quality.procedure.domain.JournalEntry;
 import com.openlab.qualitos.quality.procedure.domain.Procedure;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureCatalog.Option;
@@ -197,6 +200,25 @@ public final class ProcedureWebDto {
                     p.signatories().stream().map(SignatoryView::of).toList(),
                     p.journal().stream().map(JournalView::of).toList(), p.gedDocumentId(), p.gedDocumentCode(),
                     p.lockVersion());
+        }
+    }
+
+    /** Le refus d'une génération en échec, sous la forme d'un problème : type, statut, message. */
+    public record GenerationErrorView(String type, int status, String detail) {
+    }
+
+    /**
+     * L'état d'une génération par l'IA : EN_COURS, TERMINEE avec la procédure créée,
+     * ou ECHEC avec son refus. Les champs sans objet sont absents.
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record GenerationView(UUID id, GenerationStatus status, UUID procedureId, GenerationErrorView error,
+                                 Instant startedAt, Instant finishedAt) {
+        static GenerationView of(GenerationJob j) {
+            GenerationFailure f = j.failure();
+            return new GenerationView(j.id(), j.status(), j.procedureId(),
+                    f == null ? null : new GenerationErrorView(f.type(), f.status(), f.detail()),
+                    j.startedAt(), j.finishedAt());
         }
     }
 

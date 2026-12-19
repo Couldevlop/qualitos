@@ -28787,6 +28787,14 @@ Cordialement,
         <source>Document GED : <x id="code"/></source>
         <target state="translated">文書管理の文書：<x id="code"/></target>
       </trans-unit>
+      <trans-unit id="procia.load.ai-running" datatype="html">
+        <source>Rédaction en cours… Vous pouvez fermer cette fenêtre : la procédure apparaîtra dans « Procédures en cours ».</source>
+        <target state="translated">作成中… このウィンドウを閉じても構いません。手順書は「進行中の手順書」に表示されます。</target>
+      </trans-unit>
+      <trans-unit id="procia.error.wait-exceeded" datatype="html">
+        <source>La rédaction prend plus de temps que prévu. Si elle aboutit, la procédure apparaîtra dans « Procédures en cours ».</source>
+        <target state="translated">作成に予想以上の時間がかかっています。完了すると、手順書は「進行中の手順書」に表示されます。</target>
+      </trans-unit>
       <trans-unit id="procia.sig.frozen" datatype="html">
         <source>Les signataires ne changent plus une fois les signatures demandées : pour les modifier, demandez une modification de la procédure.</source>
         <target state="translated">署名を依頼した後は署名者を変更できません。変更するには、手順書の修正を依頼してください。</target>
