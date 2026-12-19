@@ -16,10 +16,20 @@ from ._allowlist import assert_host_allowed
 from infrastructure.ai_provider_base import AIProviderBase
 
 _DEFAULT_TIMEOUT_S = 30.0
+# Fenêtre de contexte demandée à Ollama (`num_ctx`). Sans elle, Ollama 0.32.3 charge
+# le modèle avec 4 096 jetons et COUPE en silence une invite plus longue (mesuré en
+# préprod avec Lucie-7B : une invite de 19 967 caractères, au plafond du garde IA du
+# moteur (20 000), compte 5 304 jetons ; à 4 096 Ollama n'en lit que 2 051). 8 192
+# couvre cette invite et une procédure rédigée (902 jetons mesurés). Coût : le cache
+# clé/valeur de ce modèle (32 couches, 8 têtes K/V de 128, f16) passe de 512 Mio à
+# 1 Gio. None : la valeur par défaut d'Ollama.
+_DEFAULT_NUM_CTX = 8192
 
 
 class OllamaProvider(AIProviderBase):
     """Calls a local Ollama server (default: llama3.1:8b)."""
+
+    DEFAULT_NUM_CTX = _DEFAULT_NUM_CTX
 
     def __init__(
         self,
@@ -27,8 +37,12 @@ class OllamaProvider(AIProviderBase):
         model: str = "llama3.1:8b",
         timeout_s: float = _DEFAULT_TIMEOUT_S,
         client: httpx.Client | None = None,
+        num_ctx: int | None = _DEFAULT_NUM_CTX,
     ) -> None:
         assert_host_allowed(base_url)
+        if num_ctx is not None and num_ctx < 1:
+            raise ValueError("num_ctx must be positive")
+        self._num_ctx = num_ctx
         self._base_url = base_url.rstrip("/")
         self._model = model
         self._timeout = timeout_s
@@ -39,15 +53,22 @@ class OllamaProvider(AIProviderBase):
 
     def complete(self, request: CompletionRequest) -> CompletionResponse:
         url = f"{self._base_url}/api/generate"
-        payload = {
+        options: dict[str, object] = {
+            "num_predict": request.max_tokens,
+            "temperature": request.temperature,
+        }
+        if self._num_ctx is not None:
+            options["num_ctx"] = self._num_ctx
+        payload: dict[str, object] = {
             "model": self._model,
             "prompt": f"{request.system_prompt}\n\n{request.user_prompt}",
             "stream": False,
-            "options": {
-                "num_predict": request.max_tokens,
-                "temperature": request.temperature,
-            },
+            "options": options,
         }
+        if request.response_format is not None:
+            # "json" ou un schéma JSON : Ollama en tire une grammaire qui contraint la
+            # sortie (noms de clés exacts, bornes minItems/maxItems/enum respectées).
+            payload["format"] = request.response_format
         started = time.monotonic()
         try:
             resp = self._client.post(url, json=payload)

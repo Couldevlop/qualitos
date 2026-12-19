@@ -136,3 +136,57 @@ def test_remote_provider_key_can_come_from_the_environment(monkeypatch):
 
 def test_local_provider_needs_no_key():
     assert OllamaProvider(base_url="http://ollama:11434", model="m").is_configured() is True
+
+
+def _capturing(sent: list, reply: dict) -> httpx.Client:
+    def handler(req: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(req.content.decode()))
+        return httpx.Response(200, json=reply)
+
+    return _client(httpx.MockTransport(handler))
+
+
+_SCHEMA = {"type": "object", "properties": {"titre": {"type": "string"}}, "required": ["titre"]}
+
+
+def test_ollama_forwards_the_response_format_and_the_context_window():
+    sent: list = []
+    p = OllamaProvider(client=_capturing(sent, {"response": "{}", "eval_count": 1}))
+    for fmt in (_SCHEMA, "json"):
+        p.complete(
+            CompletionRequest(
+                system_prompt="s", user_prompt="u", provider=ProviderName.OLLAMA, response_format=fmt
+            )
+        )
+    assert sent[0]["format"] == _SCHEMA
+    assert sent[1]["format"] == "json"
+    assert sent[0]["options"]["num_ctx"] == OllamaProvider.DEFAULT_NUM_CTX == 8192
+
+
+def test_ollama_sends_no_format_unless_asked_and_lets_ollama_pick_its_context():
+    sent: list = []
+    p = OllamaProvider(client=_capturing(sent, {"response": "ok"}), num_ctx=None)
+    p.complete(CompletionRequest(system_prompt="s", user_prompt="u", provider=ProviderName.OLLAMA))
+    assert "format" not in sent[0]
+    assert "num_ctx" not in sent[0]["options"]
+    assert sent[0]["options"]["num_predict"] == 1024
+
+
+def test_ollama_refuses_a_non_positive_context_window():
+    with pytest.raises(ValueError):
+        OllamaProvider(num_ctx=0)
+
+
+def test_remote_providers_ignore_the_response_format():
+    request = CompletionRequest(
+        system_prompt="s", user_prompt="u", provider=ProviderName.MISTRAL, response_format=_SCHEMA
+    )
+    sent: list = []
+    MistralProvider(
+        api_key="k", client=_capturing(sent, {"choices": [{"message": {"content": "x"}}]})
+    ).complete(request)
+    AnthropicProvider(
+        api_key="k", client=_capturing(sent, {"content": [{"type": "text", "text": "x"}]})
+    ).complete(request)
+    assert set(sent[0]) == {"model", "messages", "max_tokens", "temperature"}
+    assert set(sent[1]) == {"model", "system", "messages", "max_tokens", "temperature"}

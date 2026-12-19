@@ -46,3 +46,13 @@ def test_completion_request_max_tokens_bounds():
             provider=ProviderName.OLLAMA,
             max_tokens=20_000,
         )
+
+
+def test_completion_request_response_format_is_json_or_a_schema():
+    base = {"system_prompt": "s", "user_prompt": "hi", "provider": ProviderName.OLLAMA}
+    assert CompletionRequest(**base).response_format is None
+    assert CompletionRequest(**base, response_format="json").response_format == "json"
+    schema = {"type": "object"}
+    assert CompletionRequest(**base, response_format=schema).response_format == schema
+    with pytest.raises(ValueError):
+        CompletionRequest(**base, response_format="xml")

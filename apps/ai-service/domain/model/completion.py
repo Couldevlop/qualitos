@@ -48,9 +48,14 @@ class CompletionRequest:
     provider: ProviderName
     max_tokens: int = 1024
     temperature: float = 0.2
-    response_schema: dict[str, Any] | None = None  # optional structured output
+    # Sortie structurée demandée par l'appelant : "json" (un objet JSON, forme libre)
+    # ou un schéma JSON (objet). Un fournisseur qui ne sait pas la contraindre l'ignore ;
+    # l'appelant valide toujours la réponse lui-même.
+    response_format: str | dict[str, Any] | None = None
 
     def __post_init__(self) -> None:
+        if isinstance(self.response_format, str) and self.response_format != "json":
+            raise ValueError("response_format must be 'json' or a JSON schema object")
         if self.max_tokens < 1 or self.max_tokens > 8192:
             raise ValueError("max_tokens must be 1..8192")
         if not 0.0 <= self.temperature <= 2.0:
