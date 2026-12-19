@@ -15,8 +15,16 @@ use_default_settings:
       - mojeek
       - qwant
       - wikipedia
+# Par défaut, Wikipédia ne rend qu'un encadré (infobox), que l'ai-service ne
+# lit pas : « list » le fait aussi figurer parmi les résultats.
+engines:
+  - name: wikipedia
+    display_type: ["infobox", "list"]
 general:
   instance_name: "QualitOS — recherche interne"
+  # Exigée par le moteur Wikipédia (politique User-Agent de Wikimedia) :
+  # sans elle, le moteur refuse de se charger. Adresse publique du site.
+  contact_url: "mailto:contact@qualitos.fr"
   enable_metrics: false
 search:
   safe_search: 1
