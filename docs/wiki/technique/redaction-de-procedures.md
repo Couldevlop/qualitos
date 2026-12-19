@@ -94,12 +94,18 @@ leurs statuts communs ; dans une tâche en échec, ils reviennent sous le même 
 
 ## Sortie de l'IA et modèle local
 
-La génération appelle `AiGatewayClient.complete(…, ProcedureDraftSchema.DRAFT)` : le
-schéma JSON de la procédure part dans `response_format` de `POST /v1/ai/complete`.
-ai-service le transmet à Ollama en `format` (une grammaire contraint la sortie) ;
-Mistral et Anthropic l'ignorent. `response_format` vaut `"json"` ou un schéma (objet,
-4 000 caractères au plus, 422 au-delà) ; absent, rien ne change pour les autres
-appelants. La réécriture et l'ajout d'une section n'envoient pas de schéma.
+Chaque appel à l'IA du module passe un schéma JSON (`ProcedureAiSchemas`) à
+`AiGatewayClient.complete(…, responseFormat)`, qui l'envoie dans `response_format` de
+`POST /v1/ai/complete`. ai-service le transmet à Ollama en `format` (une grammaire
+contraint la sortie) ; Mistral et Anthropic l'ignorent. `response_format` vaut `"json"`
+ou un schéma (objet, 4 000 caractères au plus, 422 au-delà) ; absent, rien ne change pour
+les autres appelants.
+
+| Appel | Schéma |
+|---|---|
+| Rédaction | `ProcedureAiSchemas.draft(minSteps)` : les clés de `ProcedurePrompts.DRAFT_FORM`, au moins `minSteps` étapes (minimum du niveau de détail : 5, 8 ou 11) et un retour « non » au plus égal à ce minimum |
+| Réécriture d'une section | `ProcedureAiSchemas.section(type)` : titre, type, puis les champs de sa nature |
+| Ajout d'une section | `ProcedureAiSchemas.section(null)` : texte, liste ou tableau (`anyOf`) |
 
 `AiProcedureAdapter` lit les clés sans espaces de bord, casse ni accents (`" références"`
 vaut `references`), ignore les clés inconnues et refuse deux clés qui se confondent. Pour
@@ -107,12 +113,17 @@ une rédaction, il exige objet, domaine, au moins une étape, des lignes à la l
 leur tableau (2 colonnes pour définitions et responsabilités, 4 pour risques, indicateurs
 et enregistrements), des notes de risque entières de 1 à 5, une activité nommée, une
 nature d'étape `action` ou `decision` et un retour « non » entier de 0 au nombre
-d'étapes. Tout écart : 502 `procedure-ai-output`. Une section réécrite ou ajoutée garde
-la lecture de la maquette.
+d'étapes. Il refuse aussi une rédaction qui recopie, à sa place, une valeur d'exemple
+de `DRAFT_FORM` (« paragraphe rédigé » dans `objet`, « deux phrases rédigées » dans
+`etapes.description`…) : valeur entière comparée sans espaces de bord, casse ni accents.
+Tout écart : 502 `procedure-ai-output`, le détail du gabarit recopié nommant la valeur et
+le champ. Une section réécrite ou ajoutée garde la lecture de la maquette.
 
 Fenêtre de contexte Ollama : `OLLAMA_NUM_CTX` (ai-service), 8 192 par défaut, `0` pour
-laisser le défaut d'Ollama (4 096 en 0.32.3, qui coupe en silence une invite de génération
-avec sources). Mesures et limites : ADR 0166, « Génération avec le modèle local ».
+laisser le défaut d'Ollama (4 096 en 0.32.3, qui coupe en silence une invite de
+génération avec sources). Délais en préprod : `OLLAMA_TIMEOUT_S` 600 s (ai-service),
+`AI_READ_TIMEOUT_MS` 620 000 (moteur, pour tous ses appels à l'ai-service). Mesures et
+limites : ADR 0166, « Génération avec le modèle local ».
 
 ## Données
 
@@ -164,5 +175,8 @@ PostgreSQL réel), `ProcedureControllerTest` (web). Front :
 `procedure-window.component.spec.ts`.
 `ProcedureAdaptersTest` rejoue deux réponses réelles de Lucie-7B
 (`src/test/resources/procedure/`, captées en préprod le 2026-12-19) : sans `format`,
-refusée ; avec le schéma, lue jusqu'au brouillon de procédure.
+refusée ; avec le schéma, refusée pour gabarit recopié. Le passage jusqu'au brouillon
+de procédure se vérifie sur le modèle local de la maquette (`LocalProcedureModel`, écrit
+à la main), rendu comme une réponse de l'IA : aucune de ses valeurs n'est prise pour un
+gabarit.
 

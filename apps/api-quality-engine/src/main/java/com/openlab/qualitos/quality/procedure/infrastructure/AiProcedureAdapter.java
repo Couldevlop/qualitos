@@ -9,9 +9,13 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.openlab.qualitos.quality.aigateway.AiGatewayClient;
 import com.openlab.qualitos.quality.procedure.application.ProcedureAiOutputException;
 import com.openlab.qualitos.quality.procedure.application.ProcedureAiPort;
+import com.openlab.qualitos.quality.procedure.application.ProcedurePrompts;
+import com.openlab.qualitos.quality.procedure.domain.SectionType;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -25,9 +29,9 @@ import java.util.regex.Pattern;
  * texte) fait refuser la réponse entière : on ne devine pas ce que le modèle voulait
  * dire.
  *
- * <p>La génération demande à la passerelle une sortie contrainte par le schéma de la
- * procédure ({@link ProcedureDraftSchema}) : un modèle local qui sait la respecter rend
- * les clés exactes. La lecture reste tolérante à la forme d'un nom de clé (espaces de
+ * <p>Chaque appel demande à la passerelle une sortie contrainte par un schéma
+ * ({@link ProcedureAiSchemas}) : un modèle local qui sait la respecter rend les clés
+ * exactes. La lecture reste tolérante à la forme d'un nom de clé (espaces de
  * bord, casse, accents : le modèle écrit « références » pour {@code references}) et
  * ignore les clés inconnues ; deux clés qui se confondent une fois normalisées font
  * refuser la réponse. La rédaction reste stricte sur le fond : objet, domaine et étapes
@@ -36,6 +40,12 @@ import java.util.regex.Pattern;
  * entier entre 0 et le nombre d'étapes. Un autre champ absent vaut vide, comme dans la
  * maquette (un titre vide prend le libellé de la sous-catégorie). Une section réécrite
  * garde la lecture de la maquette pour ses étapes.
+ *
+ * <p>Une rédaction qui recopie une valeur d'exemple de l'invite
+ * ({@link ProcedurePrompts#DRAFT_FORM} : « paragraphe rédigé », « deux phrases
+ * rédigées »…) à la place où l'invite la montre est refusée : ce n'est pas un contenu,
+ * c'est le gabarit. La comparaison porte sur la valeur entière, sans espaces de bord,
+ * casse ni accents, jamais sur un extrait.
  *
  * <p>Les erreurs de la passerelle (indisponible, refus, débit) remontent telles
  * quelles : elles ont leur statut HTTP commun.
@@ -47,6 +57,7 @@ public class AiProcedureAdapter implements ProcedureAiPort {
     static final String UNUSABLE = "Réponse non exploitable.";
     private static final JsonNode EMPTY = JsonNodeFactory.instance.arrayNode();
     private static final Pattern MARKS = Pattern.compile("\\p{M}+");
+    private static final Pattern DIGITS = Pattern.compile("\\d+");
 
     private final AiGatewayClient ai;
     private final ObjectMapper mapper;
@@ -57,8 +68,9 @@ public class AiProcedureAdapter implements ProcedureAiPort {
     }
 
     @Override
-    public Draft draft(String systemPrompt, String userPrompt) {
-        JsonNode o = parse(ai.complete(systemPrompt, userPrompt, DRAFT_TOKENS, ProcedureDraftSchema.DRAFT).text());
+    public Draft draft(String systemPrompt, String userPrompt, int minSteps) {
+        JsonNode o = parse(ai.complete(systemPrompt, userPrompt, DRAFT_TOKENS, ProcedureAiSchemas.draft(minSteps))
+                .text());
         JsonNode t = o.path("tortue");
         if (!t.isMissingNode() && !t.isNull() && !t.isObject()) {
             throw new ProcedureAiOutputException(UNUSABLE);
@@ -74,12 +86,14 @@ public class AiProcedureAdapter implements ProcedureAiPort {
             score(r.get(1));
             score(r.get(2));
         }
+        rejectTemplateEcho(o, "", templateValues());
         return d;
     }
 
     @Override
-    public Section section(String systemPrompt, String userPrompt) {
-        JsonNode o = parse(ai.complete(systemPrompt, userPrompt, SECTION_TOKENS).text());
+    public Section section(String systemPrompt, String userPrompt, SectionType type) {
+        JsonNode o = parse(ai.complete(systemPrompt, userPrompt, SECTION_TOKENS, ProcedureAiSchemas.section(type))
+                .text());
         String declencheur = o.has("declencheur") ? text(o, "declencheur") : text(o, "decl");
         return new Section(text(o, "titre"), text(o, "type"), strings(o, "paras"), strings(o, "items"),
                 strings(o, "cols"), rows(o, "rows", 0), declencheur, steps(o, "steps"), turtle(o));
@@ -130,6 +144,66 @@ public class AiProcedureAdapter implements ProcedureAiPort {
             return out;
         }
         return n;
+    }
+
+    /**
+     * Les valeurs d'exemple de la forme demandée, par place : {@code objet},
+     * {@code definitions#1} (deuxième cellule d'une définition), {@code etapes.description}…
+     * Les valeurs vides, les nombres (« 3 ») et la nature d'étape (« action ») n'en sont
+     * pas : ce sont des valeurs admises.
+     */
+    static Map<String, Map<String, String>> templateValues() {
+        return templateValues(ProcedurePrompts.DRAFT_FORM);
+    }
+
+    static Map<String, Map<String, String>> templateValues(String form) {
+        try {
+            Map<String, Map<String, String>> out = new LinkedHashMap<>();
+            collect(new ObjectMapper().readTree(form), "", out);
+            return out;
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Forme de l'invite illisible", e);
+        }
+    }
+
+    private static void collect(JsonNode n, String path, Map<String, Map<String, String>> out) {
+        walk(n, path, (p, v) -> {
+            if (!v.isBlank() && !DIGITS.matcher(v.strip()).matches() && !p.endsWith(".type")) {
+                out.computeIfAbsent(p, k -> new HashMap<>()).put(key(v), v);
+            }
+        });
+    }
+
+    /** Refuse la première valeur de la réponse égale à une valeur d'exemple de sa place. */
+    private static void rejectTemplateEcho(JsonNode o, String root, Map<String, Map<String, String>> markers) {
+        walk(o, root, (p, v) -> {
+            String hit = markers.getOrDefault(p, Map.of()).get(key(v));
+            if (hit != null) {
+                throw new ProcedureAiOutputException("Réponse non exploitable : le modèle a recopié le gabarit "
+                        + "de l'invite (« " + hit + " », champ " + p + ").");
+            }
+        });
+    }
+
+    /** Chaque texte d'un arbre JSON avec sa place : clés jointes par « . », colonne d'une ligne après « # ». */
+    private static void walk(JsonNode n, String path, java.util.function.BiConsumer<String, String> visit) {
+        if (n.isObject()) {
+            for (Map.Entry<String, JsonNode> e : n.properties()) {
+                walk(e.getValue(), path.isEmpty() ? e.getKey() : path + "." + e.getKey(), visit);
+            }
+        } else if (n.isArray()) {
+            for (JsonNode c : n) {
+                if (c.isArray()) {
+                    for (int i = 0; i < c.size(); i++) {
+                        walk(c.get(i), path + "#" + i, visit);
+                    }
+                } else {
+                    walk(c, path, visit);
+                }
+            }
+        } else if (n.isTextual()) {
+            visit.accept(path, n.asText());
+        }
     }
 
     /** Sans espaces de bord, en minuscules, sans accents : « Références » devient {@code references}. */

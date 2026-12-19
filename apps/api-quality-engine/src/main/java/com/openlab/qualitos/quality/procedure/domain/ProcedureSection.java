@@ -19,7 +19,7 @@ public record ProcedureSection(String id, String titre, SectionType type,
                                String declencheur, List<ProcedureStep> steps, Turtle turtle) {
 
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9_-]{1,40}");
-    static final int MAX_COLS = 12;
+    public static final int MAX_COLS = 12;
     public static final int MAX_STEPS = 40;
 
     public ProcedureSection {

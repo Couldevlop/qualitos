@@ -1,5 +1,7 @@
 package com.openlab.qualitos.quality.procedure.application;
 
+import com.openlab.qualitos.quality.procedure.domain.SectionType;
+
 import java.util.List;
 
 /**
@@ -9,9 +11,20 @@ import java.util.List;
  */
 public interface ProcedureAiPort {
 
-    Draft draft(String systemPrompt, String userPrompt);
+    /**
+     * Une procédure rédigée.
+     *
+     * @param minSteps le moins d'étapes que l'invite demande ; borne la sortie contrainte
+     */
+    Draft draft(String systemPrompt, String userPrompt, int minSteps);
 
-    Section section(String systemPrompt, String userPrompt);
+    /**
+     * Une section rédigée.
+     *
+     * @param type la nature imposée (réécriture d'une section) ; {@code null} pour une
+     *             section ajoutée, texte, liste ou tableau au choix de l'IA
+     */
+    Section section(String systemPrompt, String userPrompt, SectionType type);
 
     /** Le contenu d'une procédure, champ pour champ comme le JSON demandé par la maquette. */
     record Draft(String titre, List<String> objet, List<String> domaine, List<String> references,
