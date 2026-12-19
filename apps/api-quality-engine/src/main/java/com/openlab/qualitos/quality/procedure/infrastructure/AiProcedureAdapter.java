@@ -3,13 +3,19 @@ package com.openlab.qualitos.quality.procedure.infrastructure;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.openlab.qualitos.quality.aigateway.AiGatewayClient;
 import com.openlab.qualitos.quality.procedure.application.ProcedureAiOutputException;
 import com.openlab.qualitos.quality.procedure.application.ProcedureAiPort;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * La rédaction par la passerelle IA (§18.2 #4 ; fournisseur épinglé par client,
@@ -17,7 +23,18 @@ import java.util.List;
  * demandée par l'invite de la maquette, champ pour champ. Un champ de la mauvaise
  * forme (un objet là où l'on attend une liste, une liste là où l'on attend un
  * texte) fait refuser la réponse entière : on ne devine pas ce que le modèle voulait
- * dire. Un champ absent vaut vide, comme dans la maquette.
+ * dire.
+ *
+ * <p>La génération demande à la passerelle une sortie contrainte par le schéma de la
+ * procédure ({@link ProcedureDraftSchema}) : un modèle local qui sait la respecter rend
+ * les clés exactes. La lecture reste tolérante à la forme d'un nom de clé (espaces de
+ * bord, casse, accents : le modèle écrit « références » pour {@code references}) et
+ * ignore les clés inconnues ; deux clés qui se confondent une fois normalisées font
+ * refuser la réponse. Elle reste stricte sur le fond : titre, objet, domaine et étapes
+ * exigés, largeur de chaque ligne de tableau, gravité et probabilité entières de 1 à 5,
+ * nature d'étape {@code action} ou {@code decision}, retour « non » entier, entre 1 et
+ * le nombre d'étapes pour une décision. Un autre champ absent vaut vide, comme dans la
+ * maquette.
  *
  * <p>Les erreurs de la passerelle (indisponible, refus, débit) remontent telles
  * quelles : elles ont leur statut HTTP commun.
@@ -28,6 +45,7 @@ public class AiProcedureAdapter implements ProcedureAiPort {
     static final int SECTION_TOKENS = 3000;
     static final String UNUSABLE = "Réponse non exploitable.";
     private static final JsonNode EMPTY = JsonNodeFactory.instance.arrayNode();
+    private static final Pattern MARKS = Pattern.compile("\\p{M}+");
 
     private final AiGatewayClient ai;
     private final ObjectMapper mapper;
@@ -39,15 +57,23 @@ public class AiProcedureAdapter implements ProcedureAiPort {
 
     @Override
     public Draft draft(String systemPrompt, String userPrompt) {
-        JsonNode o = parse(ai.complete(systemPrompt, userPrompt, DRAFT_TOKENS).text());
+        JsonNode o = parse(ai.complete(systemPrompt, userPrompt, DRAFT_TOKENS, ProcedureDraftSchema.DRAFT).text());
         JsonNode t = o.path("tortue");
         if (!t.isMissingNode() && !t.isNull() && !t.isObject()) {
             throw new ProcedureAiOutputException(UNUSABLE);
         }
-        return new Draft(text(o, "titre"), strings(o, "objet"), strings(o, "domaine"), strings(o, "references"),
-                rows(o, "definitions"), rows(o, "responsabilites"), turtle(t), text(o, "declencheur"),
-                steps(o, "etapes"), rows(o, "risques"), rows(o, "indicateurs"), rows(o, "enregistrements"),
-                strings(o, "documents"), strings(o, "notes"));
+        Draft d = new Draft(text(o, "titre"), strings(o, "objet"), strings(o, "domaine"), strings(o, "references"),
+                rows(o, "definitions", 2), rows(o, "responsabilites", 2), turtle(t), text(o, "declencheur"),
+                steps(o, "etapes"), rows(o, "risques", 4), rows(o, "indicateurs", 4),
+                rows(o, "enregistrements", 4), strings(o, "documents"), strings(o, "notes"));
+        if (d.titre().isBlank() || blank(d.objet()) || blank(d.domaine()) || d.etapes().isEmpty()) {
+            throw new ProcedureAiOutputException(UNUSABLE);
+        }
+        for (List<String> r : d.risques()) {
+            score(r.get(1));
+            score(r.get(2));
+        }
+        return d;
     }
 
     @Override
@@ -55,10 +81,13 @@ public class AiProcedureAdapter implements ProcedureAiPort {
         JsonNode o = parse(ai.complete(systemPrompt, userPrompt, SECTION_TOKENS).text());
         String declencheur = o.has("declencheur") ? text(o, "declencheur") : text(o, "decl");
         return new Section(text(o, "titre"), text(o, "type"), strings(o, "paras"), strings(o, "items"),
-                strings(o, "cols"), rows(o, "rows"), declencheur, steps(o, "steps"), turtle(o));
+                strings(o, "cols"), rows(o, "rows", 0), declencheur, steps(o, "steps"), turtle(o));
     }
 
-    /** Comme {@code parseJ} de la maquette : sans clôtures de code, du premier « { » au dernier « } ». */
+    /**
+     * Comme {@code parseJ} de la maquette : sans clôtures de code, du premier « { » au
+     * dernier « } » ; puis les clés ramenées à leur forme canonique ({@link #key}).
+     */
     JsonNode parse(String raw) {
         String t = raw == null ? "" : raw.replace("```json", "").replace("```", "");
         int a = t.indexOf('{');
@@ -71,10 +100,41 @@ public class AiProcedureAdapter implements ProcedureAiPort {
             if (node == null || !node.isObject()) {
                 throw new ProcedureAiOutputException(UNUSABLE);
             }
-            return node;
+            return normalized(node);
         } catch (JsonProcessingException e) {
             throw new ProcedureAiOutputException(UNUSABLE, e);
         }
+    }
+
+    /**
+     * Les clés de chaque objet, à toute profondeur, sous leur forme canonique. Deux clés
+     * qui se confondent alors (« titre » et « Titre ») font refuser la réponse : on ne
+     * choisit pas entre elles.
+     */
+    private static JsonNode normalized(JsonNode n) {
+        if (n.isObject()) {
+            ObjectNode out = JsonNodeFactory.instance.objectNode();
+            for (Map.Entry<String, JsonNode> e : n.properties()) {
+                String k = key(e.getKey());
+                if (out.has(k)) {
+                    throw new ProcedureAiOutputException(UNUSABLE);
+                }
+                out.set(k, normalized(e.getValue()));
+            }
+            return out;
+        }
+        if (n.isArray()) {
+            ArrayNode out = JsonNodeFactory.instance.arrayNode();
+            n.forEach(c -> out.add(normalized(c)));
+            return out;
+        }
+        return n;
+    }
+
+    /** Sans espaces de bord, en minuscules, sans accents : « Références » devient {@code references}. */
+    static String key(String raw) {
+        String d = Normalizer.normalize(raw.strip(), Normalizer.Form.NFD);
+        return MARKS.matcher(d).replaceAll("").toLowerCase(Locale.ROOT);
     }
 
     private static TurtleContent turtle(JsonNode t) {
@@ -85,6 +145,11 @@ public class AiProcedureAdapter implements ProcedureAiPort {
                 strings(t, "methodes"), strings(t, "competences"));
     }
 
+    /**
+     * Les étapes : une activité nommée, une nature {@code action} ou {@code decision}
+     * (absente : action, comme dans la maquette), un retour « non » entier compris entre
+     * 0 et le nombre d'étapes, au moins 1 pour une décision.
+     */
     private static List<Step> steps(JsonNode o, String field) {
         JsonNode a = array(o, field);
         List<Step> out = new ArrayList<>();
@@ -92,17 +157,36 @@ public class AiProcedureAdapter implements ProcedureAiPort {
             if (!s.isObject()) {
                 throw new ProcedureAiOutputException(UNUSABLE);
             }
-            out.add(new Step(text(s, "activite"), text(s, "responsable"), text(s, "type"), number(s.path("non")),
-                    text(s, "description"), text(s, "entree"), text(s, "sortie"), text(s, "enregistrement")));
+            String activite = text(s, "activite");
+            String type = kind(text(s, "type"));
+            int non = integer(s.path("non"));
+            if (activite.isBlank() || non < 0 || non > a.size() || ("decision".equals(type) && non < 1)) {
+                throw new ProcedureAiOutputException(UNUSABLE);
+            }
+            out.add(new Step(activite, text(s, "responsable"), type, non, text(s, "description"),
+                    text(s, "entree"), text(s, "sortie"), text(s, "enregistrement")));
         }
         return out;
     }
 
-    private static List<List<String>> rows(JsonNode o, String field) {
+    /** La nature d'une étape, sa forme tolérée comme celle d'une clé (« Décision ») ; toute autre valeur est refusée. */
+    private static String kind(String raw) {
+        String k = key(raw);
+        if (k.isEmpty() || "action".equals(k)) {
+            return "action";
+        }
+        if ("decision".equals(k)) {
+            return "decision";
+        }
+        throw new ProcedureAiOutputException(UNUSABLE);
+    }
+
+    /** Les lignes d'un tableau ; {@code width} positif impose leur nombre de cellules. */
+    private static List<List<String>> rows(JsonNode o, String field, int width) {
         JsonNode a = array(o, field);
         List<List<String>> out = new ArrayList<>();
         for (JsonNode r : a) {
-            if (!r.isArray()) {
+            if (!r.isArray() || (width > 0 && r.size() != width)) {
                 throw new ProcedureAiOutputException(UNUSABLE);
             }
             List<String> cells = new ArrayList<>();
@@ -150,18 +234,42 @@ public class AiProcedureAdapter implements ProcedureAiPort {
         throw new ProcedureAiOutputException(UNUSABLE);
     }
 
-    /** {@code +x.non||0} de la maquette : un nombre, ou un texte qui en est un ; sinon 0. */
-    private static int number(JsonNode v) {
-        if (v.isNumber()) {
-            return (int) Math.round(v.asDouble());
+    private static boolean blank(List<String> paragraphs) {
+        return paragraphs.stream().allMatch(String::isBlank);
+    }
+
+    /** Une note de risque : un entier de 1 à 5 (« 3 » comme 3). */
+    private static void score(String cell) {
+        int v;
+        try {
+            v = Integer.parseInt(cell.strip());
+        } catch (NumberFormatException e) {
+            throw new ProcedureAiOutputException(UNUSABLE, e);
+        }
+        if (v < 1 || v > 5) {
+            throw new ProcedureAiOutputException(UNUSABLE);
+        }
+    }
+
+    /**
+     * Le retour « non » d'une étape : absent, 0 ; un entier, ou un texte qui en est un
+     * (« 2 »). Un décimal, un booléen ou un autre texte font refuser la réponse : on ne
+     * devine pas l'étape de retour.
+     */
+    private static int integer(JsonNode v) {
+        if (v.isMissingNode() || v.isNull()) {
+            return 0;
+        }
+        if (v.isIntegralNumber() && v.canConvertToInt()) {
+            return v.intValue();
         }
         if (v.isTextual()) {
             try {
-                return (int) Math.round(Double.parseDouble(v.asText().trim()));
+                return Integer.parseInt(v.asText().strip());
             } catch (NumberFormatException e) {
-                return 0;
+                throw new ProcedureAiOutputException(UNUSABLE, e);
             }
         }
-        return 0;
+        throw new ProcedureAiOutputException(UNUSABLE);
     }
 }

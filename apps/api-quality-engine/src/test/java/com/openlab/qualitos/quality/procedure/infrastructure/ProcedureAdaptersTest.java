@@ -38,6 +38,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -72,30 +73,58 @@ class ProcedureAdaptersTest {
     }
 
     private void answers(String text) {
-        when(gateway.complete(anyString(), anyString(), anyInt()))
-                .thenReturn(new AiCompletionResult(text, "test", 10, 5));
+        AiCompletionResult r = new AiCompletionResult(text, "test", 10, 5);
+        when(gateway.complete(anyString(), anyString(), anyInt())).thenReturn(r);
+        when(gateway.complete(anyString(), anyString(), anyInt(), any())).thenReturn(r);
+    }
+
+    /** Le minimum qu'exige une rédaction : titre, objet, domaine, une étape. */
+    private static final String MINIMAL = "{\"titre\":\"T\",\"objet\":[\"o\"],\"domaine\":[\"d\"],"
+            + "\"etapes\":[{\"activite\":\"A\"}]}";
+
+    private static String fixture(String name) {
+        try (var in = ProcedureAdaptersTest.class.getResourceAsStream("/procedure/" + name)) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    /** Le minimum, avec un champ remplacé par du JSON brut. */
+    private static String minimalWith(String field, String json) {
+        try {
+            ObjectMapper m = new ObjectMapper();
+            com.fasterxml.jackson.databind.node.ObjectNode o =
+                    (com.fasterxml.jackson.databind.node.ObjectNode) m.readTree(MINIMAL);
+            o.set(field, m.readTree(json));
+            return m.writeValueAsString(o);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalArgumentException(e);
+        }
     }
 
     // ---------- IA ----------
 
     @Test
     void a_draft_is_read_from_a_fenced_answer() {
-        answers("Voici :\n```json\n{\"titre\":\"T\",\"objet\":[\"o\"],\"tortue\":{\"entrees\":[\"e\"]},"
+        answers("Voici :\n```json\n{\"titre\":\"T\",\"objet\":[\"o\"],\"domaine\":[\"d\"],\"tortue\":{\"entrees\":[\"e\"]},"
                 + "\"declencheur\":\"D\",\"etapes\":[{\"activite\":\"A\",\"responsable\":\"R\",\"type\":\"decision\","
-                + "\"non\":\"2\",\"description\":\"d\"},{\"activite\":\"B\",\"non\":1.6},{\"activite\":\"C\","
-                + "\"non\":\"x\"},{\"activite\":\"E\",\"non\":true}],\"risques\":[[\"r\",3,2,\"m\"]],"
+                + "\"non\":\"2\",\"description\":\"d\"},{\"activite\":\"B\",\"non\":1},{\"activite\":\"C\","
+                + "\"non\":null},{\"activite\":\"E\"}],\"risques\":[[\"r\",3,\"2\",\"m\"]],"
                 + "\"notes\":[\"n\",null],\"documents\":null}\n```");
 
         ProcedureAiPort.Draft d = ai.draft("sys", "user");
 
-        verify(gateway).complete("sys", "user", AiProcedureAdapter.DRAFT_TOKENS);
+        verify(gateway).complete("sys", "user", AiProcedureAdapter.DRAFT_TOKENS, ProcedureDraftSchema.DRAFT);
         assertThat(d.titre()).isEqualTo("T");
         assertThat(d.objet()).containsExactly("o");
-        assertThat(d.domaine()).isEmpty();
+        assertThat(d.domaine()).containsExactly("d");
         assertThat(d.documents()).isEmpty();
         assertThat(d.tortue().entrees()).containsExactly("e");
         assertThat(d.tortue().sorties()).isEmpty();
-        assertThat(d.etapes()).extracting(ProcedureAiPort.Step::non).containsExactly(2, 2, 0, 0);
+        assertThat(d.etapes()).extracting(ProcedureAiPort.Step::non).containsExactly(2, 1, 0, 0);
+        assertThat(d.etapes()).extracting(ProcedureAiPort.Step::type)
+                .containsExactly("decision", "action", "action", "action");
         assertThat(d.etapes().get(1).responsable()).isEmpty();
         assertThat(d.risques()).containsExactly(List.of("r", "3", "2", "m"));
         assertThat(d.notes()).containsExactly("n", "");
@@ -103,7 +132,7 @@ class ProcedureAdaptersTest {
 
     @Test
     void a_draft_without_turtle_has_none() {
-        answers("{\"titre\":\"T\",\"tortue\":null}");
+        answers(minimalWith("tortue", "null"));
         assertThat(ai.draft("s", "u").tortue()).isNull();
     }
 
@@ -119,18 +148,147 @@ class ProcedureAdaptersTest {
 
         answers("{\"declencheur\":\"Prioritaire\",\"decl\":\"Non\"}");
         assertThat(ai.section("s", "u").declencheur()).isEqualTo("Prioritaire");
+
+        answers("{\"Titre\":\"S\",\"type\":\"table\",\"cols\":[\"a\",\"b\",\"c\"],\"rows\":[[\"1\"],[\"1\",\"2\",\"3\"]]}");
+        assertThat(ai.section("s", "u").rows()).hasSize(2);
     }
 
     @Test
     void a_wrongly_shaped_answer_is_refused_whole() {
-        for (String bad : List.of("pas de json", "}{", "{oops}", "[1,2]", "{\"objet\":\"texte\"}",
-                "{\"objet\":[{\"a\":1}]}", "{\"risques\":[\"ligne\"]}", "{\"etapes\":[\"x\"]}",
-                "{\"tortue\":[\"x\"]}", "{\"titre\":{\"a\":1}}")) {
+        for (String bad : List.of("pas de json", "}{", "{oops}", "[1,2]", minimalWith("objet", "\"texte\""),
+                minimalWith("objet", "[{\"a\":1}]"), minimalWith("risques", "[\"ligne\"]"),
+                minimalWith("etapes", "[\"x\"]"), minimalWith("tortue", "[\"x\"]"),
+                minimalWith("titre", "{\"a\":1}"))) {
             answers(bad);
             assertThatThrownBy(() -> ai.draft("s", "u")).as(bad).isInstanceOf(ProcedureAiOutputException.class)
                     .hasMessage(AiProcedureAdapter.UNUSABLE);
         }
         assertThatThrownBy(() -> ai.parse(null)).isInstanceOf(ProcedureAiOutputException.class);
+    }
+
+    /**
+     * Non-régression : la réponse réelle de Lucie-7B (Ollama, préprod, invite de
+     * génération sans {@code format}), telle quelle. Ce n'est pas du JSON
+     * ({@code "durée de conservation":5 ans}) et sa forme est fausse (objets à la place
+     * des paragraphes et des lignes) : elle reste refusée, la tolérance sur les clés n'y
+     * change rien.
+     */
+    @Test
+    void the_real_unconstrained_local_model_answer_is_refused() {
+        answers(fixture("lucie-7b-sans-format.txt"));
+        assertThatThrownBy(() -> ai.draft("s", "u")).isInstanceOf(ProcedureAiOutputException.class)
+                .hasMessage(AiProcedureAdapter.UNUSABLE);
+
+        // Même rendue en JSON valide, sa forme la fait refuser.
+        answers(fixture("lucie-7b-sans-format.txt").replace(":5 ans", ":\"5 ans\"").replace(":3 ans", ":\"3 ans\""));
+        assertThatThrownBy(() -> ai.draft("s", "u")).isInstanceOf(ProcedureAiOutputException.class);
+    }
+
+    /** La réponse réelle de Lucie-7B contrainte par le schéma de la procédure : elle est lue. */
+    @Test
+    void the_real_schema_constrained_local_model_answer_is_read() {
+        answers(fixture("lucie-7b-avec-schema.json"));
+
+        ProcedureAiPort.Draft d = ai.draft("s", "u");
+
+        assertThat(d.titre()).isEqualTo(" Procédure de sélection et évaluation des fournisseurs");
+        assertThat(d.objet()).hasSize(2);
+        assertThat(d.domaine()).hasSize(1);
+        assertThat(d.references()).containsExactly(" ISO 9001");
+        assertThat(d.definitions()).hasSize(6).allSatisfy(r -> assertThat(r).hasSize(2));
+        assertThat(d.responsabilites()).hasSize(4);
+        assertThat(d.tortue().competences()).hasSize(1);
+        assertThat(d.etapes()).hasSize(3).extracting(ProcedureAiPort.Step::type).containsOnly("action");
+        assertThat(d.risques()).hasSize(5);
+        assertThat(d.indicateurs()).hasSize(3);
+        assertThat(d.enregistrements()).hasSize(3);
+        assertThat(d.notes()).containsExactly(" Point à faire confirmer par le releveur");
+    }
+
+    /** Les clés du modèle local, espaces de tête, casse et accents compris, sont lues ; une clé inconnue est ignorée. */
+    @Test
+    void keys_are_read_whatever_their_spacing_case_or_accents() {
+        answers("{\" Titre\":\" Sélection\",\" objet\":[\"o\"],\"DOMAINE \":[\"d\"],\" références\":[\"ISO 9001\"],"
+                + "\" définitions\":[[\"t\",\"d\"]],\" responsabilités\":[[\"f\",\"r\"]],"
+                + "\" tortue\":{\" entrées\":[\"e\"],\" méthodes\":[\"m\"],\" compétences\":[\"c\"]},"
+                + "\" déclencheur\":\"D\",\" torture\":{},\" Étapes\":[{\" activité\":\"A\",\" type\":\" action\"},"
+                + "{\" Activité\":\"B ?\",\" type\":\" Décision\",\" non\":1,\" entrée\":\"x\"}],"
+                + "\" risques\":[[\"r\",\" 4\",\"2\",\"m\"]]}");
+
+        ProcedureAiPort.Draft d = ai.draft("s", "u");
+
+        assertThat(d.titre()).isEqualTo(" Sélection");
+        assertThat(d.domaine()).containsExactly("d");
+        assertThat(d.references()).containsExactly("ISO 9001");
+        assertThat(d.definitions()).containsExactly(List.of("t", "d"));
+        assertThat(d.responsabilites()).containsExactly(List.of("f", "r"));
+        assertThat(d.tortue().entrees()).containsExactly("e");
+        assertThat(d.tortue().methodes()).containsExactly("m");
+        assertThat(d.tortue().competences()).containsExactly("c");
+        assertThat(d.declencheur()).isEqualTo("D");
+        assertThat(d.etapes()).extracting(ProcedureAiPort.Step::type).containsExactly("action", "decision");
+        assertThat(d.etapes().get(1).entree()).isEqualTo("x");
+        assertThat(AiProcedureAdapter.key("  Références ")).isEqualTo("references");
+    }
+
+    @Test
+    void two_keys_that_normalise_alike_are_refused() {
+        for (String bad : List.of("{\"titre\":\"a\",\" titre\":\"b\"}", "{\"x\":{\"Entrée\":\"a\",\"entree\":\"b\"}}")) {
+            answers(bad);
+            assertThatThrownBy(() -> ai.draft("s", "u")).as(bad).isInstanceOf(ProcedureAiOutputException.class);
+        }
+    }
+
+    /** Strict sur le fond : sections exigées, largeur des lignes, notes de risque, nature et retour des étapes. */
+    @Test
+    void the_substance_stays_strict() {
+        List<String> bad = List.of(
+                minimalWith("titre", "\" \""), minimalWith("titre", "null"),
+                minimalWith("objet", "[]"), minimalWith("objet", "[\" \"]"), minimalWith("domaine", "null"),
+                minimalWith("etapes", "[]"),
+                minimalWith("definitions", "[[\"terme\"]]"), minimalWith("responsabilites", "[[\"a\",\"b\",\"c\"]]"),
+                minimalWith("indicateurs", "[[\"i\",\"f\",\"c\"]]"), minimalWith("enregistrements", "[[\"e\"]]"),
+                minimalWith("risques", "[[\"r\",\"0\",\"3\",\"m\"]]"), minimalWith("risques", "[[\"r\",\"3\",6,\"m\"]]"),
+                minimalWith("risques", "[[\"r\",\"élevée\",\"3\",\"m\"]]"), minimalWith("risques", "[[\"r\",\"3\",\"3\"]]"),
+                minimalWith("etapes", "[{\"activite\":\" \"}]"),
+                minimalWith("etapes", "[{\"activite\":\"A\",\"type\":\"boucle\"}]"),
+                minimalWith("etapes", "[{\"activite\":\"A\",\"type\":\"decision\",\"non\":0}]"),
+                minimalWith("etapes", "[{\"activite\":\"A\",\"type\":\"decision\"}]"),
+                minimalWith("etapes", "[{\"activite\":\"A\",\"non\":2}]"),
+                minimalWith("etapes", "[{\"activite\":\"A\",\"non\":-1}]"),
+                minimalWith("etapes", "[{\"activite\":\"A\",\"non\":1.6}]"),
+                minimalWith("etapes", "[{\"activite\":\"A\",\"non\":true}]"),
+                minimalWith("etapes", "[{\"activite\":\"A\",\"non\":\"x\"}]"),
+                minimalWith("etapes", "[{\"activite\":\"A\",\"non\":99999999999}]"));
+        for (String b : bad) {
+            answers(b);
+            assertThatThrownBy(() -> ai.draft("s", "u")).as(b).isInstanceOf(ProcedureAiOutputException.class)
+                    .hasMessage(AiProcedureAdapter.UNUSABLE);
+        }
+        answers(MINIMAL);
+        assertThat(ai.draft("s", "u").etapes()).hasSize(1);
+    }
+
+    /** Le schéma envoyé suit les clés de l'invite, dans leur ordre, et tient sous la borne d'ai-service. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void the_draft_schema_follows_the_prompt_keys() throws Exception {
+        Map<String, Object> s = ProcedureDraftSchema.DRAFT;
+        Map<String, Object> props = (Map<String, Object>) s.get("properties");
+        List<String> keys = List.of("titre", "objet", "domaine", "references", "definitions", "responsabilites",
+                "tortue", "declencheur", "etapes", "risques", "indicateurs", "enregistrements", "documents",
+                "notes");
+        assertThat(props.keySet()).containsExactlyElementsOf(keys);
+        assertThat((List<String>) s.get("required")).containsExactlyElementsOf(keys);
+        for (String k : keys) {
+            assertThat(com.openlab.qualitos.quality.procedure.application.ProcedurePrompts
+                    .generation(com.openlab.qualitos.quality.procedure.domain.ProcedureSamples.criteria(),
+                            List.of(), List.of(), List.of())).contains("\"" + k + "\":");
+        }
+        Map<String, Object> risk = (Map<String, Object>) ((Map<String, Object>) props.get("risques")).get("items");
+        assertThat((List<Object>) risk.get("prefixItems")).hasSize(4);
+        assertThat(((Map<String, Object>) props.get("definitions")).get("minItems")).isEqualTo(4);
+        assertThat(new ObjectMapper().writeValueAsString(s).length()).isLessThan(4000);
     }
 
     private static DocumentDto.VersionResponse version(UUID id, int number) {

@@ -87,6 +87,35 @@ processus ». Elle vérifie le sceau (signature hybride, empreinte recalculée s
 approuvé, ancrage) avant tout dépôt, puis approuve et publie la version et conserve la
 preuve ; le rédacteur peut avoir signé seul. Voir l'ADR 0168.
 
+## Génération avec le modèle local (Ollama)
+
+Mesuré en préprod le 2026-12-19 (Ollama 0.32.3, Lucie-7B-Instruct v1.1 Q4_K_M, CPU),
+invite de génération sans source : sans contrainte de forme, la réponse n'est pas du
+JSON (`"durée de conservation":5 ans`), ses clés commencent par une espace
+(`" titre"`), ses paragraphes et lignes sont des objets ; elle est refusée (502).
+
+- **Sortie contrainte.** La génération transmet le schéma de la procédure
+  (`ProcedureDraftSchema`) dans `response_format` de `/v1/ai/complete` ; l'adaptateur
+  Ollama le passe en `format`, Mistral et Anthropic l'ignorent. Avec ce schéma, la même
+  invite rend un JSON valide aux clés exactes (902 jetons, 176 s) que le moteur lit.
+  Les bornes (`minItems`, `maxItems`, notes de risque de 1 à 5) sont nécessaires :
+  sans elles, le modèle répétait `""` jusqu'à la limite de jetons. `maxLength` n'est
+  posé que sur le titre : Ollama refuse la grammaire dès `maxLength` 2000.
+- **Lecture tolérante sur la forme, stricte sur le fond.** Les clés sont lues sans
+  espaces de bord, casse ni accents ; une clé inconnue est ignorée ; deux clés qui se
+  confondent font refuser la réponse. Sont exigés : titre, objet, domaine, au moins une
+  étape ; la largeur de chaque ligne de tableau ; gravité et probabilité entières de 1 à
+  5 ; une nature d'étape `action` ou `decision` ; un retour « non » entier, de 1 au
+  nombre d'étapes pour une décision. Les autres champs absents valent vide.
+- **Fenêtre de contexte.** Ollama charge le modèle à 4 096 jetons et coupe en silence
+  une invite plus longue : une invite de 19 967 caractères (plafond du garde IA du
+  moteur : 20 000) compte 5 304 jetons, Ollama n'en lisait que 2 051. ai-service demande
+  désormais `num_ctx` = 8 192 (`OLLAMA_NUM_CTX`, `0` pour le défaut d'Ollama).
+- **Ce qui reste à arbitrer.** La qualité du texte rédigé par ce modèle (gabarits de
+  l'invite recopiés, aucune étape de décision dans la réponse mesurée) et le délai :
+  176 s sans source, une invite au plafond ajoutant 176 s de lecture, au-delà
+  d'`OLLAMA_TIMEOUT_S` (240 s en préprod).
+
 ## Alternatives écartées
 
 - **Règles dans le service** : un second appelant les contournerait (§18.3 règle 1).

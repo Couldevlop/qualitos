@@ -20,7 +20,7 @@ public record ProcedureSection(String id, String titre, SectionType type,
 
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9_-]{1,40}");
     static final int MAX_COLS = 12;
-    static final int MAX_STEPS = 40;
+    public static final int MAX_STEPS = 40;
 
     public ProcedureSection {
         if (id == null || !ID.matcher(id).matches()) {
