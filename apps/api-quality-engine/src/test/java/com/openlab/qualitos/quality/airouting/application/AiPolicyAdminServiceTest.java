@@ -1,10 +1,13 @@
 package com.openlab.qualitos.quality.airouting.application;
 
+import com.openlab.qualitos.quality.airouting.InMemoryAiProviderKeyRepository;
 import com.openlab.qualitos.quality.airouting.InMemoryTenantAiPolicyRepository;
+import com.openlab.qualitos.quality.airouting.domain.AiProviderKey;
 import com.openlab.qualitos.quality.airouting.domain.AiProvider;
 import com.openlab.qualitos.quality.airouting.domain.AiProviderNotConfiguredException;
 import com.openlab.qualitos.quality.airouting.domain.InvalidAiProviderException;
 import com.openlab.qualitos.quality.airouting.domain.TenantAiPolicy;
+import com.openlab.qualitos.quality.airouting.infrastructure.SecretCipherAiKeyCipher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -32,6 +35,7 @@ class AiPolicyAdminServiceTest {
     private static final Instant NOW = Instant.parse("2026-10-25T10:00:00Z");
 
     private final InMemoryTenantAiPolicyRepository repository = new InMemoryTenantAiPolicyRepository();
+    private final InMemoryAiProviderKeyRepository keys = new InMemoryAiProviderKeyRepository();
     private final List<String> journal = new ArrayList<>();
     private Optional<AiProviderCatalog.Snapshot> catalog;
     private UUID currentTenant;
@@ -59,7 +63,44 @@ class AiPolicyAdminServiceTest {
             }
         };
         service = new AiPolicyAdminService(repository, () -> catalog, context, audit,
-                Clock.fixed(NOW, ZoneOffset.UTC));
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                new AiProviderKeyResolver(keys, new SecretCipherAiKeyCipher(null)));
+    }
+
+    // ---- clés saisies en console (ADR 0169) ---------------------------------------
+
+    @Test
+    void une_cle_propre_du_client_rend_le_fournisseur_configure_pour_lui_seul() {
+        keys.save(AiProviderKey.forTenant(TENANT, AiProvider.ANTHROPIC, "chiffre", "WXYZ", NOW, ADMIN));
+
+        AiPolicyDto.View mine = service.view();
+        assertThat(mine.providers()).contains(new AiPolicyDto.ProviderOption("anthropic", false, true));
+        assertThat(service.pin(new AiPolicyDto.PinCommand("anthropic")).provider()).isEqualTo("anthropic");
+
+        currentTenant = OTHER;
+        assertThat(service.view().providers()).contains(new AiPolicyDto.ProviderOption("anthropic", false, false));
+        assertThatThrownBy(() -> service.pin(new AiPolicyDto.PinCommand("anthropic")))
+                .isInstanceOf(AiProviderNotConfiguredException.class);
+    }
+
+    @Test
+    void une_cle_de_plateforme_rend_le_fournisseur_configure_pour_tous_les_clients() {
+        keys.save(AiProviderKey.platform(AiProvider.ANTHROPIC, "chiffre", "WXYZ", NOW, ADMIN));
+
+        assertThat(service.pin(new AiPolicyDto.PinCommand("anthropic")).provider()).isEqualTo("anthropic");
+        currentTenant = OTHER;
+        assertThat(service.pin(new AiPolicyDto.PinCommand("anthropic")).provider()).isEqualTo("anthropic");
+    }
+
+    @Test
+    void une_cle_en_base_dit_configure_meme_quand_l_ai_service_ne_repond_pas() {
+        catalog = Optional.empty();
+        keys.save(AiProviderKey.platform(AiProvider.MISTRAL, "chiffre", "WXYZ", NOW, ADMIN));
+
+        AiPolicyDto.View v = service.view();
+        assertThat(v.providers()).contains(
+                new AiPolicyDto.ProviderOption("mistral", false, true),
+                new AiPolicyDto.ProviderOption("anthropic", false, null));
     }
 
     @Test
