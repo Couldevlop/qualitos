@@ -177,6 +177,12 @@ if [ "$EDITION" = saas ]; then
   ensure_secret qualitos-searxng \
     --from-literal=SEARXNG_SECRET="$(gen)$(gen)"
 fi
+# La clé maître qui chiffre au repos les clés de fournisseur d'IA saisies dans
+# les consoles (ADR 0169). Toutes éditions : la console existe partout. Créée UNE
+# fois, jamais régénérée — une clé neuve rendrait indéchiffrables les clés déjà
+# enregistrées, et les appels de ces clients échoueraient sans repli.
+ensure_secret qualitos-api-quality-engine-ai-keys \
+  --from-literal=QUALITOS_AI_KEYS_SECRET_KEY="$(head -c 32 /dev/urandom | base64 | tr -d '\n')"
 # Chez un client : la clé AES-256 qui chiffre, sur leur volume, les clés de
 # signature des reçus d'ancrage (ADR 0161). Même règle : créée une fois, jamais
 # régénérée — une clé neuve rendrait le dossier des clés indéchiffrable.
