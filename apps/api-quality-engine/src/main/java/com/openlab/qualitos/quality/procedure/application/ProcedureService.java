@@ -330,7 +330,7 @@ public class ProcedureService {
         List<GroundingPassage> passages = screened.passages();
         List<WebResult> results = screened.results();
         ProcedureAiPort.Draft draft = ai.draft(ProcedurePrompts.SYSTEM,
-                ProcedurePrompts.generation(criteria, normCodes, passages, results));
+                ProcedurePrompts.generation(criteria, normCodes, passages, results), criteria.detail().minSteps());
         normCodes.forEach(n -> sources.add(new AiSource(SourceKind.NORME, n, n, "")));
         passages.forEach(g -> sources.add(new AiSource(SourceKind.GED, g.documentTitle(), g.documentCode(),
                 g.excerpt())));
@@ -444,7 +444,7 @@ public class ProcedureService {
             throw new ProcedureStateException("Cette section ne se réécrit pas avec l'IA.");
         }
         ProcedureAiPort.Section answer = ai.section(ProcedurePrompts.SYSTEM,
-                ProcedurePrompts.sectionEdit(p.titre(), p.criteria(), current, what));
+                ProcedurePrompts.sectionEdit(p.titre(), p.criteria(), current, what), current.type());
         ProcedureSection rewritten = ProcedureDraftMapper.section(current.id(), answer, current.type());
         p.replaceSection(sectionId, rewritten, what, actors.currentUserName(), clock.instant(),
                 LocalDate.now(clock));
@@ -475,7 +475,7 @@ public class ProcedureService {
         ProcedureSection section;
         if (c.useAi()) {
             ProcedureAiPort.Section answer = ai.section(ProcedurePrompts.SYSTEM,
-                    ProcedurePrompts.sectionAdd(p.titre(), p.criteria(), name, description));
+                    ProcedurePrompts.sectionAdd(p.titre(), p.criteria(), name, description), null);
             section = ProcedureDraftMapper.section(sectionId, answer, null);
         } else {
             section = ProcedureSection.text(sectionId, name, List.of(EMPTY_SECTION_TEXT));

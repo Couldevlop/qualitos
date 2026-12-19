@@ -45,24 +45,32 @@ public final class ProcedureCatalog {
 
     /** Synthétique, standard, détaillé : le nombre d'étapes demandé à l'IA. */
     public enum DetailLevel {
-        SYNTHETIQUE("Synthétique", "5 à 7 étapes"),
-        STANDARD("Standard", "8 à 10 étapes"),
-        DETAILLE("Détaillé", "11 à 14 étapes");
+        SYNTHETIQUE("Synthétique", 5, 7),
+        STANDARD("Standard", 8, 10),
+        DETAILLE("Détaillé", 11, 14);
 
         private final String label;
-        private final String steps;
+        private final int minSteps;
+        private final int maxSteps;
 
-        DetailLevel(String label, String steps) {
+        DetailLevel(String label, int minSteps, int maxSteps) {
             this.label = label;
-            this.steps = steps;
+            this.minSteps = minSteps;
+            this.maxSteps = maxSteps;
         }
 
         public String label() {
             return label;
         }
 
+        /** Le nombre d'étapes tel que l'invite le demande (« 8 à 10 étapes »). */
         public String steps() {
-            return steps;
+            return minSteps + " à " + maxSteps + " étapes";
+        }
+
+        /** Le moins d'étapes demandé à ce niveau. */
+        public int minSteps() {
+            return minSteps;
         }
     }
 
