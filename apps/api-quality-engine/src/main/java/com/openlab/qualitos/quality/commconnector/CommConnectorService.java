@@ -3,6 +3,7 @@ package com.openlab.qualitos.quality.commconnector;
 import com.openlab.qualitos.quality.common.MissingTenantContextException;
 import com.openlab.qualitos.quality.common.TenantContext;
 import com.openlab.qualitos.quality.itsm.ConnectionStatus;
+import com.openlab.qualitos.quality.itsm.ConnectorVaultUnavailableException;
 import com.openlab.qualitos.quality.itsm.SecretCipher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -169,6 +170,11 @@ public class CommConnectorService {
                 dispatch(c, client, msg);
                 markSuccess(c);
                 sent++;
+            } catch (ConnectorVaultUnavailableException ex) {
+                // Notification non bloquante : la cle manque pour toutes les connexions,
+                // aucune n'est penalisee et l'appelant ne recoit pas d'exception.
+                log.warn("Comm notify skipped: connector secret key is not configured");
+                return sent;
             } catch (CommSendException ex) {
                 log.warn("Comm notify failed for connection {} ({}): {}",
                         c.getId(), c.getProvider(), ex.getMessage());
@@ -186,6 +192,9 @@ public class CommConnectorService {
         final String url;
         try {
             url = cipher.decrypt(c.getWebhookUrlCipher());
+        } catch (ConnectorVaultUnavailableException ex) {
+            // Cle absente : 503 a l'appelant, sans compter un echec a la connexion.
+            throw ex;
         } catch (RuntimeException ex) {
             throw new CommSendException("Webhook URL decryption failed");
         }

@@ -348,6 +348,14 @@ qualitos:
     service-url: ${BLOCKCHAIN_SERVICE_URL:http://localhost:8090}
     connect-timeout-ms: ${BLOCKCHAIN_CONNECT_TIMEOUT_MS:5000}
     read-timeout-ms: ${BLOCKCHAIN_READ_TIMEOUT_MS:30000}
+  # Cle qui chiffre au repos les secrets des connecteurs ITSM, ERP, EHR et de
+  # messagerie (ADR 0170). SANS valeur par defaut : absente ou de moins de 32
+  # caracteres, le moteur demarre mais ces connecteurs repondent 503. Engendree
+  # UNE FOIS par deploy.sh et jamais regeneree : une cle neuve rendrait les
+  # secrets deja enregistres illisibles.
+  itsm:
+    crypto:
+      key: ${QUALITOS_ITSM_CRYPTO_KEY:}
   # Stockage binaire S3-compatible (MinIO) des photos de NC (§4.3). OFF par défaut :
   # sans STORAGE_S3_ENABLED=true, l'adaptateur S3 n'est pas créé et les endpoints
   # photos répondent 503. AUCUN secret par défaut en dur (§18.2.3) — endpoint et
