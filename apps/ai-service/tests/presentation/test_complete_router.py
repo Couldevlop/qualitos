@@ -192,7 +192,7 @@ def test_complete_forwards_the_response_format():
     pii, inj, audit = HeuristicPiiFilter(), HeuristicInjectionFilter(), JsonPromptAuditLogger()
 
     class _Only:
-        def complete_text(self):
+        def complete_text(self, credentials=None):
             return CompleteTextUseCase({ProviderName.OLLAMA: provider}, pii, inj, audit)
 
     cr._container = _Only()  # type: ignore[attr-defined]
