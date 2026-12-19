@@ -32,3 +32,12 @@ class AIProvider(ABC):
         its URL alone.
         """
         return True
+
+    def with_api_key(self, api_key: str) -> "AIProvider":
+        """The same adapter, answering with another API key (ADR 0169).
+
+        The key is the one an administrator entered in the console, resolved by
+        the engine for the calling tenant. Only an adapter that uses an API key
+        accepts one: a keyless provider refuses rather than silently ignoring it.
+        """
+        raise ValueError(f"provider {self.name().value} takes no API key")

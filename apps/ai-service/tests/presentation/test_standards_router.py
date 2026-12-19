@@ -92,10 +92,10 @@ def _patch_container(provider: AIProvider | None = None):
     sr = importlib.import_module("presentation.routers.standards_router")
 
     class _Fake:
-        def generate_norm_doc(self):
+        def generate_norm_doc(self, credentials=None):
             return GenerateNormDocUseCase(providers, pii, inj, audit)
 
-        def mock_audit(self):
+        def mock_audit(self, credentials=None):
             return MockAuditUseCase(providers, pii, inj, audit)
 
     sr._container = _Fake()  # type: ignore[attr-defined]
@@ -110,7 +110,7 @@ def _patch_audit_container(provider: AIProvider | None = None):
     sr = importlib.import_module("presentation.routers.standards_router")
 
     class _Fake:
-        def mock_audit(self):
+        def mock_audit(self, credentials=None):
             return MockAuditUseCase(providers, pii, inj, audit)
 
     sr._container = _Fake()  # type: ignore[attr-defined]

@@ -83,13 +83,13 @@ def _patch_container():
     rr = importlib.import_module("presentation.routers.rag_router")
 
     class _Fake:
-        def complete_text(self):
+        def complete_text(self, credentials=None):
             return CompleteTextUseCase(providers, pii, inj, audit)
 
-        def rag_query(self):
+        def rag_query(self, credentials=None):
             return RagQueryUseCase(store, emb, providers, pii, inj, audit)
 
-        def nlq_ask(self):
+        def nlq_ask(self, credentials=None):
             return NlqAskUseCase(providers, validator, executor, pii, inj, audit)
 
         def federated_round(self):
@@ -192,7 +192,7 @@ def test_complete_forwards_the_response_format():
     pii, inj, audit = HeuristicPiiFilter(), HeuristicInjectionFilter(), JsonPromptAuditLogger()
 
     class _Only:
-        def complete_text(self):
+        def complete_text(self, credentials=None):
             return CompleteTextUseCase({ProviderName.OLLAMA: provider}, pii, inj, audit)
 
     cr._container = _Only()  # type: ignore[attr-defined]

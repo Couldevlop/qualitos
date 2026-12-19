@@ -103,6 +103,27 @@ points à retenir :
   dégrade jamais sans que vous le sachiez.
 - Chaque changement de politique est **journalisé** dans un registre chaîné.
 
+**Votre propre clé de fournisseur (ADR 0169).** Sous le choix du fournisseur, la section
+« Clés des fournisseurs externes » permet de saisir votre clé d'API Mistral ou Anthropic.
+
+- Elle **remplace** la clé de la plateforme pour votre organisation : vos demandes partent
+  alors sous votre compte chez le fournisseur. Sans clé propre, celle de la plateforme
+  s'applique.
+- Une clé enregistrée est **chiffrée** et ne vous est **jamais réaffichée** : l'écran montre
+  « Configurée, se termine par … » (ses quatre derniers caractères), la date et l'auteur.
+  Pour la changer, saisissez la nouvelle ; pour revenir à la clé de la plateforme, retirez-la.
+- Enregistrer ou retirer une clé demande votre **code à usage unique**. Après la
+  réauthentification, saisissez de nouveau la clé : elle n'est gardée nulle part dans le
+  navigateur.
+- Chaque enregistrement et chaque retrait est **journalisé**, sans la clé.
+- Un fournisseur pour lequel une clé existe devient **choisissable** dans le choix du
+  fournisseur, même si la plateforme n'en a pas.
+- Si la clé enregistrée devient illisible, les demandes **échouent** : elles ne repartent
+  pas sous la clé de la plateforme.
+- Le **modèle local** n'a pas de clé.
+- Si l'écran annonce que le chiffrement des clés n'est pas en service, l'installation n'a
+  pas de clé maître : rien ne peut s'enregistrer, demandez-la à l'éditeur.
+
 ## Ce qui ne relève pas de vous
 
 Certaines décisions appartiennent à l'éditeur de la plateforme, et l'application vous le refuse

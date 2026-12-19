@@ -200,7 +200,9 @@ services:
     # Troisième Secret : les clés du stockage objet, dérivées du secret MinIO par
     # deploy.sh. Séparé pour la même raison — faire tourner une clé de stockage
     # ne doit pas obliger à toucher aux mots de passe de base.
-    extraSecretRefs: [qualitos-api-quality-engine-ai, qualitos-api-quality-engine-storage, qualitos-api-quality-engine-db, qualitos-api-quality-engine-connectors]
+    # qualitos-api-quality-engine-ai-keys : QUALITOS_AI_KEYS_SECRET_KEY, la cle
+    # maitre des cles de fournisseur d'IA saisies en console (ADR 0169).
+    extraSecretRefs: [qualitos-api-quality-engine-ai, qualitos-api-quality-engine-storage, qualitos-api-quality-engine-db, qualitos-api-quality-engine-ai-keys, qualitos-api-quality-engine-connectors]
   api-iot-hub:
     replicas: 1
     env:

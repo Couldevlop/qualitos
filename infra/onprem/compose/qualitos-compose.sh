@@ -205,6 +205,9 @@ installer() {
   # régénérée, elle rendrait le dossier des clés indéchiffrable : le moteur ne
   # démarrerait plus. Elle se sauvegarde avec ce .env.
   env_keep QUALITOS_CRYPTO_AES_KEY_BASE64 "$(openssl rand -base64 32)"
+  # Clé maître des clés de fournisseur d'IA saisies en console (ADR 0169). Même
+  # règle : régénérée, les clés déjà saisies deviendraient illisibles.
+  env_keep QUALITOS_AI_KEYS_SECRET_KEY "$(openssl rand -base64 32)"
   # Réglages : suivent qualitos.conf à chaque passage.
   env_set QOS_HOST "$QOS_HOST"
   env_set QOS_REGISTRY "$QOS_REGISTRY"

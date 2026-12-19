@@ -225,6 +225,8 @@ services:
       # des clés neuves et plus aucun reçu antérieur ne se vérifierait.
       QUALITOS_CRYPTO_KEY_DIR: /var/lib/qualitos/cles
       QUALITOS_CRYPTO_AES_KEY_BASE64: ${QUALITOS_CRYPTO_AES_KEY_BASE64}
+      # Chiffre au repos les clés de fournisseur d'IA saisies en console (ADR 0169).
+      QUALITOS_AI_KEYS_SECRET_KEY: ${QUALITOS_AI_KEYS_SECRET_KEY}
     volumes:
       - ./license:/etc/qualitos/license:ro
       - cles-ancrage:/var/lib/qualitos/cles

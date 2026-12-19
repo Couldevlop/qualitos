@@ -120,7 +120,7 @@ def _patch(monkeypatch, store: InMemoryVectorStore, provider: _ForbiddenProvider
     rr = importlib.import_module("presentation.routers.rag_router")
 
     class _Fake:
-        def rag_query(self) -> RagQueryUseCase:
+        def rag_query(self, credentials=None) -> RagQueryUseCase:
             return _use_case(store, provider)
 
     monkeypatch.setattr(rr, "_container", _Fake())

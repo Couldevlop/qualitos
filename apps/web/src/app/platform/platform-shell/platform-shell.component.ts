@@ -71,6 +71,12 @@ export class PlatformShellComponent {
       route: '/platform/modules',
       icon: 'widgets',
       hint: $localize`:@@platform.nav.modules.hint:Ce que la plateforme sait livrer`
+    },
+    {
+      label: $localize`:@@platform.nav.ai-keys:Clés d’IA`,
+      route: '/platform/ia',
+      icon: 'key',
+      hint: $localize`:@@platform.nav.ai-keys.hint:Les clés des fournisseurs d’IA externes`
     }
   ];
 

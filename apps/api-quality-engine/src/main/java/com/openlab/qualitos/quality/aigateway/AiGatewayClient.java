@@ -3,7 +3,10 @@ package com.openlab.qualitos.quality.aigateway;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openlab.qualitos.quality.ai.guard.AiCallContext;
 import com.openlab.qualitos.quality.ai.guard.AiGuard;
+import com.openlab.qualitos.quality.airouting.application.AiKeyVaultUnavailableException;
+import com.openlab.qualitos.quality.airouting.application.AiProviderKeyResolver;
 import com.openlab.qualitos.quality.airouting.application.TenantAiPolicyResolver;
+import com.openlab.qualitos.quality.airouting.domain.AiProvider;
 import com.openlab.qualitos.quality.common.MissingTenantContextException;
 import com.openlab.qualitos.quality.common.TenantContext;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,6 +24,7 @@ import org.springframework.web.client.RestClientException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -39,6 +43,12 @@ import java.util.function.Consumer;
  * <p>Souveraineté (ADR 0102) : chaque appel <em>LLM</em> porte le fournisseur auquel le
  * tenant est épinglé. Un tenant sur {@code ollama} ne voit donc jamais ses prompts
  * partir vers un tiers, et l'ai-service ne bascule pas d'un fournisseur à l'autre.
+ *
+ * <p>Clés de fournisseur (ADR 0169) : le même appel porte, en en-tête et jamais dans
+ * le corps, la clé effective du tenant pour chaque fournisseur externe qui pourrait
+ * le servir — la sienne, sinon celle de la plateforme saisie en console. Chaque clé
+ * voyage sous le nom de SON fournisseur ; l'ai-service ne les croit que du client de
+ * service, et retombe sur son environnement quand aucune n'est jointe.
  */
 @Component
 public class AiGatewayClient {
@@ -61,6 +71,7 @@ public class AiGatewayClient {
     private final AuthMode authMode;
     private final AiServiceTokenProvider tokenProvider;
     private final TenantAiPolicyResolver providerResolver;
+    private final AiProviderKeyResolver keyResolver;
 
     public AiGatewayClient(
             @Value("${qualitos.ai.base-url:http://localhost:8085}") String baseUrl,
@@ -69,10 +80,12 @@ public class AiGatewayClient {
             @Value("${qualitos.ai.auth:dev-claims}") String authMode,
             AiGuard guard,
             AiServiceTokenProvider tokenProvider,
-            TenantAiPolicyResolver providerResolver) {
+            TenantAiPolicyResolver providerResolver,
+            AiProviderKeyResolver keyResolver) {
         this.guard = guard;
         this.tokenProvider = tokenProvider;
         this.providerResolver = providerResolver;
+        this.keyResolver = keyResolver;
         String raw = authMode == null ? "" : authMode.trim().toLowerCase();
         this.authMode = switch (raw) {
             case "", "dev-claims" -> AuthMode.DEV_CLAIMS;
@@ -117,7 +130,7 @@ public class AiGatewayClient {
         if (responseFormat != null) {
             body.put("response_format", responseFormat);
         }
-        routeToTenantProvider(body);
+        auth = auth.andThen(routeToTenantProvider(body));
         AiCallContext ctx = new AiCallContext(TenantContext.getTenantId(), "complete",
                 (systemPrompt == null ? 0 : systemPrompt.length())
                         + (userPrompt == null ? 0 : userPrompt.length()));
@@ -170,7 +183,7 @@ public class AiGatewayClient {
         body.put("max_rows", maxRows);
         // Le texte-vers-SQL est produit par un LLM : la question, et le schéma des
         // données du tenant, suivent sa politique comme tout autre prompt.
-        routeToTenantProvider(body);
+        auth = auth.andThen(routeToTenantProvider(body));
         AiCallContext ctx = new AiCallContext(TenantContext.getTenantId(), "nlq",
                 question == null ? 0 : question.length());
         guard.check(ctx);
@@ -567,7 +580,7 @@ public class AiGatewayClient {
         Consumer<HttpHeaders> auth = authHeaders(UUID.fromString(TenantContext.getTenantId()));
         // Copie : le corps reçu appartient à l'appelant, et il peut être immuable.
         Map<String, Object> body = new HashMap<>(request);
-        routeToTenantProvider(body);
+        auth = auth.andThen(routeToTenantProvider(body));
         AiCallContext ctx = new AiCallContext(TenantContext.getTenantId(), "mock-audit",
                 clauseCount);
         guard.check(ctx);
@@ -899,7 +912,7 @@ public class AiGatewayClient {
         Map<String, Object> body = new HashMap<>();
         body.put("question", question);
         body.put("top_k", topK);
-        routeToTenantProvider(body);
+        auth = auth.andThen(routeToTenantProvider(body));
         AiCallContext ctx = new AiCallContext(TenantContext.getTenantId(), "rag-query",
                 question == null ? 0 : question.length());
         guard.check(ctx);
@@ -987,10 +1000,33 @@ public class AiGatewayClient {
      * Sans politique, aucun champ : l'ai-service applique le défaut de la plateforme.
      * Un fournisseur posé par l'appelant est écrasé — la politique du tenant prime.
      * Une erreur de lecture de la politique interrompt l'appel (fail-closed).
+     *
+     * <p>Rend les en-têtes des clés de fournisseur du tenant (ADR 0169) : celle du
+     * fournisseur épinglé seulement, ou, sans politique, celle de chaque fournisseur
+     * externe que l'ai-service pourrait choisir. Une clé enregistrée mais illisible
+     * interrompt l'appel : il ne part pas sous un autre compte que celui choisi.
      */
-    private void routeToTenantProvider(Map<String, Object> body) {
-        providerResolver.providerFor(UUID.fromString(TenantContext.getTenantId()))
-                .ifPresent(p -> body.put("provider", p.wireName()));
+    private Consumer<HttpHeaders> routeToTenantProvider(Map<String, Object> body) {
+        UUID tenantId = UUID.fromString(TenantContext.getTenantId());
+        Optional<AiProvider> pinned = providerResolver.providerFor(tenantId);
+        pinned.ifPresent(p -> body.put("provider", p.wireName()));
+        Map<AiProvider, String> keys;
+        try {
+            keys = keyResolver.keysFor(tenantId, pinned);
+        } catch (AiKeyVaultUnavailableException | IllegalStateException | IllegalArgumentException e) {
+            // Jamais le message d'origine : il pourrait décrire le chiffré.
+            throw new AiGatewayException("Clé de fournisseur d'IA enregistrée mais illisible");
+        }
+        return headers -> keys.forEach((provider, key) -> headers.set(keyHeader(provider), key));
+    }
+
+    /** Le nom d'en-tête sous lequel l'ai-service attend la clé de ce fournisseur. */
+    static String keyHeader(AiProvider provider) {
+        return switch (provider) {
+            case MISTRAL -> "X-Provider-Key-Mistral";
+            case ANTHROPIC -> "X-Provider-Key-Anthropic";
+            case OLLAMA -> throw new IllegalArgumentException("le modèle local n'a pas de clé");
+        };
     }
 
     private String devClaims(UUID tenantId) {

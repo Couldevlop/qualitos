@@ -30,6 +30,7 @@ from application.usecase import (
 )
 from application.usecase.screen_prompts import ScreenPromptsUseCase
 from domain.model.completion import ProviderName
+from domain.model.provider_credentials import ProviderCredentials
 from domain.port.ai_provider import AIProvider
 from domain.port.embedder import Embedder
 from domain.port.federated_client import FederatedClient
@@ -208,22 +209,47 @@ class Container:
         # does not trip /complete for the same reason.
         return ScreenPromptsUseCase(self.injection_filter)
 
-    def complete_text(self) -> CompleteTextUseCase:
+    def providers_for(
+        self, credentials: ProviderCredentials | None = None
+    ) -> dict[ProviderName, AIProvider]:
+        """The providers of ONE request, with the keys the engine passed for it.
+
+        Without credentials, the shared adapters answer with their environment
+        key. With credentials, each keyed provider is swapped for a copy that
+        answers with the console key (ADR 0169) — the shared adapter is never
+        mutated, so a key cannot outlive its request or reach another tenant.
+        """
+        if not credentials:
+            return self.providers
+        scoped = dict(self.providers)
+        for name in credentials.providers():
+            base = self.providers.get(name)
+            key = credentials.key_for(name)
+            if base is not None and key:
+                scoped[name] = base.with_api_key(key)
+        return scoped
+
+    def complete_text(self, credentials: ProviderCredentials | None = None) -> CompleteTextUseCase:
         return CompleteTextUseCase(
-            self.providers, self.pii_filter, self.injection_filter, self.audit_logger
+            self.providers_for(credentials), self.pii_filter, self.injection_filter,
+            self.audit_logger,
         )
 
-    def generate_norm_doc(self) -> GenerateNormDocUseCase:
+    def generate_norm_doc(
+        self, credentials: ProviderCredentials | None = None
+    ) -> GenerateNormDocUseCase:
         # Génération de document normatif multi-sections (Standards Hub §8.8).
         return GenerateNormDocUseCase(
-            self.providers, self.pii_filter, self.injection_filter, self.audit_logger
+            self.providers_for(credentials), self.pii_filter, self.injection_filter,
+            self.audit_logger,
         )
 
-    def mock_audit(self) -> MockAuditUseCase:
+    def mock_audit(self, credentials: ProviderCredentials | None = None) -> MockAuditUseCase:
         # Audit blanc IA (Standards Hub §8.4 onglet 7) : questions ciblées +
         # gap analysis, mêmes garde-fous LLM que la génération de documents.
         return MockAuditUseCase(
-            self.providers, self.pii_filter, self.injection_filter, self.audit_logger
+            self.providers_for(credentials), self.pii_filter, self.injection_filter,
+            self.audit_logger,
         )
 
     def rag_ingest(self) -> RagIngestUseCase:
@@ -231,19 +257,19 @@ class Container:
         # fragment portant son origine et sa licence.
         return RagIngestUseCase(self.vector_store, self.embedder, self.pii_filter)
 
-    def rag_query(self) -> RagQueryUseCase:
+    def rag_query(self, credentials: ProviderCredentials | None = None) -> RagQueryUseCase:
         return RagQueryUseCase(
             self.vector_store,
             self.embedder,
-            self.providers,
+            self.providers_for(credentials),
             self.pii_filter,
             self.injection_filter,
             self.audit_logger,
         )
 
-    def nlq_ask(self) -> NlqAskUseCase:
+    def nlq_ask(self, credentials: ProviderCredentials | None = None) -> NlqAskUseCase:
         return NlqAskUseCase(
-            self.providers,
+            self.providers_for(credentials),
             self.sql_validator,
             self.sql_executor,
             self.pii_filter,

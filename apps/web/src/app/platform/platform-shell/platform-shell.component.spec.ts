@@ -49,7 +49,7 @@ describe('PlatformShellComponent', () => {
     .map(el => el.textContent!.trim());
 
   it('n’affiche que des entrées d’administration de plateforme', () => {
-    expect(liens()).toEqual(['Clients', 'Cabinets', 'Piste d’audit', 'Catalogue des modules']);
+    expect(liens()).toEqual(['Clients', 'Cabinets', 'Piste d’audit', 'Catalogue des modules', 'Clés d’IA']);
   });
 
   it('ne mène vers aucun écran qualité', () => {

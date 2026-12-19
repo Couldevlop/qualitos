@@ -10,6 +10,7 @@ from domain.model.errors import (
     ProviderUnavailableError,
     VectorStoreUnavailableError,
 )
+from domain.model.provider_credentials import ProviderCredentials
 from domain.model.tenant import UserContext
 from domain.port.vector_store import FragmentScope
 from presentation.container import Container
@@ -25,7 +26,7 @@ from presentation.schemas.rag import (
     RagRetrieveRequestSchema,
     RagRetrieveResponseSchema,
 )
-from presentation.security import current_user
+from presentation.security import current_user, provider_credentials
 
 router = APIRouter(prefix="/v1/ai/rag", tags=["rag"])
 _container = Container.build_default()
@@ -39,9 +40,10 @@ _container = Container.build_default()
 def query(
     payload: RagQueryRequestSchema,
     user: UserContext = Depends(current_user),
+    credentials: ProviderCredentials = Depends(provider_credentials),
 ) -> RagQueryResponseSchema:
     try:
-        result = _container.rag_query().execute(
+        result = _container.rag_query(credentials).execute(
             user,
             RagQueryRequest(
                 question=payload.question,

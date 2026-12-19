@@ -23,7 +23,9 @@ _DEFAULT_TIMEOUT_S = 30.0
 class AnthropicProvider(AIProviderBase):
     """Adapter for api.anthropic.com.
 
-    API key read from ANTHROPIC_API_KEY env only â€” never accept it in request bodies.
+    API key: the one entered in the console, resolved by the engine and passed
+    per request on the service-token channel (ADR 0169), else ANTHROPIC_API_KEY.
+    Never accepted from a request body.
     """
 
     def __init__(
@@ -46,6 +48,18 @@ class AnthropicProvider(AIProviderBase):
 
     def is_configured(self) -> bool:
         return bool(self._api_key)
+
+    def with_api_key(self, api_key: str) -> "AnthropicProvider":
+        # Same endpoint, model, timeout and HTTP client: only the key changes.
+        if not api_key:
+            raise ValueError("empty API key")
+        return AnthropicProvider(
+            api_key=api_key,
+            base_url=self._base_url,
+            model=self._model,
+            timeout_s=self._timeout,
+            client=self._client,
+        )
 
     def complete(self, request: CompletionRequest) -> CompletionResponse:
         if not self._api_key:

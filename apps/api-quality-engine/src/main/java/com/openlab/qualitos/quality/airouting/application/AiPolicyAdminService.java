@@ -26,31 +26,40 @@ public class AiPolicyAdminService {
     private final AiRoutingContext context;
     private final AiPolicyAuditPublisher audit;
     private final Clock clock;
+    private final AiProviderKeyResolver keys;
 
+    /**
+     * @param keys les clés saisies dans les consoles (ADR 0169) : un fournisseur dont
+     *             le client a une clé effective en base est configuré pour lui, même
+     *             si l'ai-service n'en a aucune dans son environnement
+     */
     public AiPolicyAdminService(TenantAiPolicyRepository repository, AiProviderCatalog catalog,
-                                AiRoutingContext context, AiPolicyAuditPublisher audit, Clock clock) {
+                                AiRoutingContext context, AiPolicyAuditPublisher audit, Clock clock,
+                                AiProviderKeyResolver keys) {
         this.repository = repository;
         this.catalog = catalog;
         this.context = context;
         this.audit = audit;
         this.clock = clock;
+        this.keys = keys;
     }
 
     public AiPolicyDto.View view() {
         UUID tenant = context.requireTenantId();
-        return render(repository.findByTenantId(tenant), catalog.describe());
+        return render(tenant, repository.findByTenantId(tenant), catalog.describe());
     }
 
     /**
      * Épingle le tenant sur un fournisseur. Refusé si l'ai-service le déclare non
-     * configuré ; accepté s'il ne répond pas, faute de pouvoir le savoir.
+     * configuré et qu'aucune clé saisie en console ne le sert ; accepté s'il ne
+     * répond pas, faute de pouvoir le savoir.
      */
     public AiPolicyDto.View pin(AiPolicyDto.PinCommand command) {
         UUID tenant = context.requireTenantId();
         UUID actor = context.requireActorId();
         AiProvider provider = AiProvider.parse(command.provider());
         Optional<AiProviderCatalog.Snapshot> snapshot = catalog.describe();
-        if (snapshot.map(s -> s.refuses(provider)).orElse(false)) {
+        if (snapshot.map(s -> s.refuses(provider)).orElse(false) && !keys.hasKey(tenant, provider)) {
             throw new AiProviderNotConfiguredException(provider);
         }
         Optional<AiProvider> previous = repository.findByTenantId(tenant).map(TenantAiPolicy::getProvider);
@@ -58,7 +67,7 @@ public class AiPolicyAdminService {
         if (previous.isEmpty() || previous.get() != provider) {
             audit.pinned(tenant, provider, previous, actor);
         }
-        return render(Optional.of(saved), snapshot);
+        return render(tenant, Optional.of(saved), snapshot);
     }
 
     /** Rend le tenant au défaut de la plateforme. Sans politique, ne fait rien. */
@@ -70,17 +79,18 @@ public class AiPolicyAdminService {
             repository.deleteByTenantId(tenant);
             audit.released(tenant, existing.get().getProvider(), actor);
         }
-        return render(Optional.empty(), catalog.describe());
+        return render(tenant, Optional.empty(), catalog.describe());
     }
 
-    private static AiPolicyDto.View render(Optional<TenantAiPolicy> policy,
-                                           Optional<AiProviderCatalog.Snapshot> snapshot) {
+    private AiPolicyDto.View render(UUID tenant, Optional<TenantAiPolicy> policy,
+                                    Optional<AiProviderCatalog.Snapshot> snapshot) {
         Optional<AiProvider> platformDefault = snapshot.flatMap(AiProviderCatalog.Snapshot::platformDefault);
         Optional<AiProvider> pinned = policy.map(TenantAiPolicy::getProvider);
         Optional<AiProvider> effective = pinned.isPresent() ? pinned : platformDefault;
         List<AiPolicyDto.ProviderOption> options = Arrays.stream(AiProvider.values())
                 .map(p -> new AiPolicyDto.ProviderOption(p.wireName(), p.isOnPremise(),
-                        snapshot.map(s -> s.configured().get(p)).orElse(null)))
+                        keys.hasKey(tenant, p) ? Boolean.TRUE
+                                : snapshot.map(s -> s.configured().get(p)).orElse(null)))
                 .toList();
         return new AiPolicyDto.View(
                 pinned.isPresent(),
