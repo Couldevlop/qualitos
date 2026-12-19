@@ -66,6 +66,27 @@ class ItsmControllerTest {
     }
 
     @Test @WithMockUser
+    void create_keyNotConfigured_returns503WithClearMessage() throws Exception {
+        when(service.createConnection(any())).thenThrow(new ConnectorVaultUnavailableException());
+        ItsmDto.CreateConnectionRequest req = new ItsmDto.CreateConnectionRequest(
+                "prod-sn", ItsmProvider.SERVICENOW,
+                "https://x.service-now.com", "admin", "s".repeat(12), null, USER);
+        mockMvc.perform(post("/api/v1/itsm/connections").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(om.writeValueAsString(req)))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.type").value("https://qualitos.io/errors/connector-vault-unavailable"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("QUALITOS_ITSM_CRYPTO_KEY")));
+    }
+
+    @Test @WithMockUser
+    void sync_keyNotConfigured_returns503() throws Exception {
+        when(service.syncConnection(CONN)).thenThrow(new ConnectorVaultUnavailableException());
+        mockMvc.perform(post("/api/v1/itsm/connections/{id}/sync", CONN).with(csrf()))
+                .andExpect(status().isServiceUnavailable());
+    }
+
+    @Test @WithMockUser
     void create_httpBaseUrl_returns400() throws Exception {
         // baseUrl doit commencer par https:// (SSRF + RGPD/sécurité)
         String body = "{\"name\":\"n\",\"provider\":\"SERVICENOW\",\"baseUrl\":\"http://x\","

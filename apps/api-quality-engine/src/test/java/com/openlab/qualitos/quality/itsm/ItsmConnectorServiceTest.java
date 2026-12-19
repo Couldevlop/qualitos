@@ -176,6 +176,18 @@ class ItsmConnectorServiceTest {
     }
 
     @Test
+    void syncConnection_keyNotConfigured_propagatesWithoutCountingFailure() {
+        ItsmConnection c = connection();
+        when(connectionRepo.findById(CONN)).thenReturn(Optional.of(c));
+        when(cipher.decrypt(any())).thenThrow(new ConnectorVaultUnavailableException());
+
+        assertThatThrownBy(() -> service.syncConnection(CONN))
+                .isInstanceOf(ConnectorVaultUnavailableException.class);
+        assertThat(c.getConsecutiveFailures()).isZero();
+        verify(connectionRepo, never()).save(any());
+    }
+
+    @Test
     void syncConnection_providerThrows_recordsFailure() {
         ItsmConnection c = connection();
         when(connectionRepo.findById(CONN)).thenReturn(Optional.of(c));

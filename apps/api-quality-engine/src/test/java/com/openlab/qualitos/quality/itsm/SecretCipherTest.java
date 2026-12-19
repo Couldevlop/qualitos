@@ -8,11 +8,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class SecretCipherTest {
 
+    /** Cles de banc construites, jamais ecrites : rien ici ne ressemble a un secret. */
+    private static final String KEY = "k".repeat(SecretCipher.MIN_KEY_LENGTH + 8);
+    private static final String OTHER_KEY = "j".repeat(SecretCipher.MIN_KEY_LENGTH + 8);
+
     private SecretCipher cipher;
 
     @BeforeEach
     void setup() {
-        cipher = new SecretCipher("unit-test-passphrase-very-long-okay");
+        cipher = new SecretCipher(KEY);
         cipher.init();
     }
 
@@ -60,10 +64,53 @@ class SecretCipherTest {
 
     @Test
     void differentKeys_cannotDecrypt() {
-        SecretCipher other = new SecretCipher("different-passphrase-also-long-yes");
+        SecretCipher other = new SecretCipher(OTHER_KEY);
         other.init();
         String ct = cipher.encrypt("secret");
         assertThatThrownBy(() -> other.decrypt(ct))
                 .isInstanceOf(RuntimeException.class);
+    }
+
+    @Test
+    void withoutKey_encryptAndDecrypt_failExplicitly() {
+        SecretCipher absent = new SecretCipher(null);
+        absent.init();
+        String ct = cipher.encrypt("secret");
+        assertThatThrownBy(() -> absent.encrypt("secret"))
+                .isInstanceOf(ConnectorVaultUnavailableException.class)
+                .hasMessageContaining("QUALITOS_ITSM_CRYPTO_KEY");
+        assertThatThrownBy(() -> absent.decrypt(ct))
+                .isInstanceOf(ConnectorVaultUnavailableException.class);
+    }
+
+    @Test
+    void blankKey_isTreatedAsAbsent() {
+        SecretCipher blank = new SecretCipher(" ".repeat(SecretCipher.MIN_KEY_LENGTH + 4));
+        blank.init();
+        assertThatThrownBy(() -> blank.encrypt("secret"))
+                .isInstanceOf(ConnectorVaultUnavailableException.class);
+    }
+
+    @Test
+    void keyShorterThanMinimum_isRefused() {
+        SecretCipher shortKey = new SecretCipher("k".repeat(SecretCipher.MIN_KEY_LENGTH - 1));
+        shortKey.init();
+        assertThatThrownBy(() -> shortKey.encrypt("secret"))
+                .isInstanceOf(ConnectorVaultUnavailableException.class);
+    }
+
+    @Test
+    void keyOfExactlyMinimumLength_isAccepted() {
+        SecretCipher exact = new SecretCipher("k".repeat(SecretCipher.MIN_KEY_LENGTH));
+        exact.init();
+        assertThat(exact.decrypt(exact.encrypt("secret"))).isEqualTo("secret");
+    }
+
+    @Test
+    void withoutKey_nullValues_stayNull() {
+        SecretCipher absent = new SecretCipher("");
+        absent.init();
+        assertThat(absent.encrypt(null)).isNull();
+        assertThat(absent.decrypt(null)).isNull();
     }
 }

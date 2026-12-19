@@ -3,6 +3,7 @@ package com.openlab.qualitos.quality.ehrconnector;
 import com.openlab.qualitos.quality.common.MissingTenantContextException;
 import com.openlab.qualitos.quality.common.TenantContext;
 import com.openlab.qualitos.quality.itsm.ConnectionStatus;
+import com.openlab.qualitos.quality.itsm.ConnectorVaultUnavailableException;
 import com.openlab.qualitos.quality.itsm.SecretCipher;
 import com.openlab.qualitos.quality.nonconformity.NcCategory;
 import com.openlab.qualitos.quality.nonconformity.NcDto;
@@ -241,6 +242,19 @@ class EhrConnectorServiceTest {
 
         assertThat(report.errorMessage()).contains("decryption");
         assertThat(c.getConsecutiveFailures()).isOne();
+        verify(fhirClient, never()).fetchAdverseResources(any(), any(), any());
+    }
+
+    @Test
+    void sync_keyNotConfigured_propagatesWithoutCountingFailure() {
+        EhrConnection c = connection();
+        when(connectionRepo.findById(CONN)).thenReturn(Optional.of(c));
+        when(cipher.decrypt(any())).thenThrow(new ConnectorVaultUnavailableException());
+
+        assertThatThrownBy(() -> service.sync(CONN))
+                .isInstanceOf(ConnectorVaultUnavailableException.class);
+        assertThat(c.getConsecutiveFailures()).isZero();
+        verify(connectionRepo, never()).save(any());
         verify(fhirClient, never()).fetchAdverseResources(any(), any(), any());
     }
 

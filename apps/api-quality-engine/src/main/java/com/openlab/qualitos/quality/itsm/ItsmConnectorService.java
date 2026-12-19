@@ -148,6 +148,9 @@ public class ItsmConnectorService {
         String secret;
         try {
             secret = cipher.decrypt(c.getCredentialCipher());
+        } catch (ConnectorVaultUnavailableException ex) {
+            // Cle absente : 503 a l'appelant, sans compter un echec a la connexion.
+            throw ex;
         } catch (RuntimeException ex) {
             log.warn("ITSM secret decryption failed for connection {}", c.getId());
             failOnce(c);

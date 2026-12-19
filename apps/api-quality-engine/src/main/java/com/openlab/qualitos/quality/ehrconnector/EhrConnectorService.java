@@ -3,6 +3,7 @@ package com.openlab.qualitos.quality.ehrconnector;
 import com.openlab.qualitos.quality.common.MissingTenantContextException;
 import com.openlab.qualitos.quality.common.TenantContext;
 import com.openlab.qualitos.quality.itsm.ConnectionStatus;
+import com.openlab.qualitos.quality.itsm.ConnectorVaultUnavailableException;
 import com.openlab.qualitos.quality.itsm.SecretCipher;
 import com.openlab.qualitos.quality.nonconformity.NcCategory;
 import com.openlab.qualitos.quality.nonconformity.NcDto;
@@ -142,6 +143,9 @@ public class EhrConnectorService {
         String secret;
         try {
             secret = cipher.decrypt(c.getCredentialCipher());
+        } catch (ConnectorVaultUnavailableException ex) {
+            // Cle absente : 503 a l'appelant, sans compter un echec a la connexion.
+            throw ex;
         } catch (RuntimeException ex) {
             log.warn("EHR secret decryption failed for connection {}", c.getId());
             failOnce(c);

@@ -26,3 +26,10 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: http://localhost:9999/realms/test
+
+# Cle de chiffrement des secrets de connecteurs (ADR 0170) : tiree au hasard a
+# chaque contexte, jamais ecrite, pour qu'aucune valeur ne ressemble a un secret.
+qualitos:
+  itsm:
+    crypto:
+      key: ${random.uuid}${random.uuid}

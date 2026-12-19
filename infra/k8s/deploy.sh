@@ -184,6 +184,12 @@ if [ "$EDITION" = onprem ]; then
   ensure_secret qualitos-api-quality-engine-crypto \
     --from-literal=QUALITOS_CRYPTO_AES_KEY_BASE64="$(head -c 32 /dev/urandom | base64 | tr -d '\n')"
 fi
+# La clé qui chiffre au repos les secrets des connecteurs ITSM, ERP, EHR et de
+# messagerie (ADR 0170). Toutes éditions. Créée UNE fois, jamais régénérée : une
+# clé neuve rendrait illisibles les secrets déjà enregistrés, qu'il faudrait
+# alors ressaisir connecteur par connecteur.
+ensure_secret qualitos-api-quality-engine-connectors \
+  --from-literal=QUALITOS_ITSM_CRYPTO_KEY="$(head -c 32 /dev/urandom | base64 | tr -d '\n')"
 
 say "3/6 Realm Keycloak"
 if kubectl -n "$NS" get configmap qualitos-keycloak-realm >/dev/null 2>&1; then

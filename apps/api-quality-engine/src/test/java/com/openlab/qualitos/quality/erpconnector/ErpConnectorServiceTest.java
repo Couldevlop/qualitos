@@ -2,6 +2,7 @@ package com.openlab.qualitos.quality.erpconnector;
 
 import com.openlab.qualitos.quality.common.MissingTenantContextException;
 import com.openlab.qualitos.quality.common.TenantContext;
+import com.openlab.qualitos.quality.itsm.ConnectorVaultUnavailableException;
 import com.openlab.qualitos.quality.itsm.SecretCipher;
 import com.openlab.qualitos.quality.kpi.KpiDefinition;
 import com.openlab.qualitos.quality.kpi.KpiDefinitionRepository;
@@ -209,6 +210,18 @@ class ErpConnectorServiceTest {
 
         assertThat(r.errorMessage()).contains("decryption");
         assertThat(c.getConsecutiveFailures()).isOne();
+    }
+
+    @Test
+    void sync_keyNotConfigured_propagatesWithoutCountingFailure() {
+        ErpConnection c = connection();
+        when(connectionRepo.findById(CONN)).thenReturn(Optional.of(c));
+        when(cipher.decrypt(any())).thenThrow(new ConnectorVaultUnavailableException());
+
+        assertThatThrownBy(() -> service.sync(CONN))
+                .isInstanceOf(ConnectorVaultUnavailableException.class);
+        assertThat(c.getConsecutiveFailures()).isZero();
+        verify(connectionRepo, never()).save(any());
     }
 
     @Test
