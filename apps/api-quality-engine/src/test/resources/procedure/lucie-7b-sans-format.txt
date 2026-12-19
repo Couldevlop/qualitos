@@ -1,0 +1,68 @@
+{" titre":" Procédure de sélection et évaluation des fournisseurs"," objet":[
+     {" paragraphe rédigé":""},
+     {" paragraphe rédigé":""}
+],
+" domaine":[
+     {" paragraphe rédigé":""},
+     {" paragraphe rédigé":""}
+],
+" références":[],
+" définitions":[
+     {" terme":" Fournisseur", " définition":""},
+     {" terme":" Critères de sélection", " définition":""},
+     {" terme":" Évaluation des fournisseurs", " définition":""},
+     {" terme":" Contrôle qualité", " définition":""}
+],
+" responsabilités":[
+     {" fonction":" Responsable achats", " responsabilités":""},
+     {" fonction":" Pilote responsable achats", " responsabilités":""},
+     {" fonction":" Responsable qualité", " responsabilités":""},
+     {" fonction":" Pilote qualité", " responsabilités":""}
+],
+" torture":{" entrees":[""], " sorties":[""], " ressources":[""], " méthodes":[""], " compétences":[""]},
+" déclencheur":""," étapes":[
+     {
+         " activité":" Sélectionner les fournisseurs potentiels",
+         " responsable":" Responsable achats",
+         " type":" action",
+         " non":0,
+         " description":" Identifier et sélectionner des fournisseurs potentiels répondant aux critères de sélection."
+     },
+     {
+         " activité":" Évaluer la conformité des fournisseurs sélectionnés",
+         " responsable":" Pilote qualité",
+         " type":" action",
+         " non":0,
+         " description":" Évaluer la conformité des fournisseurs sélectionnés par rapport aux critères d' évaluation."
+     },
+     {
+         " activité":" Contrôler les performances des fournisseurs sélectionnés",
+         " responsable":" Responsable achats",
+         " type":" action",
+         " non":0,
+         " description":" Contrôler régulièrement la performance des fournisseurs sélectionnés pour s' assurer de leur conformité aux exigences."
+     },
+     {
+         " activité":" Prendre une décision d' achat",
+         " responsable":" Pilote qualité",
+         " type":" action",
+         " non":0,
+         " description":" Prendre une décision d' achat en fonction des résultats de l' évaluation et du contrôle des performances."
+     }
+],
+" risques":[
+     {" risque":" Risque de non-conformité des fournisseurs", " gravité":5, " probabilité":3},
+     {" risque":" Risque de qualité insuffisante des produits ou services fournis par les fournisseurs", " gravité":4, " probabilité":2}
+],
+" indicateurs":[
+     {" indicateur":" Taux de conformité des fournisseurs sélectionnés", " formule":"% du nombre total de fournisseurs évalués", " cible_indicative":80},
+     {" indicateur":" Temps moyen entre la sélection d' un fournisseur et le début de sa collaboration", " formule":" jours ouvrables", " cible_indicative":30}
+],
+" enregistrements":[
+     {" enregistrement":" Liste des fournisseurs sélectionnés", " responsable":" Responsable achats", " lieu de classement":" Base documentaire du département qualité", " durée de conservation":5 ans},
+     {" enregistrement":" Rapports d' évaluation des fournisseurs", " responsable":" Pilote qualité", " lieu de classement":" Base documentaire du département qualité", " durée de conservation":3 ans}
+],
+" documents":[""]
+," notes":[
+     {" point à faire confirmer par le releveur":""}
+]}

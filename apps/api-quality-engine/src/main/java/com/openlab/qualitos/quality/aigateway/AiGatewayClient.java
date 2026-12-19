@@ -105,8 +105,19 @@ public class AiGatewayClient {
         this.client = RestClient.builder().baseUrl(baseUrl).requestFactory(rf).build();
     }
 
-    @SuppressWarnings("unchecked")
     public AiCompletionResult complete(String systemPrompt, String userPrompt, int maxTokens) {
+        return complete(systemPrompt, userPrompt, maxTokens, null);
+    }
+
+    /**
+     * Comme {@link #complete(String, String, int)}, en demandant une sortie structurée :
+     * {@code "json"} ou un schéma JSON, transmis à ai-service dans {@code response_format}.
+     * Un fournisseur qui ne sait pas contraindre sa sortie l'ignore : l'appelant valide
+     * toujours la réponse. {@code null} : aucune contrainte, comme la forme à trois arguments.
+     */
+    @SuppressWarnings("unchecked")
+    public AiCompletionResult complete(String systemPrompt, String userPrompt, int maxTokens,
+                                       Object responseFormat) {
         if (!TenantContext.hasTenant()) {
             throw new MissingTenantContextException();
         }
@@ -116,6 +127,9 @@ public class AiGatewayClient {
         body.put("user_prompt", userPrompt);
         body.put("max_tokens", maxTokens);
         body.put("temperature", 0.2);
+        if (responseFormat != null) {
+            body.put("response_format", responseFormat);
+        }
         auth = auth.andThen(routeToTenantProvider(body));
         AiCallContext ctx = new AiCallContext(TenantContext.getTenantId(), "complete",
                 (systemPrompt == null ? 0 : systemPrompt.length())

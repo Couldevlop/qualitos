@@ -108,9 +108,9 @@ réutilisé, **dans une instance distincte**, avec sa propre clé maître :
   léger (gardée dans le `.env`). Régénérée, elle rendrait illisibles les clés
   déjà saisies : les appels de ces clients échoueraient (point 1).
 
-Le bean existant des connecteurs n'a pas été réutilisé tel quel : sans
-`qualitos.itsm.crypto.key` posé, il retombe sur une phrase de passe écrite dans
-le dépôt.
+Le bean existant des connecteurs n'a pas été réutilisé tel quel : il a sa propre
+clé maître (`QUALITOS_ITSM_CRYPTO_KEY`, ADR 0170), et une clé par usage évite que
+la fuite ou la rotation de l'une atteigne les secrets chiffrés par l'autre.
 
 ### 3. Stockage : une table, une portée explicite
 

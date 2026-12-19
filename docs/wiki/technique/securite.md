@@ -138,3 +138,14 @@ Aucun secret en clair dans le dépôt (§18.2 point 3). `.gitignore` exclut les 
 `Secret` Kubernetes par nom, matérialisés depuis le coffre. La procédure, y compris la
 rotation et ce qu'il faut faire quand un secret a fuité, est dans
 [`docs/runbooks/secrets-hygiene.md`](../../runbooks/secrets-hygiene.md).
+
+**Secrets des connecteurs (ADR 0170).** Les secrets des connecteurs ITSM, ERP, EHR et de
+messagerie sont chiffrés en AES-256-GCM (`SecretCipher`) sous la clé
+`QUALITOS_ITSM_CRYPTO_KEY`, sans valeur par défaut. Elle vient du secret
+`qualitos-api-quality-engine-connectors`, créé **une fois** par `infra/k8s/deploy.sh` pour
+toutes les éditions ; en mode léger, `qualitos-compose.sh` la garde dans le `.env`.
+Absente ou de moins de 32 caractères, le moteur démarre (avertissement journalisé sans la
+valeur) et les connecteurs répondent 503 `connector-vault-unavailable`.
+- *Pas de rotation* : aucun mécanisme ne rechiffre les secrets sous une clé neuve.
+- *Ne jamais régénérer la clé* : les secrets déjà enregistrés deviendraient illisibles et
+  devraient être ressaisis, connecteur par connecteur.

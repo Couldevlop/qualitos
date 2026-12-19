@@ -8,16 +8,14 @@ import com.openlab.qualitos.quality.itsm.SecretCipher;
  * Le chiffrement AES-256-GCM du moteur ({@link SecretCipher}, celui des secrets
  * de connecteurs) appliqué aux clés de fournisseur d'IA — avec SA clé maître.
  *
- * <p>Pourquoi une instance à part, et non le composant des connecteurs : celui-ci
- * prend, faute de réglage, une phrase de passe écrite dans le dépôt. Une clé d'API
- * chiffrée sous une clé publique n'est pas chiffrée. Ici la clé maître vient de
+ * <p>Pourquoi une instance à part, et non le composant des connecteurs : chacun a
+ * sa clé maître (celle des connecteurs est {@code QUALITOS_ITSM_CRYPTO_KEY}, ADR
+ * 0170), de sorte que la fuite ou la rotation de l'une n'atteint pas les secrets
+ * chiffrés par l'autre. Ici la clé maître vient de
  * {@code qualitos.ai.provider-keys.secret-key} (variable
  * {@code QUALITOS_AI_KEYS_SECRET_KEY}), SANS valeur par défaut ; absente ou trop
  * courte, le coffre refuse d'écrire comme de relire. Rien n'est jamais stocké en
  * clair, et une clé déjà enregistrée ne se lit pas « à peu près ».
- *
- * <p>Une clé maître propre évite aussi qu'une rotation de l'une devienne un
- * incident sur l'autre.
  */
 public class SecretCipherAiKeyCipher implements AiKeyCipher {
 

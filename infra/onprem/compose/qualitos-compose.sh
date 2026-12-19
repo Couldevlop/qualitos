@@ -198,6 +198,9 @@ installer() {
   env_keep QOS_ADMIN_INITIAL_PASSWORD "$(gen)"
   env_keep AI_CLIENT_SECRET ""
   env_keep KEYCLOAK_PROVISIONER_SECRET ""
+  # Clé des secrets de connecteurs (ADR 0170). Régénérée, elle rendrait illisibles
+  # les secrets déjà saisis, à ressaisir un par un. Elle se sauvegarde avec ce .env.
+  env_keep QUALITOS_ITSM_CRYPTO_KEY "$(openssl rand -base64 32)"
   # Clé AES-256 des clés de signature des reçus d'ancrage (ADR 0161). Perdue ou
   # régénérée, elle rendrait le dossier des clés indéchiffrable : le moteur ne
   # démarrerait plus. Elle se sauvegarde avec ce .env.

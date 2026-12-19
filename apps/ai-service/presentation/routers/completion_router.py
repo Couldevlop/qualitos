@@ -46,6 +46,7 @@ def complete(
                 max_tokens=payload.max_tokens,
                 temperature=payload.temperature,
                 reject_on_pii=payload.reject_on_pii,
+                response_format=payload.response_format,
             ),
         )
     except PromptInjectionError as exc:

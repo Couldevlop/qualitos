@@ -218,6 +218,8 @@ services:
       STORAGE_S3_PUBLIC_ENDPOINT: https://${QOS_HOST}
       STORAGE_S3_ACCESS_KEY: qualitos-engine
       STORAGE_S3_SECRET_KEY: ${STORAGE_S3_SECRET_KEY}
+      # Chiffre au repos les secrets des connecteurs (ADR 0170).
+      QUALITOS_ITSM_CRYPTO_KEY: ${QUALITOS_ITSM_CRYPTO_KEY}
       # Les clés qui signent les reçus d'ancrage (ADR 0161), chiffrées sur un
       # volume qui survit aux redémarrages : sans lui, chaque démarrage tirerait
       # des clés neuves et plus aucun reçu antérieur ne se vérifierait.

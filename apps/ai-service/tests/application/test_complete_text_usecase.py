@@ -161,3 +161,26 @@ def test_reject_on_pii_raises(user_context):
                 reject_on_pii=True,
             ),
         )
+
+
+def test_response_format_reaches_the_provider(user_context):
+    provider = FakeProvider()
+    uc = CompleteTextUseCase(
+        providers={ProviderName.OLLAMA: provider},
+        pii_filter=FakePiiFilter(),
+        injection_filter=FakeInjection(),
+        audit_logger=FakeAuditLogger(),
+    )
+    schema = {"type": "object", "properties": {"titre": {"type": "string"}}}
+    uc.execute(
+        user_context,
+        CompleteTextRequest(
+            system_prompt="s", user_prompt="u", provider=ProviderName.OLLAMA, response_format=schema
+        ),
+    )
+    assert provider.last_request.response_format == schema
+    uc.execute(
+        user_context,
+        CompleteTextRequest(system_prompt="s", user_prompt="u", provider=ProviderName.OLLAMA),
+    )
+    assert provider.last_request.response_format is None

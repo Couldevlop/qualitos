@@ -3,6 +3,7 @@ package com.openlab.qualitos.quality.commconnector;
 import com.openlab.qualitos.quality.common.MissingTenantContextException;
 import com.openlab.qualitos.quality.common.TenantContext;
 import com.openlab.qualitos.quality.itsm.ConnectionStatus;
+import com.openlab.qualitos.quality.itsm.ConnectorVaultUnavailableException;
 import com.openlab.qualitos.quality.itsm.SecretCipher;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -247,6 +248,35 @@ class CommConnectorServiceTest {
         assertThat(sent).isZero();
         assertThat(a.getConsecutiveFailures()).isOne();
         verify(slack, never()).send(any(), any(), any()); // never reached send()
+    }
+
+    @Test
+    void notify_keyNotConfigured_skipsWithoutPenalisingConnections() {
+        CommConnection a = conn(CommProvider.SLACK);
+        CommConnection b = conn(CommProvider.SLACK);
+        when(repo.findByTenantIdAndStatus(TENANT, ConnectionStatus.ACTIVE)).thenReturn(List.of(a, b));
+        when(cipher.decrypt(any())).thenThrow(new ConnectorVaultUnavailableException());
+
+        int sent = service.notify(TENANT, ncEvent());
+
+        assertThat(sent).isZero();
+        assertThat(a.getConsecutiveFailures()).isZero();
+        assertThat(b.getConsecutiveFailures()).isZero();
+        verify(cipher, times(1)).decrypt(any());
+        verify(repo, never()).save(any());
+        verify(slack, never()).send(any(), any(), any());
+    }
+
+    @Test
+    void test_keyNotConfigured_propagatesWithoutCountingFailure() {
+        CommConnection c = conn(CommProvider.SLACK);
+        when(repo.findByIdAndTenantId(CONN, TENANT)).thenReturn(Optional.of(c));
+        when(cipher.decrypt(any())).thenThrow(new ConnectorVaultUnavailableException());
+
+        assertThatThrownBy(() -> service.test(CONN))
+                .isInstanceOf(ConnectorVaultUnavailableException.class);
+        assertThat(c.getConsecutiveFailures()).isZero();
+        verify(slack, never()).send(any(), any(), any());
     }
 
     // ---- toMessage mapping ----

@@ -49,4 +49,11 @@ public class ItsmExceptionHandler {
         problem.setProperty("timestamp", Instant.now());
         return problem;
     }
+
+    /** 503 : la cle de chiffrement des secrets de connecteurs manque (ADR 0170). */
+    @ExceptionHandler(ConnectorVaultUnavailableException.class)
+    public ProblemDetail handleConnectorVaultUnavailable(ConnectorVaultUnavailableException ex) {
+        return ProblemDetails.of(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(),
+                "connector-vault-unavailable", "Connector Vault Unavailable");
+    }
 }

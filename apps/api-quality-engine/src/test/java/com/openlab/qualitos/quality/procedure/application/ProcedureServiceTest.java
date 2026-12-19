@@ -203,6 +203,8 @@ class ProcedureServiceTest {
     private final MemoryRepository repository = new MemoryRepository();
     private final List<AuditLine> audits = new ArrayList<>();
     private final List<String> aiCalls = new ArrayList<>();
+    /** Le nombre d'étapes minimal ou la nature de section reçus par l'IA, appel par appel. */
+    private final List<Object> aiShapes = new ArrayList<>();
     private final List<GedPublicationPort.PublishRequest> published = new ArrayList<>();
     private final List<String> sealed = new ArrayList<>();
     private final List<String> sealedWhat = new ArrayList<>();
@@ -228,9 +230,10 @@ class ProcedureServiceTest {
                 null, null, null);
         ProcedureAiPort ai = new ProcedureAiPort() {
             @Override
-            public Draft draft(String system, String user) {
+            public Draft draft(String system, String user, int minSteps) {
                 assertThat(inTransaction).as("l'IA répond hors transaction").isFalse();
                 aiCalls.add(user);
+                aiShapes.add(minSteps);
                 if (draftFailure != null) {
                     throw draftFailure;
                 }
@@ -238,9 +241,10 @@ class ProcedureServiceTest {
             }
 
             @Override
-            public Section section(String system, String user) {
+            public Section section(String system, String user, SectionType type) {
                 assertThat(inTransaction).as("l'IA répond hors transaction").isFalse();
                 aiCalls.add(user);
+                aiShapes.add(type == null ? "libre" : type);
                 return sectionAnswer;
             }
         };
@@ -559,6 +563,8 @@ class ProcedureServiceTest {
             assertThat(s.paras()).containsExactly("Réécrit");
         });
         assertThat(aiCalls.get(1)).contains("Voici la section actuelle (JSON)", "Simplifie");
+        // La rédaction demande le minimum d'étapes du niveau, la réécriture la nature de la section.
+        assertThat(aiShapes).containsExactly(ProcedureSamples.criteria().detail().minSteps(), SectionType.TEXT);
         assertThat(audits).last().satisfies(a -> {
             assertThat(a.action()).isEqualTo("procedure.section.ai-edited");
             assertThat(a.summary()).isEqualTo("PR-QUA-007 v0.1");
@@ -612,6 +618,7 @@ class ProcedureServiceTest {
             assertThat(s.type()).isEqualTo(SectionType.LIST);
         });
         assertThat(aiCalls.get(aiCalls.size() - 1)).contains("Ajoute la section « Contacts »", "Annuaire");
+        assertThat(aiShapes.get(aiShapes.size() - 1)).isEqualTo("libre");
         assertThat(audits).filteredOn(line -> line.action().equals("procedure.section.added")).hasSize(5)
                 .allSatisfy(line -> assertThat(line.summary()).isEqualTo("PR-QUA-007 v0.1"));
 

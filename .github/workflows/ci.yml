@@ -231,7 +231,7 @@ jobs:
           python3 infra/onprem/tests/compose_parity.py /tmp/onprem.yaml infra/onprem/compose/docker-compose.yml
           cd infra/onprem/compose
           touch postgres-init.sh minio-init.sh backup.sh backup-offsite.sh proxy.conf
-          for v in POSTGRES_PASSWORD NLQ_RO_PASSWORD KEYCLOAK_ADMIN_PASSWORD MINIO_ROOT_PASSWORD \
+          for v in POSTGRES_PASSWORD NLQ_RO_PASSWORD KEYCLOAK_ADMIN_PASSWORD MINIO_ROOT_PASSWORD QUALITOS_ITSM_CRYPTO_KEY \
                    STORAGE_S3_SECRET_KEY AI_CLIENT_SECRET KEYCLOAK_PROVISIONER_SECRET QOS_OLLAMA_BASE_URL \
                    QOS_OLLAMA_MODEL QOS_OLLAMA_HOSTNAME QOS_IMG_POSTGRES QOS_IMG_KEYCLOAK QOS_IMG_QDRANT \
                    QOS_IMG_OLLAMA QOS_IMG_MINIO QOS_IMG_MC QOS_IMG_NGINX QUALITOS_CRYPTO_AES_KEY_BASE64 \

@@ -172,3 +172,49 @@ def test_rag_empty_corpus():
         assert r.status_code == 200
         body = r.json()
         assert body["confidence"] < 0.5  # empty corpus → low confidence
+
+
+class _CapturingProvider(_EchoProvider):
+    def __init__(self) -> None:
+        self.formats: list = []
+
+    def complete(self, request: CompletionRequest) -> CompletionResponse:
+        self.formats.append(request.response_format)
+        return super().complete(request)
+
+
+def test_complete_forwards_the_response_format():
+    _patch_container()
+    provider = _CapturingProvider()
+    import importlib
+
+    cr = importlib.import_module("presentation.routers.completion_router")
+    pii, inj, audit = HeuristicPiiFilter(), HeuristicInjectionFilter(), JsonPromptAuditLogger()
+
+    class _Only:
+        def complete_text(self):
+            return CompleteTextUseCase({ProviderName.OLLAMA: provider}, pii, inj, audit)
+
+    cr._container = _Only()  # type: ignore[attr-defined]
+    schema = {"type": "object", "properties": {"titre": {"type": "string"}}}
+    with TestClient(create_app()) as client:
+        for fmt in (schema, "json", None):
+            body = {"user_prompt": "hello world", "provider": "ollama"}
+            if fmt is not None:
+                body["response_format"] = fmt
+            r = client.post("/v1/ai/complete", json=body, headers=_dev_header())
+            assert r.status_code == 200, r.text
+    assert provider.formats == [schema, "json", None]
+
+
+def test_complete_refuses_an_unknown_or_oversized_response_format():
+    _patch_container()
+    huge = {"type": "object", "description": "x" * 4000}
+    with TestClient(create_app()) as client:
+        for fmt in ("xml", 3, huge):
+            r = client.post(
+                "/v1/ai/complete",
+                json={"user_prompt": "hello world", "provider": "ollama", "response_format": fmt},
+                headers=_dev_header(),
+            )
+            assert r.status_code == 422, (fmt if fmt is not huge else "huge", r.text)

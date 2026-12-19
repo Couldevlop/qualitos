@@ -158,6 +158,11 @@ services:
     env:
       DB_URL: jdbc:postgresql://postgres.qualitos-preprod.svc.cluster.local:5432/qualitos_quality
       AI_SERVICE_URL: http://ai-service.qualitos-preprod.svc.cluster.local:8085
+      # Delai de lecture vers l'ai-service, au-dessus d'OLLAMA_TIMEOUT_S (600 s) :
+      # l'ai-service doit abandonner le premier pour que l'engine recoive son
+      # message d'erreur. Mesure sur Lucie-7B CPU : 176 s pour une procedure sans
+      # source, 176 s de plus pour lire une invite au plafond du garde IA.
+      AI_READ_TIMEOUT_MS: "620000"
       CORE_BASE_URL: http://api-core.qualitos-preprod.svc.cluster.local:8081
       WEB_BASE_URL: https://preprod.qualitos.openlabconsulting.com
       # Mode bearer OBLIGATOIRE : l'ai-service valide reellement les jetons ici,
@@ -197,7 +202,7 @@ services:
     # ne doit pas obliger à toucher aux mots de passe de base.
     # qualitos-api-quality-engine-ai-keys : QUALITOS_AI_KEYS_SECRET_KEY, la cle
     # maitre des cles de fournisseur d'IA saisies en console (ADR 0169).
-    extraSecretRefs: [qualitos-api-quality-engine-ai, qualitos-api-quality-engine-storage, qualitos-api-quality-engine-db, qualitos-api-quality-engine-ai-keys]
+    extraSecretRefs: [qualitos-api-quality-engine-ai, qualitos-api-quality-engine-storage, qualitos-api-quality-engine-db, qualitos-api-quality-engine-ai-keys, qualitos-api-quality-engine-connectors]
   api-iot-hub:
     replicas: 1
     env:
@@ -216,10 +221,11 @@ services:
       # souverain (OpenLLM-France), coherent avec l'exigence de souverainete.
       OLLAMA_MODEL: hf.co/OpenLLM-France/Lucie-7B-Instruct-v1.1-gguf:Q4_K_M
       # Le modele tourne sur CPU : la latence se compte en dizaines de
-      # secondes. Le delai doit rester INFERIEUR au read-timeout de l'engine
-      # (260 s), sinon l'engine coupe avant l'ai-service et l'on perd le
-      # message d'erreur utile.
-      OLLAMA_TIMEOUT_S: "240"
+      # secondes (une procedure redigee : 176 s sans source, et 176 s de lecture
+      # en plus pour une invite au plafond, mesure 2026-12-19). Le delai doit rester INFERIEUR
+      # au read-timeout de l'engine (AI_READ_TIMEOUT_MS, 620 s), sinon l'engine
+      # coupe avant l'ai-service et l'on perd le message d'erreur utile.
+      OLLAMA_TIMEOUT_S: "600"
       # Fournisseur par defaut EXPLICITE. La valeur retombait deja sur ollama
       # faute de reglage, mais un defaut implicite se deplace sans qu'on le
       # voie : le poser ici garantit que les cinq capacites LLM — assistant,

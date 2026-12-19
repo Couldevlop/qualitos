@@ -1,0 +1,35 @@
+{"titre":" Procédure de sélection et évaluation des fournisseurs","objet":[
+     " Paragraphe rédigé",
+     " Domaine : Sélection et évaluation des fournisseurs, Industrie, Responsable achats, ISO 9001, Niveau de détail Standard ( 6 à 8 étapes)"],"domaine":[
+     " Paragraphe rédigé"],"references":[" ISO 9001"],"definitions":[
+         [" Termes", " Définition"],
+         [" Responsabilités", " Fonction et responsabilité"],
+         [" Risques", " Risque"],
+         [" Indicateurs", " Cible indicative, fréquence"],
+         [" Enregistrements", " Lieu de classement, durée de conservation"],
+         [" Documents", " Hypothèses à confirmer par le releveur"]],"responsabilites":[
+     [" Fonction", " Responsabilités"],
+     [" Pilote achats", " Responsable achats"],
+     [" Responsables des étapes", " Responsabilité pour chaque étape"],
+     [" Responsables de l' enregistrement", " Responsabilité du lieu de classement et de la durée de conservation"]],"tortue":{"entrees":[
+         " Paragraphe rédigé"],"sorties":[
+         " Paragraphe rédigé"],"ressources":[
+         " Paragraphe rédigé"],"methodes":[
+         " Paragraphe rédigé"],"competences":[
+         " Paragraphe rédigé"]},"declencheur":" Aucun","etapes":[
+     {"activite":" Sélection des fournisseurs", "responsable":" Pilote achats, Responsables des étapes", "type": "action", "non": 0, "description": " Deux phrases rédigées", "entree": " Sélection des fournisseurs", "sortie": " Enregistrement des fournisseurs sélectionnés", "enregistrement": " Enregistrer les fournisseurs sélectionnés"},
+     {"activite":" Évaluation des fournisseurs", "responsable":" Responsables des étapes", "type": "action", "non": 0, "description": " Deux phrases rédigées", "entree": " Évaluation des fournisseurs", "sortie": " Enregistrement de l' évaluation des fournisseurs", "enregistrement": " Enregistrer l' évaluation des fournisseurs"},
+     {"activite":" Sélection finale", "responsable":" Pilote achats, Responsables des étapes", "type": "action", "non": 0, "description": " Deux phrases rédigées", "entree": " Sélection finale", "sortie": " Enregistrement de la sélection finale", "enregistrement": " Enregistrer la sélection finale"}],"risques":[
+     [" Risque : Maîtrise des fournisseurs", "3", "3", " 1"],
+     [" Risque : Qualité des produits ou services", "2", "2", " 4"],
+     [" Risque : Coûts élevés", "1", "1", " 5"],
+     [" Risque : Délais de livraison non respectés", "3", "3", " 2"],
+     [" Risque : Rupture de contrat avec un fournisseur", "2", "2", " 4"]],"indicateurs":[
+     [" Indicateur : Taux de satisfaction des fournisseurs", " Cible indicative, fréquence : annuelle", " 100%", " 1"],
+     [" Indicateur : Coût total d' achat par rapport au budget", " Cible indicative, fréquence : mensuelle", " 80%", " 2"],
+     [" Indicateur : Délais de livraison respectés", " Cible indicative, fréquence : trimestrielle", " 95%", " 3"]],"enregistrements":[
+     [" Enregistrement : Fournisseurs sélectionnés", " Responsable du lieu de classement et de la durée de conservation", " 1 an", " 2"],
+     [" Enregistrement : Évaluation des fournisseurs", " Responsables des étapes", " 6 mois", " 3"],
+     [" Enregistrement : Sélection finale", " Pilote achats, Responsables des étapes", " 1 an", " 4"]],"documents":[
+         " Hypothèses à confirmer par le releveur"],
+         "notes":[" Point à faire confirmer par le releveur"]}

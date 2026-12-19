@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
+from typing import Any
 
 from domain.model.completion import (
     CompletionRequest,
@@ -39,6 +40,7 @@ class CompleteTextRequest:
     max_tokens: int = 1024
     temperature: float = 0.2
     reject_on_pii: bool = False  # if True, throws instead of redacting input
+    response_format: str | dict[str, Any] | None = None  # "json" or a JSON schema
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,6 +95,7 @@ class CompleteTextUseCase:
             provider=req.provider,
             max_tokens=req.max_tokens,
             temperature=req.temperature,
+            response_format=req.response_format,
         )
 
         # 4) Completion + 5) output PII scrub.

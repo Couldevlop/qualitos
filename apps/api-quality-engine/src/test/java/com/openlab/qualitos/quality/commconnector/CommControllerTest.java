@@ -3,6 +3,7 @@ package com.openlab.qualitos.quality.commconnector;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.openlab.qualitos.quality.itsm.ConnectorVaultUnavailableException;
 import com.openlab.qualitos.quality.itsm.ConnectionStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -64,6 +65,15 @@ class CommControllerTest {
                 .andExpect(jsonPath("$.id").value(CONN.toString()))
                 // la réponse ne doit jamais exposer l'URL webhook
                 .andExpect(jsonPath("$.webhookUrl").doesNotExist());
+    }
+
+    /** Le gestionnaire du module itsm couvre aussi les autres connecteurs (portee globale). */
+    @Test @WithMockUser
+    void testConnection_keyNotConfigured_returns503() throws Exception {
+        when(service.test(CONN)).thenThrow(new ConnectorVaultUnavailableException());
+        mockMvc.perform(post("/api/v1/comm/connections/{id}/test", CONN).with(csrf()))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.type").value("https://qualitos.io/errors/connector-vault-unavailable"));
     }
 
     @Test @WithMockUser

@@ -112,6 +112,21 @@ class AiGatewayProviderRoutingTest {
     }
 
     @Test
+    void la_sortie_structuree_demandee_part_avec_la_completion_et_seulement_si_demandee() {
+        pin(TENANT, AiProvider.OLLAMA);
+        AiGatewayClient c = client(new TenantAiPolicyResolver(policies));
+
+        c.complete("s", "u", 10, Map.of("type", "object"));
+        c.complete("s", "u", 10, "json");
+        c.complete("s", "u", 10);
+
+        assertThat(bodies.get(0)).contains("\"response_format\":{\"type\":\"object\"}")
+                .contains("\"provider\":\"ollama\"");
+        assertThat(bodies.get(1)).contains("\"response_format\":\"json\"");
+        assertThat(bodies.get(2)).doesNotContain("response_format");
+    }
+
+    @Test
     void les_calculs_purs_ne_portent_jamais_de_fournisseur() {
         pin(TENANT, AiProvider.OLLAMA);
 

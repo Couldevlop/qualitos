@@ -67,6 +67,19 @@ from infrastructure.vector.ollama_embedder import OllamaEmbedder
 from infrastructure.websearch import SearxngWebSearch, UnconfiguredWebSearch
 
 
+def _ollama_num_ctx() -> int | None:
+    """Fenêtre de contexte Ollama (``OLLAMA_NUM_CTX``) : vide, la valeur de l'adaptateur.
+
+    ``0`` laisse Ollama choisir (son défaut, 4 096 jetons en 0.32.3) ; un autre entier
+    est transmis tel quel dans ``options.num_ctx``.
+    """
+    raw = (os.environ.get("OLLAMA_NUM_CTX") or "").strip()
+    if not raw:
+        return OllamaProvider.DEFAULT_NUM_CTX
+    value = int(raw)
+    return None if value == 0 else value
+
+
 def build_embedder() -> Embedder:
     """Choisit l'adaptateur d'embeddings du RAG (ADR 0049).
 
@@ -138,6 +151,7 @@ class Container:
                 model=os.environ.get("OLLAMA_MODEL", "llama3.1:8b"),
                 # Timeout large : l'inférence CPU + chargement à froid du modèle dépasse 30 s.
                 timeout_s=float(os.environ.get("OLLAMA_TIMEOUT_S", "120")),
+                num_ctx=_ollama_num_ctx(),
             ),
             # Modèle Anthropic configurable par env (symétrie avec Ollama/Mistral) ;
             # la clé ANTHROPIC_API_KEY est lue par le provider lui-même (§18.2 #3).
