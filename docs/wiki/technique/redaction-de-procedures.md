@@ -69,12 +69,13 @@ Mistral et Anthropic l'ignorent. `response_format` vaut `"json"` ou un schéma (
 appelants. La réécriture et l'ajout d'une section n'envoient pas de schéma.
 
 `AiProcedureAdapter` lit les clés sans espaces de bord, casse ni accents (`" références"`
-vaut `references`), ignore les clés inconnues, refuse deux clés qui se confondent, et
-exige titre, objet, domaine, au moins une étape, des lignes à la largeur de leur tableau
-(2 colonnes pour définitions et responsabilités, 4 pour risques, indicateurs et
-enregistrements), des notes de risque entières de 1 à 5, une nature d'étape `action` ou
-`decision` et un retour « non » entier (1 au nombre d'étapes pour une décision). Tout
-écart : 502 `procedure-ai-output`.
+vaut `references`), ignore les clés inconnues et refuse deux clés qui se confondent. Pour
+une rédaction, il exige objet, domaine, au moins une étape, des lignes à la largeur de
+leur tableau (2 colonnes pour définitions et responsabilités, 4 pour risques, indicateurs
+et enregistrements), des notes de risque entières de 1 à 5, une activité nommée, une
+nature d'étape `action` ou `decision` et un retour « non » entier de 0 au nombre
+d'étapes. Tout écart : 502 `procedure-ai-output`. Une section réécrite ou ajoutée garde
+la lecture de la maquette.
 
 Fenêtre de contexte Ollama : `OLLAMA_NUM_CTX` (ai-service), 8 192 par défaut, `0` pour
 laisser le défaut d'Ollama (4 096 en 0.32.3, qui coupe en silence une invite de génération
@@ -120,4 +121,5 @@ porte le code et la version, jamais le contenu ni un nom.
 (application), `ProcedureAdaptersTest`, `ProcedureRepositoryOnPostgresTest` et les bancs
 `render/`, `grounding/`, `websearch/` (infrastructure), `ProcedureControllerTest` (web).
 `ProcedureAdaptersTest` rejoue deux réponses réelles de Lucie-7B
-(`src/test/resources/procedure/`) : sans `format`, refusée ; avec le schéma, lue.
+(`src/test/resources/procedure/`, captées en préprod le 2026-12-19) : sans `format`,
+refusée ; avec le schéma, lue jusqu'au brouillon de procédure.

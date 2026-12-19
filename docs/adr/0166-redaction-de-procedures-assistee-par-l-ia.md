@@ -103,14 +103,18 @@ JSON (`"durée de conservation":5 ans`), ses clés commencent par une espace
   posé que sur le titre : Ollama refuse la grammaire dès `maxLength` 2000.
 - **Lecture tolérante sur la forme, stricte sur le fond.** Les clés sont lues sans
   espaces de bord, casse ni accents ; une clé inconnue est ignorée ; deux clés qui se
-  confondent font refuser la réponse. Sont exigés : titre, objet, domaine, au moins une
-  étape ; la largeur de chaque ligne de tableau ; gravité et probabilité entières de 1 à
-  5 ; une nature d'étape `action` ou `decision` ; un retour « non » entier, de 1 au
-  nombre d'étapes pour une décision. Les autres champs absents valent vide.
+  confondent font refuser la réponse. La rédaction exige, quel que soit le fournisseur :
+  objet, domaine, au moins une étape ; la largeur de chaque ligne de tableau ; gravité
+  et probabilité entières de 1 à 5 ; une activité nommée, une nature d'étape `action`
+  ou `decision` et un retour « non » entier de 0 au nombre d'étapes. Les autres champs
+  absents valent vide (un titre vide prend le libellé de la sous-catégorie). La
+  réécriture et l'ajout d'une section gardent la lecture de la maquette.
 - **Fenêtre de contexte.** Ollama charge le modèle à 4 096 jetons et coupe en silence
   une invite plus longue : une invite de 19 967 caractères (plafond du garde IA du
   moteur : 20 000) compte 5 304 jetons, Ollama n'en lisait que 2 051. ai-service demande
-  désormais `num_ctx` = 8 192 (`OLLAMA_NUM_CTX`, `0` pour le défaut d'Ollama).
+  désormais `num_ctx` = 8 192 (`OLLAMA_NUM_CTX`, `0` pour le défaut d'Ollama). Le cache
+  clé/valeur passe de 512 Mio à 1 Gio (calculé d'après les métadonnées du modèle, non
+  mesuré).
 - **Ce qui reste à arbitrer.** La qualité du texte rédigé par ce modèle (gabarits de
   l'invite recopiés, aucune étape de décision dans la réponse mesurée) et le délai :
   176 s sans source, une invite au plafond ajoutant 176 s de lecture, au-delà

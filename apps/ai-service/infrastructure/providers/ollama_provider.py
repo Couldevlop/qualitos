@@ -22,7 +22,7 @@ _DEFAULT_TIMEOUT_S = 30.0
 # moteur (20 000), compte 5 304 jetons ; à 4 096 Ollama n'en lit que 2 051). 8 192
 # couvre cette invite et une procédure rédigée (902 jetons mesurés). Coût : le cache
 # clé/valeur de ce modèle (32 couches, 8 têtes K/V de 128, f16) passe de 512 Mio à
-# 1 Gio. None : la valeur par défaut d'Ollama.
+# 1 Gio, calculé d'après ses métadonnées, non mesuré. None : le défaut d'Ollama.
 _DEFAULT_NUM_CTX = 8192
 
 

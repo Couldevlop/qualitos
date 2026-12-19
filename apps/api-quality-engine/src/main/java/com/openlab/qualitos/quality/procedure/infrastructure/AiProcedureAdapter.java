@@ -30,11 +30,12 @@ import java.util.regex.Pattern;
  * les clés exactes. La lecture reste tolérante à la forme d'un nom de clé (espaces de
  * bord, casse, accents : le modèle écrit « références » pour {@code references}) et
  * ignore les clés inconnues ; deux clés qui se confondent une fois normalisées font
- * refuser la réponse. Elle reste stricte sur le fond : titre, objet, domaine et étapes
+ * refuser la réponse. La rédaction reste stricte sur le fond : objet, domaine et étapes
  * exigés, largeur de chaque ligne de tableau, gravité et probabilité entières de 1 à 5,
- * nature d'étape {@code action} ou {@code decision}, retour « non » entier, entre 1 et
- * le nombre d'étapes pour une décision. Un autre champ absent vaut vide, comme dans la
- * maquette.
+ * activité nommée, nature d'étape {@code action} ou {@code decision}, retour « non »
+ * entier entre 0 et le nombre d'étapes. Un autre champ absent vaut vide, comme dans la
+ * maquette (un titre vide prend le libellé de la sous-catégorie). Une section réécrite
+ * garde la lecture de la maquette pour ses étapes.
  *
  * <p>Les erreurs de la passerelle (indisponible, refus, débit) remontent telles
  * quelles : elles ont leur statut HTTP commun.
@@ -64,9 +65,9 @@ public class AiProcedureAdapter implements ProcedureAiPort {
         }
         Draft d = new Draft(text(o, "titre"), strings(o, "objet"), strings(o, "domaine"), strings(o, "references"),
                 rows(o, "definitions", 2), rows(o, "responsabilites", 2), turtle(t), text(o, "declencheur"),
-                steps(o, "etapes"), rows(o, "risques", 4), rows(o, "indicateurs", 4),
+                strictSteps(o, "etapes"), rows(o, "risques", 4), rows(o, "indicateurs", 4),
                 rows(o, "enregistrements", 4), strings(o, "documents"), strings(o, "notes"));
-        if (d.titre().isBlank() || blank(d.objet()) || blank(d.domaine()) || d.etapes().isEmpty()) {
+        if (blank(d.objet()) || blank(d.domaine()) || d.etapes().isEmpty()) {
             throw new ProcedureAiOutputException(UNUSABLE);
         }
         for (List<String> r : d.risques()) {
@@ -145,26 +146,43 @@ public class AiProcedureAdapter implements ProcedureAiPort {
                 strings(t, "methodes"), strings(t, "competences"));
     }
 
-    /**
-     * Les étapes : une activité nommée, une nature {@code action} ou {@code decision}
-     * (absente : action, comme dans la maquette), un retour « non » entier compris entre
-     * 0 et le nombre d'étapes, au moins 1 pour une décision.
-     */
+    /** Les étapes d'une section, lues comme dans la maquette. */
     private static List<Step> steps(JsonNode o, String field) {
-        JsonNode a = array(o, field);
+        List<Step> out = new ArrayList<>();
+        for (JsonNode s : objects(o, field)) {
+            out.add(new Step(text(s, "activite"), text(s, "responsable"), text(s, "type"), number(s.path("non")),
+                    text(s, "description"), text(s, "entree"), text(s, "sortie"), text(s, "enregistrement")));
+        }
+        return out;
+    }
+
+    /**
+     * Les étapes d'une rédaction : une activité nommée, une nature {@code action} ou
+     * {@code decision} (absente : action, comme dans la maquette), un retour « non »
+     * entier compris entre 0 et le nombre d'étapes.
+     */
+    private static List<Step> strictSteps(JsonNode o, String field) {
+        List<JsonNode> a = objects(o, field);
         List<Step> out = new ArrayList<>();
         for (JsonNode s : a) {
+            String activite = text(s, "activite");
+            int non = integer(s.path("non"));
+            if (activite.isBlank() || non < 0 || non > a.size()) {
+                throw new ProcedureAiOutputException(UNUSABLE);
+            }
+            out.add(new Step(activite, text(s, "responsable"), kind(text(s, "type")), non, text(s, "description"),
+                    text(s, "entree"), text(s, "sortie"), text(s, "enregistrement")));
+        }
+        return out;
+    }
+
+    private static List<JsonNode> objects(JsonNode o, String field) {
+        List<JsonNode> out = new ArrayList<>();
+        for (JsonNode s : array(o, field)) {
             if (!s.isObject()) {
                 throw new ProcedureAiOutputException(UNUSABLE);
             }
-            String activite = text(s, "activite");
-            String type = kind(text(s, "type"));
-            int non = integer(s.path("non"));
-            if (activite.isBlank() || non < 0 || non > a.size() || ("decision".equals(type) && non < 1)) {
-                throw new ProcedureAiOutputException(UNUSABLE);
-            }
-            out.add(new Step(activite, text(s, "responsable"), type, non, text(s, "description"),
-                    text(s, "entree"), text(s, "sortie"), text(s, "enregistrement")));
+            out.add(s);
         }
         return out;
     }
@@ -251,8 +269,23 @@ public class AiProcedureAdapter implements ProcedureAiPort {
         }
     }
 
+    /** {@code +x.non||0} de la maquette : un nombre, ou un texte qui en est un ; sinon 0. */
+    private static int number(JsonNode v) {
+        if (v.isNumber()) {
+            return (int) Math.round(v.asDouble());
+        }
+        if (v.isTextual()) {
+            try {
+                return (int) Math.round(Double.parseDouble(v.asText().trim()));
+            } catch (NumberFormatException e) {
+                return 0;
+            }
+        }
+        return 0;
+    }
+
     /**
-     * Le retour « non » d'une étape : absent, 0 ; un entier, ou un texte qui en est un
+     * Le retour « non » d'une étape rédigée : absent, 0 ; un entier, ou un texte qui en est un
      * (« 2 »). Un décimal, un booléen ou un autre texte font refuser la réponse : on ne
      * devine pas l'étape de retour.
      */

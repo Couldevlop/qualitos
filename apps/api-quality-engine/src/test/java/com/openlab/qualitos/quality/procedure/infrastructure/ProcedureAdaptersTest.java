@@ -243,7 +243,6 @@ class ProcedureAdaptersTest {
     @Test
     void the_substance_stays_strict() {
         List<String> bad = List.of(
-                minimalWith("titre", "\" \""), minimalWith("titre", "null"),
                 minimalWith("objet", "[]"), minimalWith("objet", "[\" \"]"), minimalWith("domaine", "null"),
                 minimalWith("etapes", "[]"),
                 minimalWith("definitions", "[[\"terme\"]]"), minimalWith("responsabilites", "[[\"a\",\"b\",\"c\"]]"),
@@ -252,8 +251,6 @@ class ProcedureAdaptersTest {
                 minimalWith("risques", "[[\"r\",\"élevée\",\"3\",\"m\"]]"), minimalWith("risques", "[[\"r\",\"3\",\"3\"]]"),
                 minimalWith("etapes", "[{\"activite\":\" \"}]"),
                 minimalWith("etapes", "[{\"activite\":\"A\",\"type\":\"boucle\"}]"),
-                minimalWith("etapes", "[{\"activite\":\"A\",\"type\":\"decision\",\"non\":0}]"),
-                minimalWith("etapes", "[{\"activite\":\"A\",\"type\":\"decision\"}]"),
                 minimalWith("etapes", "[{\"activite\":\"A\",\"non\":2}]"),
                 minimalWith("etapes", "[{\"activite\":\"A\",\"non\":-1}]"),
                 minimalWith("etapes", "[{\"activite\":\"A\",\"non\":1.6}]"),
@@ -267,6 +264,46 @@ class ProcedureAdaptersTest {
         }
         answers(MINIMAL);
         assertThat(ai.draft("s", "u").etapes()).hasSize(1);
+        // Un titre vide prend, dans le domaine, le libellé de la sous-catégorie.
+        answers(minimalWith("titre", "null"));
+        assertThat(ai.draft("s", "u").titre()).isEmpty();
+    }
+
+    /** Une section réécrite garde la lecture de la maquette : la rigueur de la rédaction ne s'y applique pas. */
+    @Test
+    void a_rewritten_section_keeps_the_mockup_reading_of_its_steps() {
+        answers("{\"titre\":\"S\",\"type\":\"steps\",\"steps\":[{\"activite\":\" \",\"type\":\"decision\","
+                + "\"non\":0},{\"activite\":\"B\",\"non\":1.6},{\"activite\":\"C\",\"non\":\"x\"},"
+                + "{\"activite\":\"E\",\"non\":true,\"type\":\"boucle\"},{\"activite\":\"F\",\"non\":\"3\"}]}");
+
+        ProcedureAiPort.Section s = ai.section("s", "u");
+
+        assertThat(s.steps()).extracting(ProcedureAiPort.Step::non).containsExactly(0, 2, 0, 0, 3);
+        assertThat(s.steps()).extracting(ProcedureAiPort.Step::type)
+                .containsExactly("decision", "", "", "boucle", "");
+        answers("{\"steps\":[\"x\"]}");
+        assertThatThrownBy(() -> ai.section("s", "u")).isInstanceOf(ProcedureAiOutputException.class);
+    }
+
+    /** De bout en bout : la réponse réelle contrainte par le schéma devient un brouillon de procédure. */
+    @Test
+    void the_real_schema_constrained_answer_becomes_a_procedure_draft() {
+        answers(fixture("lucie-7b-avec-schema.json"));
+        ProcedureAiPort.Draft d = ai.draft("s", "u");
+
+        com.openlab.qualitos.quality.procedure.domain.Procedure p =
+                com.openlab.qualitos.quality.procedure.domain.Procedure.draft(UUID.randomUUID(), TENANT, "PR-ACH-001",
+                        d.titre(), com.openlab.qualitos.quality.procedure.domain.GenerationMode.AI,
+                        com.openlab.qualitos.quality.procedure.domain.ProcedureSamples.criteria(),
+                        com.openlab.qualitos.quality.procedure.application.ProcedureDraftMapper.sections(d), d.notes(),
+                        List.of(), USER, "Claire", Instant.parse("2026-12-19T09:00:00Z"),
+                        java.time.LocalDate.parse("2026-12-19"));
+
+        assertThat(p.titre()).isEqualTo("Procédure de sélection et évaluation des fournisseurs");
+        assertThat(p.sections()).filteredOn(x -> "etapes".equals(x.id())).singleElement()
+                .satisfies(x -> assertThat(x.steps()).hasSize(3));
+        assertThat(p.sections()).filteredOn(x -> "risques".equals(x.id())).singleElement()
+                .satisfies(x -> assertThat(x.rows()).hasSize(5));
     }
 
     /** Le schéma envoyé suit les clés de l'invite, dans leur ordre, et tient sous la borne d'ai-service. */
