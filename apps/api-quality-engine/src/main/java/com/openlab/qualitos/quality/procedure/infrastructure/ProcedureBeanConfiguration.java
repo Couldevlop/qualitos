@@ -10,9 +10,14 @@ import com.openlab.qualitos.quality.docs.DocumentService;
 import com.openlab.qualitos.quality.docs.sealed.application.SealedApprovalService;
 import com.openlab.qualitos.quality.ims.domain.port.TenantStandardCodesProvider;
 import com.openlab.qualitos.quality.procedure.application.GedGroundingPort;
+import com.openlab.qualitos.quality.procedure.application.GenerationExecutor;
 import com.openlab.qualitos.quality.procedure.application.ProcedureRenderPort;
 import com.openlab.qualitos.quality.procedure.application.ProcedureService;
 import com.openlab.qualitos.quality.procedure.application.WebSearchPort;
+import com.openlab.qualitos.quality.procedure.infrastructure.generation.BackgroundGenerationExecutor;
+import com.openlab.qualitos.quality.procedure.infrastructure.generation.GenerationFailureAdapter;
+import com.openlab.qualitos.quality.procedure.infrastructure.generation.GenerationJobRepositoryAdapter;
+import com.openlab.qualitos.quality.procedure.infrastructure.generation.ProcedureGenerationJobJpaRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -27,6 +32,12 @@ import java.time.Clock;
 @Configuration
 public class ProcedureBeanConfiguration {
 
+    /** Le fil de fond des générations par l'IA, arrêté avec le contexte. */
+    @Bean(destroyMethod = "shutdown")
+    public GenerationExecutor procedureGenerationExecutor() {
+        return new BackgroundGenerationExecutor();
+    }
+
     @Bean
     public ProcedureService procedureService(ProcedureJpaRepository jpa, ObjectMapper objectMapper,
                                              AiGatewayClient ai, ProcedureRenderPort render,
@@ -36,7 +47,9 @@ public class ProcedureBeanConfiguration {
                                              HybridSignatureService signer, BlockchainAnchorPort blockchain,
                                              AuditEventService auditEvents, DocumentService documents,
                                              DocumentFileService files, SealedApprovalService sealedApprovals,
-                                             PlatformTransactionManager transactionManager, Clock clock) {
+                                             PlatformTransactionManager transactionManager,
+                                             ProcedureGenerationJobJpaRepository generationJobs,
+                                             GenerationExecutor generationExecutor, Clock clock) {
         return new ProcedureService(
                 new ProcedureRepositoryAdapter(jpa, new ProcedureMapper(objectMapper)),
                 new AiProcedureAdapter(ai, objectMapper),
@@ -48,6 +61,9 @@ public class ProcedureBeanConfiguration {
                 new GedPublicationAdapter(documents, files, sealedApprovals),
                 new ProcedureContextAdapters.Screening(ai),
                 new ProcedureContextAdapters.Transactions(transactionManager),
+                new GenerationJobRepositoryAdapter(generationJobs),
+                generationExecutor,
+                new GenerationFailureAdapter(),
                 new ProcedureContextAdapters.Tenant(),
                 new ProcedureContextAdapters.Actor(),
                 clock);

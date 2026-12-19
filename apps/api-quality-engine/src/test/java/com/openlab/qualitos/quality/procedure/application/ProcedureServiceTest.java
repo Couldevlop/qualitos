@@ -3,7 +3,13 @@ package com.openlab.qualitos.quality.procedure.application;
 import com.openlab.qualitos.quality.procedure.application.GedGroundingPort.GroundingPassage;
 import com.openlab.qualitos.quality.procedure.application.WebSearchPort.WebResult;
 import com.openlab.qualitos.quality.procedure.application.WebSearchPort.WebSearchQuery;
+import com.openlab.qualitos.quality.procedure.domain.GenerationAlreadyRunningException;
+import com.openlab.qualitos.quality.procedure.domain.GenerationFailure;
+import com.openlab.qualitos.quality.procedure.domain.GenerationJob;
+import com.openlab.qualitos.quality.procedure.domain.GenerationJobNotFoundException;
+import com.openlab.qualitos.quality.procedure.domain.GenerationJobRepository;
 import com.openlab.qualitos.quality.procedure.domain.GenerationMode;
+import com.openlab.qualitos.quality.procedure.domain.GenerationStatus;
 import com.openlab.qualitos.quality.procedure.domain.ContentFingerprint;
 import com.openlab.qualitos.quality.procedure.domain.Procedure;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureListing;
@@ -22,6 +28,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -95,6 +103,98 @@ class ProcedureServiceTest {
     record AuditLine(UUID tenant, UUID actor, String action, UUID id, String summary) {
     }
 
+    /**
+     * Les générations en mémoire, comme la base les garde : chaque lecture rend une
+     * copie, chaque écriture vérifie la version lue et l'incrémente.
+     */
+    static final class MemoryJobs implements GenerationJobRepository {
+        final Map<UUID, GenerationJob> rows = new HashMap<>();
+        /** Une écriture concurrente simulée, juste avant la prochaine écriture. */
+        Runnable beforeNextSave;
+
+        @Override
+        public GenerationJob save(GenerationJob job) {
+            if (beforeNextSave != null) {
+                Runnable r = beforeNextSave;
+                beforeNextSave = null;
+                r.run();
+            }
+            GenerationJob current = rows.get(job.id());
+            if (current == null) {
+                boolean running = rows.values().stream().anyMatch(j -> j.running()
+                        && j.tenantId().equals(job.tenantId()) && j.requestedBy().equals(job.requestedBy()));
+                if (running && job.running()) {
+                    throw new GenerationAlreadyRunningException();
+                }
+            } else if (current.lockVersion() != job.lockVersion()) {
+                throw new ProcedureStateException("conflit");
+            }
+            GenerationJob stored = copy(job, current == null ? 0 : job.lockVersion() + 1);
+            rows.put(job.id(), stored);
+            return copy(stored, stored.lockVersion());
+        }
+
+        @Override
+        public Optional<GenerationJob> findById(UUID tenantId, UUID id) {
+            return Optional.ofNullable(rows.get(id)).filter(j -> j.tenantId().equals(tenantId))
+                    .map(j -> copy(j, j.lockVersion()));
+        }
+
+        @Override
+        public Optional<GenerationJob> findRunning(UUID tenantId, UUID requestedBy) {
+            return rows.values().stream().filter(j -> j.running() && j.tenantId().equals(tenantId)
+                    && j.requestedBy().equals(requestedBy)).findFirst().map(j -> copy(j, j.lockVersion()));
+        }
+
+        @Override
+        public int failOverdue(java.time.Instant now) {
+            int n = 0;
+            for (GenerationJob j : List.copyOf(rows.values())) {
+                GenerationJob c = copy(j, j.lockVersion());
+                if (c.expireIfOverdue(now)) {
+                    save(c);
+                    n++;
+                }
+            }
+            return n;
+        }
+
+        static GenerationJob copy(GenerationJob j, long version) {
+            return GenerationJob.restore(j.id(), j.tenantId(), j.requestedBy(), j.status(), j.procedureId(),
+                    j.failure(), j.startedAt(), j.deadline(), j.finishedAt(), version);
+        }
+    }
+
+    /** Le fil de fond simulé : exécute sur-le-champ, garde pour plus tard, ou refuse. */
+    enum ExecutorMode { INLINE, DEFERRED, FULL }
+
+    /** L'horloge du service, qu'un test avance pour franchir l'échéance d'une tâche. */
+    static final class MovableClock extends Clock {
+        Instant now = NOW;
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+    }
+
+    private final MovableClock clock = new MovableClock();
+    /** Le refus de l'IA simulé, s'il y en a un. */
+    private RuntimeException draftFailure;
+    private final MemoryJobs jobs = new MemoryJobs();
+    private ExecutorMode executorMode = ExecutorMode.INLINE;
+    private final List<Runnable> deferred = new ArrayList<>();
+    private final List<RuntimeException> described = new ArrayList<>();
     private final MemoryRepository repository = new MemoryRepository();
     private final List<AuditLine> audits = new ArrayList<>();
     private final List<String> aiCalls = new ArrayList<>();
@@ -126,6 +226,9 @@ class ProcedureServiceTest {
             public Draft draft(String system, String user) {
                 assertThat(inTransaction).as("l'IA répond hors transaction").isFalse();
                 aiCalls.add(user);
+                if (draftFailure != null) {
+                    throw draftFailure;
+                }
                 return LocalProcedureModel.of(ProcedureSamples.criteria());
             }
 
@@ -184,6 +287,30 @@ class ProcedureServiceTest {
                         }
                     }
                 },
+                jobs,
+                new GenerationExecutor() {
+                    @Override
+                    public boolean submit(UUID tenantId, UUID jobId, Runnable work) {
+                        assertThat(inTransaction).as("la tâche part une fois son inscription validée").isFalse();
+                        switch (executorMode) {
+                            case INLINE -> work.run();
+                            case DEFERRED -> deferred.add(work);
+                            default -> {
+                                return false;
+                            }
+                        }
+                        return true;
+                    }
+
+                    @Override
+                    public Map<UUID, UUID> inFlight() {
+                        return Map.of();
+                    }
+                },
+                e -> {
+                    described.add(e);
+                    return new GenerationFailure("procedure-ai-output", 502, e.getMessage());
+                },
                 () -> TENANT,
                 new ActorProvider() {
                     @Override
@@ -196,7 +323,7 @@ class ProcedureServiceTest {
                         return people.containsKey(actor) ? people.get(actor).displayName() : "";
                     }
                 },
-                Clock.fixed(NOW, ZoneOffset.UTC));
+                clock);
     }
 
     private ProcedureDto.GenerateCommand command(GenerationMode mode) {
@@ -204,8 +331,18 @@ class ProcedureServiceTest {
                 "STANDARD", "AUTOMOBILE", List.of("ISO_9001"), "Deux sites", mode);
     }
 
+    /** Une génération par l'IA menée à son terme : le fil de fond simulé l'exécute sur-le-champ. */
     private Procedure generated() {
-        return service.generate(command(GenerationMode.AI));
+        GenerationJob job = started();
+        GenerationJob done = service.generation(job.id());
+        assertThat(done.status()).isEqualTo(GenerationStatus.TERMINEE);
+        return repository.rows.get(done.procedureId());
+    }
+
+    private GenerationJob started() {
+        GenerationOutcome outcome = service.generate(command(GenerationMode.AI));
+        assertThat(outcome).isInstanceOf(GenerationOutcome.Started.class);
+        return ((GenerationOutcome.Started) outcome).job();
     }
 
     @Test
@@ -250,10 +387,11 @@ class ProcedureServiceTest {
         repository.onSave = () -> assertThat(inTransaction).as("l'écriture est transactionnelle").isTrue();
         audits.clear();
         Procedure p = generated();
-        assertThat(transactions).isEqualTo(1);
+        // L'inscription de la tâche, puis la fin de tâche qui enveloppe l'écriture de la procédure.
+        assertThat(transactions).isEqualTo(3);
         service.aiEditSection(p.id(), "objet", "Plus court");
         service.addSection(p.id(), new ProcedureDto.AddSectionCommand(null, "Annexe", "Une annexe", true));
-        assertThat(transactions).isEqualTo(3);
+        assertThat(transactions).isEqualTo(5);
         assertThat(audits).extracting(AuditLine::action).containsExactly("procedure.generated",
                 "procedure.section.ai-edited", "procedure.section.added");
     }
@@ -306,9 +444,13 @@ class ProcedureServiceTest {
 
     @Test
     void a_local_generation_calls_no_source_and_no_ai() {
-        Procedure p = service.generate(new ProcedureDto.GenerateCommand(null, null, "RESP_QUALITE", "QUA",
-                "QUA-1", "SUPPORT", "SYNTHETIQUE", "TOUS", null, null, GenerationMode.LOCAL));
+        GenerationOutcome outcome = service.generate(new ProcedureDto.GenerateCommand(null, null, "RESP_QUALITE",
+                "QUA", "QUA-1", "SUPPORT", "SYNTHETIQUE", "TOUS", null, null, GenerationMode.LOCAL));
 
+        // Le modèle local reste immédiat : aucune tâche de fond.
+        assertThat(outcome).isInstanceOf(GenerationOutcome.Drafted.class);
+        assertThat(jobs.rows).isEmpty();
+        Procedure p = ((GenerationOutcome.Drafted) outcome).procedure();
         assertThat(aiCalls).isEmpty();
         assertThat(lastQuery).isNull();
         assertThat(p.sources()).isEmpty();
@@ -680,5 +822,181 @@ class ProcedureServiceTest {
         assertThat(published.get(1).existingDocumentId())
                 .isEqualTo(UUID.fromString("99999999-9999-9999-9999-999999999999"));
         assertThat(published.get(1).pdfFilename()).endsWith("-v2.0.pdf");
+    }
+
+    // ---------- génération de fond ----------
+
+    @Test
+    void an_ai_generation_answers_with_a_job_and_drafts_in_the_background() {
+        executorMode = ExecutorMode.DEFERRED;
+
+        GenerationJob job = started();
+
+        assertThat(job.status()).isEqualTo(GenerationStatus.EN_COURS);
+        assertThat(job.requestedBy()).isEqualTo(CREATOR);
+        assertThat(aiCalls).isEmpty();
+        assertThat(repository.rows).isEmpty();
+        assertThat(service.generation(job.id()).status()).isEqualTo(GenerationStatus.EN_COURS);
+
+        // Le fil de fond travaille avec l'acteur de la demande, pas celui du moment.
+        actor = OTHER;
+        deferred.remove(0).run();
+        actor = CREATOR;
+
+        GenerationJob done = service.generation(job.id());
+        assertThat(done.status()).isEqualTo(GenerationStatus.TERMINEE);
+        assertThat(done.finishedAt()).isEqualTo(NOW);
+        Procedure p = repository.rows.get(done.procedureId());
+        assertThat(p.createdBy()).isEqualTo(CREATOR);
+        assertThat(audits).singleElement().satisfies(a -> {
+            assertThat(a.action()).isEqualTo("procedure.generated");
+            assertThat(a.actor()).isEqualTo(CREATOR);
+            assertThat(a.id()).isEqualTo(p.id());
+        });
+    }
+
+    @Test
+    void a_refused_ai_answer_ends_the_job_in_failure_and_creates_nothing() {
+        draftFailure = new ProcedureAiOutputException("Réponse non exploitable.");
+
+        GenerationJob job = service.generation(started().id());
+
+        assertThat(job.status()).isEqualTo(GenerationStatus.ECHEC);
+        assertThat(job.failure()).isEqualTo(new GenerationFailure("procedure-ai-output", 502,
+                "Réponse non exploitable."));
+        assertThat(job.procedureId()).isNull();
+        assertThat(described).containsExactly(draftFailure);
+        assertThat(repository.rows).isEmpty();
+        assertThat(audits).isEmpty();
+    }
+
+    @Test
+    void a_generation_is_validated_in_the_request_before_any_job() {
+        people.remove(CREATOR);
+        assertThatThrownBy(() -> service.generate(command(GenerationMode.AI)))
+                .isInstanceOf(ProcedureValidationException.class);
+        assertThat(jobs.rows).isEmpty();
+    }
+
+    @Test
+    void one_generation_at_a_time_per_requester() {
+        executorMode = ExecutorMode.DEFERRED;
+        started();
+
+        assertThatThrownBy(this::started).isInstanceOf(GenerationAlreadyRunningException.class);
+        // Le modèle local, immédiat, n'est pas retenu par la tâche en cours.
+        assertThat(service.generate(command(GenerationMode.LOCAL))).isInstanceOf(GenerationOutcome.Drafted.class);
+        // Un autre demandeur du même client n'est pas retenu non plus.
+        actor = OTHER;
+        assertThat(started().requestedBy()).isEqualTo(OTHER);
+        assertThat(deferred).hasSize(2);
+    }
+
+    @Test
+    void an_orphan_job_fails_once_its_deadline_has_passed() {
+        executorMode = ExecutorMode.DEFERRED;
+        GenerationJob orphan = started();
+        clock.now = NOW.plus(GenerationJob.MAX_DURATION);
+        assertThat(service.generation(orphan.id()).status()).isEqualTo(GenerationStatus.EN_COURS);
+
+        clock.now = NOW.plus(GenerationJob.MAX_DURATION).plusSeconds(1);
+        GenerationJob read = service.generation(orphan.id());
+        assertThat(read.status()).isEqualTo(GenerationStatus.ECHEC);
+        assertThat(read.failure()).isEqualTo(GenerationFailure.INTERRUPTED);
+        assertThat(jobs.rows.get(orphan.id()).status()).isEqualTo(GenerationStatus.ECHEC);
+        assertThat(started().status()).isEqualTo(GenerationStatus.EN_COURS);
+    }
+
+    @Test
+    void an_overdue_job_does_not_hold_back_the_next_one() {
+        executorMode = ExecutorMode.DEFERRED;
+        GenerationJob orphan = started();
+        clock.now = NOW.plus(GenerationJob.MAX_DURATION).plusSeconds(1);
+
+        GenerationJob next = started();
+
+        assertThat(next.id()).isNotEqualTo(orphan.id());
+        assertThat(jobs.rows.get(orphan.id()).failure()).isEqualTo(GenerationFailure.INTERRUPTED);
+    }
+
+    @Test
+    void a_worker_finishing_after_the_failure_was_announced_creates_nothing() {
+        executorMode = ExecutorMode.DEFERRED;
+        GenerationJob job = started();
+        clock.now = NOW.plus(GenerationJob.MAX_DURATION).plusSeconds(1);
+        service.generation(job.id());
+
+        deferred.remove(0).run();
+
+        assertThat(repository.rows).isEmpty();
+        assertThat(audits).isEmpty();
+        assertThat(described).singleElement().isInstanceOf(ProcedureStateException.class);
+        assertThat(jobs.rows.get(job.id()).failure()).isEqualTo(GenerationFailure.INTERRUPTED);
+    }
+
+    @Test
+    void the_expiry_lost_to_the_worker_gives_way_to_its_result() {
+        executorMode = ExecutorMode.DEFERRED;
+        GenerationJob job = started();
+        clock.now = NOW.plus(GenerationJob.MAX_DURATION).plusSeconds(1);
+        // Le fil de fond termine entre la lecture et l'écriture de l'échéance, dans sa propre transaction.
+        jobs.beforeNextSave = () -> {
+            boolean outer = inTransaction;
+            inTransaction = false;
+            try {
+                deferred.remove(0).run();
+            } finally {
+                inTransaction = outer;
+            }
+        };
+
+        GenerationJob read = service.generation(job.id());
+
+        assertThat(read.status()).isEqualTo(GenerationStatus.TERMINEE);
+        assertThat(repository.rows).containsKey(read.procedureId());
+    }
+
+    @Test
+    void a_job_is_read_only_by_its_requester_within_its_tenant() {
+        GenerationJob job = started();
+        actor = OTHER;
+        assertThatThrownBy(() -> service.generation(job.id())).isInstanceOf(GenerationJobNotFoundException.class);
+        actor = CREATOR;
+        assertThatThrownBy(() -> service.generation(UUID.randomUUID()))
+                .isInstanceOf(GenerationJobNotFoundException.class);
+        jobs.rows.put(job.id(), GenerationJob.restore(job.id(), UUID.randomUUID(), CREATOR,
+                GenerationStatus.EN_COURS, null, null, NOW, NOW.plus(GenerationJob.MAX_DURATION), null, 0));
+        assertThatThrownBy(() -> service.generation(job.id())).isInstanceOf(GenerationJobNotFoundException.class);
+    }
+
+    @Test
+    void a_full_background_launches_nothing_and_says_so() {
+        executorMode = ExecutorMode.FULL;
+
+        assertThatThrownBy(this::started).isInstanceOf(ProcedureGenerationSaturatedException.class);
+
+        assertThat(jobs.rows.values()).singleElement().satisfies(j -> {
+            assertThat(j.status()).isEqualTo(GenerationStatus.ECHEC);
+            assertThat(j.failure()).isEqualTo(ProcedureService.SATURATED);
+        });
+        executorMode = ExecutorMode.INLINE;
+        assertThat(generated()).isNotNull();
+    }
+
+    @Test
+    void a_stopping_engine_interrupts_its_jobs_and_the_sweep_fails_the_overdue_ones() {
+        executorMode = ExecutorMode.DEFERRED;
+        GenerationJob first = started();
+        service.interrupt(TENANT, first.id());
+        assertThat(service.generation(first.id()).failure()).isEqualTo(GenerationFailure.INTERRUPTED);
+        // Interrompre une tâche déjà terminée ne change rien.
+        service.interrupt(TENANT, first.id());
+        service.interrupt(TENANT, UUID.randomUUID());
+
+        GenerationJob second = started();
+        assertThat(service.failOverdueGenerations()).isZero();
+        clock.now = NOW.plus(GenerationJob.MAX_DURATION).plusSeconds(1);
+        assertThat(service.failOverdueGenerations()).isEqualTo(1);
+        assertThat(jobs.rows.get(second.id()).status()).isEqualTo(GenerationStatus.ECHEC);
     }
 }

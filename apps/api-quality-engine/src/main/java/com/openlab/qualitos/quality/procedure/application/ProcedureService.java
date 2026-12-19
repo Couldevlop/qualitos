@@ -5,6 +5,11 @@ import com.openlab.qualitos.quality.procedure.application.WebSearchPort.WebResul
 import com.openlab.qualitos.quality.procedure.application.WebSearchPort.WebSearchQuery;
 import com.openlab.qualitos.quality.procedure.domain.AiSource;
 import com.openlab.qualitos.quality.procedure.domain.ContentFingerprint;
+import com.openlab.qualitos.quality.procedure.domain.GenerationAlreadyRunningException;
+import com.openlab.qualitos.quality.procedure.domain.GenerationFailure;
+import com.openlab.qualitos.quality.procedure.domain.GenerationJob;
+import com.openlab.qualitos.quality.procedure.domain.GenerationJobNotFoundException;
+import com.openlab.qualitos.quality.procedure.domain.GenerationJobRepository;
 import com.openlab.qualitos.quality.procedure.domain.GenerationMode;
 import com.openlab.qualitos.quality.procedure.domain.Procedure;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureCatalog;
@@ -28,6 +33,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -44,6 +50,12 @@ import java.util.stream.Stream;
  * GED, et une recherche web à sens unique bâtie sur les seuls codes des listes
  * fermées (ADR 0167). Aucune source n'est indispensable : une source muette rend
  * une liste vide et la rédaction se poursuit ; seule l'IA, elle, échoue fermé.
+ *
+ * <p>La rédaction par l'IA dure le temps d'une réponse de modèle (plus d'une minute
+ * sur un modèle local sans GPU) : elle est une tâche de fond. La demande valide les
+ * critères, inscrit la tâche et rend la main ; le travail s'exécute sur le fil de
+ * {@link GenerationExecutor}, et l'écran lit l'état de la tâche. Le modèle local,
+ * immédiat, reste synchrone.
  */
 public class ProcedureService {
 
@@ -63,6 +75,9 @@ public class ProcedureService {
     private final GedPublicationPort gedPublication;
     private final SourceScreeningPort screening;
     private final ProcedureTransactions transactions;
+    private final GenerationJobRepository jobs;
+    private final GenerationExecutor executor;
+    private final GenerationFailures failures;
     private final TenantProvider tenants;
     private final ActorProvider actors;
     private final Clock clock;
@@ -71,8 +86,9 @@ public class ProcedureService {
                             GedGroundingPort ged, WebSearchPort web, TenantNormsPort norms,
                             DirectoryPort directory, ProcedureSealPort seals, ProcedureAuditPort audit,
                             GedPublicationPort gedPublication, SourceScreeningPort screening,
-                            ProcedureTransactions transactions, TenantProvider tenants, ActorProvider actors,
-                            Clock clock) {
+                            ProcedureTransactions transactions, GenerationJobRepository jobs,
+                            GenerationExecutor executor, GenerationFailures failures, TenantProvider tenants,
+                            ActorProvider actors, Clock clock) {
         this.repository = repository;
         this.ai = ai;
         this.render = render;
@@ -85,6 +101,9 @@ public class ProcedureService {
         this.gedPublication = gedPublication;
         this.screening = screening;
         this.transactions = transactions;
+        this.jobs = jobs;
+        this.executor = executor;
+        this.failures = failures;
         this.tenants = tenants;
         this.actors = actors;
         this.clock = clock;
@@ -127,7 +146,27 @@ public class ProcedureService {
 
     // ---------- génération ----------
 
-    public Procedure generate(ProcedureDto.GenerateCommand c) {
+    /**
+     * Les critères validés d'une demande, avec le client et l'acteur lus du jeton AU
+     * MOMENT de la demande : le fil de fond n'a pas à les relire.
+     */
+    record Request(UUID tenant, UUID actor, String actorName, GenerationMode mode, ProcedureCriteria criteria) {
+    }
+
+    /**
+     * « Générer la procédure ». Les critères et le rédacteur se valident ici, dans la
+     * demande : un refus (400, annuaire injoignable) répond tout de suite. Le modèle
+     * local rend la procédure ; l'IA rend la tâche de fond qui la rédige.
+     */
+    public GenerationOutcome generate(ProcedureDto.GenerateCommand c) {
+        Request r = prepare(c);
+        if (r.mode() == GenerationMode.AI) {
+            return new GenerationOutcome.Started(start(r));
+        }
+        return new GenerationOutcome.Drafted(record(r, LocalProcedureModel.of(r.criteria()), List.of(), ""));
+    }
+
+    private Request prepare(ProcedureDto.GenerateCommand c) {
         UUID tenant = tenants.requireTenantId();
         UUID actor = actors.currentUserId();
         if (c.mode() == null) {
@@ -140,42 +179,147 @@ public class ProcedureService {
                 redacteur == null ? "" : redacteur.displayName(), redacteur == null ? "" : redacteur.email(),
                 c.pilotFunction(), c.category(), c.subcategory(), c.type(), c.detail(), c.sector(),
                 c.referentials(), c.context());
+        return new Request(tenant, actor, actors.currentUserName(), c.mode(), criteria);
+    }
 
-        ProcedureAiPort.Draft draft;
-        List<AiSource> sources = new ArrayList<>();
-        String droppedNote = "";
-        if (c.mode() == GenerationMode.AI) {
-            List<String> normCodes = norms.adoptedStandardCodes();
-            Screened screened = screen(
-                    ged.passages(ProcedurePrompts.groundingQuery(criteria), GED_PASSAGES),
-                    web.search(new WebSearchQuery(
-                            criteria.referentials().stream().map(Option::code).toList(), criteria.category().code(),
-                            criteria.subcategory().code(), criteria.sector().code(), criteria.type().name())));
-            List<GroundingPassage> passages = screened.passages();
-            List<WebResult> results = screened.results();
-            droppedNote = screened.note();
-            draft = ai.draft(ProcedurePrompts.SYSTEM,
-                    ProcedurePrompts.generation(criteria, normCodes, passages, results));
-            normCodes.forEach(n -> sources.add(new AiSource(SourceKind.NORME, n, n, "")));
-            passages.forEach(g -> sources.add(new AiSource(SourceKind.GED, g.documentTitle(), g.documentCode(),
-                    g.excerpt())));
-            results.forEach(w -> sources.add(new AiSource(SourceKind.WEB, w.title(), w.url(), w.snippet())));
-        } else {
-            draft = LocalProcedureModel.of(criteria);
-        }
-
-        // Les sources et le modèle ont répondu hors transaction : seule l'écriture en ouvre une.
-        ProcedureAiPort.Draft written = draft;
-        String sourcesNote = droppedNote;
-        return transactions.write(() -> {
-            String prefix = "PR-" + criteria.category().prefix() + "-";
-            String code = prefix + String.format("%03d", repository.nextSequence(tenant, prefix));
+    /**
+     * Inscrit la tâche dans une transaction courte, validée AVANT que le fil de fond
+     * ne la lise, puis la lui confie. Une génération à la fois par demandeur : une
+     * tâche en cours refuse la suivante (409), sauf si son échéance est passée.
+     */
+    private GenerationJob start(Request r) {
+        GenerationJob job = transactions.write(() -> {
             Instant now = clock.instant();
-            Procedure p = Procedure.draft(UUID.randomUUID(), tenant, code, written.titre(), c.mode(), criteria,
-                    ProcedureDraftMapper.sections(written), written.notes(), sources, actor,
-                    actors.currentUserName(), now, LocalDate.now(clock));
+            Optional<GenerationJob> running = jobs.findRunning(r.tenant(), r.actor());
+            if (running.isPresent()) {
+                GenerationJob previous = running.get();
+                if (!previous.expireIfOverdue(now)) {
+                    throw new GenerationAlreadyRunningException();
+                }
+                jobs.save(previous);
+            }
+            return jobs.save(GenerationJob.start(UUID.randomUUID(), r.tenant(), r.actor(), now));
+        });
+        UUID jobId = job.id();
+        if (!executor.submit(r.tenant(), jobId, () -> runAi(r, jobId))) {
+            finish(r.tenant(), jobId, SATURATED);
+            throw new ProcedureGenerationSaturatedException();
+        }
+        return job;
+    }
+
+    /** L'échec inscrit quand le fil de fond refuse la tâche. */
+    static final GenerationFailure SATURATED = new GenerationFailure("procedure-generation-saturated", 503,
+            ProcedureGenerationSaturatedException.MESSAGE);
+
+    /**
+     * Le travail de fond : les sources et le modèle répondent hors transaction ; seule
+     * l'écriture en ouvre une, où la procédure, son journal et la fin de la tâche
+     * s'enregistrent ensemble. Une tâche qui n'est plus en cours (interrompue entre-
+     * temps) annule l'écriture : aucune procédure n'apparaît après un échec annoncé.
+     */
+    void runAi(Request r, UUID jobId) {
+        try {
+            AiDraft d = draftWithAi(r.criteria());
+            transactions.write(() -> {
+                GenerationJob job = jobs.findById(r.tenant(), jobId)
+                        .orElseThrow(() -> new GenerationJobNotFoundException(jobId));
+                if (!job.running()) {
+                    throw new ProcedureStateException("Cette génération est déjà terminée.");
+                }
+                Procedure saved = record(r, d.draft(), d.sources(), d.note());
+                job.succeed(saved.id(), clock.instant());
+                jobs.save(job);
+                return saved;
+            });
+        } catch (RuntimeException e) {
+            finish(r.tenant(), jobId, failures.describe(e));
+        }
+    }
+
+    /** La tâche passe en échec, si elle est encore en cours. */
+    private void finish(UUID tenant, UUID jobId, GenerationFailure why) {
+        transactions.write(() -> {
+            jobs.findById(tenant, jobId).filter(GenerationJob::running).ifPresent(job -> {
+                job.fail(why, clock.instant());
+                jobs.save(job);
+            });
+            return null;
+        });
+    }
+
+    /**
+     * L'état d'une génération, pour son seul demandeur chez son client (404 sinon,
+     * ADR 0081). Une tâche en cours au-delà de son échéance passe en échec ici.
+     */
+    public GenerationJob generation(UUID jobId) {
+        UUID tenant = tenants.requireTenantId();
+        UUID actor = actors.currentUserId();
+        GenerationJob job = jobs.findById(tenant, jobId).filter(j -> j.isRequestedBy(actor))
+                .orElseThrow(() -> new GenerationJobNotFoundException(jobId));
+        if (!job.expireIfOverdue(clock.instant())) {
+            return job;
+        }
+        try {
+            return transactions.write(() -> jobs.save(job));
+        } catch (ProcedureStateException e) {
+            // Le fil de fond vient de la terminer : son état fait foi.
+            return jobs.findById(tenant, jobId).orElseThrow(() -> new GenerationJobNotFoundException(jobId));
+        }
+    }
+
+    /**
+     * L'arrêt du moteur : une tâche que cette instance menait est interrompue, son
+     * demandeur l'apprend à la lecture suivante au lieu d'attendre l'échéance.
+     */
+    public void interrupt(UUID tenant, UUID jobId) {
+        finish(tenant, jobId, GenerationFailure.INTERRUPTED);
+    }
+
+    /** Le balayage : les tâches en cours dont l'échéance est passée, tous clients confondus. */
+    public int failOverdueGenerations() {
+        return transactions.write(() -> jobs.failOverdue(clock.instant()));
+    }
+
+    /** Le brouillon de l'IA, les sources qui l'ont nourri, et la note du filtrage pour le journal. */
+    record AiDraft(ProcedureAiPort.Draft draft, List<AiSource> sources, String note) {
+    }
+
+    private AiDraft draftWithAi(ProcedureCriteria criteria) {
+        List<AiSource> sources = new ArrayList<>();
+        List<String> normCodes = norms.adoptedStandardCodes();
+        Screened screened = screen(
+                ged.passages(ProcedurePrompts.groundingQuery(criteria), GED_PASSAGES),
+                web.search(new WebSearchQuery(
+                        criteria.referentials().stream().map(Option::code).toList(), criteria.category().code(),
+                        criteria.subcategory().code(), criteria.sector().code(), criteria.type().name())));
+        List<GroundingPassage> passages = screened.passages();
+        List<WebResult> results = screened.results();
+        ProcedureAiPort.Draft draft = ai.draft(ProcedurePrompts.SYSTEM,
+                ProcedurePrompts.generation(criteria, normCodes, passages, results));
+        normCodes.forEach(n -> sources.add(new AiSource(SourceKind.NORME, n, n, "")));
+        passages.forEach(g -> sources.add(new AiSource(SourceKind.GED, g.documentTitle(), g.documentCode(),
+                g.excerpt())));
+        results.forEach(w -> sources.add(new AiSource(SourceKind.WEB, w.title(), w.url(), w.snippet())));
+        return new AiDraft(draft, sources, screened.note());
+    }
+
+    /**
+     * L'écriture de la procédure et de son entrée {@code procedure.generated},
+     * ensemble : les sources et le modèle ont répondu hors transaction, seule
+     * l'écriture en ouvre une (rejointe par la fin de tâche quand l'IA a rédigé).
+     */
+    private Procedure record(Request r, ProcedureAiPort.Draft written, List<AiSource> sources, String sourcesNote) {
+        return transactions.write(() -> {
+            ProcedureCriteria criteria = r.criteria();
+            String prefix = "PR-" + criteria.category().prefix() + "-";
+            String code = prefix + String.format("%03d", repository.nextSequence(r.tenant(), prefix));
+            Instant now = clock.instant();
+            Procedure p = Procedure.draft(UUID.randomUUID(), r.tenant(), code, written.titre(), r.mode(),
+                    criteria, ProcedureDraftMapper.sections(written), written.notes(), sources, r.actor(),
+                    r.actorName(), now, LocalDate.now(clock));
             Procedure saved = repository.save(p);
-            audit.record(tenant, actor, "procedure.generated", saved.id(),
+            audit.record(r.tenant(), r.actor(), "procedure.generated", saved.id(),
                     saved.code() + " — " + saved.titre() + sourcesNote);
             return saved;
         });

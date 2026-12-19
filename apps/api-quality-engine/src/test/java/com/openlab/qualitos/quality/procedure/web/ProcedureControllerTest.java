@@ -5,10 +5,16 @@ import com.openlab.qualitos.quality.authz.domain.Permission;
 import com.openlab.qualitos.quality.common.MethodSecurityTestConfig;
 import com.openlab.qualitos.quality.common.StepUpGuard;
 import com.openlab.qualitos.quality.common.StepUpRequiredException;
+import com.openlab.qualitos.quality.procedure.application.GenerationOutcome;
 import com.openlab.qualitos.quality.procedure.application.ProcedureAiOutputException;
 import com.openlab.qualitos.quality.procedure.application.ProcedureDirectoryUnavailableException;
 import com.openlab.qualitos.quality.procedure.application.ProcedureDto;
+import com.openlab.qualitos.quality.procedure.application.ProcedureGenerationSaturatedException;
 import com.openlab.qualitos.quality.procedure.application.ProcedureService;
+import com.openlab.qualitos.quality.procedure.domain.GenerationAlreadyRunningException;
+import com.openlab.qualitos.quality.procedure.domain.GenerationFailure;
+import com.openlab.qualitos.quality.procedure.domain.GenerationJob;
+import com.openlab.qualitos.quality.procedure.domain.GenerationJobNotFoundException;
 import com.openlab.qualitos.quality.procedure.domain.GenerationMode;
 import com.openlab.qualitos.quality.procedure.domain.Procedure;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureNotFoundException;
@@ -161,6 +167,7 @@ class ProcedureControllerTest {
                 .content("{}")).andExpect(status().isForbidden());
         mockMvc.perform(post("/api/v1/procedures/{id}/publish", ID).with(csrf()).contentType(JSON)
                 .content("{}")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/procedures/generations/{id}", ID)).andExpect(status().isForbidden());
         verifyNoInteractions(service);
     }
 
@@ -207,7 +214,7 @@ class ProcedureControllerTest {
     @Test
     @WithMockUser(roles = "QUALITY_MANAGER")
     void a_generation_answers_201_with_the_command_of_the_screen() throws Exception {
-        when(service.generate(any())).thenReturn(procedure());
+        when(service.generate(any())).thenReturn(new GenerationOutcome.Drafted(procedure()));
         mockMvc.perform(post("/api/v1/procedures/generate").with(csrf()).contentType(JSON)
                         .content("{\"organisation\":\"ACME\",\"redacteurAccountId\":\"" + PILOT + "\","
                                 + "\"pilotFunction\":\"RESP_QUALITE\",\"category\":\"QUA\",\"subcategory\":\"QUA-1\","
@@ -219,6 +226,63 @@ class ProcedureControllerTest {
         verify(service).generate(c.capture());
         assertThat(c.getValue()).isEqualTo(new ProcedureDto.GenerateCommand("ACME", PILOT, "RESP_QUALITE", "QUA",
                 "QUA-1", "SUPPORT", "STANDARD", "TOUS", List.of("ISO_9001"), "c", GenerationMode.LOCAL));
+    }
+
+    @Test
+    @WithMockUser(roles = "QUALITY_MANAGER")
+    void an_ai_generation_answers_202_with_the_job_to_follow() throws Exception {
+        GenerationJob job = GenerationJob.start(ID, ProcedureSamples.TENANT, PILOT, NOW);
+        when(service.generate(any())).thenReturn(new GenerationOutcome.Started(job));
+        mockMvc.perform(post("/api/v1/procedures/generate").with(csrf()).contentType(JSON)
+                        .content("{\"category\":\"QUA\",\"subcategory\":\"QUA-1\",\"mode\":\"AI\"}"))
+                .andExpect(status().isAccepted())
+                .andExpect(header().string("Location", "/api/v1/procedures/generations/" + ID))
+                .andExpect(jsonPath("$.id").value(ID.toString()))
+                .andExpect(jsonPath("$.status").value("EN_COURS"))
+                .andExpect(jsonPath("$.procedureId").doesNotExist())
+                .andExpect(jsonPath("$.error").doesNotExist());
+    }
+
+    @Test
+    @WithMockUser(roles = "QUALITY_MANAGER")
+    void the_state_of_a_job_is_read_by_its_identifier() throws Exception {
+        UUID created = UUID.randomUUID();
+        GenerationJob done = GenerationJob.start(ID, ProcedureSamples.TENANT, PILOT, NOW);
+        done.succeed(created, NOW.plusSeconds(91));
+        when(service.generation(ID)).thenReturn(done);
+        mockMvc.perform(get("/api/v1/procedures/generations/{id}", ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("TERMINEE"))
+                .andExpect(jsonPath("$.procedureId").value(created.toString()))
+                .andExpect(jsonPath("$.finishedAt").isString());
+
+        GenerationJob failed = GenerationJob.start(ID, ProcedureSamples.TENANT, PILOT, NOW);
+        failed.fail(new GenerationFailure("procedure-ai-output", 502, "Réponse non exploitable."), NOW);
+        when(service.generation(ID)).thenReturn(failed);
+        mockMvc.perform(get("/api/v1/procedures/generations/{id}", ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ECHEC"))
+                .andExpect(jsonPath("$.procedureId").doesNotExist())
+                .andExpect(jsonPath("$.error.type").value("procedure-ai-output"))
+                .andExpect(jsonPath("$.error.status").value(502))
+                .andExpect(jsonPath("$.error.detail").value("Réponse non exploitable."));
+    }
+
+    @Test
+    @WithMockUser(roles = "QUALITY_MANAGER")
+    void the_refusals_of_a_generation_have_their_status() throws Exception {
+        doThrow(new GenerationAlreadyRunningException()).when(service).generate(any());
+        mockMvc.perform(post("/api/v1/procedures/generate").with(csrf()).contentType(JSON).content("{}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value("https://qualitos.io/errors/procedure-generation-running"));
+        doThrow(new ProcedureGenerationSaturatedException()).when(service).generate(any());
+        mockMvc.perform(post("/api/v1/procedures/generate").with(csrf()).contentType(JSON).content("{}"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.type").value("https://qualitos.io/errors/procedure-generation-saturated"));
+        doThrow(new GenerationJobNotFoundException(ID)).when(service).generation(ID);
+        mockMvc.perform(get("/api/v1/procedures/generations/{id}", ID))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.type").value("https://qualitos.io/errors/procedure-generation-not-found"));
     }
 
     @Test
@@ -348,7 +412,7 @@ class ProcedureControllerTest {
     /** Les gestes qui appellent l'IA ne tiennent pas de connexion pendant la réponse du modèle. */
     @Test
     void the_ai_gestures_open_no_transaction_around_the_model() throws Exception {
-        for (String name : new String[] {"generate", "aiEdit", "addSection"}) {
+        for (String name : new String[] {"generate", "generation", "aiEdit", "addSection"}) {
             java.lang.reflect.Method m = java.util.Arrays.stream(ProcedureController.class.getMethods())
                     .filter(x -> x.getName().equals(name)).findFirst().orElseThrow();
             org.assertj.core.api.Assertions.assertThat(
