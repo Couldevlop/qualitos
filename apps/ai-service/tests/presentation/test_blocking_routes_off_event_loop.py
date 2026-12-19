@@ -87,7 +87,7 @@ def test_healthz_answers_while_a_completion_is_running() -> None:
     providers = {ProviderName.OLLAMA: _SlowProvider()}
 
     class _Fake:
-        def complete_text(self) -> CompleteTextUseCase:
+        def complete_text(self, credentials=None) -> CompleteTextUseCase:
             return CompleteTextUseCase(
                 providers,
                 HeuristicPiiFilter(),

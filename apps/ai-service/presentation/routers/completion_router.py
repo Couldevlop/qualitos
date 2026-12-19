@@ -9,6 +9,7 @@ from domain.model.errors import (
     PromptInjectionError,
     ProviderUnavailableError,
 )
+from domain.model.provider_credentials import ProviderCredentials
 from domain.model.tenant import UserContext
 from presentation.container import Container
 from presentation.schemas.completion import (
@@ -19,7 +20,7 @@ from presentation.schemas.completion import (
     ProviderStatusSchema,
 )
 from presentation.provider_defaults import DEFAULT_PROVIDER
-from presentation.security import current_user
+from presentation.security import current_user, provider_credentials
 
 router = APIRouter(prefix="/v1/ai", tags=["ai"])
 _container = Container.build_default()
@@ -33,9 +34,10 @@ _container = Container.build_default()
 def complete(
     payload: CompletionRequestSchema,
     user: UserContext = Depends(current_user),
+    credentials: ProviderCredentials = Depends(provider_credentials),
 ) -> CompletionResponseSchema:
     try:
-        result = _container.complete_text().execute(
+        result = _container.complete_text(credentials).execute(
             user,
             CompleteTextRequest(
                 system_prompt=payload.system_prompt,

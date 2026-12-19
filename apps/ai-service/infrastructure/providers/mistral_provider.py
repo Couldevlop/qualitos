@@ -44,6 +44,18 @@ class MistralProvider(AIProviderBase):
     def is_configured(self) -> bool:
         return bool(self._api_key)
 
+    def with_api_key(self, api_key: str) -> "MistralProvider":
+        # Same endpoint, model, timeout and HTTP client: only the key changes.
+        if not api_key:
+            raise ValueError("empty API key")
+        return MistralProvider(
+            api_key=api_key,
+            base_url=self._base_url,
+            model=self._model,
+            timeout_s=self._timeout,
+            client=self._client,
+        )
+
     def complete(self, request: CompletionRequest) -> CompletionResponse:
         if not self._api_key:
             raise ProviderUnavailableError("MISTRAL_API_KEY not configured")
