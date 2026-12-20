@@ -55,8 +55,11 @@ l'adresse à laquelle écrire. Aucune donnée du demandeur n'est journalisée.
 L'**issue du courriel d'alerte** est notée sur la demande, après l'envoi : « envoyée »
 avec sa date, ou « en échec » avec sa date et une raison courte (120 caractères au plus)
 qui n'est que le nom de l'erreur et, s'il y en a un, le code de réponse SMTP — jamais le
-texte du relais, qui peut citer le compte ou l'hôte. L'envoi réussi est journalisé en
-niveau info avec le seul identifiant de la demande. Si la base tombe entre
+texte du relais, qui peut citer le compte ou l'hôte. L'envoi réussi donne une ligne de
+journal de niveau info portant le seul identifiant de la demande ; avec la configuration
+de journalisation actuelle d'uvicorn, les lignes de niveau info des journaux
+`site-contact` ne sont pas émises (seuls les avertissements et les erreurs le sont) :
+c'est la base, et non le journal, qui fait foi. Si la base tombe entre
 l'enregistrement et cette note, l'issue reste « inconnue », l'échec est journalisé, et
 le visiteur reçoit la même réponse. Les demandes reçues avant ce suivi n'ont pas d'issue
 connue : elles sont affichées « inconnue ». Motif : le 19 décembre 2026, un redémarrage
