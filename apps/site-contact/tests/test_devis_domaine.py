@@ -1,5 +1,7 @@
 """La demande de devis : listes blanches, bornes, champs exigés et conditionnels."""
 
+from datetime import datetime, timezone
+
 import pytest
 
 from app.devis import domaine as d
@@ -240,3 +242,36 @@ def test_le_suivi_n_accepte_que_les_statuts_connus_et_une_note_bornee():
         verifie_suivi("clos", "x" * (d.NOTE_MAX + 1))
     with pytest.raises(TransitionInvalide):
         verifie_suivi("clos", "nul\x00")
+
+
+# --- l'issue du courriel d'alerte ---------------------------------------------
+
+T = datetime(2026, 12, 19, 8, 30, tzinfo=timezone.utc)
+
+
+def test_une_issue_par_defaut_est_inconnue():
+    assert d.IssueAlerte() == d.IssueAlerte("inconnue", None, "")
+    assert d.ALERTES[d.IssueAlerte().etat] == "Inconnue"
+
+
+def test_une_raison_d_echec_est_bornee_et_tient_sur_une_ligne():
+    issue = d.IssueAlerte.echec(T, "  a\r\nb\tc\x00" + "x" * 500)
+    assert issue.etat == "echec" and issue.le == T
+    assert issue.raison.startswith("a b c x")
+    assert len(issue.raison) == d.RAISON_MAX
+    assert d.IssueAlerte.echec(T, " \n ").raison == "raison non précisée"
+
+
+def test_un_envoi_reussi_porte_sa_date():
+    assert d.IssueAlerte.envoyee(T) == d.IssueAlerte("envoyee", T, "")
+
+
+@pytest.mark.parametrize("etat, le, raison, attendu", [
+    (None, None, None, d.IssueAlerte()),
+    ("envoyee", None, None, d.IssueAlerte()),
+    ("bizarre", T, "x", d.IssueAlerte()),
+    ("envoyee", T, None, d.IssueAlerte("envoyee", T, "")),
+    ("echec", T, "SMTPServerDisconnected", d.IssueAlerte("echec", T, "SMTPServerDisconnected")),
+])
+def test_une_issue_relue_n_invente_rien(etat, le, raison, attendu):
+    assert d.IssueAlerte.relue(etat, le, raison) == attendu

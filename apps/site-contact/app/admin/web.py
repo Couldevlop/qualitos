@@ -24,7 +24,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from starlette.concurrency import run_in_threadpool
 
 from ..devis.application import ServiceDevis, filtre_depuis
-from ..devis.domaine import OFFRES, STATUTS, Filtre, TransitionInvalide
+from ..devis.domaine import ALERTES, OFFRES, STATUTS, Filtre, IssueAlerte, TransitionInvalide
 from ..erreurs import DepotIndisponible
 from .application import Issue, ServiceConnexion, Sessions
 from .domaine import Session
@@ -102,6 +102,21 @@ def _options(table: dict[str, str], choisi: str, vide: str) -> str:
 
 def _date(instant: datetime) -> str:
     return instant.strftime("%d/%m/%Y %H:%M UTC")
+
+
+def _alerte_courte(issue: IssueAlerte) -> str:
+    """La cellule de la liste : l'état en toutes lettres, la couleur ne fait que le souligner."""
+    return f'<span class="issue issue-{e(issue.etat)}">{e(ALERTES[issue.etat])}</span>'
+
+
+def _alerte_detail(issue: IssueAlerte) -> str:
+    if issue.etat == "envoyee" and issue.le is not None:
+        return f'<p class="issue-ligne">Courriel d’alerte : envoyé le {e(_date(issue.le))}.</p>'
+    if issue.etat == "echec" and issue.le is not None:
+        return ('<div class="alerte"><p>Courriel d’alerte non parti '
+                f'(le {e(_date(issue.le))}) : {e(issue.raison)}.</p>'
+                '<p>L’équipe n’a pas été prévenue de cette demande par courriel.</p></div>')
+    return '<p class="issue-ligne">Courriel d’alerte : issue inconnue (non enregistrée).</p>'
 
 
 async def _formulaire(requete: Request) -> dict[str, str] | None:
@@ -224,12 +239,13 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
             return indisponible()
         q = requete.query_params
         lignes = "".join(
-            f"<tr><td>{e(_date(d.recue_le))}</td>"
+            ('<tr class="echec">' if d.alerte.etat == "echec" else "<tr>")
+            + f"<td>{e(_date(d.recue_le))}</td>"
             f'<td><a href="{PREFIXE}/demandes/{e(d.identifiant)}">{e(d.demande.organisation)}</a></td>'
             f"<td>{e(d.demande.nom)}</td><td>{e(OFFRES[d.demande.offre])}</td>"
-            f"<td>{e(STATUTS[d.statut])}</td></tr>"
+            f"<td>{e(STATUTS[d.statut])}</td><td>{_alerte_courte(d.alerte)}</td></tr>"
             for d in dossiers
-        ) or '<tr><td colspan="5">Aucune demande pour ces critères.</td></tr>'
+        ) or '<tr><td colspan="6">Aucune demande pour ces critères.</td></tr>'
         recherche = urllib.parse.urlencode({k: q.get(k, "") for k in ("statut", "offre", "du", "au")})
         contenu = (
             f'<form method="get" action="{PREFIXE}/" class="filtres">'
@@ -243,7 +259,8 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
             f'<p>{len(dossiers)} demande(s), les plus récentes d’abord. '
             f'<a href="{PREFIXE}/export.csv?{e(recherche)}">Exporter en CSV</a></p>'
             '<table><thead><tr><th scope="col">Reçue le</th><th scope="col">Organisation</th>'
-            '<th scope="col">Contact</th><th scope="col">Offre</th><th scope="col">Statut</th></tr></thead>'
+            '<th scope="col">Contact</th><th scope="col">Offre</th><th scope="col">Statut</th>'
+            '<th scope="col">Courriel d’alerte</th></tr></thead>'
             f"<tbody>{lignes}</tbody></table>"
         )
         return _page("Demandes de devis", contenu, session, stats)
@@ -270,7 +287,7 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
             alerte = f'<div class="alerte"><p>À vérifier avant de répondre :</p><ul>{motifs}</ul></div>'
         contenu = (
             f'<p>Reçue le {e(_date(dossier.recue_le))}. <a href="{PREFIXE}/">Retour à la liste</a></p>'
-            f'{alerte}<form method="post" action="{PREFIXE}/demandes/{e(dossier.identifiant)}" class="suivi">'
+            f'{_alerte_detail(dossier.alerte)}{alerte}<form method="post" action="{PREFIXE}/demandes/{e(dossier.identifiant)}" class="suivi">'
             f'<input type="hidden" name="csrf" value="{e(session.csrf)}">'
             f'<label for="statut">Statut</label><select id="statut" name="statut">'
             f'{_options(STATUTS, dossier.statut, "")}</select>'

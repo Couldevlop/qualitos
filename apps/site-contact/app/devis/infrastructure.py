@@ -14,13 +14,14 @@ from psycopg import sql
 from psycopg.types.json import Jsonb
 
 from ..base import Base
-from .domaine import DemandeDevis, Dossier, Filtre
+from .domaine import DemandeDevis, Dossier, Filtre, IssueAlerte
 
 
 def _dossier(ligne: tuple) -> Dossier:
-    identifiant, recue_le, statut, note, reponses = ligne
+    identifiant, recue_le, statut, note, reponses, alerte_etat, alerte_le, alerte_raison = ligne
     return Dossier(identifiant=str(identifiant), recue_le=recue_le, statut=statut,
-                   note=note, demande=DemandeDevis.relue(reponses))
+                   note=note, demande=DemandeDevis.relue(reponses),
+                   alerte=IssueAlerte.relue(alerte_etat, alerte_le, alerte_raison))
 
 
 class DepotDevisPostgres:
@@ -51,7 +52,8 @@ class DepotDevisPostgres:
             if valeur is not None:
                 conditions.append(sql.SQL("{} {} %s").format(sql.Identifier(colonne), sql.SQL(operateur)))
                 parametres.append(valeur)
-        requete = sql.SQL("SELECT id, recue_le, statut, note, reponses FROM demandes_devis")
+        requete = sql.SQL("SELECT id, recue_le, statut, note, reponses, alerte_etat, alerte_le, "
+                          "alerte_raison FROM demandes_devis")
         if conditions:
             requete = requete + sql.SQL(" WHERE ") + sql.SQL(" AND ").join(conditions)
         requete = requete + sql.SQL(" ORDER BY recue_le DESC LIMIT %s")
@@ -67,7 +69,8 @@ class DepotDevisPostgres:
             return None
         with self._base.connexion() as cnx:
             ligne = cnx.execute(
-                "SELECT id, recue_le, statut, note, reponses FROM demandes_devis WHERE id = %s",
+                "SELECT id, recue_le, statut, note, reponses, alerte_etat, alerte_le, alerte_raison "
+                "FROM demandes_devis WHERE id = %s",
                 (cle,),
             ).fetchone()
         return _dossier(ligne) if ligne else None
@@ -83,6 +86,15 @@ class DepotDevisPostgres:
                 (statut, note, le, cle),
             )
             return curseur.rowcount == 1
+
+    def note_alerte(self, identifiant: str, issue: IssueAlerte) -> None:
+        # maj_le n'est pas touché : il date le suivi de l'équipe, pas l'envoi.
+        with self._base.connexion() as cnx:
+            cnx.execute(
+                "UPDATE demandes_devis SET alerte_etat = %s, alerte_le = %s, alerte_raison = %s "
+                "WHERE id = %s",
+                (issue.etat, issue.le, issue.raison, uuid.UUID(identifiant)),
+            )
 
     def purge(self, avant: datetime) -> int:
         with self._base.connexion() as cnx:

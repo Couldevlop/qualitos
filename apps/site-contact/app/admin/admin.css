@@ -30,4 +30,13 @@ textarea { min-height: 6rem; }
 button { background: var(--marine); color: #fff; border-color: var(--marine); cursor: pointer; }
 nav button { background: transparent; border-color: #fff; }
 .alerte { border-left: 4px solid var(--alerte); background: #fff; padding: 0.75rem 1rem; color: var(--alerte); }
+/* Issue du courriel d'alerte : le mot dit l'état, la couleur le fait voir. */
+.issue { display: inline-block; padding: 0 0.4rem; border: 1px solid currentColor; border-radius: 3px;
+         font-size: 0.9em; white-space: nowrap; }
+.issue-envoyee { color: #1d6b3a; }
+.issue-inconnue { color: var(--encre-douce); }
+.issue-echec { color: #fff; background: var(--alerte); border-color: var(--alerte); font-weight: 700; }
+tr.echec td { background: #fbeaec; }
+tr.echec td:first-child { box-shadow: inset 4px 0 0 var(--alerte); }
+.issue-ligne { color: var(--encre-douce); }
 @media (max-width: 700px) { dl { grid-template-columns: 1fr; } }

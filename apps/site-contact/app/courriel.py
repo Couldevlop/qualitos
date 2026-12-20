@@ -35,7 +35,23 @@ class Expediteur(Protocol):
 
 
 class EnvoiImpossible(RuntimeError):
-    """Le relais n'a pas accepté le message."""
+    """Le relais n'a pas accepté le message.
+
+    `motif` est ce qui peut être CONSERVÉ de l'échec : le nom de l'erreur et,
+    s'il y en a un, le code de réponse SMTP. Jamais le texte du relais, qui peut
+    citer le compte, l'hôte ou un fragment de l'échange d'authentification.
+    """
+
+    def __init__(self, message: str, motif: str = "") -> None:
+        super().__init__(message)
+        self.motif = motif
+
+
+def motif_de(echec: BaseException) -> str:
+    """Le nom de l'erreur, suivi du code SMTP quand le relais en a rendu un."""
+    code = getattr(echec, "smtp_code", None)
+    nom = type(echec).__name__
+    return f"{nom} ({code})" if isinstance(code, int) else nom
 
 
 @dataclass(frozen=True)
@@ -119,4 +135,4 @@ class ExpediteurSmtp:
         except (smtplib.SMTPException, OSError) as echec:
             # Le détail reste dans la trace du service ; l'appelant reçoit une
             # phrase, pas l'adresse du relais ni le nom du compte (§22-9).
-            raise EnvoiImpossible(str(echec)) from echec
+            raise EnvoiImpossible(str(echec), motif_de(echec)) from echec

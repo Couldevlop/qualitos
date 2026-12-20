@@ -475,6 +475,44 @@ class TransitionInvalide(ValueError):
 NOTE_MAX = 4000
 
 
+# L'issue du courriel d'alerte envoyé à l'équipe après l'enregistrement. Une
+# demande enregistrée avant que l'issue ne soit notée — ou dont l'issue n'a pas
+# pu l'être — reste « inconnue » : on n'en déduit rien.
+ALERTES = {
+    "envoyee": "Envoyée",
+    "echec": "En échec",
+    "inconnue": "Inconnue",
+}
+
+RAISON_MAX = 120
+
+
+@dataclass(frozen=True)
+class IssueAlerte:
+    """Envoyée (avec la date), en échec (avec la date et une raison courte), ou inconnue."""
+
+    etat: str = "inconnue"
+    le: datetime | None = None
+    raison: str = ""
+
+    @staticmethod
+    def envoyee(le: datetime) -> "IssueAlerte":
+        return IssueAlerte("envoyee", le)
+
+    @staticmethod
+    def echec(le: datetime, raison: str) -> "IssueAlerte":
+        # Bornée et sur une ligne : la raison s'affiche telle quelle dans la liste.
+        propre = " ".join("".join(c if c.isprintable() else " " for c in raison).split())
+        return IssueAlerte("echec", le, propre[:RAISON_MAX] or "raison non précisée")
+
+    @staticmethod
+    def relue(etat: str | None, le: datetime | None, raison: str | None) -> "IssueAlerte":
+        """Relit une issue stockée ; une valeur absente ou inconnue reste « inconnue »."""
+        if etat not in ("envoyee", "echec") or le is None:
+            return IssueAlerte()
+        return IssueAlerte(etat, le, raison or "")
+
+
 @dataclass(frozen=True)
 class Dossier:
     """Une demande reçue et son suivi interne."""
@@ -484,6 +522,7 @@ class Dossier:
     statut: str
     note: str
     demande: DemandeDevis
+    alerte: IssueAlerte = IssueAlerte()
 
 
 @dataclass(frozen=True)
@@ -512,5 +551,7 @@ class DepotDevis(Protocol):
     def lis(self, identifiant: str) -> Dossier | None: ...
 
     def suit(self, identifiant: str, statut: str, note: str, le: datetime) -> bool: ...
+
+    def note_alerte(self, identifiant: str, issue: IssueAlerte) -> None: ...
 
     def purge(self, avant: datetime) -> int: ...
