@@ -62,6 +62,7 @@ class ProcedureAdaptersTest {
 
     private static final UUID TENANT = UUID.fromString("11111111-1111-1111-1111-111111111111");
     private static final UUID USER = UUID.fromString("22222222-2222-2222-2222-222222222222");
+    private static final List<String> REFS = List.of("ISO 9001");
 
     private final AiGatewayClient gateway = mock(AiGatewayClient.class);
     private final AiProcedureAdapter ai = new AiProcedureAdapter(gateway, new ObjectMapper());
@@ -112,9 +113,9 @@ class ProcedureAdaptersTest {
                 + "\"non\":null},{\"activite\":\"E\"}],\"risques\":[[\"r\",3,\"2\",\"m\"]],"
                 + "\"notes\":[\"n\",null],\"documents\":null}\n```");
 
-        ProcedureAiPort.Draft d = ai.draft("sys", "user", 8);
+        ProcedureAiPort.Draft d = ai.draft("sys", "user", 8, REFS);
 
-        verify(gateway).complete("sys", "user", AiProcedureAdapter.DRAFT_TOKENS, ProcedureAiSchemas.draft(8));
+        verify(gateway).complete("sys", "user", AiProcedureAdapter.DRAFT_TOKENS, ProcedureAiSchemas.draft(8, REFS));
         assertThat(d.titre()).isEqualTo("T");
         assertThat(d.objet()).containsExactly("o");
         assertThat(d.domaine()).containsExactly("d");
@@ -132,7 +133,7 @@ class ProcedureAdaptersTest {
     @Test
     void a_draft_without_turtle_has_none() {
         answers(minimalWith("tortue", "null"));
-        assertThat(ai.draft("s", "u", 1).tortue()).isNull();
+        assertThat(ai.draft("s", "u", 1, REFS).tortue()).isNull();
     }
 
     @Test
@@ -159,7 +160,7 @@ class ProcedureAdaptersTest {
                 minimalWith("etapes", "[\"x\"]"), minimalWith("tortue", "[\"x\"]"),
                 minimalWith("titre", "{\"a\":1}"))) {
             answers(bad);
-            assertThatThrownBy(() -> ai.draft("s", "u", 1)).as(bad).isInstanceOf(ProcedureAiOutputException.class)
+            assertThatThrownBy(() -> ai.draft("s", "u", 1, REFS)).as(bad).isInstanceOf(ProcedureAiOutputException.class)
                     .hasMessage(AiProcedureAdapter.UNUSABLE);
         }
         assertThatThrownBy(() -> ai.parse(null)).isInstanceOf(ProcedureAiOutputException.class);
@@ -175,12 +176,12 @@ class ProcedureAdaptersTest {
     @Test
     void the_real_unconstrained_local_model_answer_is_refused() {
         answers(fixture("lucie-7b-sans-format.txt"));
-        assertThatThrownBy(() -> ai.draft("s", "u", 1)).isInstanceOf(ProcedureAiOutputException.class)
+        assertThatThrownBy(() -> ai.draft("s", "u", 1, REFS)).isInstanceOf(ProcedureAiOutputException.class)
                 .hasMessage(AiProcedureAdapter.UNUSABLE);
 
         // Même rendue en JSON valide, sa forme la fait refuser.
         answers(fixture("lucie-7b-sans-format.txt").replace(":5 ans", ":\"5 ans\"").replace(":3 ans", ":\"3 ans\""));
-        assertThatThrownBy(() -> ai.draft("s", "u", 1)).isInstanceOf(ProcedureAiOutputException.class);
+        assertThatThrownBy(() -> ai.draft("s", "u", 1, REFS)).isInstanceOf(ProcedureAiOutputException.class);
     }
 
     /**
@@ -192,7 +193,7 @@ class ProcedureAdaptersTest {
     void the_real_schema_constrained_local_model_answer_is_refused_as_a_template_echo() {
         answers(fixture("lucie-7b-avec-schema.json"));
 
-        assertThatThrownBy(() -> ai.draft("s", "u", 1)).isInstanceOf(ProcedureAiOutputException.class)
+        assertThatThrownBy(() -> ai.draft("s", "u", 1, REFS)).isInstanceOf(ProcedureAiOutputException.class)
                 .hasMessage("Réponse non exploitable : le modèle a recopié le gabarit de l'invite "
                         + "(« paragraphe rédigé », champ objet).");
     }
@@ -213,7 +214,7 @@ class ProcedureAdaptersTest {
                         "enregistrements#3"},
                 new String[]{"notes", "[\"point a faire confirmer par le relecteur\"]", "notes"})) {
             answers(minimalWith(c[0], c[1]));
-            assertThatThrownBy(() -> ai.draft("s", "u", 1)).as(c[2]).isInstanceOf(ProcedureAiOutputException.class)
+            assertThatThrownBy(() -> ai.draft("s", "u", 1, REFS)).as(c[2]).isInstanceOf(ProcedureAiOutputException.class)
                     .hasMessageContaining("champ " + c[2] + ").");
         }
     }
@@ -229,7 +230,7 @@ class ProcedureAdaptersTest {
                 new String[]{"notes", "[\"Point à faire confirmer par le releveur\"]"},
                 new String[]{"documents", "[\"terme\"]"})) {
             answers(minimalWith(c[0], c[1]));
-            assertThat(ai.draft("s", "u", 1)).as(c[0]).isNotNull();
+            assertThat(ai.draft("s", "u", 1, REFS)).as(c[0]).isNotNull();
         }
         assertThat(AiProcedureAdapter.templateValues().keySet()).containsExactlyInAnyOrder("objet", "domaine",
                 "definitions#0", "definitions#1", "responsabilites#0", "responsabilites#1", "etapes.description",
@@ -248,7 +249,7 @@ class ProcedureAdaptersTest {
                 + "{\" Activité\":\"B ?\",\" type\":\" Décision\",\" non\":1,\" entrée\":\"x\"}],"
                 + "\" risques\":[[\"r\",\" 4\",\"2\",\"m\"]]}");
 
-        ProcedureAiPort.Draft d = ai.draft("s", "u", 1);
+        ProcedureAiPort.Draft d = ai.draft("s", "u", 1, REFS);
 
         assertThat(d.titre()).isEqualTo(" Sélection");
         assertThat(d.domaine()).containsExactly("d");
@@ -268,7 +269,7 @@ class ProcedureAdaptersTest {
     void two_keys_that_normalise_alike_are_refused() {
         for (String bad : List.of("{\"titre\":\"a\",\" titre\":\"b\"}", "{\"x\":{\"Entrée\":\"a\",\"entree\":\"b\"}}")) {
             answers(bad);
-            assertThatThrownBy(() -> ai.draft("s", "u", 1)).as(bad).isInstanceOf(ProcedureAiOutputException.class);
+            assertThatThrownBy(() -> ai.draft("s", "u", 1, REFS)).as(bad).isInstanceOf(ProcedureAiOutputException.class);
         }
     }
 
@@ -292,14 +293,14 @@ class ProcedureAdaptersTest {
                 minimalWith("etapes", "[{\"activite\":\"A\",\"non\":99999999999}]"));
         for (String b : bad) {
             answers(b);
-            assertThatThrownBy(() -> ai.draft("s", "u", 1)).as(b).isInstanceOf(ProcedureAiOutputException.class)
+            assertThatThrownBy(() -> ai.draft("s", "u", 1, REFS)).as(b).isInstanceOf(ProcedureAiOutputException.class)
                     .hasMessage(AiProcedureAdapter.UNUSABLE);
         }
         answers(MINIMAL);
-        assertThat(ai.draft("s", "u", 1).etapes()).hasSize(1);
+        assertThat(ai.draft("s", "u", 1, REFS).etapes()).hasSize(1);
         // Un titre vide prend, dans le domaine, le libellé de la sous-catégorie.
         answers(minimalWith("titre", "null"));
-        assertThat(ai.draft("s", "u", 1).titre()).isEmpty();
+        assertThat(ai.draft("s", "u", 1, REFS).titre()).isEmpty();
     }
 
     /** Une section réécrite garde la lecture de la maquette : la rigueur de la rédaction ne s'y applique pas. */
@@ -329,7 +330,7 @@ class ProcedureAdaptersTest {
         answers(new ObjectMapper().writeValueAsString(
                 com.openlab.qualitos.quality.procedure.application.LocalProcedureModel.of(criteria)));
 
-        ProcedureAiPort.Draft d = ai.draft("s", "u", criteria.detail().minSteps());
+        ProcedureAiPort.Draft d = ai.draft("s", "u", criteria.detail().minSteps(), criteria.allowedReferences());
         com.openlab.qualitos.quality.procedure.domain.Procedure p =
                 com.openlab.qualitos.quality.procedure.domain.Procedure.draft(UUID.randomUUID(), TENANT, "PR-QUA-001",
                         d.titre(), com.openlab.qualitos.quality.procedure.domain.GenerationMode.AI, criteria,
@@ -357,7 +358,7 @@ class ProcedureAdaptersTest {
     @Test
     @SuppressWarnings("unchecked")
     void the_draft_schema_follows_the_prompt_keys() throws Exception {
-        Map<String, Object> s = ProcedureAiSchemas.draft(8);
+        Map<String, Object> s = ProcedureAiSchemas.draft(8, REFS);
         Map<String, Object> props = (Map<String, Object>) s.get("properties");
         List<String> keys = List.of("titre", "objet", "domaine", "references", "definitions", "responsabilites",
                 "tortue", "declencheur", "etapes", "risques", "indicateurs", "enregistrements", "documents",
@@ -375,6 +376,42 @@ class ProcedureAdaptersTest {
     }
 
     /**
+     * Les références du schéma sont une énumération des libellés admis, sans doublon, au
+     * plus autant que de libellés ; tous les référentiels cochés au niveau le plus
+     * détaillé, le schéma tient encore sous la borne d'ai-service (4 000 caractères).
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void the_draft_schema_limits_references_to_the_allowed_labels() throws Exception {
+        Map<String, Object> refs = (Map<String, Object>) ((Map<String, Object>) ProcedureAiSchemas
+                .draft(8, List.of("ISO 9001", "ISO 14001", "ISO 9001")).get("properties")).get("references");
+        Map<String, Object> item = (Map<String, Object>) refs.get("items");
+        assertThat(item).containsEntry("type", "string");
+        assertThat((List<String>) item.get("enum")).containsExactly("ISO 9001", "ISO 14001");
+        assertThat(refs).containsEntry("minItems", 1).containsEntry("maxItems", 2);
+
+        List<String> all = com.openlab.qualitos.quality.procedure.domain.ProcedureCatalog.REFERENTIALS.stream()
+                .map(com.openlab.qualitos.quality.procedure.domain.ProcedureCatalog.Option::label).toList();
+        for (int steps : List.of(1, 11, com.openlab.qualitos.quality.procedure.domain.ProcedureSection.MAX_STEPS)) {
+            assertThat(new ObjectMapper().writeValueAsString(ProcedureAiSchemas.draft(steps, all)).length())
+                    .as("schéma à %d étapes, tous référentiels", steps).isLessThanOrEqualTo(4000);
+        }
+        assertThatThrownBy(() -> ProcedureAiSchemas.draft(8, List.of())).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ProcedureAiSchemas.draft(8, null)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    /** La rédaction transmet à la passerelle le schéma des références admises par les critères. */
+    @Test
+    void a_draft_sends_the_schema_of_the_allowed_references() {
+        answers(MINIMAL);
+        List<String> allowed = List.of("ISO 9001", "IATF 16949");
+
+        ai.draft("s", "u", 1, allowed);
+
+        verify(gateway).complete("s", "u", AiProcedureAdapter.DRAFT_TOKENS, ProcedureAiSchemas.draft(1, allowed));
+    }
+
+    /**
      * Un retour « non » conforme au schéma passe toujours la lecture : il ne dépasse pas
      * le nombre minimal d'étapes, que le schéma impose aussi.
      */
@@ -383,7 +420,7 @@ class ProcedureAdaptersTest {
     void the_schema_return_bound_never_exceeds_the_step_count() {
         for (var level : com.openlab.qualitos.quality.procedure.domain.ProcedureCatalog.DetailLevel.values()) {
             Map<String, Object> etapes = (Map<String, Object>) ((Map<String, Object>) ProcedureAiSchemas
-                    .draft(level.minSteps()).get("properties")).get("etapes");
+                    .draft(level.minSteps(), REFS).get("properties")).get("etapes");
             Map<String, Object> step = (Map<String, Object>) etapes.get("items");
             Map<String, Object> non = (Map<String, Object>) ((Map<String, Object>) step.get("properties")).get("non");
             assertThat(etapes.get("minItems")).isEqualTo(level.minSteps());
@@ -391,8 +428,8 @@ class ProcedureAdaptersTest {
         }
         assertThat(com.openlab.qualitos.quality.procedure.domain.ProcedureCatalog.DetailLevel.STANDARD.steps())
                 .isEqualTo("8 à 10 étapes");
-        assertThatThrownBy(() -> ProcedureAiSchemas.draft(0)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> ProcedureAiSchemas.draft(41)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ProcedureAiSchemas.draft(0, REFS)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ProcedureAiSchemas.draft(41, REFS)).isInstanceOf(IllegalArgumentException.class);
     }
 
     /** Réécriture et ajout de section : un schéma borné, aux clés de la section. */

@@ -4,6 +4,7 @@ import com.openlab.qualitos.quality.procedure.application.ProcedureAiPort.Draft;
 import com.openlab.qualitos.quality.procedure.application.ProcedureAiPort.Section;
 import com.openlab.qualitos.quality.procedure.application.ProcedureAiPort.Step;
 import com.openlab.qualitos.quality.procedure.application.ProcedureAiPort.TurtleContent;
+import com.openlab.qualitos.quality.procedure.domain.AiDraftReview;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureSection;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureStep;
 import com.openlab.qualitos.quality.procedure.domain.SectionType;
@@ -26,7 +27,7 @@ public final class ProcedureDraftMapper {
         List<ProcedureSection> s = new ArrayList<>();
         s.add(ProcedureSection.text("objet", "Objet", nn(d.objet())));
         s.add(ProcedureSection.text("domaine", "Domaine d’application", nn(d.domaine())));
-        s.add(ProcedureSection.list("references", "Références", nn(d.references())));
+        s.add(ProcedureSection.list(AiDraftReview.REFERENCES_ID, "Références", nn(d.references())));
         s.add(ProcedureSection.table("definitions", "Définitions et abréviations",
                 List.of("Terme", "Définition"), nn(d.definitions())));
         s.add(ProcedureSection.table("responsabilites", "Rôles et responsabilités",
@@ -36,7 +37,7 @@ public final class ProcedureDraftMapper {
         s.add(ProcedureSection.steps("etapes", "Description du processus", d.declencheur(), steps(d.etapes())));
         s.add(ProcedureSection.table("risques", "Risques et opportunités",
                 List.of("Risque", "Gravité (1-5)", "Probabilité (1-5)", "Maîtrise"), nn(d.risques())));
-        s.add(ProcedureSection.table("indicateurs", "Indicateurs de performance",
+        s.add(ProcedureSection.table(AiDraftReview.INDICATORS_ID, "Indicateurs de performance",
                 List.of("Indicateur", "Formule", "Cible indicative", "Fréquence"), nn(d.indicateurs())));
         s.add(ProcedureSection.table("enregistrements", "Enregistrements",
                 List.of("Enregistrement", "Responsable", "Classement", "Durée de conservation"),

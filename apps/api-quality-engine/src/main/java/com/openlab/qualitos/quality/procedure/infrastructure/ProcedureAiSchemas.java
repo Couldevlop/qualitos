@@ -37,19 +37,32 @@ final class ProcedureAiSchemas {
      * Le schéma d'une procédure rédigée. Un schéma JSON ne sait pas lier le retour « non »
      * d'une étape au nombre d'étapes, que la lecture exige ({@code 0 ≤ non ≤ n}) : les
      * étapes sont donc au moins {@code minSteps}, et « non » au plus {@code minSteps}.
-     * Un retour « non » conforme au schéma passe alors toujours la lecture.
+     * Un retour « non » conforme au schéma passe alors toujours la lecture. Il ne sait
+     * pas davantage lier ce retour au rang de l'étape qui le porte : qu'il renvoie à une
+     * étape ANTÉRIEURE ({@code 1 ≤ non < rang}) se contrôle dans le domaine, après lecture
+     * ({@code AiDraftReview}).
      *
-     * @param minSteps le moins d'étapes que demande l'invite, de 1 à {@link ProcedureSection#MAX_STEPS}
+     * <p>Chaque référence est l'un des libellés admis ({@code enum}), et il y en a au plus
+     * autant que de libellés : sans cette borne, un modèle contraint à une seule valeur
+     * pourrait la répéter jusqu'à la limite de jetons. Les doublons s'écartent à la
+     * lecture.
+     *
+     * @param minSteps          le moins d'étapes que demande l'invite, de 1 à {@link ProcedureSection#MAX_STEPS}
+     * @param allowedReferences les libellés admis en référence, au moins un
      */
-    static Map<String, Object> draft(int minSteps) {
+    static Map<String, Object> draft(int minSteps, List<String> allowedReferences) {
         if (minSteps < 1 || minSteps > ProcedureSection.MAX_STEPS) {
             throw new IllegalArgumentException("minSteps hors bornes : " + minSteps);
         }
+        if (allowedReferences == null || allowedReferences.isEmpty()) {
+            throw new IllegalArgumentException("Au moins une référence admise est attendue.");
+        }
+        List<String> refs = List.copyOf(new java.util.LinkedHashSet<>(allowedReferences));
         Map<String, Object> props = new LinkedHashMap<>();
         props.put("titre", text(ProcedureText.TITLE));
         props.put("objet", array(text(0), 1, 2));
         props.put("domaine", array(text(0), 1, 2));
-        props.put("references", texts());
+        props.put("references", array(Map.of("type", "string", "enum", refs), 1, refs.size()));
         props.put("definitions", array(row(2), 4, 6));
         props.put("responsabilites", array(row(2), 1, ProcedureText.MAX_ITEMS));
         props.put("tortue", object(turtle()));

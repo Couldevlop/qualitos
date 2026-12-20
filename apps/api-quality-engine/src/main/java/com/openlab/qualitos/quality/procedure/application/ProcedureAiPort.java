@@ -14,9 +14,11 @@ public interface ProcedureAiPort {
     /**
      * Une procédure rédigée.
      *
-     * @param minSteps le moins d'étapes que l'invite demande ; borne la sortie contrainte
+     * @param minSteps          le moins d'étapes que l'invite demande ; borne la sortie contrainte
+     * @param allowedReferences les seules références admises (libellés des référentiels
+     *                          cochés, sinon ISO 9001) ; contraignent la sortie de même
      */
-    Draft draft(String systemPrompt, String userPrompt, int minSteps);
+    Draft draft(String systemPrompt, String userPrompt, int minSteps, List<String> allowedReferences);
 
     /**
      * Une section rédigée.
