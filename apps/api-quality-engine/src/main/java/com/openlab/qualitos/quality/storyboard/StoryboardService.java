@@ -54,10 +54,11 @@ public class StoryboardService {
     private final Duration budget;
 
     /**
-     * @param budgetMs durée totale qu'une génération peut prendre, second essai compris.
-     *                 270 s par défaut : sous les 300 s de l'ingress des appels IA
-     *                 ({@code ingress-ai-sync.yaml}), pour que l'écran reçoive une
-     *                 réponse et non une coupure du proxy.
+     * @param budgetMs durée au-delà de laquelle le second essai n'est plus tenté. 270 s par
+     *                 défaut, sous les 300 s de l'ingress des appels IA
+     *                 ({@code ingress-ai-sync.yaml}). Ce n'est pas une borne de l'appel
+     *                 lui-même : un premier appel plus long que l'ingress reste coupé par le
+     *                 proxy, sa durée relève du délai de lecture vers l'ai-service.
      */
     public StoryboardService(AiGatewayClient ai, Clock clock,
                              @Value("${qualitos.ai.storyboard-budget-ms:270000}") long budgetMs) {

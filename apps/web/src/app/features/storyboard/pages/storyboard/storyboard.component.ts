@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { EMPTY, Observable, Subscription, merge, of } from 'rxjs';
 import { catchError, debounceTime, expand, map, reduce, switchMap } from 'rxjs/operators';
 
@@ -116,9 +116,10 @@ export class StoryboardComponent implements OnInit, OnDestroy {
     );
   }
 
-  private newPoint(seed?: Partial<IndicatorPoint>, prefill?: StoryboardPrefillPoint): FormGroup {
+  private newPoint(seed?: Partial<IndicatorPoint>, prefill?: StoryboardPrefillPoint, period?: string): FormGroup {
     return this.fb.group({
       kpiId: [prefill?.kpiId ?? null],
+      prefillPeriod: [period ?? null],
       availability: [prefill?.availability ?? null],
       readings: [prefill?.readings ?? 0],
       label: [seed?.label ?? '', [Validators.required]],
@@ -143,7 +144,7 @@ export class StoryboardComponent implements OnInit, OnDestroy {
     return this.storyboard.prefill({ period, kpiIds }).pipe(
       map(res => {
         this.prefilling = false;
-        this.replaceKpiRows(res.points);
+        this.replaceKpiRows(res.points, res.period);
       }),
       catchError((err: HttpErrorResponse) => {
         this.prefilling = false;
@@ -153,28 +154,40 @@ export class StoryboardComponent implements OnInit, OnDestroy {
     );
   }
 
-  private replaceKpiRows(points: StoryboardPrefillPoint[]): void {
+  /**
+   * Une ligne de KPI déjà préremplie pour ce même mois est gardée telle quelle : ajouter un KPI
+   * à la sélection ne doit pas effacer ce que l'utilisateur a corrigé sur les autres. Changer de
+   * mois, en revanche, remplace toutes les lignes de KPI : leurs valeurs ne valent plus.
+   */
+  private replaceKpiRows(points: StoryboardPrefillPoint[], period?: string): void {
     const manual = this.points.controls.filter(c => {
       const v = c.value;
       return !v.kpiId && ((v.label ?? '').trim() || (v.value ?? '').trim());
     });
+    const kept = new Map(this.points.controls
+      .filter(c => c.value.kpiId && c.value.prefillPeriod === period)
+      .map(c => [c.value.kpiId as string, c]));
     this.points.clear();
-    points.forEach(p => this.points.push(this.newPoint({
+    points.forEach(p => this.points.push(kept.get(p.kpiId) ?? this.newPoint({
       label: p.label,
       value: p.value ?? '',
       unit: p.unit ?? '',
       trend: p.trend ?? '',
       target: p.target ?? ''
-    }, p)));
+    }, p, period)));
     manual.forEach(c => this.points.push(c));
     if (this.points.length === 0) {
       this.points.push(this.newPoint());
     }
   }
 
-  /** La ligne vient d'un KPI qui n'a aucun relevé ce mois-là. */
+  /** La ligne vient d'un KPI qui n'a aucun relevé ce mois-là, et sa valeur n'est pas encore saisie. */
   isUnmeasured(i: number): boolean {
-    return this.pointGroup(i).value.availability === 'NO_MEASUREMENT';
+    return StoryboardComponent.awaitsValue(this.pointGroup(i));
+  }
+
+  private static awaitsValue(c: AbstractControl): boolean {
+    return c.value.availability === 'NO_MEASUREMENT' && !(c.value.value ?? '').trim();
   }
 
   /** Nombre de relevés moyennés pour la ligne (plus d'un : la valeur est leur moyenne). */
@@ -183,7 +196,7 @@ export class StoryboardComponent implements OnInit, OnDestroy {
   }
 
   get unmeasuredCount(): number {
-    return this.points.controls.filter(c => c.value.availability === 'NO_MEASUREMENT').length;
+    return this.points.controls.filter(c => StoryboardComponent.awaitsValue(c)).length;
   }
 
   addRow(): void {

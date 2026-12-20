@@ -10,11 +10,12 @@
 # principal le relèverait pour toute l'API ; ici il ne vaut que pour
 # /api/v1/ai/storyboard, authentifié et réservé aux rôles de pilotage qualité.
 #
-# LA CHAÎNE DES DÉLAIS. 300 s ici ; le moteur s'impose un budget de 270 s pour
-# la génération entière (qualitos.ai.storyboard-budget-ms) et renonce au second
-# essai s'il ne tient pas dedans. Le délai de lecture du moteur vers l'ai-service
-# (AI_READ_TIMEOUT_MS) reste celui de toutes les fonctions d'IA ; il n'est pas
-# changé ici.
+# LA CHAÎNE DES DÉLAIS. 300 s ici. Le moteur ne tente son second essai que si
+# deux fois la durée du premier tient dans 270 s (qualitos.ai.storyboard-budget-ms).
+# Ce budget ne borne pas un appel isolé : le délai de lecture du moteur vers
+# l'ai-service (AI_READ_TIMEOUT_MS) reste celui de toutes les fonctions d'IA, il
+# n'est pas changé ici, et un appel unique plus long que 300 s est coupé par ce
+# proxy.
 #
 # Pas de relèvement de la taille de corps : le défaut de 1 Mo du proxy suffit à
 # cinquante indicateurs et à leur contexte, que l'application borne elle-même.

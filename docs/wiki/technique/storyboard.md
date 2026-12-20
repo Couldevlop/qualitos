@@ -76,5 +76,6 @@ lui-même le récit factuel.
 | Moteur vers ai-service (`AI_READ_TIMEOUT_MS`) | Inchangé, partagé par toutes les fonctions d'IA |
 
 Le second appel n'est tenté que si deux fois la durée du premier tient dans le budget.
-Sinon, le récit factuel est rendu tout de suite, sans dépasser le délai du proxy.
-L'ingress principal garde le délai de 60 s pour le reste de l'API.
+Sinon, le récit factuel est rendu tout de suite. Le budget ne borne pas un appel isolé :
+un premier appel de plus de 300 s reste coupé par le proxy (504, « Génération trop
+longue » à l'écran). L'ingress principal garde le délai de 60 s pour le reste de l'API.

@@ -115,6 +115,37 @@ describe('StoryboardComponent', () => {
     expect(un('row-average')).not.toBeNull();
     // Une ligne sans valeur bloque la génération : rien n'est inventé, rien n'est retiré en silence.
     expect(component.form.invalid).toBeTrue();
+
+    // Une fois la valeur saisie, l'alerte tombe.
+    component.pointGroup(1).patchValue({ value: '28' });
+    fixture.detectChanges();
+    expect(component.isUnmeasured(1)).toBeFalse();
+    expect(component.unmeasuredCount).toBe(0);
+    expect(un('unmeasured')).toBeNull();
+    expect(component.form.valid).toBeTrue();
+  }));
+
+  it('ajouter un KPI garde les corrections faites sur les autres ; changer de mois les remplace', fakeAsync(() => {
+    storyboard.prefill.and.returnValue(of({ period: '05/2026', points: prefilled.points.slice(0, 2) }));
+    component.form.controls.period.setValue('05/2026');
+    component.form.controls.kpiIds.setValue(['k1', 'k2']);
+    tick(300);
+    component.pointGroup(0).patchValue({ value: '98,1' });
+    component.pointGroup(1).patchValue({ value: '28' });
+
+    storyboard.prefill.and.returnValue(of(prefilled));
+    component.form.controls.kpiIds.setValue(['k1', 'k2', 'k3']);
+    tick(300);
+    expect(component.points.length).toBe(3);
+    expect(component.pointGroup(0).value.value).toBe('98,1');
+    expect(component.pointGroup(1).value.value).toBe('28');
+    expect(component.pointGroup(2).value.value).toBe('95,5');
+
+    storyboard.prefill.and.returnValue(of({ ...prefilled, period: '04/2026' }));
+    component.form.controls.period.setValue('04/2026');
+    tick(300);
+    expect(component.pointGroup(0).value.value).toBe('97,4');
+    expect(component.pointGroup(1).value.value).toBe('');
   }));
 
   it('garde les lignes saisies à la main, et retire celles des KPI désélectionnés', fakeAsync(() => {
