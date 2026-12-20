@@ -169,6 +169,8 @@ export interface GenerationJob {
   procedureId?: string;
   error?: GenerationError;
   startedAt?: string;
+  /** Échéance de la tâche : passée, le serveur la lit en échec. */
+  deadlineAt?: string;
   finishedAt?: string;
 }
 

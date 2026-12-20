@@ -80,6 +80,19 @@ def _ollama_num_ctx() -> int | None:
     return None if value == 0 else value
 
 
+def _ollama_num_predict_max() -> int | None:
+    """Plafond de jetons générés par Ollama (``OLLAMA_NUM_PREDICT_MAX``) : vide, aucun.
+
+    Un entier positif borne ``options.num_predict`` de chaque appel ; ``0`` ou une
+    variable absente laissent passer la demande de l'appelant.
+    """
+    raw = (os.environ.get("OLLAMA_NUM_PREDICT_MAX") or "").strip()
+    if not raw:
+        return None
+    value = int(raw)
+    return None if value == 0 else value
+
+
 def build_embedder() -> Embedder:
     """Choisit l'adaptateur d'embeddings du RAG (ADR 0049).
 
@@ -152,6 +165,7 @@ class Container:
                 # Timeout large : l'inférence CPU + chargement à froid du modèle dépasse 30 s.
                 timeout_s=float(os.environ.get("OLLAMA_TIMEOUT_S", "120")),
                 num_ctx=_ollama_num_ctx(),
+                num_predict_max=_ollama_num_predict_max(),
             ),
             # Modèle Anthropic configurable par env (symétrie avec Ollama/Mistral) ;
             # la clé ANTHROPIC_API_KEY est lue par le provider lui-même (§18.2 #3).

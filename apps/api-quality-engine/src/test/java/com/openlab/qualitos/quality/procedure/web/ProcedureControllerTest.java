@@ -240,6 +240,8 @@ class ProcedureControllerTest {
                 .andExpect(header().string("Location", "/api/v1/procedures/generations/" + ID))
                 .andExpect(jsonPath("$.id").value(ID.toString()))
                 .andExpect(jsonPath("$.status").value("EN_COURS"))
+                .andExpect(jsonPath("$.startedAt").value(NOW.toString()))
+                .andExpect(jsonPath("$.deadlineAt").value(NOW.plus(GenerationJob.MAX_DURATION).toString()))
                 .andExpect(jsonPath("$.procedureId").doesNotExist())
                 .andExpect(jsonPath("$.error").doesNotExist());
     }

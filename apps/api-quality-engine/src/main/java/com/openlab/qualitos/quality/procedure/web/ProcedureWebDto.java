@@ -209,16 +209,18 @@ public final class ProcedureWebDto {
 
     /**
      * L'état d'une génération par l'IA : EN_COURS, TERMINEE avec la procédure créée,
-     * ou ECHEC avec son refus. Les champs sans objet sont absents.
+     * ou ECHEC avec son refus. Les champs sans objet sont absents. {@code deadlineAt} est
+     * l'échéance de la tâche : passée, une tâche encore en cours est lue en ECHEC. L'écran
+     * en tire la durée de son attente.
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record GenerationView(UUID id, GenerationStatus status, UUID procedureId, GenerationErrorView error,
-                                 Instant startedAt, Instant finishedAt) {
+                                 Instant startedAt, Instant deadlineAt, Instant finishedAt) {
         static GenerationView of(GenerationJob j) {
             GenerationFailure f = j.failure();
             return new GenerationView(j.id(), j.status(), j.procedureId(),
                     f == null ? null : new GenerationErrorView(f.type(), f.status(), f.detail()),
-                    j.startedAt(), j.finishedAt());
+                    j.startedAt(), j.deadline(), j.finishedAt());
         }
     }
 

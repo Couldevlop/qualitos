@@ -60,7 +60,7 @@ def test_returns_sanitized_results_and_the_built_query(port):
     assert r.json() == {"query": "procédure Audits internes Qualité ISO 9001",
                         "results": [{"title": "Audit", "url": "https://a.fr",
                                      "snippet": "extrait"}]}
-    assert port.queries == ["procédure Audits internes Qualité ISO 9001"]
+    assert port.queries == ["procédure Audits internes Qualité ISO 9001", "ISO 9001"]
 
 
 @pytest.mark.parametrize("patch", [

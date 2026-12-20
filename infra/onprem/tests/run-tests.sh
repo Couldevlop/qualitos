@@ -273,6 +273,8 @@ check "pas de copie hors serveur sans destination" lacks "$APPLIED" "name: backu
 check "pas de licence"                     lacks "$(cat "$WORK/actions.txt" 2>/dev/null)" "license-secret"
 check "pas de volume de clés d'ancrage"    lacks "$APPLIED" "qualitos-cles-ancrage"
 check "pas de clé de chiffrement d'ancrage" lacks "$SAAS_OUT" "qualitos-api-quality-engine-crypto"
+check "SearXNG : empreinte du réglage posée" bash -c "printf '%s\n' \"\$1\" | grep -Eq '^ +checksum/settings: \"[0-9a-f]{64}\"\$'" _ "$APPLIED"
+check "SearXNG : plus de marque à remplacer" lacks "$APPLIED" "__SEARXNG_SETTINGS_SHA256__"
 HELM_ARGS="$(cat "$WORK/helm-args.txt" 2>/dev/null)"
 check "release qualitos-preprod"           contains "$HELM_ARGS" "upgrade --install qualitos-preprod "
 check "valeurs de préproduction seules"    contains "$HELM_ARGS" "values-preprod.yaml"

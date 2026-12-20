@@ -1,6 +1,7 @@
 ﻿"""Ollama HTTP adapter (default on-prem LLM)."""
 from __future__ import annotations
 
+import logging
 import time
 
 import httpx
@@ -25,6 +26,8 @@ _DEFAULT_TIMEOUT_S = 30.0
 # de l'hôte) ; à 4 096, /api/ps donnait 4 499 Mio en préprod. None : le défaut d'Ollama.
 _DEFAULT_NUM_CTX = 8192
 
+_log = logging.getLogger(__name__)
+
 
 class OllamaProvider(AIProviderBase):
     """Calls a local Ollama server (default: llama3.1:8b)."""
@@ -38,11 +41,19 @@ class OllamaProvider(AIProviderBase):
         timeout_s: float = _DEFAULT_TIMEOUT_S,
         client: httpx.Client | None = None,
         num_ctx: int | None = _DEFAULT_NUM_CTX,
+        num_predict_max: int | None = None,
     ) -> None:
         assert_host_allowed(base_url)
         if num_ctx is not None and num_ctx < 1:
             raise ValueError("num_ctx must be positive")
+        if num_predict_max is not None and num_predict_max < 1:
+            raise ValueError("num_predict_max must be positive")
         self._num_ctx = num_ctx
+        # Plafond de jetons générés, propre au déploiement (OLLAMA_NUM_PREDICT_MAX) :
+        # il se règle sur le débit du serveur et sur OLLAMA_TIMEOUT_S, pour qu'Ollama
+        # s'arrête de lui-même (done_reason « length ») avant que le délai ne coupe
+        # la requête. None : la demande de l'appelant passe telle quelle.
+        self._num_predict_max = num_predict_max
         self._base_url = base_url.rstrip("/")
         self._model = model
         self._timeout = timeout_s
@@ -53,8 +64,11 @@ class OllamaProvider(AIProviderBase):
 
     def complete(self, request: CompletionRequest) -> CompletionResponse:
         url = f"{self._base_url}/api/generate"
+        num_predict = request.max_tokens
+        if self._num_predict_max is not None:
+            num_predict = min(num_predict, self._num_predict_max)
         options: dict[str, object] = {
-            "num_predict": request.max_tokens,
+            "num_predict": num_predict,
             "temperature": request.temperature,
         }
         if self._num_ctx is not None:
@@ -74,9 +88,23 @@ class OllamaProvider(AIProviderBase):
             resp = self._client.post(url, json=payload)
             resp.raise_for_status()
         except (httpx.HTTPError, httpx.TimeoutException) as exc:
+            # Sans réponse, Ollama ne dit rien de ses jetons : seuls la durée et la
+            # nature de l'échec sont connus.
+            _log.warning(
+                "ollama completion failed model=%s num_predict=%d duration_ms=%d error=%s",
+                self._model, num_predict, int((time.monotonic() - started) * 1000),
+                type(exc).__name__,
+            )
             raise ProviderUnavailableError(f"Ollama unavailable: {exc}") from exc
         elapsed = int((time.monotonic() - started) * 1000)
         data = resp.json()
+        # Ni l'invite ni la réponse : des comptes, la raison de l'arrêt et la durée.
+        _log.info(
+            "ollama completion model=%s num_predict=%d prompt_eval_count=%s eval_count=%s "
+            "done_reason=%s duration_ms=%d",
+            self._model, num_predict, data.get("prompt_eval_count"), data.get("eval_count"),
+            data.get("done_reason"), elapsed,
+        )
         return CompletionResponse(
             text=data.get("response", "").strip(),
             provider=ProviderName.OLLAMA,

@@ -226,6 +226,17 @@ services:
       # au read-timeout de l'engine (AI_READ_TIMEOUT_MS, 620 s), sinon l'engine
       # coupe avant l'ai-service et l'on perd le message d'erreur utile.
       OLLAMA_TIMEOUT_S: "600"
+      # Plafond des jetons generes par appel (num_predict), regle sur le debit de
+      # cette machine pour qu'Ollama s'arrete de lui-meme (done_reason « length »)
+      # avant OLLAMA_TIMEOUT_S, au lieu d'etre coupe sans compte rendu. Mesure du
+      # 2026-12-19 (Lucie-7B, invite de redaction Standard sans source) : 4,07 a
+      # 4,61 jetons/s, 29 s de chargement et de lecture de l'invite a froid, donc
+      # (600 - 29) x 4,07 = 2 324 jetons au plus dans le delai ; redactions
+      # completes mesurees de 1 371 a 1 795 jetons. 2 300 ne coupe aucune d'elles.
+      # Une invite longue (sources au plafond : 176 s de lecture) laisse moins de
+      # temps : le delai coupe alors avant le plafond. Vaut pour tout appel Ollama
+      # (la reecriture d'une section demande 3 000).
+      OLLAMA_NUM_PREDICT_MAX: "2300"
       # Fournisseur par defaut EXPLICITE. La valeur retombait deja sur ollama
       # faute de reglage, mais un defaut implicite se deplace sans qu'on le
       # voie : le poser ici garantit que les cinq capacites LLM — assistant,

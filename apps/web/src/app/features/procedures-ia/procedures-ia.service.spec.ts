@@ -5,9 +5,11 @@ import { TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/te
 
 import { environment } from '../../../environments/environment';
 import {
-  GENERATION_MAX_WAIT_MS,
+  GENERATION_DEADLINE_GRACE_MS,
+  GENERATION_DEFAULT_DURATION_MS,
   GENERATION_POLL_MS,
   GenerationWaitExceeded,
+  generationMaxWaitMs,
   ProceduresIaService
 } from './procedures-ia.service';
 import { GenerateProcedureRequest, ProcedureView } from './procedures-ia.types';
@@ -154,16 +156,52 @@ describe('ProceduresIaService', () => {
       expect(status).toBe(500);
     }));
 
-    it('cesse d’attendre au-delà du plafond', fakeAsync(() => {
+    /** Suit une tâche toujours en cours pendant `ms`, une lecture par intervalle. */
+    function pollRunning(ms: number): void {
+      for (let waited = GENERATION_POLL_MS; waited <= ms; waited += GENERATION_POLL_MS) {
+        tick(GENERATION_POLL_MS);
+        http.match(jobUrl).filter(t => !t.cancelled).forEach(t => t.flush({ id: 'job 1', status: 'EN_COURS' }));
+      }
+    }
+
+    it('attend jusqu’à l’échéance donnée par le serveur, pas cinq minutes', fakeAsync(() => {
+      let err: unknown = null;
+      svc.draftWithAi(req).subscribe({ error: e => { err = e; } });
+      http.expectOne({ method: 'POST', url: `${base}/generate` }).flush({
+        id: 'job 1', status: 'EN_COURS', startedAt: '2026-12-19T19:33:47Z', deadlineAt: '2026-12-19T19:53:47Z'
+      }, { status: 202, statusText: 'Accepted' });
+      pollRunning(10 * 60 * 1000);
+      expect(err).toBeNull();
+      // Le serveur rend l'échec final après dix minutes : l'écran le voit.
+      tick(GENERATION_POLL_MS);
+      http.expectOne(jobUrl).flush({
+        id: 'job 1', status: 'ECHEC',
+        error: { type: 'ai-gateway-unavailable', status: 503, detail: 'Passerelle IA indisponible' }
+      });
+      expect((err as { status?: number }).status).toBe(503);
+    }));
+
+    it('cesse d’attendre une fois l’échéance et sa marge passées', fakeAsync(() => {
+      let err: unknown = null;
+      svc.draftWithAi(req).subscribe({ error: e => { err = e; } });
+      http.expectOne({ method: 'POST', url: `${base}/generate` }).flush({
+        id: 'job 1', status: 'EN_COURS', startedAt: '2026-12-19T19:33:47Z', deadlineAt: '2026-12-19T19:43:47Z'
+      }, { status: 202, statusText: 'Accepted' });
+      const wait = 10 * 60 * 1000 + GENERATION_DEADLINE_GRACE_MS;
+      pollRunning(wait - GENERATION_POLL_MS);
+      expect(err).toBeNull();
+      pollRunning(GENERATION_POLL_MS);
+      expect(err).toEqual(jasmine.any(GenerationWaitExceeded));
+      discardPeriodicTasks();
+    }));
+
+    it('sans échéance lisible, attend la durée d’une tâche du moteur', fakeAsync(() => {
       let err: unknown = null;
       svc.draftWithAi(req).subscribe({ error: e => { err = e; } });
       started();
-      for (let waited = GENERATION_POLL_MS; waited < GENERATION_MAX_WAIT_MS; waited += GENERATION_POLL_MS) {
-        tick(GENERATION_POLL_MS);
-        http.expectOne(jobUrl).flush({ id: 'job 1', status: 'EN_COURS' });
-      }
-      tick(GENERATION_MAX_WAIT_MS);
-      http.match(jobUrl).forEach(t => t.flush({ id: 'job 1', status: 'EN_COURS' }));
+      pollRunning(GENERATION_DEFAULT_DURATION_MS);
+      expect(err).toBeNull();
+      pollRunning(GENERATION_DEADLINE_GRACE_MS);
       expect(err).toEqual(jasmine.any(GenerationWaitExceeded));
       discardPeriodicTasks();
     }));
@@ -175,5 +213,25 @@ describe('ProceduresIaService', () => {
       tick(GENERATION_POLL_MS * 3);
       http.expectNone(jobUrl);
     }));
+  });
+
+  describe('durée d’attente d’une tâche', () => {
+    it('vaut l’écart entre échéance et début, plus la marge', () => {
+      expect(generationMaxWaitMs({
+        id: 'j', status: 'EN_COURS', startedAt: '2026-12-19T19:33:47Z', deadlineAt: '2026-12-19T19:53:47Z'
+      })).toBe(20 * 60 * 1000 + GENERATION_DEADLINE_GRACE_MS);
+    });
+
+    it('retombe sur la durée du moteur sans échéance, avec une date illisible ou à rebours', () => {
+      const fallback = GENERATION_DEFAULT_DURATION_MS + GENERATION_DEADLINE_GRACE_MS;
+      expect(generationMaxWaitMs({ id: 'j', status: 'EN_COURS' })).toBe(fallback);
+      expect(generationMaxWaitMs({ id: 'j', status: 'EN_COURS', startedAt: '2026-12-19T19:33:47Z' })).toBe(fallback);
+      expect(generationMaxWaitMs({
+        id: 'j', status: 'EN_COURS', startedAt: 'hier', deadlineAt: '2026-12-19T19:53:47Z'
+      })).toBe(fallback);
+      expect(generationMaxWaitMs({
+        id: 'j', status: 'EN_COURS', startedAt: '2026-12-19T19:53:47Z', deadlineAt: '2026-12-19T19:33:47Z'
+      })).toBe(fallback);
+    });
   });
 });

@@ -21,8 +21,30 @@ import {
 
 /** Intervalle entre deux lectures de l'état d'une rédaction par l'IA. */
 export const GENERATION_POLL_MS = 2500;
-/** Au-delà, l'écran cesse d'attendre ; la rédaction se poursuit côté serveur. */
-export const GENERATION_MAX_WAIT_MS = 5 * 60 * 1000;
+/**
+ * Durée d'une tâche quand le serveur n'en donne pas l'échéance : celle du moteur
+ * (`GenerationJob.MAX_DURATION`, 20 min). Passé l'échéance, le serveur lit une tâche
+ * encore en cours comme un échec.
+ */
+export const GENERATION_DEFAULT_DURATION_MS = 20 * 60 * 1000;
+/**
+ * Marge au-delà de l'échéance : deux lectures, pour que celle qui suit l'échéance,
+ * où le serveur rend l'échec, ait le temps d'aboutir.
+ */
+export const GENERATION_DEADLINE_GRACE_MS = 2 * GENERATION_POLL_MS;
+
+/**
+ * Combien de temps l'écran attend une tâche : sa durée selon le serveur
+ * (`deadlineAt` − `startedAt`, deux heures du serveur, insensibles au décalage de
+ * l'horloge du poste), plus la marge. Sans échéance lisible, la durée du moteur.
+ */
+export function generationMaxWaitMs(job: GenerationJob): number {
+  const start = job.startedAt ? Date.parse(job.startedAt) : NaN;
+  const end = job.deadlineAt ? Date.parse(job.deadlineAt) : NaN;
+  const duration = end - start;
+  return (Number.isFinite(duration) && duration > 0 ? duration : GENERATION_DEFAULT_DURATION_MS)
+    + GENERATION_DEADLINE_GRACE_MS;
+}
 
 /** L'écran a cessé d'attendre une rédaction qui se poursuit côté serveur. */
 export class GenerationWaitExceeded extends Error {
@@ -75,7 +97,8 @@ export class ProceduresIaService {
    * Rédige avec l'IA : lance la tâche, lit son état toutes les
    * {@link GENERATION_POLL_MS} ms, puis rend la procédure créée. Une tâche en
    * échec rend son refus comme l'aurait fait l'appel direct (même statut) ;
-   * au-delà de {@link GENERATION_MAX_WAIT_MS} ms, {@link GenerationWaitExceeded}.
+   * au-delà de l'échéance de la tâche ({@link generationMaxWaitMs}),
+   * {@link GenerationWaitExceeded}.
    * Se désabonner cesse d'attendre sans rien annuler côté serveur.
    */
   draftWithAi(req: GenerateProcedureRequest): Observable<ProcedureView> {
@@ -83,7 +106,7 @@ export class ProceduresIaService {
       switchMap(job => timer(GENERATION_POLL_MS, GENERATION_POLL_MS).pipe(
         exhaustMap(() => this.generation(job.id)),
         first(j => j.status !== 'EN_COURS'),
-        timeout({ first: GENERATION_MAX_WAIT_MS, with: () => throwError(() => new GenerationWaitExceeded()) })
+        timeout({ first: generationMaxWaitMs(job), with: () => throwError(() => new GenerationWaitExceeded()) })
       )),
       switchMap(j => j.status === 'TERMINEE' && j.procedureId
         ? this.get(j.procedureId)
