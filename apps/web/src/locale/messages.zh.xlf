@@ -12750,10 +12750,6 @@ Livraison en retard
         <source>Bulletins de paie salariés</source>
         <target state="translated">员工工资单</target>
       </trans-unit>
-      <trans-unit id="storyboard.form.period-placeholder" datatype="html">
-        <source>Mai 2026</source>
-        <target state="translated">2026年5月</target>
-      </trans-unit>
       <trans-unit id="storyboard.form.scope-placeholder" datatype="html">
         <source>Site de Lyon, atelier mécanique</source>
         <target state="translated">里昂工厂，机加工车间</target>
@@ -38831,8 +38827,8 @@ Inde (centre de service)</source>
         <target state="translated">周期</target>
       </trans-unit>
       <trans-unit id="storyboard.period-hint" datatype="html">
-        <source>Ex. « Mai 2026 », « T1 2026 »</source>
-        <target state="translated">例如“2026年5月”“2026年第一季度”</target>
+        <source>Mois de la revue, au format MM/AAAA (ex. « 05/2026 »)</source>
+        <target state="translated">评审月份，格式 MM/YYYY（例如“05/2026”）</target>
       </trans-unit>
       <trans-unit id="storyboard.context-label" datatype="html">
         <source>Contexte (optionnel)</source>
@@ -38947,8 +38943,8 @@ Inde (centre de service)</source>
         <target state="translated">无法连接后端（engine 在 8082？）。</target>
       </trans-unit>
       <trans-unit id="storyboard.err-invalid" datatype="html">
-        <source>Requête invalide (période + au moins un indicateur libellé/valeur).</source>
-        <target state="translated">请求无效（周期 + 至少一个带标签/数值的指标）。</target>
+        <source>Requête invalide (période au format MM/AAAA + au moins un indicateur libellé/valeur).</source>
+        <target state="translated">请求无效（MM/YYYY 格式的周期 + 至少一个带标签/数值的指标）。</target>
       </trans-unit>
       <trans-unit id="storyboard.err-too-large" datatype="html">
         <source>Trop d'indicateurs (garde-fou IA).</source>
@@ -38969,6 +38965,54 @@ Inde (centre de service)</source>
       <trans-unit id="storyboard.err-generic" datatype="html">
         <source>Échec de la génération (HTTP <x id="status"/>).</source>
         <target state="translated">生成失败（HTTP <x id="status"/>）。</target>
+      </trans-unit>
+      <trans-unit id="storyboard.kpi-label" datatype="html">
+        <source>Indicateurs KPI du client</source>
+        <target state="translated">本组织的 KPI</target>
+      </trans-unit>
+      <trans-unit id="storyboard.kpi-hint" datatype="html">
+        <source>Une ligne par KPI, préremplie avec sa mesure du mois choisi. Les lignes restent modifiables.</source>
+        <target state="translated">每个 KPI 一行，预填所选月份的测量值。各行仍可编辑。</target>
+      </trans-unit>
+      <trans-unit id="storyboard.kpi-none" datatype="html">
+        <source>Aucun KPI actif : saisissez les indicateurs à la main.</source>
+        <target state="translated">没有启用的 KPI：请手动输入指标。</target>
+      </trans-unit>
+      <trans-unit id="storyboard.kpi-load-error" datatype="html">
+        <source>Liste des KPI indisponible : saisissez les indicateurs à la main.</source>
+        <target state="translated">KPI 列表不可用：请手动输入指标。</target>
+      </trans-unit>
+      <trans-unit id="storyboard.prefilling" datatype="html">
+        <source>Préremplissage depuis les KPI…</source>
+        <target state="translated">正在根据 KPI 预填…</target>
+      </trans-unit>
+      <trans-unit id="storyboard.unmeasured-one" datatype="html">
+        <source>Un KPI n'a aucune mesure ce mois-là : saisissez sa valeur ou retirez sa ligne.</source>
+        <target state="translated">有一个 KPI 在该月没有测量值：请输入其数值或移除该行。</target>
+      </trans-unit>
+      <trans-unit id="storyboard.unmeasured-many" datatype="html">
+        <source><x id="INTERPOLATION"/> KPI n'ont aucune mesure ce mois-là : saisissez leur valeur ou retirez leur ligne.</source>
+        <target state="translated">有 <x id="INTERPOLATION"/> 个 KPI 在该月没有测量值：请输入数值或移除相应行。</target>
+      </trans-unit>
+      <trans-unit id="storyboard.row-no-measure" datatype="html">
+        <source>Aucune mesure ce mois-là</source>
+        <target state="translated">该月无测量值</target>
+      </trans-unit>
+      <trans-unit id="storyboard.row-average" datatype="html">
+        <source>Moyenne de <x id="INTERPOLATION"/> relevés</source>
+        <target state="translated"><x id="INTERPOLATION"/> 次读数的平均值</target>
+      </trans-unit>
+      <trans-unit id="storyboard.err-prefill" datatype="html">
+        <source>Préremplissage impossible (HTTP <x id="status"/>). Les lignes restent modifiables à la main.</source>
+        <target state="translated">预填失败（HTTP <x id="status"/>）。各行仍可手动编辑。</target>
+      </trans-unit>
+      <trans-unit id="storyboard.err-rejected" datatype="html">
+        <source>La passerelle IA a refusé la demande (texte trop long ou contenu refusé). Raccourcissez le contexte ou les libellés, puis relancez.</source>
+        <target state="translated">AI 网关拒绝了该请求（文本过长或内容被拒）。请缩短背景或标签后重试。</target>
+      </trans-unit>
+      <trans-unit id="storyboard.err-timeout" datatype="html">
+        <source>Génération trop longue : le modèle n'a pas répondu à temps. Réessayez, ou réduisez le nombre d'indicateurs.</source>
+        <target state="translated">生成耗时过长：模型未能及时响应。请重试，或减少指标数量。</target>
       </trans-unit>
       <trans-unit id="nav.nc-fournisseurs" datatype="html">
         <source>NC fournisseurs</source>

@@ -1,9 +1,11 @@
 package com.openlab.qualitos.quality.storyboard;
 
+import com.openlab.qualitos.quality.storyboard.domain.StoryboardMonth;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.util.List;
@@ -37,12 +39,12 @@ public final class StoryboardDto {
     ) {}
 
     /**
-     * Requête de storyboard. {@code period} obligatoire (ex. « Mai 2026 », « T1 2026 ») : le
-     * récit la cite. {@code points} borné (1..50) pour rester factuel et borner le coût IA.
+     * Requête de storyboard. {@code period} obligatoire, au format « MM/AAAA » (« 05/2026 ») :
+     * le récit la cite telle quelle, et un autre texte est refusé en 400. {@code points} borné (1..50) pour rester factuel et borner le coût IA.
      * {@code context} optionnel (ex. « Site de Lyon, atelier mécanique ») pour situer le récit.
      */
     public record StoryboardRequest(
-            @NotBlank @Size(max = 120) String period,
+            @NotBlank @Pattern(regexp = StoryboardMonth.FORMAT) String period,
             @Size(max = 400) String context,
             @NotNull @NotEmpty @Size(max = 50) @Valid List<IndicatorPoint> points
     ) {}

@@ -2,8 +2,12 @@ package com.openlab.qualitos.quality.storyboard;
 
 import com.openlab.qualitos.quality.aigateway.AiCompletionResult;
 import com.openlab.qualitos.quality.aigateway.AiGatewayClient;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -46,19 +50,43 @@ public class StoryboardService {
             "baisse|diminu|recul|\\bchut");
 
     private final AiGatewayClient ai;
+    private final Clock clock;
+    private final Duration budget;
 
-    public StoryboardService(AiGatewayClient ai) {
+    /**
+     * @param budgetMs durée au-delà de laquelle le second essai n'est plus tenté. 270 s par
+     *                 défaut, sous les 300 s de l'ingress des appels IA
+     *                 ({@code ingress-ai-sync.yaml}). Ce n'est pas une borne de l'appel
+     *                 lui-même : un premier appel plus long que l'ingress reste coupé par le
+     *                 proxy, sa durée relève du délai de lecture vers l'ai-service.
+     */
+    public StoryboardService(AiGatewayClient ai, Clock clock,
+                             @Value("${qualitos.ai.storyboard-budget-ms:270000}") long budgetMs) {
         this.ai = ai;
+        this.clock = clock;
+        this.budget = Duration.ofMillis(budgetMs);
     }
 
+    /**
+     * Au plus DEUX appels au modèle : le premier jet, puis une seule réécriture si le
+     * contrôle y trouve des erreurs. La réécriture n'est tentée que si le temps du
+     * premier appel tient encore une fois dans le budget : un modèle lent (Lucie-7B
+     * sur processeur, 30 à 58 s par appel mesurés en préproduction) ne doit pas faire
+     * dépasser le délai du proxy. Sinon, le récit factuel est rendu tout de suite.
+     */
     public StoryboardDto.StoryboardResponse generate(StoryboardDto.StoryboardRequest request) {
         String system = buildSystemPrompt();
         String user = buildUserPrompt(request);
+        Instant started = clock.instant();
         AiCompletionResult r = ai.complete(system, user, MAX_TOKENS);
         String narrative = text(r);
         List<String> errors = errors(narrative, request);
         if (errors.isEmpty()) {
             return response(narrative, r.provider(), request, List.of(), "ai");
+        }
+        Duration first = Duration.between(started, clock.instant());
+        if (first.multipliedBy(2).compareTo(budget) > 0) {
+            return response(factualNarrative(request), r.provider(), request, List.of(), "factual");
         }
         // Une seconde demande, au même fournisseur, qui nomme les erreurs relevées.
         AiCompletionResult retry = ai.complete(system, user

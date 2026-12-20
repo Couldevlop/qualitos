@@ -12750,10 +12750,6 @@ Livraison en retard
         <source>Bulletins de paie salariés</source>
         <target state="translated">従業員の給与明細</target>
       </trans-unit>
-      <trans-unit id="storyboard.form.period-placeholder" datatype="html">
-        <source>Mai 2026</source>
-        <target state="translated">2026年5月</target>
-      </trans-unit>
       <trans-unit id="storyboard.form.scope-placeholder" datatype="html">
         <source>Site de Lyon, atelier mécanique</source>
         <target state="translated">リヨン工場、機械加工作業場</target>
@@ -38830,8 +38826,8 @@ Inde (centre de service)</source>
         <target state="translated">期間</target>
       </trans-unit>
       <trans-unit id="storyboard.period-hint" datatype="html">
-        <source>Ex. « Mai 2026 », « T1 2026 »</source>
-        <target state="translated">例：「2026年5月」「2026年第1四半期」</target>
+        <source>Mois de la revue, au format MM/AAAA (ex. « 05/2026 »)</source>
+        <target state="translated">レビュー月（MM/YYYY 形式、例：「05/2026」）</target>
       </trans-unit>
       <trans-unit id="storyboard.context-label" datatype="html">
         <source>Contexte (optionnel)</source>
@@ -38946,8 +38942,8 @@ Inde (centre de service)</source>
         <target state="translated">バックエンドに到達できません（engine は 8082？）。</target>
       </trans-unit>
       <trans-unit id="storyboard.err-invalid" datatype="html">
-        <source>Requête invalide (période + au moins un indicateur libellé/valeur).</source>
-        <target state="translated">無効なリクエスト（期間＋ラベル/値付きの指標が1つ以上）。</target>
+        <source>Requête invalide (période au format MM/AAAA + au moins un indicateur libellé/valeur).</source>
+        <target state="translated">無効なリクエスト（MM/YYYY 形式の期間＋ラベル/値付きの指標が1つ以上）。</target>
       </trans-unit>
       <trans-unit id="storyboard.err-too-large" datatype="html">
         <source>Trop d'indicateurs (garde-fou IA).</source>
@@ -38968,6 +38964,54 @@ Inde (centre de service)</source>
       <trans-unit id="storyboard.err-generic" datatype="html">
         <source>Échec de la génération (HTTP <x id="status"/>).</source>
         <target state="translated">生成に失敗しました（HTTP <x id="status"/>）。</target>
+      </trans-unit>
+      <trans-unit id="storyboard.kpi-label" datatype="html">
+        <source>Indicateurs KPI du client</source>
+        <target state="translated">自組織のKPI</target>
+      </trans-unit>
+      <trans-unit id="storyboard.kpi-hint" datatype="html">
+        <source>Une ligne par KPI, préremplie avec sa mesure du mois choisi. Les lignes restent modifiables.</source>
+        <target state="translated">KPIごとに1行、選択した月の測定値で事前入力されます。行は編集できます。</target>
+      </trans-unit>
+      <trans-unit id="storyboard.kpi-none" datatype="html">
+        <source>Aucun KPI actif : saisissez les indicateurs à la main.</source>
+        <target state="translated">有効なKPIがありません：指標を手入力してください。</target>
+      </trans-unit>
+      <trans-unit id="storyboard.kpi-load-error" datatype="html">
+        <source>Liste des KPI indisponible : saisissez les indicateurs à la main.</source>
+        <target state="translated">KPI一覧を取得できません：指標を手入力してください。</target>
+      </trans-unit>
+      <trans-unit id="storyboard.prefilling" datatype="html">
+        <source>Préremplissage depuis les KPI…</source>
+        <target state="translated">KPIから事前入力中…</target>
+      </trans-unit>
+      <trans-unit id="storyboard.unmeasured-one" datatype="html">
+        <source>Un KPI n'a aucune mesure ce mois-là : saisissez sa valeur ou retirez sa ligne.</source>
+        <target state="translated">1つのKPIにその月の測定値がありません：値を入力するか行を削除してください。</target>
+      </trans-unit>
+      <trans-unit id="storyboard.unmeasured-many" datatype="html">
+        <source><x id="INTERPOLATION"/> KPI n'ont aucune mesure ce mois-là : saisissez leur valeur ou retirez leur ligne.</source>
+        <target state="translated"><x id="INTERPOLATION"/> 件のKPIにその月の測定値がありません：値を入力するか行を削除してください。</target>
+      </trans-unit>
+      <trans-unit id="storyboard.row-no-measure" datatype="html">
+        <source>Aucune mesure ce mois-là</source>
+        <target state="translated">この月の測定値なし</target>
+      </trans-unit>
+      <trans-unit id="storyboard.row-average" datatype="html">
+        <source>Moyenne de <x id="INTERPOLATION"/> relevés</source>
+        <target state="translated"><x id="INTERPOLATION"/> 件の測定値の平均</target>
+      </trans-unit>
+      <trans-unit id="storyboard.err-prefill" datatype="html">
+        <source>Préremplissage impossible (HTTP <x id="status"/>). Les lignes restent modifiables à la main.</source>
+        <target state="translated">事前入力できませんでした（HTTP <x id="status"/>）。行は手動で編集できます。</target>
+      </trans-unit>
+      <trans-unit id="storyboard.err-rejected" datatype="html">
+        <source>La passerelle IA a refusé la demande (texte trop long ou contenu refusé). Raccourcissez le contexte ou les libellés, puis relancez.</source>
+        <target state="translated">AIゲートウェイがリクエストを拒否しました（テキストが長すぎるか内容が拒否されました）。コンテキストやラベルを短くして再試行してください。</target>
+      </trans-unit>
+      <trans-unit id="storyboard.err-timeout" datatype="html">
+        <source>Génération trop longue : le modèle n'a pas répondu à temps. Réessayez, ou réduisez le nombre d'indicateurs.</source>
+        <target state="translated">生成に時間がかかりすぎました：モデルが時間内に応答しませんでした。再試行するか、指標の数を減らしてください。</target>
       </trans-unit>
       <trans-unit id="nav.nc-fournisseurs" datatype="html">
         <source>NC fournisseurs</source>

@@ -21,6 +21,7 @@ espace technique et un espace utilisateur. L'espace utilisateur est à côté, d
 | Ce qui protège la plateforme, quels modèles de menace sont écrits | [Sécurité](securite.md) |
 | Ce que fait la CI, où l'on déploie, quel runbook ouvrir | [Exploitation et CI/CD](exploitation-et-ci.md) |
 | Comment la rédaction de procédures assistée par l'IA est construite, son contrat REST | [Rédaction de procédures](redaction-de-procedures.md) |
+| Comment le storyboard IA préremplit ses lignes depuis les KPI, ses délais | [Storyboard IA](storyboard.md) |
 
 ## 2. Les sources qui font foi
 

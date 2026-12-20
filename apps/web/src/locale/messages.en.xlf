@@ -12750,10 +12750,6 @@ Late delivery
         <source>Bulletins de paie salariés</source>
         <target state="translated">Employee payslips</target>
       </trans-unit>
-      <trans-unit id="storyboard.form.period-placeholder" datatype="html">
-        <source>Mai 2026</source>
-        <target state="translated">May 2026</target>
-      </trans-unit>
       <trans-unit id="storyboard.form.scope-placeholder" datatype="html">
         <source>Site de Lyon, atelier mécanique</source>
         <target state="translated">Lyon site, machining workshop</target>
@@ -38831,8 +38827,8 @@ India (service centre)</target>
         <target state="translated">Period</target>
       </trans-unit>
       <trans-unit id="storyboard.period-hint" datatype="html">
-        <source>Ex. « Mai 2026 », « T1 2026 »</source>
-        <target state="translated">E.g. "May 2026", "Q1 2026"</target>
+        <source>Mois de la revue, au format MM/AAAA (ex. « 05/2026 »)</source>
+        <target state="translated">Review month, as MM/YYYY (e.g. "05/2026")</target>
       </trans-unit>
       <trans-unit id="storyboard.context-label" datatype="html">
         <source>Contexte (optionnel)</source>
@@ -38947,8 +38943,8 @@ India (service centre)</target>
         <target state="translated">Backend unreachable (engine on 8082?).</target>
       </trans-unit>
       <trans-unit id="storyboard.err-invalid" datatype="html">
-        <source>Requête invalide (période + au moins un indicateur libellé/valeur).</source>
-        <target state="translated">Invalid request (period + at least one labelled/valued indicator).</target>
+        <source>Requête invalide (période au format MM/AAAA + au moins un indicateur libellé/valeur).</source>
+        <target state="translated">Invalid request (period as MM/YYYY + at least one labelled/valued indicator).</target>
       </trans-unit>
       <trans-unit id="storyboard.err-too-large" datatype="html">
         <source>Trop d'indicateurs (garde-fou IA).</source>
@@ -38969,6 +38965,54 @@ India (service centre)</target>
       <trans-unit id="storyboard.err-generic" datatype="html">
         <source>Échec de la génération (HTTP <x id="status"/>).</source>
         <target state="translated">Generation failed (HTTP <x id="status"/>).</target>
+      </trans-unit>
+      <trans-unit id="storyboard.kpi-label" datatype="html">
+        <source>Indicateurs KPI du client</source>
+        <target state="translated">Your KPIs</target>
+      </trans-unit>
+      <trans-unit id="storyboard.kpi-hint" datatype="html">
+        <source>Une ligne par KPI, préremplie avec sa mesure du mois choisi. Les lignes restent modifiables.</source>
+        <target state="translated">One row per KPI, prefilled with its measurement for the chosen month. Rows remain editable.</target>
+      </trans-unit>
+      <trans-unit id="storyboard.kpi-none" datatype="html">
+        <source>Aucun KPI actif : saisissez les indicateurs à la main.</source>
+        <target state="translated">No active KPI: enter the indicators manually.</target>
+      </trans-unit>
+      <trans-unit id="storyboard.kpi-load-error" datatype="html">
+        <source>Liste des KPI indisponible : saisissez les indicateurs à la main.</source>
+        <target state="translated">KPI list unavailable: enter the indicators manually.</target>
+      </trans-unit>
+      <trans-unit id="storyboard.prefilling" datatype="html">
+        <source>Préremplissage depuis les KPI…</source>
+        <target state="translated">Prefilling from KPIs…</target>
+      </trans-unit>
+      <trans-unit id="storyboard.unmeasured-one" datatype="html">
+        <source>Un KPI n'a aucune mesure ce mois-là : saisissez sa valeur ou retirez sa ligne.</source>
+        <target state="translated">One KPI has no measurement for that month: enter its value or remove its row.</target>
+      </trans-unit>
+      <trans-unit id="storyboard.unmeasured-many" datatype="html">
+        <source><x id="INTERPOLATION"/> KPI n'ont aucune mesure ce mois-là : saisissez leur valeur ou retirez leur ligne.</source>
+        <target state="translated"><x id="INTERPOLATION"/> KPIs have no measurement for that month: enter their values or remove their rows.</target>
+      </trans-unit>
+      <trans-unit id="storyboard.row-no-measure" datatype="html">
+        <source>Aucune mesure ce mois-là</source>
+        <target state="translated">No measurement that month</target>
+      </trans-unit>
+      <trans-unit id="storyboard.row-average" datatype="html">
+        <source>Moyenne de <x id="INTERPOLATION"/> relevés</source>
+        <target state="translated">Average of <x id="INTERPOLATION"/> readings</target>
+      </trans-unit>
+      <trans-unit id="storyboard.err-prefill" datatype="html">
+        <source>Préremplissage impossible (HTTP <x id="status"/>). Les lignes restent modifiables à la main.</source>
+        <target state="translated">Prefill failed (HTTP <x id="status"/>). Rows can still be edited manually.</target>
+      </trans-unit>
+      <trans-unit id="storyboard.err-rejected" datatype="html">
+        <source>La passerelle IA a refusé la demande (texte trop long ou contenu refusé). Raccourcissez le contexte ou les libellés, puis relancez.</source>
+        <target state="translated">The AI gateway rejected the request (text too long or content refused). Shorten the context or labels, then try again.</target>
+      </trans-unit>
+      <trans-unit id="storyboard.err-timeout" datatype="html">
+        <source>Génération trop longue : le modèle n'a pas répondu à temps. Réessayez, ou réduisez le nombre d'indicateurs.</source>
+        <target state="translated">Generation took too long: the model did not answer in time. Try again, or reduce the number of indicators.</target>
       </trans-unit>
       <trans-unit id="nav.nc-fournisseurs" datatype="html">
         <source>NC fournisseurs</source>

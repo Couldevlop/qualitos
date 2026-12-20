@@ -3,7 +3,12 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { StoryboardRequest, StoryboardResponse } from './storyboard.types';
+import {
+  StoryboardPrefillRequest,
+  StoryboardPrefillResponse,
+  StoryboardRequest,
+  StoryboardResponse
+} from './storyboard.types';
 
 /**
  * Service du Storyboard IA (§7.4) : relaie les indicateurs vers l'engine
@@ -20,5 +25,10 @@ export class StoryboardService {
 
   generate(req: StoryboardRequest): Observable<StoryboardResponse> {
     return this.http.post<StoryboardResponse>(this.endpoint, req);
+  }
+
+  /** Lignes préremplies depuis les KPI choisis, pour le mois « MM/AAAA » (aucun appel à l'IA). */
+  prefill(req: StoryboardPrefillRequest): Observable<StoryboardPrefillResponse> {
+    return this.http.post<StoryboardPrefillResponse>(`${this.endpoint}/prefill`, req);
   }
 }

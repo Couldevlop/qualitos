@@ -1,0 +1,47 @@
+{{- if .Values.ingress.enabled }}
+# Appels IA synchrones longs : la rédaction du storyboard (§7.4).
+#
+# POURQUOI UN INGRESS SÉPARÉ. Le délai de lecture se déclare par ressource
+# Ingress, pas par chemin. L'ingress principal garde le défaut de 60 s ; la
+# génération du storyboard le dépasse : Lucie-7B sur processeur répond en 30 à
+# 58 s par appel (mesuré en préproduction), et le moteur peut en faire un second
+# quand le premier récit contient des erreurs. Le proxy coupait alors en 504 à
+# 60 s, alors que le moteur travaillait encore. Relever le délai de l'ingress
+# principal le relèverait pour toute l'API ; ici il ne vaut que pour
+# /api/v1/ai/storyboard, authentifié et réservé aux rôles de pilotage qualité.
+#
+# LA CHAÎNE DES DÉLAIS. 300 s ici. Le moteur ne tente son second essai que si
+# deux fois la durée du premier tient dans 270 s (qualitos.ai.storyboard-budget-ms).
+# Ce budget ne borne pas un appel isolé : le délai de lecture du moteur vers
+# l'ai-service (AI_READ_TIMEOUT_MS) reste celui de toutes les fonctions d'IA, il
+# n'est pas changé ici, et un appel unique plus long que 300 s est coupé par ce
+# proxy.
+#
+# Pas de relèvement de la taille de corps : le défaut de 1 Mo du proxy suffit à
+# cinquante indicateurs et à leur contexte, que l'application borne elle-même.
+#
+# Le certificat de l'hôte vient de l'ingress principal ; l'émetteur n'est pas
+# repris ici, deux ressources revendiquant le même secret TLS se le disputeraient.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: qualitos-ai-sync
+  labels:
+    {{- include "qualitos.labels" . | nindent 4 }}
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - host: {{ .Values.ingress.host | quote }}
+      http:
+        paths:
+          - path: /api/v1/ai/storyboard
+            pathType: Prefix
+            backend:
+              service:
+                name: api-quality-engine
+                port: { name: http }
+{{- end }}
