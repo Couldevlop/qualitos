@@ -59,6 +59,20 @@ requête ne parte. La requête est fabriquée, de façon déterministe, à parti
 rien ; le type est validé mais n'y entre pas, un mot isolé comme « Support »
 n'apportant rien à un moteur généraliste.
 
+Si un référentiel est coché, une **seconde requête, courte**, part aussi : le libellé
+du premier référentiel coché, seul (« ISO 9001 »). Mesuré le 2026-12-19 depuis le pod
+de l'ai-service en préprod : « procédure Maîtrise documentaire Qualité ISO 9001 » rend
+0 résultat, « ISO 9001 » rend `fr.wikipedia.org/wiki/ISO_9001`, « ISO 9001 ISO 14001 »
+et « ISO 9001 ISO 14001 ISO 45001 » rendent 0 : la requête courte ne porte donc qu'un
+référentiel. D'un libellé double, elle ne garde que la première désignation :
+« AS9100 / EN 9100 » a fait répondre le moteur Wikipédia en erreur HTTP à deux
+reprises, et SearXNG suspend alors ce moteur pour les recherches suivantes ;
+« AS9100 » (0 résultat) et « ISO 22000 » (`fr.wikipedia.org/wiki/ISO_22000`) non. Les résultats des deux requêtes sont alternés, la requête complète
+d'abord, pour que l'une ne chasse pas l'autre sous le plafond ; l'assainissement
+dédoublonne ensuite par adresse et applique le plafond. Une requête en échec n'empêche
+pas l'autre de servir ; si toutes échouent, la route rend 503. Sans référentiel, une
+seule requête part.
+
 N'entrent **jamais** dans une requête : l'organisation, le contexte saisi, un texte de
 la GED, une norme adoptée par le client, ni une sortie de modèle qui aurait vu l'une de
 ces données. Le modèle n'écrit pas de requête. La requête ne dit donc rien d'un client
@@ -75,8 +89,8 @@ que la liste des procédures types ne dise déjà.
   réduits, titre borné à 200 caractères, extrait à 500 ; une adresse qui n'est pas
   `http`/`https` absolue écarte son résultat ; dédoublonnage par adresse ; huit
   résultats au plus.
-- Ni la requête ni les résultats ne sont journalisés : seuls le client et le nombre de
-  résultats retenus le sont.
+- Ni les requêtes ni les résultats ne sont journalisés : seuls le client, le nombre de
+  requêtes, d'échecs et de résultats retenus le sont.
 - L'appelant place les résultats dans le prompt **entre des délimiteurs**, présentés
   comme des données à ne jamais suivre comme des consignes.
 - Les sources retenues sont **montrées à l'utilisateur** avec la procédure rédigée
@@ -120,6 +134,11 @@ SearXNG.
 - ⚠ Les réglages SearXNG existent en deux exemplaires (`infra/searxng/settings.yml`
   pour docker-compose, ConfigMap de `35-searxng.yaml`) : toute modification se reporte
   aux deux.
+- SearXNG ne lit son réglage qu'au démarrage. `deploy.sh` pose dans le modèle de pod
+  l'empreinte SHA-256 de la ConfigMap (annotation `checksum/settings`) : un réglage
+  modifié change le modèle de pod, et Kubernetes remplace le pod au déploiement suivant.
+  Constaté en préprod le 2026-12-19 : après la PR #428, la ConfigMap était à jour mais
+  le pod tournait sur l'ancien réglage, jusqu'à un redémarrage à la main.
 - ⚠ Monter de version SearXNG = relever la nouvelle empreinte et la reporter dans les
   deux fichiers.
 - ⚠ Une installation sur site sans accès à Internet ne déploie pas SearXNG : la route
@@ -128,7 +147,12 @@ SearXNG.
 ## Tests d'invariant
 
 - `tests/domain/test_websearch_model.py` : tailles des listes, requête déterministe
-  bâtie sur les seuls libellés, refus de tout code inconnu ou texte libre.
+  bâtie sur les seuls libellés, requête courte réduite au premier référentiel, refus de
+  tout code inconnu ou texte libre.
+- `tests/application/test_procedure_web_search_usecase.py` : deux requêtes avec un
+  référentiel, une sans ; alternance, dédoublonnage et plafond ; une requête en échec
+  laisse servir l'autre ; rien des requêtes ni des résultats au journal.
+- `infra/onprem/tests/run-tests.sh` : empreinte du réglage posée sur le pod SearXNG.
 - `tests/domain/test_web_result_sanitizer.py` : balises, scripts, entités, caractères
   de contrôle, longueurs, adresses non http(s).
 - `tests/infrastructure/test_searxng_web_search.py` : une seule requête vers

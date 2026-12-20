@@ -51,8 +51,9 @@ par l'IA est une tâche de fond (table `procedure_generation_jobs`, V200).
    tâche (`TERMINEE`, identifiant de la procédure). Un échec inscrit `ECHEC` avec le type,
    le statut et le message du refus qu'aurait rendu l'appel direct
    (`GenerationFailureAdapter`).
-5. L'écran lit `GET /generations/{id}` toutes les 2,5 s, au plus 5 min, puis ouvre la
-   procédure.
+5. L'écran lit `GET /generations/{id}` toutes les 2,5 s jusqu'à l'échéance de la tâche
+   (`deadlineAt` − `startedAt` de la réponse, 20 min, plus deux lectures), puis ouvre la
+   procédure ou montre le refus final.
 
 Orphelines : échéance de 20 min (`GenerationJob.MAX_DURATION`). Passée, la tâche passe
 en `ECHEC` `procedure-generation-interrupted` à la lecture, à la demande suivante du même
@@ -122,8 +123,16 @@ le champ. Une section réécrite ou ajoutée garde la lecture de la maquette.
 Fenêtre de contexte Ollama : `OLLAMA_NUM_CTX` (ai-service), 8 192 par défaut, `0` pour
 laisser le défaut d'Ollama (4 096 en 0.32.3, qui coupe en silence une invite de
 génération avec sources). Délais en préprod : `OLLAMA_TIMEOUT_S` 600 s (ai-service),
-`AI_READ_TIMEOUT_MS` 620 000 (moteur, pour tous ses appels à l'ai-service). Mesures et
-limites : ADR 0166, « Génération avec le modèle local ».
+`AI_READ_TIMEOUT_MS` 620 000 (moteur, pour tous ses appels à l'ai-service). Plafond des
+jetons générés par appel Ollama : `OLLAMA_NUM_PREDICT_MAX` (ai-service), absent par
+défaut, 2 300 en préprod. Chaque complétion Ollama est journalisée (`num_predict`,
+`prompt_eval_count`, `eval_count`, `done_reason`, durée ; sans invite ni réponse).
+Mesures et limites : ADR 0166, « Génération avec le modèle local ».
+
+Recherche web : une requête bâtie sur les critères, plus, si un référentiel est coché,
+une requête du seul premier référentiel ; résultats alternés, dédoublonnés, plafonnés
+(ADR 0167). L'empreinte du réglage SearXNG, posée par `deploy.sh` sur le pod
+(`checksum/settings`), fait redémarrer SearXNG quand son réglage change.
 
 ## Données
 

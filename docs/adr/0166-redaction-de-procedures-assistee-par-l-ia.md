@@ -180,6 +180,32 @@ JSON (`"durée de conservation":5 ans`), ses clés commencent par une espace
   lecture du moteur vers l'ai-service (`AI_READ_TIMEOUT_MS`, pour tous ses appels) à
   620 s, au-dessus, pour que l'ai-service abandonne le premier. La génération tourne en
   tâche de fond, sous l'échéance de 20 min de la tâche.
+- **Rédaction qui dépasse le délai (recette du 2026-12-19).** Une tâche démarrée à
+  19:33:47 a échoué à 19:43:53 : `POST /api/generate` coupé par l'ai-service à 600 s,
+  invite de 730 jetons, 2 343 jetons déjà générés à 4,1 jetons/s, génération non
+  terminée. Son texte n'est pas conservé : une répétition n'y est ni établie ni
+  exclue. Mesures refaites le même soir sur l'invite exacte de la rédaction Standard
+  sans source (670 jetons, schéma de `ProcedureAiSchemas`, `num_ctx` 8 192) : 1 696
+  jetons en 417 s, arrêt `stop`, sans répétition ; 1 391 jetons en 303 s, arrêt
+  `stop`. Une autre rédaction lancée en préprod entre les deux : 1 795 jetons en 425 s.
+  L'hypothèse d'une boucle jusqu'à la limite de jetons n'est donc pas confirmée : la
+  longueur d'une rédaction complète varie (1 371 à 1 795 jetons mesurés, au moins
+  2 343 pour la tâche en échec), et le débit (4,07 à 4,61 jetons/s) ne laisse générer
+  qu'environ 2 300 jetons en 600 s. Les deux réponses mesurées recopient encore
+  « Paragraphe rédigé » : elles seraient refusées.
+  - ai-service journalise chaque complétion Ollama : `num_predict` envoyé,
+    `prompt_eval_count`, `eval_count`, `done_reason` et durée ; en échec, la durée et
+    la nature de l'erreur. Ni l'invite ni la réponse.
+  - `OLLAMA_NUM_PREDICT_MAX` borne `num_predict` par déploiement (absent : aucune
+    borne). Préprod : 2 300, soit (600 − 29 s de chargement et de lecture à froid) ×
+    4,07 jetons/s, au-dessus de toutes les rédactions complètes mesurées. Il ne
+    sauve pas une rédaction trop longue : il la fait s'arrêter d'elle-même
+    (`done_reason` « length »), et la réponse tronquée est refusée comme non
+    exploitable au lieu d'une passerelle « indisponible ». Une invite longue (sources
+    au plafond) laisse moins de temps que la borne.
+  - L'écran attend la tâche jusqu'à son échéance, que la réponse donne
+    (`deadlineAt`, 20 min après `startedAt`), plus deux lectures : il voit l'échec
+    final au lieu de cesser d'attendre au bout de 5 min.
 
 ## Alternatives écartées
 
