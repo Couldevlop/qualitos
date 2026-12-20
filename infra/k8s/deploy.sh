@@ -242,7 +242,12 @@ OLLAMA_IN_CLUSTER=0
 if [ "$EDITION" = saas ]; then
   render_dep "$DEPS/40-ollama-external.yaml" | kubectl -n "$NS" apply -f -
   # Recherche web à sens unique (ADR 0167), SaaS seulement (voir le secret).
-  render_dep "$DEPS/35-searxng.yaml" | kubectl -n "$NS" apply -f -
+  # SearXNG ne relit pas son réglage à chaud : l'empreinte de la ConfigMap (le
+  # premier document du manifeste, jusqu'au « --- » suivant) entre dans le modèle
+  # de pod, pour qu'un réglage modifié remplace le pod, et lui seul.
+  SEARXNG_MANIFEST="$(render_dep "$DEPS/35-searxng.yaml")"
+  SEARXNG_SUM="$(printf '%s\n' "$SEARXNG_MANIFEST" | awk '/^kind: ConfigMap$/,/^---$/' | sha256sum | cut -d' ' -f1)"
+  printf '%s\n' "$SEARXNG_MANIFEST" | sed "s|__SEARXNG_SETTINGS_SHA256__|$SEARXNG_SUM|" | kubectl -n "$NS" apply -f -
 elif [ -z "$QOS_OLLAMA_URL" ]; then
   OLLAMA_IN_CLUSTER=1
   kubectl -n "$NS" delete job ollama-models --ignore-not-found >/dev/null

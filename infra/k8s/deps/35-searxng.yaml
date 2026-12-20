@@ -91,6 +91,12 @@ spec:
       labels:
         app.kubernetes.io/name: searxng
         app.kubernetes.io/part-of: qualitos
+      annotations:
+        # Empreinte SHA-256 de la ConfigMap searxng-settings, posée par deploy.sh.
+        # SearXNG ne lit son réglage qu'au démarrage : une ConfigMap modifiée seule
+        # laisse le pod sur l'ancien. L'empreinte change avec le réglage, donc le
+        # modèle de pod aussi, et Kubernetes remplace le pod.
+        checksum/settings: "__SEARXNG_SETTINGS_SHA256__"
     spec:
       automountServiceAccountToken: false
       securityContext:
