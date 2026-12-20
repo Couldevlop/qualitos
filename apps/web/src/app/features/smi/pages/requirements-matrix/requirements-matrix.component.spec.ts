@@ -17,6 +17,7 @@ import { RequirementsMatrixComponent } from './requirements-matrix.component';
 describe('RequirementsMatrixComponent', () => {
 
   const endpoint = `${environment.apiBaseUrl}/api/v1/smi/requirements-matrix`;
+  const conformite = `${environment.apiBaseUrl}/api/v1/standards/evidence-suggestions/compliance`;
   let fixture: ComponentFixture<RequirementsMatrixComponent>;
   let component: RequirementsMatrixComponent;
   let http: HttpTestingController;
@@ -79,6 +80,8 @@ describe('RequirementsMatrixComponent', () => {
   });
 
   afterEach(() => {
+    // La conformité par norme se lit après chaque matrice : sans objet pour la plupart des cas.
+    http.match(conformite).filter(r => !r.cancelled).forEach(r => r.flush([]));
     http.verify();
     environment.useMockApi = prevMock;
   });
@@ -87,6 +90,40 @@ describe('RequirementsMatrixComponent', () => {
     http.expectOne(`${environment.apiBaseUrl}/api/v1/standards/adoptions/a45001/alignment`).flush(ALIGNEMENT_45001);
     fixture.detectChanges();
   }
+
+  it('montre prouvé et suggéré en attente en tête de colonne, sans toucher aux cases', () => {
+    http.expectOne(endpoint).flush(MATRICE);
+    fixture.detectChanges();
+    alignement();
+    const avant = Array.from(hote().querySelectorAll('tbody td button')).map(b => b.textContent?.trim());
+
+    http.expectOne(conformite).flush([
+      { adoptionId: 'a9001', standardCode: 'iso-9001', provenPercent: 70, pendingPoints: 0, pendingSuggestions: 0 },
+      { adoptionId: 'a45001', standardCode: 'iso-45001', provenPercent: 40, pendingPoints: 20, pendingSuggestions: 2 }
+    ]);
+    fixture.detectChanges();
+
+    const sst = hote().querySelector('[data-test="conformite-iso-45001"]')!.textContent!;
+    expect(sst).toContain('Prouvé 40 %');
+    expect(sst).toContain('Suggéré en attente : +20 pts');
+    const qms = hote().querySelector('[data-test="conformite-iso-9001"]')!.textContent!;
+    expect(qms).toContain('Prouvé 70 %');
+    expect(qms).not.toContain('Suggéré en attente');
+    // Une suggestion en attente ne change aucune case : elles ne comptent que le prouvé.
+    const apres = Array.from(hote().querySelectorAll('tbody td button')).map(b => b.textContent?.trim());
+    expect(apres).toEqual(avant);
+    expect(hote().querySelector('[data-test="case-6-iso-45001"]')!.textContent).toContain('Écart');
+  });
+
+  it('une conformité illisible laisse l’en-tête au seul nom de la norme', () => {
+    http.expectOne(endpoint).flush(MATRICE);
+    fixture.detectChanges();
+    alignement();
+    http.expectOne(conformite).flush('x', { status: 500, statusText: 'KO' });
+    fixture.detectChanges();
+    expect(hote().querySelector('[data-test="conformite-iso-45001"]')).toBeNull();
+    expect(component.compliance.size).toBe(0);
+  });
 
   it('croise chapitres et normes, nomme les modules, et ouvre d’emblée le premier écart', () => {
     http.expectOne(endpoint).flush(MATRICE);

@@ -44,8 +44,38 @@ export interface SuggestionOverview {
   targetStandards: string[];
 }
 
-export interface AnalysisResult {
-  outcome: AnalysisOutcome;
+export type AnalysisStatus = 'RUNNING' | 'DONE' | 'FAILED';
+export type AnalysisFailure = 'ERROR' | 'SATURATED' | 'TENANT_BUSY' | 'EXPIRED';
+
+/** Une analyse en arrière-plan (ADR 0171) : lancée tout de suite, lue jusqu'à son terme. */
+export interface AnalysisView {
+  id: string;
+  adoptionId: string;
+  evidenceId: string;
+  status: AnalysisStatus;
+  outcome: AnalysisOutcome | null;
   proposed: number;
   tooWeak: number;
+  failure: AnalysisFailure | null;
+  startedAt: string;
+  finishedAt: string | null;
+}
+
+/**
+ * La conformité d'UNE norme adoptée : le prouvé, et à part ce que les suggestions
+ * en attente qui la visent pourraient y ajouter. Le prouvé ne compte jamais une
+ * suggestion en attente.
+ */
+export interface AdoptionCompliance {
+  adoptionId: string;
+  standardCode: string;
+  provenPercent: number | null;
+  pendingPoints: number;
+  pendingSuggestions: number;
+}
+
+/** L'espace d'une norme : les suggestions nées de ses preuves, et sa conformité. */
+export interface AdoptionSuggestions {
+  pending: EvidenceSuggestion[];
+  compliance: AdoptionCompliance | null;
 }

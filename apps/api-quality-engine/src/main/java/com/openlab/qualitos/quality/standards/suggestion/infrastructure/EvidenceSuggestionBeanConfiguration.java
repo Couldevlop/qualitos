@@ -1,7 +1,9 @@
 package com.openlab.qualitos.quality.standards.suggestion.infrastructure;
 
+import com.openlab.qualitos.quality.standards.suggestion.application.EvidenceAnalysisService;
 import com.openlab.qualitos.quality.standards.suggestion.application.EvidenceSuggestionService;
 import com.openlab.qualitos.quality.standards.suggestion.application.SuggestionPorts;
+import com.openlab.qualitos.quality.standards.suggestion.domain.EvidenceAnalysisRepository;
 import com.openlab.qualitos.quality.standards.suggestion.domain.EvidenceSuggestionRepository;
 import com.openlab.qualitos.quality.standards.suggestion.domain.UnproposedAnalysisRepository;
 import org.springframework.context.annotation.Bean;
@@ -28,5 +30,24 @@ public class EvidenceSuggestionBeanConfiguration {
             Clock clock) {
         return new EvidenceSuggestionService(repository, unproposed, standardsHub, standardsHub, catalogue, documents,
                 assessor, standardsHub, audit, suggestionTenantProvider, suggestionActorProvider, clock);
+    }
+
+    /** Le fil de fond des analyses ; arrêté avec le contexte, sans attendre l'IA. */
+    @Bean(destroyMethod = "shutdown")
+    public BackgroundAnalysisExecutor evidenceAnalysisExecutor() {
+        return new BackgroundAnalysisExecutor();
+    }
+
+    @Bean
+    public EvidenceAnalysisService evidenceAnalysisService(
+            EvidenceSuggestionService suggestions,
+            EvidenceAnalysisRepository analyses,
+            StandardsHubAdapter standardsHub,
+            BackgroundAnalysisExecutor evidenceAnalysisExecutor,
+            SuggestionPorts.TenantProvider suggestionTenantProvider,
+            SuggestionPorts.ActorProvider suggestionActorProvider,
+            Clock clock) {
+        return new EvidenceAnalysisService(suggestions, analyses, standardsHub, evidenceAnalysisExecutor,
+                suggestionTenantProvider, suggestionActorProvider, clock);
     }
 }

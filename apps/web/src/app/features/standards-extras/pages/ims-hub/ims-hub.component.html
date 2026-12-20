@@ -418,10 +418,10 @@
         </div>
 
         <qos-panel icon="receipt_long"
-                   title="Derniers événements du journal d'audit"
-                   i18n-title="@@standards-extras.anchor.events-title"
-                   subtitle="Les vingt événements les plus récents de votre tenant, avec leur état d'ancrage."
-                   i18n-subtitle="@@standards-extras.anchor.events-subtitle">
+                   title="Journal d'audit ancré"
+                   i18n-title="@@standards-extras.anchor.journal-title"
+                   subtitle="Les vingt derniers événements du journal, hors dossiers CAPA et résolutions DMAIC, avec leur état d'ancrage."
+                   i18n-subtitle="@@standards-extras.anchor.journal-subtitle">
           <div qosActions>
             <button mat-stroked-button type="button" (click)="loadEvents()"
                     [disabled]="(eventsLoading$ | async) === true">

@@ -13,6 +13,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -33,8 +34,10 @@ public class AuditEventController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
+            @RequestParam(required = false) List<String> excludeResourceType,
             @PageableDefault(size = 50) Pageable pageable) {
-        return service.list(action, resourceType, resourceId, actorUserId, from, to, pageable);
+        return service.list(action, resourceType, resourceId, actorUserId, from, to,
+                excludeResourceType == null ? List.of() : excludeResourceType, pageable);
     }
 
     /**

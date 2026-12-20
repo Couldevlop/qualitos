@@ -37,8 +37,13 @@
       <mat-progress-bar mode="determinate" [value]="alignment?.overallScore ?? 0"></mat-progress-bar>
       <span class="kpi-sub" *ngIf="alignment as al">{{ al.coveredRequirements }}/{{ al.totalRequirements }}
         <ng-container i18n="@@standards.detail.kpi-alignment-sub">exigences couvertes, toutes obligations confondues</ng-container></span>
+      <span class="kpi-sub kpi-suggested" data-test="kpi-suggere" *ngIf="adoptionSuggestions?.compliance as c"
+            i18n="@@standards.detail.kpi-proven-pending">Prouvé {{ c.provenPercent ?? 0 }} % · suggéré en attente : +{{ c.pendingPoints }} points ({{ c.pendingSuggestions }} suggestion(s))</span>
       <p class="kpi-formule" i18n="@@standards.detail.kpi-alignment-formula">Exigences couvertes ÷ exigences au total × 100, sur toute la norme.
         Chaque exigence pèse pareil : ni les sections ni les MUST ne sont pondérés. Les scores par section et par clause suivent la même règle.</p>
+      <p class="kpi-formule" *ngIf="adoptionSuggestions?.compliance"
+         i18n="@@standards.detail.kpi-pending-formula">Le prouvé ne compte que les preuves liées et les suggestions acceptées. Une suggestion en attente ne compte jamais :
+        elle s'affiche à part, avec les points qu'elle ajouterait si une personne la validait.</p>
     </mat-card>
     <mat-card class="kpi" data-test="kpi-roadmap">
       <span class="kpi-label" i18n="@@standards.detail.kpi-roadmap">Roadmap</span>
@@ -359,7 +364,14 @@
     </mat-tab>
 
     <!-- Onglet Mes preuves -->
-    <mat-tab label="Mes preuves" i18n-label="@@standards.detail.tab-evidence">
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <span i18n="@@standards.detail.tab-evidence">Mes preuves</span>
+        <span class="tab-badge" *ngIf="pendingSuggestions.length" data-test="badge-suggestions"
+              [attr.aria-label]="pendingBadgeLabel">{{ pendingSuggestions.length }}</span>
+        <mat-icon class="tab-running" *ngIf="runningCount" data-test="badge-analyse"
+                  [attr.aria-label]="runningBadgeLabel">hourglass_top</mat-icon>
+      </ng-template>
       <div class="tab-body">
         <p class="muted" i18n="@@standards.detail.evidence-intro">Liez des preuves (documents, audits, CAPA, cycles PDCA, 5S, formations, KPI…)
           aux exigences. Chaque exigence couverte fait monter le score de préparation et d'alignement.</p>
@@ -383,7 +395,24 @@
               <mat-option *ngFor="let t of evidenceTypes" [value]="t">{{ t }}</mat-option>
             </mat-select>
           </mat-form-field>
-          <mat-form-field appearance="outline" class="grow" *ngIf="linkEvidenceType === 'DOCUMENT'">
+          <mat-form-field appearance="outline" *ngIf="linkEvidenceType === 'DOCUMENT'">
+            <mat-label i18n="@@standards.detail.evidence-source-label">Document</mat-label>
+            <mat-select [(value)]="evidenceSource" data-test="source-preuve">
+              <mat-option value="GED" i18n="@@standards.detail.evidence-source-ged">Déjà dans la GED</mat-option>
+              <mat-option value="UPLOAD" i18n="@@standards.detail.evidence-source-upload">Téléverser un fichier ou une image</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <div class="upload-field grow" *ngIf="isUpload">
+            <input #fileInput type="file" class="visually-hidden" [accept]="uploadAccept"
+                   (change)="onFileChosen($event)" data-test="fichier-preuve">
+            <button mat-stroked-button type="button" (click)="fileInput.click()">
+              <mat-icon aria-hidden="true">upload_file</mat-icon>
+              <span i18n="@@standards.detail.upload-choose">Choisir un fichier</span>
+            </button>
+            <span class="upload-name" *ngIf="uploadFile as f">{{ f.name }}</span>
+            <span class="upload-name muted" *ngIf="!uploadFile" i18n="@@standards.detail.upload-none">Aucun fichier choisi</span>
+          </div>
+          <mat-form-field appearance="outline" class="grow" *ngIf="linkEvidenceType === 'DOCUMENT' && !isUpload">
             <mat-label i18n="@@standards.detail.evidence-document-label">Document de la GED</mat-label>
             <mat-select [(value)]="linkDocumentId">
               <mat-option value="" i18n="@@standards.detail.evidence-document-none">Aucun</mat-option>
@@ -402,6 +431,40 @@
             <mat-icon>add_link</mat-icon> <span i18n="@@standards.detail.evidence-link">Lier</span>
           </button>
         </div>
+        <div class="link-options" *ngIf="canAnalyze">
+          <mat-checkbox [(ngModel)]="analyzeWithAi" data-test="analyser-ia"
+                        i18n="@@standards.detail.analyze-with-ai">Analyser avec l'IA : chercher les clauses d'autres normes adoptées que ce document pourrait couvrir</mat-checkbox>
+          <p class="image-warning" *ngIf="isUpload && uploadIsImage && analyzeWithAi" data-test="avertissement-image" role="note"
+             i18n="@@standards.detail.image-no-suggestion">Une image ne produit aucune suggestion : l'IA lit le texte d'un document, elle n'analyse pas les photos.
+            Le fichier sera bien déposé et lié comme preuve.</p>
+        </div>
+
+        <section class="analyses" *ngIf="analysisNotes.length" aria-live="polite" data-test="analyses">
+          <h3 class="section-title" i18n="@@standards.detail.analyses-title">Analyses IA</h3>
+          <p *ngFor="let n of analysisNotes" class="analysis analysis--{{ n.tone }}">
+            <mat-progress-spinner *ngIf="n.running" mode="indeterminate" diameter="16"></mat-progress-spinner>
+            <strong *ngIf="n.requirementCode">{{ n.requirementCode }} · </strong>{{ n.text }}
+          </p>
+        </section>
+
+        <section class="pending-suggestions" *ngIf="pendingSuggestions.length" data-test="suggestions-norme">
+          <h3 class="section-title" i18n="@@standards.detail.pending-suggestions-title">Suggestions à valider</h3>
+          <p class="muted" i18n="@@standards.detail.pending-suggestions-intro">Les documents liés à cette norme pourraient couvrir des clauses équivalentes d'autres normes adoptées.
+            Rien ne compte dans la conformité avant votre décision.</p>
+          <div class="suggestions-columns">
+            <div class="suggestion-list" role="list">
+              <button type="button" role="listitem" class="suggestion-row" *ngFor="let p of pendingSuggestions"
+                      [class.suggestion-row--selected]="selectedSuggestion?.id === p.id"
+                      [attr.aria-pressed]="selectedSuggestion?.id === p.id" (click)="selectSuggestion(p)">
+                <span class="suggestion-row__title">{{ p.documentTitle }}</span>
+                <span class="suggestion-row__meta">→ {{ suggestionClause(p) }} · {{ suggestionVerdict(p) }} · {{ p.confidence }} %</span>
+              </button>
+            </div>
+            <qos-suggestion-card [suggestion]="selectedSuggestion" [canDecide]="canDecide" [busy]="deciding"
+                                 (accepted)="acceptSuggestion()" (acceptedAsPartial)="acceptSuggestionAsPartial()"
+                                 (refused)="refuseSuggestion($event)"></qos-suggestion-card>
+          </div>
+        </section>
 
         <p class="muted">{{ evidence.length }} <span i18n="@@standards.detail.evidence-count-suffix">preuve(s) liée(s).</span></p>
         <p class="empty" *ngIf="evidence.length === 0" i18n="@@standards.detail.evidence-empty">Aucune preuve liée. Utilisez le formulaire ci-dessus.</p>

@@ -35688,13 +35688,13 @@ Cordialement,
         <source>Actualiser</source>
         <target state="translated">تحديث</target>
       </trans-unit>
-      <trans-unit id="standards-extras.anchor.events-subtitle" datatype="html">
-        <source>Les vingt événements les plus récents de votre tenant, avec leur état d'ancrage.</source>
-        <target state="translated">أحدث عشرين حدثًا للمستأجر، مع حالة الترسيخ لكل منها.</target>
+      <trans-unit id="standards-extras.anchor.journal-subtitle" datatype="html">
+        <source>Les vingt derniers événements du journal, hors dossiers CAPA et résolutions DMAIC, avec leur état d'ancrage.</source>
+        <target state="translated">آخر عشرين حدثًا في السجل، باستثناء ملفات CAPA وقرارات DMAIC، مع حالة الترسيخ لكل منها.</target>
       </trans-unit>
-      <trans-unit id="standards-extras.anchor.events-title" datatype="html">
-        <source>Derniers événements du journal d'audit</source>
-        <target state="translated">أحدث أحداث سجل التدقيق</target>
+      <trans-unit id="standards-extras.anchor.journal-title" datatype="html">
+        <source>Journal d'audit ancré</source>
+        <target state="translated">سجل التدقيق المرسّخ</target>
       </trans-unit>
       <trans-unit id="standards-extras.anchor.hash-invalid" datatype="html">
         <source>Un hash d'intégrité est un SHA-256 hexadécimal de 64 caractères. Reprenez-le depuis la liste des événements ci-dessous.</source>
@@ -36247,6 +36247,134 @@ Cordialement,
       <trans-unit id="standards-extras.title" datatype="html">
         <source>Système intégré, audit blanc IA et preuves ancrées</source>
         <target state="translated">نظام متكامل، وتدقيق تجريبي بالذكاء الاصطناعي، وأدلة مُرسَّخة</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.evidence-source-label" datatype="html">
+        <source>Document</source>
+        <target state="translated">الوثيقة</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.evidence-source-ged" datatype="html">
+        <source>Déjà dans la GED</source>
+        <target state="translated">موجودة في نظام إدارة الوثائق</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.evidence-source-upload" datatype="html">
+        <source>Téléverser un fichier ou une image</source>
+        <target state="translated">رفع ملف أو صورة</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-choose" datatype="html">
+        <source>Choisir un fichier</source>
+        <target state="translated">اختيار ملف</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-none" datatype="html">
+        <source>Aucun fichier choisi</source>
+        <target state="translated">لم يُختر أي ملف</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-choose-file" datatype="html">
+        <source>Choisissez un fichier à déposer</source>
+        <target state="translated">اختر ملفًا لإيداعه</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-done" datatype="html">
+        <source>Fichier déposé dans la GED (<x id="code"/>) et lié comme preuve</source>
+        <target state="translated">أُودع الملف في نظام إدارة الوثائق (<x id="code"/>) ورُبط كدليل</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-forbidden" datatype="html">
+        <source>Déposer un fichier dans la GED relève du pilotage qualité : demandez-le au manager qualité.</source>
+        <target state="translated">إيداع ملف في نظام إدارة الوثائق من مهام إدارة الجودة: اطلب ذلك من مدير الجودة.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-too-large" datatype="html">
+        <source>Ce fichier dépasse la taille admise par la GED.</source>
+        <target state="translated">يتجاوز هذا الملف الحجم المسموح به في نظام إدارة الوثائق.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-rejected" datatype="html">
+        <source>Fichier refusé par la GED : <x id="detail"/></source>
+        <target state="translated">رفض نظام إدارة الوثائق الملف: <x id="detail"/></target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-error" datatype="html">
+        <source>Le fichier n'a pas pu être déposé.</source>
+        <target state="translated">تعذّر إيداع الملف.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analyze-with-ai" datatype="html">
+        <source>Analyser avec l'IA : chercher les clauses d'autres normes adoptées que ce document pourrait couvrir</source>
+        <target state="translated">التحليل بالذكاء الاصطناعي: البحث عن بنود معايير معتمدة أخرى قد تغطيها هذه الوثيقة</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.image-no-suggestion" datatype="html">
+        <source>Une image ne produit aucune suggestion : l'IA lit le texte d'un document, elle n'analyse pas les photos. Le fichier sera bien déposé et lié comme preuve.</source>
+        <target state="translated">لا تُنتج الصورة أي اقتراح: يقرأ الذكاء الاصطناعي نص الوثيقة ولا يحلل الصور. سيُودع الملف ويُربط كدليل مع ذلك.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analyses-title" datatype="html">
+        <source>Analyses IA</source>
+        <target state="translated">تحليلات الذكاء الاصطناعي</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-not-started" datatype="html">
+        <source>L'analyse IA n'a pas pu être lancée.</source>
+        <target state="translated">تعذّر بدء تحليل الذكاء الاصطناعي.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-running" datatype="html">
+        <source>Analyse IA en cours : sur un long document, elle peut prendre quelques minutes.</source>
+        <target state="translated">تحليل الذكاء الاصطناعي جارٍ: قد يستغرق بضع دقائق على وثيقة طويلة.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-busy" datatype="html">
+        <source>Trop d'analyses sont déjà en cours : l'analyse n'a pas été lancée.</source>
+        <target state="translated">هناك تحليلات كثيرة جارية بالفعل: لم يُبدأ التحليل.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-expired" datatype="html">
+        <source>L'analyse a dépassé son délai et n'aboutira plus.</source>
+        <target state="translated">تجاوز التحليل مهلته ولن يكتمل.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-failed" datatype="html">
+        <source>L'analyse IA n'a pas abouti.</source>
+        <target state="translated">لم يكتمل تحليل الذكاء الاصطناعي.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-proposed" datatype="html">
+        <source>Ce document pourrait couvrir d'autres normes : <x id="count"/> suggestion(s) à valider ci-dessous.</source>
+        <target state="translated">قد تغطي هذه الوثيقة معايير أخرى: <x id="count"/> اقتراح(ات) للمصادقة أدناه.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-no-candidate" datatype="html">
+        <source>Aucune autre norme adoptée n'a de clause équivalente à celle-ci dans le catalogue : rien à analyser.</source>
+        <target state="translated">لا يوجد في الفهرس معيار معتمد آخر ببند مكافئ لهذا البند: لا شيء للتحليل.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-unreadable" datatype="html">
+        <source>Le texte de ce document n'a pas pu être lu : une image ou un scan ne produit aucune suggestion.</source>
+        <target state="translated">تعذّرت قراءة نص هذه الوثيقة: لا تُنتج الصورة أو المسح الضوئي أي اقتراح.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-nothing" datatype="html">
+        <source>L'IA n'a trouvé aucune clause d'une autre norme que ce document couvre.</source>
+        <target state="translated">لم يجد الذكاء الاصطناعي أي بند من معيار آخر تغطيه هذه الوثيقة.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.pending-suggestions-title" datatype="html">
+        <source>Suggestions à valider</source>
+        <target state="translated">اقتراحات للمصادقة</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.pending-suggestions-intro" datatype="html">
+        <source>Les documents liés à cette norme pourraient couvrir des clauses équivalentes d'autres normes adoptées. Rien ne compte dans la conformité avant votre décision.</source>
+        <target state="translated">قد تغطي الوثائق المرتبطة بهذا المعيار بنودًا مكافئة في معايير معتمدة أخرى. لا يُحتسب شيء في المطابقة قبل قرارك.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.badge-pending" datatype="html">
+        <source><x id="count"/> suggestion(s) en attente de validation</source>
+        <target state="translated"><x id="count"/> اقتراح(ات) بانتظار المصادقة</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.badge-running" datatype="html">
+        <source>Analyse IA en cours</source>
+        <target state="translated">تحليل الذكاء الاصطناعي جارٍ</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.kpi-proven-pending" datatype="html">
+        <source>Prouvé <x id="INTERPOLATION"/> % · suggéré en attente : +<x id="INTERPOLATION_1"/> points (<x id="INTERPOLATION_2"/> suggestion(s))</source>
+        <target state="translated">مُثبت <x id="INTERPOLATION"/>% · مقترح بانتظار المصادقة: +<x id="INTERPOLATION_1"/> نقطة (<x id="INTERPOLATION_2"/> اقتراح)</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.kpi-pending-formula" datatype="html">
+        <source>Le prouvé ne compte que les preuves liées et les suggestions acceptées. Une suggestion en attente ne compte jamais : elle s'affiche à part, avec les points qu'elle ajouterait si une personne la validait.</source>
+        <target state="translated">لا يحتسب المُثبت إلا الأدلة المرتبطة والاقتراحات المقبولة. لا يُحتسب الاقتراح المعلّق أبدًا: يُعرض منفصلًا مع النقاط التي سيضيفها لو صادق عليه شخص.</target>
+      </trans-unit>
+      <trans-unit id="smi.req.header-proven" datatype="html">
+        <source>Prouvé <x id="INTERPOLATION"/> %</source>
+        <target state="translated">مُثبت <x id="INTERPOLATION"/>%</target>
+      </trans-unit>
+      <trans-unit id="smi.req.header-pending" datatype="html">
+        <source>Suggéré en attente : +<x id="INTERPOLATION"/> pts</source>
+        <target state="translated">مقترح بانتظار المصادقة: +<x id="INTERPOLATION"/> نقطة</target>
+      </trans-unit>
+      <trans-unit id="smi.req.legend-pending" datatype="html">
+        <source>Une suggestion en attente de validation ne compte pas dans le prouvé ni dans les cases : elle s'affiche à part, en tête de colonne.</source>
+        <target state="translated">لا يُحتسب الاقتراح المعلّق في المُثبت ولا في الخانات: يُعرض منفصلًا في رأس العمود.</target>
       </trans-unit>
       <trans-unit id="standards.list.title" datatype="html">
         <source>Standards Hub</source>
@@ -38273,18 +38401,6 @@ Inde (centre de service)</source>
       <trans-unit id="standards.detail.evidence-document-none" datatype="html">
         <source>Aucun</source>
         <target state="translated">لا شيء</target>
-      </trans-unit>
-      <trans-unit id="standards.detail.suggestions-proposed" datatype="html">
-        <source>Ce document pourrait couvrir d'autres normes : <x id="count"/> suggestion(s) à valider</source>
-        <target state="translated">قد تغطي هذه الوثيقة معايير أخرى: <x id="count"/> اقتراح(ات) بانتظار المصادقة</target>
-      </trans-unit>
-      <trans-unit id="standards.detail.suggestions-open" datatype="html">
-        <source>Voir</source>
-        <target state="translated">عرض</target>
-      </trans-unit>
-      <trans-unit id="standards.detail.suggestions-failed" datatype="html">
-        <source>La recherche de clauses équivalentes n'a pas abouti</source>
-        <target state="translated">لم يُكتمل البحث عن البنود المكافئة</target>
       </trans-unit>
       <trans-unit id="status.abandoned" datatype="html">
         <source>Abandonné</source>

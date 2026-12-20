@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -15,6 +16,10 @@ public interface AuditEventRepository extends JpaRepository<AuditEvent, UUID> {
     Optional<AuditEvent> findTopByTenantIdOrderBySequenceNoDesc(UUID tenantId);
 
     Page<AuditEvent> findByTenantIdOrderBySequenceNoDesc(UUID tenantId, Pageable pageable);
+
+    /** Le journal d'un client, sans les événements de ces types de ressource. */
+    Page<AuditEvent> findByTenantIdAndResourceTypeNotInOrderBySequenceNoDesc(
+            UUID tenantId, Collection<String> excludedResourceTypes, Pageable pageable);
 
     Page<AuditEvent> findByTenantIdAndActionOrderBySequenceNoDesc(
             UUID tenantId, String action, Pageable pageable);

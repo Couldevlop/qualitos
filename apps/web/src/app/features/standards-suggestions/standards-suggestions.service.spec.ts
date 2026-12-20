@@ -44,6 +44,20 @@ describe('StandardsSuggestionsService', () => {
     svc.refuse('s1', 'OUT_OF_SCOPE').subscribe();
     expect(http.expectOne(`${base}/s1/refuse`).request.body).toEqual({ reason: 'OUT_OF_SCOPE' });
   });
+
+  it('lit une analyse, celles en cours d\'une norme, son espace et la conformité par norme', () => {
+    svc.analysis('an1').subscribe();
+    expect(http.expectOne(`${base}/analyses/an1`).request.method).toBe('GET');
+
+    svc.runningAnalyses('ad1').subscribe();
+    expect(http.expectOne(r => r.url === `${base}/analyses`).request.params.get('adoptionId')).toBe('ad1');
+
+    svc.forAdoption('ad1').subscribe();
+    expect(http.expectOne(`${base}/adoptions/ad1`).request.method).toBe('GET');
+
+    svc.compliance().subscribe();
+    expect(http.expectOne(`${base}/compliance`).request.method).toBe('GET');
+  });
 });
 
 describe('libellés des suggestions', () => {

@@ -1,0 +1,71 @@
+<section class="detail-card" *ngIf="suggestion as s" [attr.aria-labelledby]="titleId">
+  <div>
+    <div class="detail-card__eyebrow" i18n="@@standards-suggestions.detail.eyebrow">Détail de la suggestion</div>
+    <h2 [id]="titleId" class="detail-card__title">{{ s.documentTitle }}</h2>
+  </div>
+
+  <div class="clauses">
+    <span class="clause-chip">{{ clause(s.sourceStandardCode, s.sourceClauseCode) }}</span>
+    <span class="muted" i18n="@@standards-suggestions.detail.poses-on">pose sur</span>
+    <span class="clause-chip">{{ clause(s.targetStandardCode, s.targetClauseCode) }}</span>
+  </div>
+
+  <div class="chips">
+    <span class="chip" i18n="@@standards-suggestions.detail.link">Lien catalogue : {{ link(s) }}</span>
+    <span class="chip" i18n="@@standards-suggestions.detail.confidence">Confiance {{ s.confidence }} %</span>
+    <span class="chip">{{ version(s) }}</span>
+  </div>
+
+  <div>
+    <span class="verdict verdict--large" [class.verdict--fits]="s.verdict === 'FITS'"
+          [class.verdict--partial]="s.verdict === 'PARTIAL'"
+          i18n="@@standards-suggestions.detail.verdict">Verdict : {{ verdict(s) }}</span>
+  </div>
+
+  <div>
+    <h3 class="detail-card__label" i18n="@@standards-suggestions.detail.why">Pourquoi</h3>
+    <p class="detail-card__text">{{ s.justification }}</p>
+  </div>
+
+  <div class="passage">
+    <div class="passage__label">
+      <span i18n="@@standards-suggestions.detail.passage">Passage du document utilisé</span>
+      <span *ngIf="s.passagePage" i18n="@@standards-suggestions.detail.passage-page"> · page {{ s.passagePage }}</span>
+    </div>
+    <p class="passage__quote">« {{ s.passage }} »</p>
+    <p class="passage__note" *ngIf="s.textTruncated" i18n="@@standards-suggestions.detail.truncated">Document long : seule sa première partie a été lue.</p>
+  </div>
+
+  <div *ngIf="s.missing.length">
+    <h3 class="detail-card__label" i18n="@@standards-suggestions.detail.missing">Ce qui manque</h3>
+    <ul class="missing">
+      <li *ngFor="let m of s.missing">{{ m }}</li>
+    </ul>
+  </div>
+
+  <p class="decision" *ngIf="s.status === 'ACCEPTED'" i18n="@@standards-suggestions.decision.accepted">Acceptée le {{ s.decidedAt | date:'dd/MM/yyyy' }}</p>
+  <p class="decision" *ngIf="s.status === 'ACCEPTED_PARTIAL'" i18n="@@standards-suggestions.decision.partial">Acceptée comme partielle le {{ s.decidedAt | date:'dd/MM/yyyy' }}</p>
+  <p class="decision" *ngIf="s.status === 'REFUSED'" i18n="@@standards-suggestions.decision.refused">Refusée le {{ s.decidedAt | date:'dd/MM/yyyy' }} — {{ refusal(s.refusalReason) }}</p>
+
+  <div class="actions">
+    <ng-container *ngIf="s.status === 'PENDING' && canDecide">
+      <button type="button" class="btn btn--primary" *ngIf="s.verdict === 'FITS'" [disabled]="busy"
+              (click)="accepted.emit(s)" i18n="@@standards-suggestions.action.accept">Accepter</button>
+      <button type="button" class="btn" [class.btn--primary]="s.verdict === 'PARTIAL'"
+              [class.btn--secondary]="s.verdict === 'FITS'" [disabled]="busy"
+              (click)="acceptedAsPartial.emit(s)" i18n="@@standards-suggestions.action.accept-partial">Accepter comme partielle</button>
+      <div class="refuse">
+        <label [for]="motifId" class="visually-hidden" i18n="@@standards-suggestions.action.refusal-label">Motif du refus</label>
+        <select [id]="motifId" class="native-select refuse__select" [(ngModel)]="refusalReason">
+          <option value="" i18n="@@standards-suggestions.action.refusal-placeholder">Motif du refus…</option>
+          <option *ngFor="let r of reasons" [value]="r">{{ refusal(r) }}</option>
+        </select>
+        <button type="button" class="btn btn--danger" [disabled]="busy || !refusalReason"
+                (click)="refuse()" i18n="@@standards-suggestions.action.refuse">Refuser</button>
+      </div>
+    </ng-container>
+    <a class="open-doc" [routerLink]="['/documents', s.documentId]" i18n="@@standards-suggestions.action.open-document">Ouvrir le document</a>
+  </div>
+
+  <div class="trace-note" i18n="@@standards-suggestions.detail.trace">Chaque décision est tracée : qui, quand, motif, version du document.</div>
+</section>

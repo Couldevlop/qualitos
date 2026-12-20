@@ -35688,13 +35688,13 @@ Best regards,
         <source>Actualiser</source>
         <target state="translated">Refresh</target>
       </trans-unit>
-      <trans-unit id="standards-extras.anchor.events-subtitle" datatype="html">
-        <source>Les vingt événements les plus récents de votre tenant, avec leur état d'ancrage.</source>
-        <target state="translated">The twenty most recent events of your tenant, with their anchoring status.</target>
+      <trans-unit id="standards-extras.anchor.journal-subtitle" datatype="html">
+        <source>Les vingt derniers événements du journal, hors dossiers CAPA et résolutions DMAIC, avec leur état d'ancrage.</source>
+        <target state="translated">The twenty latest log events, excluding CAPA cases and DMAIC resolutions, with their anchoring status.</target>
       </trans-unit>
-      <trans-unit id="standards-extras.anchor.events-title" datatype="html">
-        <source>Derniers événements du journal d'audit</source>
-        <target state="translated">Latest audit log events</target>
+      <trans-unit id="standards-extras.anchor.journal-title" datatype="html">
+        <source>Journal d'audit ancré</source>
+        <target state="translated">Anchored audit log</target>
       </trans-unit>
       <trans-unit id="standards-extras.anchor.hash-invalid" datatype="html">
         <source>Un hash d'intégrité est un SHA-256 hexadécimal de 64 caractères. Reprenez-le depuis la liste des événements ci-dessous.</source>
@@ -36247,6 +36247,134 @@ Best regards,
       <trans-unit id="standards-extras.title" datatype="html">
         <source>Système intégré, audit blanc IA et preuves ancrées</source>
         <target state="translated">Integrated system, AI mock audit and anchored evidence</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.evidence-source-label" datatype="html">
+        <source>Document</source>
+        <target state="translated">Document</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.evidence-source-ged" datatype="html">
+        <source>Déjà dans la GED</source>
+        <target state="translated">Already in the DMS</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.evidence-source-upload" datatype="html">
+        <source>Téléverser un fichier ou une image</source>
+        <target state="translated">Upload a file or an image</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-choose" datatype="html">
+        <source>Choisir un fichier</source>
+        <target state="translated">Choose a file</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-none" datatype="html">
+        <source>Aucun fichier choisi</source>
+        <target state="translated">No file chosen</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-choose-file" datatype="html">
+        <source>Choisissez un fichier à déposer</source>
+        <target state="translated">Choose a file to upload</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-done" datatype="html">
+        <source>Fichier déposé dans la GED (<x id="code"/>) et lié comme preuve</source>
+        <target state="translated">File filed in the DMS (<x id="code"/>) and linked as evidence</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-forbidden" datatype="html">
+        <source>Déposer un fichier dans la GED relève du pilotage qualité : demandez-le au manager qualité.</source>
+        <target state="translated">Filing a document in the DMS is a quality management task: ask the quality manager.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-too-large" datatype="html">
+        <source>Ce fichier dépasse la taille admise par la GED.</source>
+        <target state="translated">This file exceeds the size allowed by the DMS.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-rejected" datatype="html">
+        <source>Fichier refusé par la GED : <x id="detail"/></source>
+        <target state="translated">File rejected by the DMS: <x id="detail"/></target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-error" datatype="html">
+        <source>Le fichier n'a pas pu être déposé.</source>
+        <target state="translated">The file could not be uploaded.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analyze-with-ai" datatype="html">
+        <source>Analyser avec l'IA : chercher les clauses d'autres normes adoptées que ce document pourrait couvrir</source>
+        <target state="translated">Analyse with AI: look for clauses of other adopted standards this document could cover</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.image-no-suggestion" datatype="html">
+        <source>Une image ne produit aucune suggestion : l'IA lit le texte d'un document, elle n'analyse pas les photos. Le fichier sera bien déposé et lié comme preuve.</source>
+        <target state="translated">An image produces no suggestion: the AI reads the text of a document, it does not analyse photos. The file will still be filed and linked as evidence.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analyses-title" datatype="html">
+        <source>Analyses IA</source>
+        <target state="translated">AI analyses</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-not-started" datatype="html">
+        <source>L'analyse IA n'a pas pu être lancée.</source>
+        <target state="translated">The AI analysis could not be started.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-running" datatype="html">
+        <source>Analyse IA en cours : sur un long document, elle peut prendre quelques minutes.</source>
+        <target state="translated">AI analysis in progress: on a long document it can take a few minutes.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-busy" datatype="html">
+        <source>Trop d'analyses sont déjà en cours : l'analyse n'a pas été lancée.</source>
+        <target state="translated">Too many analyses are already running: the analysis was not started.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-expired" datatype="html">
+        <source>L'analyse a dépassé son délai et n'aboutira plus.</source>
+        <target state="translated">The analysis exceeded its time limit and will not complete.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-failed" datatype="html">
+        <source>L'analyse IA n'a pas abouti.</source>
+        <target state="translated">The AI analysis did not complete.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-proposed" datatype="html">
+        <source>Ce document pourrait couvrir d'autres normes : <x id="count"/> suggestion(s) à valider ci-dessous.</source>
+        <target state="translated">This document could cover other standards: <x id="count"/> suggestion(s) to validate below.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-no-candidate" datatype="html">
+        <source>Aucune autre norme adoptée n'a de clause équivalente à celle-ci dans le catalogue : rien à analyser.</source>
+        <target state="translated">No other adopted standard has a clause equivalent to this one in the catalogue: nothing to analyse.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-unreadable" datatype="html">
+        <source>Le texte de ce document n'a pas pu être lu : une image ou un scan ne produit aucune suggestion.</source>
+        <target state="translated">The text of this document could not be read: an image or a scan produces no suggestion.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-nothing" datatype="html">
+        <source>L'IA n'a trouvé aucune clause d'une autre norme que ce document couvre.</source>
+        <target state="translated">The AI found no clause of another standard that this document covers.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.pending-suggestions-title" datatype="html">
+        <source>Suggestions à valider</source>
+        <target state="translated">Suggestions to validate</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.pending-suggestions-intro" datatype="html">
+        <source>Les documents liés à cette norme pourraient couvrir des clauses équivalentes d'autres normes adoptées. Rien ne compte dans la conformité avant votre décision.</source>
+        <target state="translated">The documents linked to this standard could cover equivalent clauses of other adopted standards. Nothing counts towards compliance before your decision.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.badge-pending" datatype="html">
+        <source><x id="count"/> suggestion(s) en attente de validation</source>
+        <target state="translated"><x id="count"/> suggestion(s) awaiting validation</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.badge-running" datatype="html">
+        <source>Analyse IA en cours</source>
+        <target state="translated">AI analysis in progress</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.kpi-proven-pending" datatype="html">
+        <source>Prouvé <x id="INTERPOLATION"/> % · suggéré en attente : +<x id="INTERPOLATION_1"/> points (<x id="INTERPOLATION_2"/> suggestion(s))</source>
+        <target state="translated">Proven <x id="INTERPOLATION"/>% · suggested, pending: +<x id="INTERPOLATION_1"/> points (<x id="INTERPOLATION_2"/> suggestion(s))</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.kpi-pending-formula" datatype="html">
+        <source>Le prouvé ne compte que les preuves liées et les suggestions acceptées. Une suggestion en attente ne compte jamais : elle s'affiche à part, avec les points qu'elle ajouterait si une personne la validait.</source>
+        <target state="translated">Proven counts only linked evidence and accepted suggestions. A pending suggestion never counts: it is shown apart, with the points it would add if someone validated it.</target>
+      </trans-unit>
+      <trans-unit id="smi.req.header-proven" datatype="html">
+        <source>Prouvé <x id="INTERPOLATION"/> %</source>
+        <target state="translated">Proven <x id="INTERPOLATION"/>%</target>
+      </trans-unit>
+      <trans-unit id="smi.req.header-pending" datatype="html">
+        <source>Suggéré en attente : +<x id="INTERPOLATION"/> pts</source>
+        <target state="translated">Suggested, pending: +<x id="INTERPOLATION"/> pts</target>
+      </trans-unit>
+      <trans-unit id="smi.req.legend-pending" datatype="html">
+        <source>Une suggestion en attente de validation ne compte pas dans le prouvé ni dans les cases : elle s'affiche à part, en tête de colonne.</source>
+        <target state="translated">A suggestion awaiting validation counts neither in proven nor in the cells: it is shown apart, at the top of the column.</target>
       </trans-unit>
       <trans-unit id="standards.list.title" datatype="html">
         <source>Standards Hub</source>
@@ -38273,18 +38401,6 @@ India (service centre)</target>
       <trans-unit id="standards.detail.evidence-document-none" datatype="html">
         <source>Aucun</source>
         <target state="translated">None</target>
-      </trans-unit>
-      <trans-unit id="standards.detail.suggestions-proposed" datatype="html">
-        <source>Ce document pourrait couvrir d'autres normes : <x id="count"/> suggestion(s) à valider</source>
-        <target state="translated">This document could cover other standards: <x id="count"/> suggestion(s) to validate</target>
-      </trans-unit>
-      <trans-unit id="standards.detail.suggestions-open" datatype="html">
-        <source>Voir</source>
-        <target state="translated">View</target>
-      </trans-unit>
-      <trans-unit id="standards.detail.suggestions-failed" datatype="html">
-        <source>La recherche de clauses équivalentes n'a pas abouti</source>
-        <target state="translated">The search for equivalent clauses did not succeed</target>
       </trans-unit>
       <trans-unit id="status.abandoned" datatype="html">
         <source>Abandonné</source>

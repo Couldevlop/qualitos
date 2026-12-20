@@ -1,6 +1,6 @@
 package com.openlab.qualitos.quality.standards.suggestion.application;
 
-import com.openlab.qualitos.quality.standards.suggestion.application.SuggestionDto.AnalysisOutcome;
+import com.openlab.qualitos.quality.standards.suggestion.domain.AnalysisOutcome;
 import com.openlab.qualitos.quality.standards.suggestion.application.SuggestionDto.AnalysisResult;
 import com.openlab.qualitos.quality.standards.suggestion.application.SuggestionDto.SuggestionView;
 import com.openlab.qualitos.quality.standards.suggestion.application.SuggestionPorts.DocumentContentReader.DocumentContent;
@@ -246,6 +246,60 @@ public class EvidenceSuggestionService {
         return new SuggestionDto.Overview(pending, validated, refused, tooWeak,
                 new SuggestionDto.Counters(pending.size(), fits, partial),
                 compliance(filter, scoped), List.copyOf(targetStandards));
+    }
+
+    /**
+     * L'espace d'une norme : les suggestions en attente nées des preuves posées sur
+     * cette adoption — celles qu'on décide là où l'on vient de déposer la preuve —, et
+     * la conformité de la norme, prouvée et suggérée en attente.
+     */
+    public SuggestionDto.AdoptionSuggestions forAdoption(UUID adoptionId) {
+        UUID tenantId = tenants.requireTenantId();
+        List<EvidenceSuggestion> all = repository.findByTenant(tenantId);
+        List<SuggestionView> pending = all.stream()
+                .filter(EvidenceSuggestion::isPending)
+                .filter(s -> s.getOrigin().adoptionId().equals(adoptionId))
+                .map(SuggestionView::of)
+                .toList();
+        SuggestionDto.AdoptionCompliance compliance = standards.activeAdoptions().stream()
+                .filter(a -> a.adoptionId().equals(adoptionId))
+                .findFirst()
+                .map(a -> complianceOf(a, all))
+                .orElse(null);
+        return new SuggestionDto.AdoptionSuggestions(pending, compliance);
+    }
+
+    /** « Prouvé » et « suggéré en attente », norme adoptée par norme adoptée (matrice SMI). */
+    public List<SuggestionDto.AdoptionCompliance> complianceByAdoption() {
+        UUID tenantId = tenants.requireTenantId();
+        List<EvidenceSuggestion> all = repository.findByTenant(tenantId);
+        return standards.activeAdoptions().stream().map(a -> complianceOf(a, all)).toList();
+    }
+
+    /**
+     * La conformité d'une norme au sens du calcul existant — une exigence est prouvée dès
+     * qu'une preuve lui est rattachée —, et ce que les suggestions en attente qui la
+     * visent lui ajouteraient. Une exigence encore non prouvée n'est comptée qu'une fois,
+     * quel que soit le nombre de suggestions qui visent sa clause.
+     */
+    private SuggestionDto.AdoptionCompliance complianceOf(Adoption adoption, List<EvidenceSuggestion> all) {
+        SuggestionPorts.StandardsCatalog.Compliance c = standards.compliance(adoption.adoptionId());
+        List<EvidenceSuggestion> pendingHere = all.stream()
+                .filter(EvidenceSuggestion::isPending)
+                .filter(s -> s.getTarget().adoptionId().equals(adoption.adoptionId()))
+                .toList();
+        int gain = pendingHere.stream()
+                .map(s -> s.getTarget().clause().clauseCode())
+                .distinct()
+                .mapToInt(clause -> c.uncoveredByClause().getOrDefault(clause, 0))
+                .sum();
+        if (c.totalRequirements() == 0) {
+            return new SuggestionDto.AdoptionCompliance(adoption.adoptionId(), adoption.standardCode(), null, 0,
+                    pendingHere.size());
+        }
+        return new SuggestionDto.AdoptionCompliance(adoption.adoptionId(), adoption.standardCode(),
+                (int) Math.round(c.coveredRequirements() * 100d / c.totalRequirements()),
+                (int) Math.round(gain * 100d / c.totalRequirements()), pendingHere.size());
     }
 
     private static List<SuggestionView> views(List<EvidenceSuggestion> all, SuggestionStatus... statuses) {

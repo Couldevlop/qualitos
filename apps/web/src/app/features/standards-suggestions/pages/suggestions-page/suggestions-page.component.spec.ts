@@ -8,6 +8,7 @@ import { of, throwError } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { SharedModule } from '../../../../shared/shared.module';
 import { UiModule } from '../../../../shared/ui/ui.module';
+import { StandardsSuggestionsSharedModule } from '../../standards-suggestions-shared.module';
 import { StandardsSuggestionsService } from '../../standards-suggestions.service';
 import { EvidenceSuggestion, SuggestionOverview } from '../../standards-suggestions.types';
 import { SuggestionsPageComponent } from './suggestions-page.component';
@@ -52,7 +53,7 @@ describe('SuggestionsPageComponent', () => {
   async function create(): Promise<void> {
     await TestBed.configureTestingModule({
       declarations: [SuggestionsPageComponent],
-      imports: [SharedModule, UiModule, FormsModule, NoopAnimationsModule],
+      imports: [SharedModule, UiModule, FormsModule, StandardsSuggestionsSharedModule, NoopAnimationsModule],
       providers: [
         { provide: StandardsSuggestionsService, useValue: svc },
         { provide: MatSnackBar, useValue: snack },
@@ -123,14 +124,20 @@ describe('SuggestionsPageComponent', () => {
     expect(svc.acceptAsPartial).toHaveBeenCalledWith('s1');
   });
 
-  it('un refus exige son motif', async () => {
+  it('un refus part avec le motif choisi dans la carte', async () => {
     svc.refuse.and.returnValue(of(suggestion({ status: 'REFUSED' })));
     await create();
-    component.refuse();
-    expect(svc.refuse).not.toHaveBeenCalled();
+    const refuseButton = Array.from(el.querySelectorAll<HTMLButtonElement>('.actions button'))
+      .find(b => b.textContent?.trim() === 'Refuser')!;
+    expect(refuseButton.disabled).toBeTrue();
 
-    component.refusalReason = 'INSUFFICIENT_CONTENT';
-    component.refuse();
+    const select = el.querySelector<HTMLSelectElement>('.refuse__select')!;
+    select.value = 'INSUFFICIENT_CONTENT';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    refuseButton.click();
     expect(svc.refuse).toHaveBeenCalledWith('s1', 'INSUFFICIENT_CONTENT');
   });
 

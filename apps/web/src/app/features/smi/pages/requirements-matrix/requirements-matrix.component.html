@@ -31,7 +31,15 @@
             <thead>
               <tr>
                 <th scope="col" i18n="@@smi.req.col-chapter">Chapitre commun (HLS)</th>
-                <th scope="col" *ngFor="let s of m.standards; trackBy: trackByCode" [attr.title]="s.name">{{ shortName(s) }}</th>
+                <th scope="col" *ngFor="let s of m.standards; trackBy: trackByCode" [attr.title]="s.name">
+                  {{ shortName(s) }}
+                  <span class="entete-conformite" *ngIf="complianceOf(s) as c" [attr.data-test]="'conformite-' + s.code">
+                    <span class="entete-conformite__prouve" *ngIf="c.provenPercent !== null"
+                          i18n="@@smi.req.header-proven">Prouvé {{ c.provenPercent }} %</span>
+                    <span class="entete-conformite__attente" *ngIf="c.pendingSuggestions > 0"
+                          i18n="@@smi.req.header-pending">Suggéré en attente : +{{ c.pendingPoints }} pts</span>
+                  </span>
+                </th>
                 <th scope="col" i18n="@@smi.req.col-module">Module QualitOS</th>
               </tr>
             </thead>
@@ -57,6 +65,7 @@
           <span class="legende__item"><span class="etat__marque etat__marque--COVERED" aria-hidden="true"></span><span i18n="@@smi.req.legend-covered">couvert : toutes les exigences du chapitre sont prouvées</span></span>
           <span class="legende__item"><span class="etat__marque etat__marque--PARTIAL" aria-hidden="true"></span><span i18n="@@smi.req.legend-partial">partiel : une partie seulement</span></span>
           <span class="legende__item"><span class="etat__marque etat__marque--GAP" aria-hidden="true"></span><span i18n="@@smi.req.legend-gap">écart : aucune preuve</span></span>
+          <span class="legende__item" i18n="@@smi.req.legend-pending">Une suggestion en attente de validation ne compte pas dans le prouvé ni dans les cases : elle s'affiche à part, en tête de colonne.</span>
         </p>
       </section>
 

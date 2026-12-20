@@ -1,8 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Observable } from 'rxjs';
+import { Observable, Subscription, forkJoin, timer } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -11,7 +11,12 @@ import { safeErrorMessage } from '../../../../core/http/error-message';
 import { DocumentsService } from '../../../documents/documents.service';
 import { DocumentResponse } from '../../../documents/documents.types';
 import { StandardsExtrasService } from '../../../standards-extras/standards-extras.service';
+import { DECIDE_ROLES } from '../../../standards-suggestions/components/suggestion-card/suggestion-card.component';
+import { clauseLabel, verdictLabel } from '../../../standards-suggestions/standards-suggestions.labels';
 import { StandardsSuggestionsService } from '../../../standards-suggestions/standards-suggestions.service';
+import {
+  AdoptionSuggestions, AnalysisView, EvidenceSuggestion, RefusalReason
+} from '../../../standards-suggestions/standards-suggestions.types';
 import { MockAuditReport } from '../../../standards-extras/standards-extras.types';
 import {
   TreeNodeDialogComponent, TreeNodeDialogData, TreeNodeResult
@@ -33,6 +38,29 @@ import {
 /** Les documents proposés au choix d'une preuve documentaire, en une page. */
 const GED_DOCUMENTS_PAGE = 100;
 
+/**
+ * Le rythme de relecture d'une analyse en cours. Mesuré en préproduction : 51 s pour
+ * un document de quelques lignes, 182 s pour 20 000 caractères (ADR 0171).
+ */
+const ANALYSIS_POLL_MS = 5000;
+
+/** Les extensions d'image : une image ne produit aucune suggestion (aucun modèle de vision). */
+const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'tif', 'tiff', 'heic'];
+
+/** D'où vient le document d'une preuve DOCUMENT : la GED existante, ou un fichier déposé ici. */
+export type EvidenceSource = 'GED' | 'UPLOAD';
+
+/** Ce qu'une analyse a donné, gardé à l'écran jusqu'au rechargement de la page. */
+export interface AnalysisNote {
+  analysisId: string;
+  evidenceId: string;
+  requirementCode: string;
+  running: boolean;
+  /** `ok` : des suggestions à valider ; `info` : rien à proposer ; `warn` : l'analyse n'a pas abouti. */
+  tone: 'ok' | 'info' | 'warn';
+  text: string;
+}
+
 const MOCK_AUDIT_ROLES = [
   'quality_manager', 'director_quality', 'auditor', 'admin', 'admin_tenant', 'super_admin'
 ];
@@ -43,7 +71,7 @@ const MOCK_AUDIT_ROLES = [
   styleUrls: ['./standards-detail.component.scss'],
   standalone: false
 })
-export class StandardsDetailComponent implements OnInit {
+export class StandardsDetailComponent implements OnInit, OnDestroy {
 
   adoptionId!: string;
   loading = true;
@@ -87,6 +115,22 @@ export class StandardsDetailComponent implements OnInit {
   linkDocumentId = '';
   gedDocuments: DocumentResponse[] = [];
   linking = false;
+  /** Preuve DOCUMENT : document déjà dans la GED, ou fichier déposé depuis cet écran. */
+  evidenceSource: EvidenceSource = 'GED';
+  uploadFile: File | null = null;
+  /** Les extensions que la GED accepte, pour le sélecteur de fichier. */
+  uploadAccept = '';
+  /** Proposer l'analyse IA au moment de lier : elle cherche les clauses équivalentes des autres normes. */
+  analyzeWithAi = true;
+
+  /** Les suggestions nées des preuves de cette norme, et sa conformité (prouvé, suggéré en attente). */
+  adoptionSuggestions?: AdoptionSuggestions;
+  selectedSuggestion: EvidenceSuggestion | null = null;
+  deciding = false;
+  readonly canDecide: boolean;
+  /** Une ligne par analyse lancée ou retrouvée en cours, la plus récente d'abord. */
+  analysisNotes: AnalysisNote[] = [];
+  private pollSub?: Subscription;
 
   // Onglet actif (piloté pour le saut « Couvrir cet écart »).
   selectedTab = 0;
@@ -114,13 +158,30 @@ export class StandardsDetailComponent implements OnInit {
     private readonly extras: StandardsExtrasService,
     private readonly documents: DocumentsService,
     private readonly suggestions: StandardsSuggestionsService
-  ) {}
+  ) {
+    this.canDecide = this.auth.hasAnyRole(DECIDE_ROLES);
+  }
 
   ngOnInit(): void {
     this.adoptionId = this.route.snapshot.paramMap.get('id')!;
     this.canRunMockAudit = this.hasAuditRole();
     this.reloadAll();
     this.loadGedDocuments();
+    this.loadUploadPolicy();
+    this.loadSuggestions();
+    this.resumeRunningAnalyses();
+  }
+
+  ngOnDestroy(): void {
+    this.pollSub?.unsubscribe();
+  }
+
+  /** Les extensions que la GED accepte ; illisible, le sélecteur n'en filtre aucune et la GED tranche. */
+  private loadUploadPolicy(): void {
+    this.documents.uploadPolicy().subscribe({
+      next: p => this.uploadAccept = p.allowedExtensions.map(e => '.' + e).join(','),
+      error: e => console.warn('[standards-detail] upload policy failed', e?.status)
+    });
   }
 
   /**
@@ -465,6 +526,10 @@ export class StandardsDetailComponent implements OnInit {
       this.snack.open($localize`:@@standards.detail.select-requirement:Sélectionnez une exigence`, $localize`:@@common.ok:OK`, { duration: 2500 });
       return;
     }
+    if (this.isUpload) {
+      this.uploadEvidence();
+      return;
+    }
     const linkedBy = this.auth.snapshot()?.userId;
     if (!linkedBy) {
       this.snack.open($localize`:@@standards.detail.session-expired-short:Session expirée`, $localize`:@@common.close:Fermer`, { duration: 3000 });
@@ -481,10 +546,12 @@ export class StandardsDetailComponent implements OnInit {
     }).subscribe({
       next: ev => {
         this.linking = false;
-        this.linkNote = ''; this.linkUri = ''; this.linkRequirementId = ''; this.linkDocumentId = '';
+        this.resetLinkForm();
         this.snack.open($localize`:@@standards.detail.evidence-linked:Preuve liée — scores recalculés`, $localize`:@@common.ok:OK`, { duration: 2500 });
         this.loadReports();
-        this.analyzeEvidence(ev);
+        if (ev.evidenceType === 'DOCUMENT' && ev.evidenceRefId) {
+          this.analyzeEvidence(ev.id, ev.requirementCode);
+        }
       },
       error: err => {
         this.linking = false;
@@ -496,29 +563,256 @@ export class StandardsDetailComponent implements OnInit {
     });
   }
 
+  /** Une preuve DOCUMENT dont le fichier est déposé ici plutôt que choisi dans la GED. */
+  get isUpload(): boolean {
+    return this.linkEvidenceType === 'DOCUMENT' && this.evidenceSource === 'UPLOAD';
+  }
+
+  /** L'analyse IA ne concerne qu'une preuve documentaire. */
+  get canAnalyze(): boolean {
+    return this.linkEvidenceType === 'DOCUMENT';
+  }
+
+  /** Le fichier choisi est une image : l'IA lit le texte d'un document, pas une photo. */
+  get uploadIsImage(): boolean {
+    const f = this.uploadFile;
+    if (!f) return false;
+    if (f.type?.toLowerCase().startsWith('image/')) return true;
+    const dot = f.name.lastIndexOf('.');
+    return dot >= 0 && IMAGE_EXTENSIONS.includes(f.name.slice(dot + 1).toLowerCase());
+  }
+
+  onFileChosen(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.uploadFile = input.files?.[0] ?? null;
+  }
+
   /**
-   * Une preuve documentaire déposée : l'IA cherche les clauses équivalentes des
-   * autres normes adoptées qu'elle pourrait couvrir. Le rattachement est déjà
-   * acquis ; un échec de l'analyse ne le remet pas en cause.
+   * Le fichier entre dans la GED, avec ses contrôles (type, signature binaire, taille,
+   * empreinte), puis il est lié comme preuve DOCUMENT à l'exigence.
    */
-  private analyzeEvidence(ev: EvidenceResponse): void {
-    if (ev.evidenceType !== 'DOCUMENT' || !ev.evidenceRefId) {
+  private uploadEvidence(): void {
+    const file = this.uploadFile;
+    if (!file) {
+      this.snack.open($localize`:@@standards.detail.upload-choose-file:Choisissez un fichier à déposer`, $localize`:@@common.ok:OK`, { duration: 2500 });
       return;
     }
-    this.suggestions.analyze(this.adoptionId, ev.id).subscribe({
-      next: result => {
-        if (result.outcome === 'PROPOSED' && result.proposed > 0) {
-          this.snack.open(
-            $localize`:@@standards.detail.suggestions-proposed:Ce document pourrait couvrir d'autres normes : ${result.proposed}:count: suggestion(s) à valider`,
-            $localize`:@@standards.detail.suggestions-open:Voir`, { duration: 8000 })
-            .onAction().subscribe(() => this.router.navigate(['/standards-suggestions']));
+    this.linking = true;
+    this.svc.uploadEvidence(this.adoptionId, this.linkRequirementId, file, this.linkNote || undefined).subscribe({
+      next: up => {
+        this.linking = false;
+        this.resetLinkForm();
+        this.snack.open(
+          $localize`:@@standards.detail.upload-done:Fichier déposé dans la GED (${up.documentCode}:code:) et lié comme preuve`,
+          $localize`:@@common.ok:OK`, { duration: 3000 });
+        this.loadReports();
+        this.loadGedDocuments();
+        if (this.analyzeWithAi) {
+          this.analyzeEvidence(up.evidenceId, up.requirementCode);
         }
       },
-      error: () => this.snack.open(
-        $localize`:@@standards.detail.suggestions-failed:La recherche de clauses équivalentes n'a pas abouti`,
-        $localize`:@@common.close:Fermer`, { duration: 4000 })
+      error: err => {
+        this.linking = false;
+        this.snack.open(this.uploadErrorMessage(err), $localize`:@@common.close:Fermer`, { duration: 5000 });
+      }
     });
   }
+
+  private uploadErrorMessage(err: unknown): string {
+    const e = err as { status?: number; error?: { detail?: string } } | null;
+    if (e?.status === 403) {
+      return $localize`:@@standards.detail.upload-forbidden:Déposer un fichier dans la GED relève du pilotage qualité : demandez-le au manager qualité.`;
+    }
+    if (e?.status === 413) {
+      return $localize`:@@standards.detail.upload-too-large:Ce fichier dépasse la taille admise par la GED.`;
+    }
+    if (e?.status === 400 && e.error?.detail) {
+      return $localize`:@@standards.detail.upload-rejected:Fichier refusé par la GED : ${e.error.detail}:detail:`;
+    }
+    return $localize`:@@standards.detail.upload-error:Le fichier n'a pas pu être déposé.`;
+  }
+
+  private resetLinkForm(): void {
+    this.linkNote = ''; this.linkUri = ''; this.linkRequirementId = ''; this.linkDocumentId = '';
+    this.uploadFile = null;
+  }
+
+  // ---- Analyse IA et suggestions (ADR 0165, ADR 0171) ----
+
+  /**
+   * L'IA cherche les clauses équivalentes des autres normes adoptées que ce document
+   * pourrait couvrir. Le rattachement est déjà acquis ; l'analyse tourne en
+   * arrière-plan et l'écran la relit jusqu'à son terme.
+   */
+  private analyzeEvidence(evidenceId: string, requirementCode: string): void {
+    if (!this.analyzeWithAi) {
+      return;
+    }
+    this.suggestions.analyze(this.adoptionId, evidenceId).subscribe({
+      next: a => this.track(a, requirementCode),
+      error: () => this.analysisNotes = [{
+        analysisId: '', evidenceId, requirementCode, running: false, tone: 'warn',
+        text: $localize`:@@standards.detail.analysis-not-started:L'analyse IA n'a pas pu être lancée.`
+      }, ...this.analysisNotes]
+    });
+  }
+
+  /** Retrouve, après un rechargement, les analyses encore en cours de cette norme. */
+  private resumeRunningAnalyses(): void {
+    this.suggestions.runningAnalyses(this.adoptionId).subscribe({
+      next: list => list.forEach(a => this.track(a, '')),
+      error: e => console.warn('[standards-detail] running analyses failed', e?.status)
+    });
+  }
+
+  private track(a: AnalysisView, requirementCode: string): void {
+    const note = this.noteOf(a, requirementCode);
+    this.analysisNotes = [note, ...this.analysisNotes.filter(n => n.analysisId !== a.id)];
+    if (a.status === 'RUNNING') {
+      this.startPolling();
+    } else if (a.status === 'DONE' && a.proposed > 0) {
+      this.loadSuggestions();
+    }
+  }
+
+  get runningCount(): number {
+    return this.analysisNotes.filter(n => n.running).length;
+  }
+
+  private startPolling(): void {
+    if (this.pollSub && !this.pollSub.closed) {
+      return;
+    }
+    this.pollSub = timer(ANALYSIS_POLL_MS, ANALYSIS_POLL_MS).subscribe(() => this.pollOnce());
+  }
+
+  /** Relit chaque analyse en cours ; s'arrête quand aucune ne l'est plus. */
+  private pollOnce(): void {
+    const running = this.analysisNotes.filter(n => n.running);
+    if (!running.length) {
+      this.pollSub?.unsubscribe();
+      return;
+    }
+    forkJoin(running.map(n => this.suggestions.analysis(n.analysisId))).subscribe({
+      next: views => {
+        let proposed = false;
+        for (const v of views) {
+          const previous = this.analysisNotes.find(n => n.analysisId === v.id);
+          const note = this.noteOf(v, previous?.requirementCode ?? '');
+          this.analysisNotes = this.analysisNotes.map(n => n.analysisId === v.id ? note : n);
+          proposed = proposed || (v.status === 'DONE' && v.proposed > 0);
+        }
+        if (proposed) {
+          this.loadSuggestions();
+        }
+        if (!this.runningCount) {
+          this.pollSub?.unsubscribe();
+        }
+      },
+      error: e => console.warn('[standards-detail] analysis poll failed', e?.status)
+    });
+  }
+
+  /** Ce que dit l'écran d'une analyse, selon son état et ce qu'elle a donné. */
+  private noteOf(a: AnalysisView, requirementCode: string): AnalysisNote {
+    const base = { analysisId: a.id, evidenceId: a.evidenceId, requirementCode };
+    if (a.status === 'RUNNING') {
+      return { ...base, running: true, tone: 'info',
+        text: $localize`:@@standards.detail.analysis-running:Analyse IA en cours : sur un long document, elle peut prendre quelques minutes.` };
+    }
+    if (a.status === 'FAILED') {
+      const text = a.failure === 'SATURATED' || a.failure === 'TENANT_BUSY'
+        ? $localize`:@@standards.detail.analysis-busy:Trop d'analyses sont déjà en cours : l'analyse n'a pas été lancée.`
+        : a.failure === 'EXPIRED'
+          ? $localize`:@@standards.detail.analysis-expired:L'analyse a dépassé son délai et n'aboutira plus.`
+          : $localize`:@@standards.detail.analysis-failed:L'analyse IA n'a pas abouti.`;
+      return { ...base, running: false, tone: 'warn', text };
+    }
+    switch (a.outcome) {
+      case 'PROPOSED':
+        return { ...base, running: false, tone: 'ok',
+          text: $localize`:@@standards.detail.analysis-proposed:Ce document pourrait couvrir d'autres normes : ${a.proposed}:count: suggestion(s) à valider ci-dessous.` };
+      case 'NO_CANDIDATE':
+        return { ...base, running: false, tone: 'info',
+          text: $localize`:@@standards.detail.analysis-no-candidate:Aucune autre norme adoptée n'a de clause équivalente à celle-ci dans le catalogue : rien à analyser.` };
+      case 'DOCUMENT_UNREADABLE':
+        return { ...base, running: false, tone: 'warn',
+          text: $localize`:@@standards.detail.analysis-unreadable:Le texte de ce document n'a pas pu être lu : une image ou un scan ne produit aucune suggestion.` };
+      default:
+        return { ...base, running: false, tone: 'info',
+          text: $localize`:@@standards.detail.analysis-nothing:L'IA n'a trouvé aucune clause d'une autre norme que ce document couvre.` };
+    }
+  }
+
+  /** Les suggestions nées des preuves de cette norme, et sa conformité. */
+  private loadSuggestions(): void {
+    this.suggestions.forAdoption(this.adoptionId).subscribe({
+      next: r => {
+        this.adoptionSuggestions = r;
+        const id = this.selectedSuggestion?.id;
+        this.selectedSuggestion = r.pending.find(p => p.id === id) ?? r.pending[0] ?? null;
+      },
+      error: e => console.warn('[standards-detail] suggestions failed', e?.status)
+    });
+  }
+
+  get pendingSuggestions(): EvidenceSuggestion[] {
+    return this.adoptionSuggestions?.pending ?? [];
+  }
+
+  get pendingBadgeLabel(): string {
+    return $localize`:@@standards.detail.badge-pending:${this.pendingSuggestions.length}:count: suggestion(s) en attente de validation`;
+  }
+
+  get runningBadgeLabel(): string {
+    return $localize`:@@standards.detail.badge-running:Analyse IA en cours`;
+  }
+
+  selectSuggestion(s: EvidenceSuggestion): void {
+    this.selectedSuggestion = s;
+  }
+
+  acceptSuggestion(): void {
+    this.decide(s => this.suggestions.accept(s.id),
+      $localize`:@@standards-suggestions.done.accepted:Suggestion acceptée : la preuve est rattachée.`);
+  }
+
+  acceptSuggestionAsPartial(): void {
+    this.decide(s => this.suggestions.acceptAsPartial(s.id),
+      $localize`:@@standards-suggestions.done.partial:Suggestion acceptée comme partielle.`);
+  }
+
+  refuseSuggestion(reason: RefusalReason): void {
+    this.decide(s => this.suggestions.refuse(s.id, reason),
+      $localize`:@@standards-suggestions.done.refused:Suggestion refusée.`);
+  }
+
+  private decide(call: (s: EvidenceSuggestion) => Observable<EvidenceSuggestion>, done: string): void {
+    const s = this.selectedSuggestion;
+    if (!s || this.deciding) {
+      return;
+    }
+    this.deciding = true;
+    call(s).subscribe({
+      next: () => {
+        this.deciding = false;
+        this.selectedSuggestion = null;
+        this.snack.open(done, $localize`:@@common.ok:OK`, { duration: 3000 });
+        this.loadSuggestions();
+        this.loadReports();
+      },
+      error: err => {
+        this.deciding = false;
+        const msg = err?.status === 409 && err?.error?.detail
+          ? err.error.detail
+          : $localize`:@@standards-suggestions.error.decide:La décision n'a pas pu être enregistrée.`;
+        this.snack.open(msg, $localize`:@@common.close:Fermer`, { duration: 5000 });
+      }
+    });
+  }
+
+  suggestionClause(s: EvidenceSuggestion): string { return clauseLabel(s.targetStandardCode, s.targetClauseCode); }
+  suggestionVerdict(s: EvidenceSuggestion): string { return verdictLabel(s.verdict); }
 
   unlinkEvidence(ev: EvidenceResponse): void {
     this.svc.unlinkEvidence(this.adoptionId, ev.id).subscribe({

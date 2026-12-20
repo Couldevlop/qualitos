@@ -8,6 +8,7 @@ import { RouterModule, Routes } from '@angular/router';
 import { SharedModule } from '../../shared/shared.module';
 import { UiModule } from '../../shared/ui/ui.module';
 import { UserPickerModule } from '../../shared/user-picker/user-picker.module';
+import { StandardsSuggestionsSharedModule } from '../standards-suggestions/standards-suggestions-shared.module';
 import { ProcedureCreateDialogComponent } from './pages/procedure-create-dialog/procedure-create-dialog.component';
 import { StandardsListComponent } from './pages/standards-list/standards-list.component';
 import { StandardsDetailComponent } from './pages/standards-detail/standards-detail.component';
@@ -28,7 +29,7 @@ const routes: Routes = [
   // prend la langue du build via `LOCALE_ID`. Le sélecteur d'annuaire y désigne
   // le responsable : une personne, jamais un texte libre.
   imports: [
-    SharedModule, UiModule, FormsModule, UserPickerModule,
+    SharedModule, UiModule, FormsModule, UserPickerModule, StandardsSuggestionsSharedModule,
     MatDatepickerModule, MatNativeDateModule, RouterModule.forChild(routes)
   ],
   // L'adaptateur de date du produit remplace celui de `MatNativeDateModule`,

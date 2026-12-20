@@ -1,7 +1,11 @@
 package com.openlab.qualitos.quality.standards.suggestion.application;
 
+import com.openlab.qualitos.quality.standards.suggestion.domain.AnalysisFailure;
+import com.openlab.qualitos.quality.standards.suggestion.domain.AnalysisOutcome;
+import com.openlab.qualitos.quality.standards.suggestion.domain.AnalysisStatus;
 import com.openlab.qualitos.quality.standards.suggestion.domain.Assessment;
 import com.openlab.qualitos.quality.standards.suggestion.domain.CatalogueLinkType;
+import com.openlab.qualitos.quality.standards.suggestion.domain.EvidenceAnalysis;
 import com.openlab.qualitos.quality.standards.suggestion.domain.EvidenceSuggestion;
 import com.openlab.qualitos.quality.standards.suggestion.domain.RefusalReason;
 import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionStatus;
@@ -17,21 +21,51 @@ public final class SuggestionDto {
     private SuggestionDto() {
     }
 
-    /** Le résultat d'une analyse de preuve. */
-    public enum AnalysisOutcome {
-        /** Au moins une suggestion attend une décision. */
-        PROPOSED,
-        /** Des clauses candidates existaient, l'IA n'a rien trouvé de recevable. */
-        NOTHING_TO_PROPOSE,
-        /** Le catalogue ne relie la clause à aucune clause d'une autre norme adoptée. */
-        NO_CANDIDATE,
-        /** La preuve n'est pas un document de la GED. */
-        NOT_A_DOCUMENT,
-        /** Le document n'a pas de version lisible (format, fichier retiré, texte vide). */
-        DOCUMENT_UNREADABLE
+    public record AnalysisResult(AnalysisOutcome outcome, int proposed, int tooWeak) {
     }
 
-    public record AnalysisResult(AnalysisOutcome outcome, int proposed, int tooWeak) {
+    /** Une analyse menée en arrière-plan : son état, puis son résultat ou sa raison d'échec. */
+    public record AnalysisView(
+            UUID id,
+            UUID adoptionId,
+            UUID evidenceId,
+            AnalysisStatus status,
+            AnalysisOutcome outcome,
+            int proposed,
+            int tooWeak,
+            AnalysisFailure failure,
+            Instant startedAt,
+            Instant finishedAt) {
+
+        public static AnalysisView of(EvidenceAnalysis a) {
+            return new AnalysisView(a.getId(), a.getAdoptionId(), a.getEvidenceId(), a.getStatus(),
+                    a.getOutcome(), a.getProposed(), a.getTooWeak(), a.getFailure(), a.getStartedAt(),
+                    a.getFinishedAt());
+        }
+    }
+
+    /**
+     * « Prouvé » et « suggéré en attente » d'une norme adoptée. {@code provenPercent} est
+     * la part des exigences qui portent une preuve, comme l'alignement global ;
+     * {@code pendingPoints} les points que les suggestions en attente qui visent cette
+     * norme ajouteraient si elles étaient toutes acceptées. Elles n'entrent jamais dans
+     * {@code provenPercent}, qui est nul quand la norme ne compte aucune exigence.
+     */
+    public record AdoptionCompliance(
+            UUID adoptionId,
+            String standardCode,
+            Integer provenPercent,
+            int pendingPoints,
+            int pendingSuggestions) {
+    }
+
+    /**
+     * Ce que l'espace d'une norme montre : les suggestions en attente nées de ses
+     * preuves, à décider sur place, et sa conformité prouvée / suggérée en attente.
+     *
+     * @param compliance nul si l'adoption est retirée : elle ne se mesure plus
+     */
+    public record AdoptionSuggestions(List<SuggestionView> pending, AdoptionCompliance compliance) {
     }
 
     public record SuggestionView(

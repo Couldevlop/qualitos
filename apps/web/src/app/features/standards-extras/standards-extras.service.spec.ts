@@ -230,6 +230,18 @@ describe('StandardsExtrasService', () => {
     req.flush({ status: 'VERIFIED', detail: 'ok', txRef: 'tx-1', merkleRoot: 'root-1' });
   });
 
+  it('exclut au serveur les types de ressource demandés', () => {
+    service.recentAuditEvents(20, ['capa_case', 'dmaic-resolution']).subscribe();
+    const req = http.expectOne((r: HttpRequest<unknown>) => r.url === auditEvents);
+    expect(req.request.params.getAll('excludeResourceType')).toEqual(['capa_case', 'dmaic-resolution']);
+    req.flush(page<AnchorableEvent>([]));
+
+    service.recentAuditEvents(20).subscribe();
+    const sans = http.expectOne((r: HttpRequest<unknown>) => r.url === auditEvents);
+    expect(sans.request.params.has('excludeResourceType')).toBeFalse();
+    sans.flush(page<AnchorableEvent>([]));
+  });
+
   it('ne demande jamais plus de 100 événements d\'audit', (done) => {
     service.recentAuditEvents(500).subscribe(list => {
       expect(list.length).toBe(1);

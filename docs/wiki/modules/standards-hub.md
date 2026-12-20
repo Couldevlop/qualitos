@@ -13,7 +13,8 @@ l'alignement, l'audit blanc, la roadmap et la génération de documents.
 
 - **Catalogue des normes** : parcourir les normes disponibles et leur fiche.
 - **Adoptions** : déclarer qu'une norme est visée par votre organisation, puis la piloter.
-- **Mes preuves** : rattacher des preuves aux exigences (documents, audits, formations…).
+- **Mes preuves** : rattacher des preuves aux exigences (documents, audits, formations…),
+  y téléverser un fichier ou une image, et valider sur place les suggestions de l'IA.
 - **Score d'alignement** : voir le taux de couverture par norme / par clause.
 - **Audit blanc** : simuler un audit pour identifier les écarts avant l'audit officiel.
 - **Roadmap de certification** : suivre les étapes chronologiques jusqu'au certificat.
@@ -41,7 +42,8 @@ Une norme encore affichée en français n'est pas une anomalie.
 
 1. **Ouvrir** `/standards` et **parcourir le catalogue**.
 2. **Adopter** la norme visée (créer une adoption).
-3. **Rattacher des preuves** aux exigences au fil de l'eau.
+3. **Rattacher des preuves** aux exigences au fil de l'eau (voir *Le parcours d'une preuve*
+   ci-dessous).
 4. **Consulter le score d'alignement** pour repérer les clauses faibles.
 5. **Lancer un audit blanc** pour obtenir la liste des écarts à combler.
 
@@ -132,6 +134,32 @@ Les audits déjà menés, eux, ne perdent rien : ils gardent leurs questions et 
 - Les écarts d'audit blanc se traitent via [CAPA](capa.md).
 - Plusieurs normes partagent des clauses communes : une même preuve peut couvrir plusieurs
   référentiels (systèmes de management intégrés).
+
+
+## Le parcours d'une preuve
+
+Décision : [ADR 0171](../../adr/0171-preuves-deposees-et-analysees-depuis-l-espace-d-une-norme.md).
+
+1. Onglet **Mes preuves** : choisissez l'**exigence à couvrir** et le **type** de preuve.
+2. Pour une preuve **DOCUMENT**, choisissez sa source :
+   - **Déjà dans la GED** : sélectionnez le document ;
+   - **Téléverser un fichier ou une image** : le fichier entre dans la GED comme
+     *enregistrement*, avec un code `PRV-…` et le nom du fichier pour titre, puis il est lié
+     à l'exigence. Les contrôles de la GED s'appliquent (types admis, taille, contenu
+     conforme à son extension). Déposer un fichier demande le droit d'écrire dans la GED
+     (manager qualité, directeur qualité, administrateur).
+3. **Analyser avec l'IA** (cochée par défaut) : après le rattachement, l'IA cherche les
+   clauses d'autres normes adoptées que ce document pourrait couvrir. La ligne
+   « Analyse IA en cours » se met à jour seule ; le résultat reste affiché.
+   Une image ne produit aucune suggestion, le formulaire le signale avant l'envoi.
+4. **Suggestions à valider** : elles s'affichent sous le formulaire, avec la clause visée,
+   le lien du catalogue, la confiance, le verdict, le pourquoi, le passage cité et ce qui
+   manque. Acceptez, acceptez comme partielle ou refusez avec un motif, sur place. Le
+   badge de l'onglet compte celles en attente. Toutes restent aussi sur l'écran
+   [Suggestions de preuves](standards-suggestions-preuves.md).
+5. **Alignement global** : la carte indique le **prouvé** et, à part, ce que les
+   suggestions en attente qui visent cette norme ajouteraient (« suggéré en attente :
+   +N points »). Une suggestion en attente ne compte jamais dans le prouvé.
 
 ## Bonnes pratiques
 
