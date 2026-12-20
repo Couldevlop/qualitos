@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Tag;
 
 @Tag("web")
 @WebMvcTest(controllers = AuditEventController.class)
-@Import(MethodSecurityTestConfig.class)
+@Import({MethodSecurityTestConfig.class, AuditLogExceptionHandler.class})
 class AuditEventControllerTest {
 
     @Autowired MockMvc mockMvc;
@@ -53,7 +53,7 @@ class AuditEventControllerTest {
 
     @Test @WithMockUser
     void list_200() throws Exception {
-        when(service.list(any(), any(), any(), any(), any(), any(), any(Pageable.class)))
+        when(service.list(any(), any(), any(), any(), any(), any(), any(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(eventResp())));
         mockMvc.perform(get("/api/v1/audit/events"))
                 .andExpect(status().isOk());
@@ -61,12 +61,44 @@ class AuditEventControllerTest {
 
     @Test @WithMockUser
     void list_byResource() throws Exception {
-        when(service.list(any(), eq("capa"), eq(RES), any(), any(), any(), any(Pageable.class)))
+        when(service.list(any(), eq("capa"), eq(RES), any(), any(), any(), any(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(eventResp())));
         mockMvc.perform(get("/api/v1/audit/events")
                         .param("resourceType", "capa")
                         .param("resourceId", RES.toString()))
                 .andExpect(status().isOk());
+    }
+
+    @Test @WithMockUser
+    void list_sans_exclusion_passe_une_liste_vide() throws Exception {
+        when(service.list(any(), any(), any(), any(), any(), any(), any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(eventResp())));
+        mockMvc.perform(get("/api/v1/audit/events")).andExpect(status().isOk());
+        verify(service).list(isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), eq(List.of()),
+                any(Pageable.class));
+    }
+
+    @Test @WithMockUser
+    void list_exclut_les_types_de_ressource_demandes() throws Exception {
+        when(service.list(any(), any(), any(), any(), any(), any(), any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(eventResp())));
+        mockMvc.perform(get("/api/v1/audit/events")
+                        .param("excludeResourceType", "capa_case", "dmaic-resolution")
+                        .param("page", "0").param("size", "20"))
+                .andExpect(status().isOk());
+        verify(service).list(isNull(), isNull(), isNull(), isNull(), isNull(), isNull(),
+                eq(List.of("capa_case", "dmaic-resolution")), any(Pageable.class));
+    }
+
+    @Test @WithMockUser
+    void list_exclusion_combinee_a_un_autre_filtre_400() throws Exception {
+        when(service.list(any(), any(), any(), any(), any(), any(), any(), any(Pageable.class)))
+                .thenThrow(new AuditEventFilterException("excludeResourceType cannot be combined with another filter"));
+        mockMvc.perform(get("/api/v1/audit/events")
+                        .param("excludeResourceType", "capa_case")
+                        .param("action", "x"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value(org.hamcrest.Matchers.endsWith("audit-event-invalid-filter")));
     }
 
     // --- C1 : forge du journal d'audit ---

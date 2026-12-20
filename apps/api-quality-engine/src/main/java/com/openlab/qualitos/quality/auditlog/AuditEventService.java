@@ -12,8 +12,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Recording + listing + chain verification + (stub) blockchain anchor pour
@@ -126,7 +130,39 @@ public class AuditEventService {
                                                   UUID resourceId, UUID actorUserId,
                                                   Instant from, Instant to,
                                                   Pageable pageable) {
+        return list(action, resourceType, resourceId, actorUserId, from, to, List.of(), pageable);
+    }
+
+    /**
+     * La liste du journal, dont on peut écarter des types de ressource entiers.
+     *
+     * <p>L'exclusion se fait dans la requête, pas après : filtrer la page une fois
+     * lue rendrait des pages plus courtes que demandé, et des événements tenus pour
+     * « les plus récents » qui ne le seraient pas. Elle ne se combine pas avec les
+     * autres filtres, qui choisissent chacun leur propre requête : plutôt que de
+     * l'ignorer sans le dire, on refuse la combinaison.
+     */
+    @Transactional(readOnly = true)
+    public Page<AuditEventDto.EventResponse> list(String action, String resourceType,
+                                                  UUID resourceId, UUID actorUserId,
+                                                  Instant from, Instant to,
+                                                  Collection<String> excludedResourceTypes,
+                                                  Pageable pageable) {
         UUID tenantId = requireTenantId();
+        Set<String> excluded = excludedResourceTypes == null ? Set.of() : excludedResourceTypes.stream()
+                .filter(t -> t != null && !t.isBlank())
+                .map(String::strip)
+                .collect(Collectors.toCollection(TreeSet::new));
+        boolean otherFilter = (resourceType != null && resourceId != null) || action != null
+                || actorUserId != null || (from != null && to != null);
+        if (!excluded.isEmpty()) {
+            if (otherFilter) {
+                throw new AuditEventFilterException(
+                        "excludeResourceType cannot be combined with another filter");
+            }
+            return eventRepo.findByTenantIdAndResourceTypeNotInOrderBySequenceNoDesc(tenantId, excluded, pageable)
+                    .map(this::toResponse);
+        }
         Page<AuditEvent> page;
         if (resourceType != null && resourceId != null) {
             page = eventRepo.findByTenantIdAndResourceTypeAndResourceIdOrderBySequenceNoDesc(

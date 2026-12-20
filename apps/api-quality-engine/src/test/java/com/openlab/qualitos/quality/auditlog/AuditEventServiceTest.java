@@ -196,6 +196,43 @@ class AuditEventServiceTest {
     }
 
     @Test
+    void list_exclusion_ecarte_les_types_dans_la_requete() {
+        when(eventRepo.findByTenantIdAndResourceTypeNotInOrderBySequenceNoDesc(
+                eq(TENANT), eq(java.util.Set.of("capa_case", "dmaic-resolution")), any()))
+                .thenReturn(new PageImpl<>(List.of(event(4L))));
+        assertThat(service.list(null, null, null, null, null, null,
+                List.of(" capa_case ", "dmaic-resolution", "capa_case", "", "  "), PageRequest.of(0, 20))
+                .getTotalElements()).isOne();
+        verify(eventRepo, never()).findByTenantIdOrderBySequenceNoDesc(any(), any());
+    }
+
+    @Test
+    void list_exclusion_vide_ou_absente_ne_filtre_rien() {
+        when(eventRepo.findByTenantIdOrderBySequenceNoDesc(eq(TENANT), any()))
+                .thenReturn(new PageImpl<>(List.of(event(1L))));
+        assertThat(service.list(null, null, null, null, null, null, List.of(" "), PageRequest.of(0, 10))
+                .getTotalElements()).isOne();
+        assertThat(service.list(null, null, null, null, null, null, null, PageRequest.of(0, 10))
+                .getTotalElements()).isOne();
+        verify(eventRepo, never()).findByTenantIdAndResourceTypeNotInOrderBySequenceNoDesc(any(), any(), any());
+    }
+
+    @Test
+    void list_exclusion_combinee_a_un_autre_filtre_est_refusee() {
+        Instant from = Instant.parse("2026-05-01T00:00:00Z");
+        Instant to = Instant.parse("2026-05-31T23:59:59Z");
+        List<String> ex = List.of("capa_case");
+        assertThatThrownBy(() -> service.list("a", null, null, null, null, null, ex, PageRequest.of(0, 10)))
+                .isInstanceOf(AuditEventFilterException.class);
+        assertThatThrownBy(() -> service.list(null, "capa", RES, null, null, null, ex, PageRequest.of(0, 10)))
+                .isInstanceOf(AuditEventFilterException.class);
+        assertThatThrownBy(() -> service.list(null, null, null, USER, null, null, ex, PageRequest.of(0, 10)))
+                .isInstanceOf(AuditEventFilterException.class);
+        assertThatThrownBy(() -> service.list(null, null, null, null, from, to, ex, PageRequest.of(0, 10)))
+                .isInstanceOf(AuditEventFilterException.class);
+    }
+
+    @Test
     void get_crossTenant_appearsNotFound() {
         AuditEvent e = event(1L);
         e.setTenantId(UUID.randomUUID());

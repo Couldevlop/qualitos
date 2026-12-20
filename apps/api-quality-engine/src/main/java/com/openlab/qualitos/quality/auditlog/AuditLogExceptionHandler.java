@@ -36,6 +36,12 @@ public class AuditLogExceptionHandler {
                 "audit-event-not-found", "Audit Event Not Found");
     }
 
+    @ExceptionHandler(AuditEventFilterException.class)
+    public ProblemDetail handleAuditEventFilter(AuditEventFilterException ex) {
+        return ProblemDetails.of(HttpStatus.BAD_REQUEST, ex.getMessage(),
+                "audit-event-invalid-filter", "Invalid Audit Event Filter");
+    }
+
     @ExceptionHandler(AuditEventStateException.class)
     public ProblemDetail handleAuditEventState(AuditEventStateException ex) {
         return ProblemDetails.of(HttpStatus.CONFLICT, ex.getMessage(),
