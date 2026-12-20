@@ -33,7 +33,7 @@ class StoryboardControllerTest {
 
     private Map<String, Object> validBody() {
         return Map.of(
-                "period", "Mai 2026",
+                "period", "05/2026",
                 "context", "Site de Lyon",
                 "points", List.of(
                         Map.of("label", "Taux de NC", "value", "1,8", "trend", "-12 %",
@@ -43,7 +43,7 @@ class StoryboardControllerTest {
     @Test @WithMockUser(roles = "QUALITY_MANAGER")
     void generate_returns200_withNarrativeAndSources() throws Exception {
         when(storyboardService.generate(any())).thenReturn(new StoryboardDto.StoryboardResponse(
-                "Sur mai 2026, le taux de NC recule.", "ollama", "Mai 2026",
+                "Sur mai 2026, le taux de NC recule.", "ollama", "05/2026",
                 List.of(new StoryboardDto.IndicatorPoint("Taux de NC", "1,8", "-12 %", "< 2", "%")), List.of(), "ai"));
 
         mockMvc.perform(post("/api/v1/ai/storyboard").with(csrf())
@@ -52,7 +52,7 @@ class StoryboardControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.narrative").value("Sur mai 2026, le taux de NC recule."))
                 .andExpect(jsonPath("$.provider").value("ollama"))
-                .andExpect(jsonPath("$.period").value("Mai 2026"))
+                .andExpect(jsonPath("$.period").value("05/2026"))
                 .andExpect(jsonPath("$.sources[0].label").value("Taux de NC"));
     }
 
@@ -71,7 +71,7 @@ class StoryboardControllerTest {
         mockMvc.perform(post("/api/v1/ai/storyboard").with(csrf())
                         .contentType("application/json")
                         .content(om.writeValueAsString(Map.of(
-                                "period", "Mai 2026",
+                                "period", "05/2026",
                                 "points", List.of()))))
                 .andExpect(status().isBadRequest());
     }
@@ -81,7 +81,7 @@ class StoryboardControllerTest {
         mockMvc.perform(post("/api/v1/ai/storyboard").with(csrf())
                         .contentType("application/json")
                         .content(om.writeValueAsString(Map.of(
-                                "period", "Mai 2026",
+                                "period", "05/2026",
                                 "points", List.of(Map.of("label", "FPY"))))))
                 .andExpect(status().isBadRequest());
     }
@@ -102,5 +102,31 @@ class StoryboardControllerTest {
                         .contentType("application/json")
                         .content(om.writeValueAsString(validBody())))
                 .andExpect(status().isForbidden());
+    }
+
+    /** Le moteur reçoit le mois exact : tout autre texte est refusé avant le modèle. */
+    @Test @WithMockUser(roles = "QUALITY_MANAGER")
+    void generate_periodNotMonthYear_returns400() throws Exception {
+        for (String period : List.of("Mai 2026", "T1 2026", "13/2026", "5/2026", "05/26", "2026-05")) {
+            mockMvc.perform(post("/api/v1/ai/storyboard").with(csrf())
+                            .contentType("application/json")
+                            .content(om.writeValueAsString(Map.of(
+                                    "period", period,
+                                    "points", List.of(Map.of("label", "FPY", "value", "97"))))))
+                    .andExpect(status().isBadRequest());
+        }
+        org.mockito.Mockito.verifyNoInteractions(storyboardService);
+    }
+
+    /** La passerelle IA refuse la demande (texte trop long, invite suspecte) : 422. */
+    @Test @WithMockUser(roles = "QUALITY_MANAGER")
+    void generate_requestRejectedByTheGateway_returns422() throws Exception {
+        when(storyboardService.generate(any())).thenThrow(
+                new com.openlab.qualitos.quality.aigateway.AiRequestRejectedException("refus (413)", null));
+
+        mockMvc.perform(post("/api/v1/ai/storyboard").with(csrf())
+                        .contentType("application/json")
+                        .content(om.writeValueAsString(validBody())))
+                .andExpect(status().isUnprocessableEntity());
     }
 }

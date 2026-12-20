@@ -3,13 +3,21 @@ package com.openlab.qualitos.quality.storyboard;
 import com.openlab.qualitos.quality.aigateway.AiCompletionResult;
 import com.openlab.qualitos.quality.aigateway.AiGatewayClient;
 import com.openlab.qualitos.quality.aigateway.AiGatewayException;
+import com.openlab.qualitos.quality.storyboard.domain.IndicatorDraft;
+import com.openlab.qualitos.quality.storyboard.domain.KpiReading;
+import com.openlab.qualitos.quality.storyboard.domain.TrackedKpi;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -22,12 +30,35 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class StoryboardServiceTest {
 
+    /** Le budget par défaut, sous les 300 s de l'ingress des appels IA. */
+    static final long BUDGET_MS = 270_000;
+
     @Mock AiGatewayClient ai;
-    @InjectMocks StoryboardService service;
+    StoryboardService service;
+
+    @BeforeEach
+    void anInstantModel() {
+        service = new StoryboardService(ai, stepping(Duration.ZERO), BUDGET_MS);
+    }
+
+    /** Une horloge qui avance de {@code step} à chaque lecture : la durée d'un appel au modèle. */
+    static Clock stepping(Duration step) {
+        return new Clock() {
+            private Instant now = Instant.parse("2026-12-20T08:00:00Z");
+
+            @Override public ZoneId getZone() { return ZoneOffset.UTC; }
+            @Override public Clock withZone(ZoneId zone) { return this; }
+            @Override public Instant instant() {
+                Instant read = now;
+                now = now.plus(step);
+                return read;
+            }
+        };
+    }
 
     private StoryboardDto.StoryboardRequest sampleRequest() {
         return new StoryboardDto.StoryboardRequest(
-                "Mai 2026",
+                "05/2026",
                 "Site de Lyon",
                 List.of(
                         new StoryboardDto.IndicatorPoint("Taux de NC", "1,8", "-12 %", "< 2", "%"),
@@ -49,7 +80,7 @@ class StoryboardServiceTest {
                 .contains("n'invente AUCUN chiffre");
         // Bloc données : période, contexte, chaque indicateur avec unité/tendance/cible.
         String u = user.getValue();
-        assertThat(u).contains("Période : Mai 2026.");
+        assertThat(u).contains("Période : 05/2026.");
         assertThat(u).contains("Contexte : Site de Lyon.");
         assertThat(u).contains("Taux de NC : 1,8 % ; tendance -12 % ; cible < 2");
         assertThat(u).contains("Délai CAPA : 26 j ; tendance stable ; cible < 30");
@@ -57,7 +88,7 @@ class StoryboardServiceTest {
         // Mapping réponse + rappel des chiffres source (explicabilité §12.3).
         assertThat(r.narrative()).isEqualTo("Le récit.");
         assertThat(r.provider()).isEqualTo("ollama");
-        assertThat(r.period()).isEqualTo("Mai 2026");
+        assertThat(r.period()).isEqualTo("05/2026");
         assertThat(r.sources()).hasSize(2);
         assertThat(r.sources().get(0).label()).isEqualTo("Taux de NC");
     }
@@ -69,7 +100,7 @@ class StoryboardServiceTest {
                 .thenReturn(new AiCompletionResult("ok", "fallback", 1, 1));
 
         StoryboardDto.StoryboardRequest req = new StoryboardDto.StoryboardRequest(
-                "T1 2026", "  ",
+                "01/2026", "  ",
                 List.of(new StoryboardDto.IndicatorPoint("FPY", "97", "", null, null)));
 
         service.generate(req);
@@ -154,7 +185,7 @@ class StoryboardServiceTest {
     }
 
     private StoryboardDto.StoryboardRequest exampleRequest() {
-        return new StoryboardDto.StoryboardRequest("Mai 2026", "Site de Lyon, atelier mécanique", List.of(
+        return new StoryboardDto.StoryboardRequest("05/2026", "Site de Lyon, atelier mécanique", List.of(
                 new StoryboardDto.IndicatorPoint("Taux de NC", "1,8", "-12 %", "< 2", "%"),
                 new StoryboardDto.IndicatorPoint("Délai moyen de clôture CAPA", "26", "stable", "< 30", "j"),
                 new StoryboardDto.IndicatorPoint("First Pass Yield", "97,4", "+1,2 pt", "> 98", "%"),
@@ -224,9 +255,66 @@ class StoryboardServiceTest {
     @Test
     void factualNarrative_saysOnlyWhatTheDataSays() {
         String text = StoryboardService.factualNarrative(sampleRequest());
-        assertThat(text).isEqualTo("Sur la période Mai 2026 (Site de Lyon) : "
+        assertThat(text).isEqualTo("Sur la période 05/2026 (Site de Lyon) : "
                 + "Taux de NC s'établit à 1,8 %, tendance -12 % ; la cible < 2 est atteinte. "
                 + "Délai CAPA s'établit à 26 j, tendance stable ; la cible < 30 est atteinte.");
         assertThat(StoryboardService.unverifiedNumbers(text, sampleRequest())).isEmpty();
+    }
+
+    /**
+     * Un premier appel de 200 s ne tient pas deux fois dans 270 s : le second essai
+     * ferait dépasser le délai du proxy. Le moteur rend le récit factuel sans rappeler
+     * le modèle.
+     */
+    @Test
+    void aSlowFirstCall_skipsTheRetry_andReturnsTheFactualNarrative() {
+        service = new StoryboardService(ai, stepping(Duration.ofSeconds(200)), BUDGET_MS);
+        when(ai.complete(anyString(), anyString(), anyInt()))
+                .thenReturn(new AiCompletionResult("De 3 % à 1,8 %.", "ollama", 1, 1));
+
+        StoryboardDto.StoryboardResponse r = service.generate(sampleRequest());
+
+        assertThat(r.mode()).isEqualTo("factual");
+        assertThat(r.narrative()).isEqualTo(StoryboardService.factualNarrative(sampleRequest()));
+        assertThat(r.provider()).isEqualTo("ollama");
+        verify(ai, org.mockito.Mockito.times(1)).complete(anyString(), anyString(), anyInt());
+    }
+
+    /** 58 s, le pire relevé en préproduction : deux appels tiennent dans le budget. */
+    @Test
+    void aFirstCallWithinHalfTheBudget_stillGetsItsSingleRetry() {
+        service = new StoryboardService(ai, stepping(Duration.ofSeconds(58)), BUDGET_MS);
+        when(ai.complete(anyString(), anyString(), anyInt()))
+                .thenReturn(new AiCompletionResult("De 3 % à 1,8 %.", "ollama", 1, 1));
+
+        StoryboardDto.StoryboardResponse r = service.generate(sampleRequest());
+
+        assertThat(r.mode()).isEqualTo("factual");
+        verify(ai, org.mockito.Mockito.times(2)).complete(anyString(), anyString(), anyInt());
+    }
+
+    /**
+     * Le préremplissage depuis les KPI écrit cible et tendance sous des formes que le
+     * contrôle du récit sait lire : sans cela, un récit juste serait pris pour faux et
+     * le modèle rappelé pour rien.
+     */
+    @Test
+    void prefilledPoints_areReadByTheNarrativeChecks() {
+        java.util.UUID id = java.util.UUID.randomUUID();
+        IndicatorDraft up = IndicatorDraft.of(
+                new TrackedKpi(id, "FPY", "%", TrackedKpi.TargetDirection.HIGHER_IS_BETTER,
+                        new java.math.BigDecimal("98"), true, "MONTHLY"),
+                List.of(new KpiReading(Instant.parse("2026-05-01T00:00:00Z"), new java.math.BigDecimal("97.4"))),
+                List.of(new KpiReading(Instant.parse("2026-04-01T00:00:00Z"), new java.math.BigDecimal("96.2"))));
+        IndicatorDraft down = IndicatorDraft.of(
+                new TrackedKpi(id, "Délai", "j", TrackedKpi.TargetDirection.LOWER_IS_BETTER,
+                        new java.math.BigDecimal("30"), true, "MONTHLY"),
+                List.of(new KpiReading(Instant.parse("2026-05-01T00:00:00Z"), new java.math.BigDecimal("26"))),
+                List.of(new KpiReading(Instant.parse("2026-04-01T00:00:00Z"), new java.math.BigDecimal("26"))));
+
+        assertThat(StoryboardService.targetMet(up.value(), up.target())).isFalse();
+        assertThat(StoryboardService.direction(up.trend())).isEqualTo(1);
+        assertThat(StoryboardService.targetMet(down.value(), down.target())).isTrue();
+        assertThat(StoryboardService.direction(down.trend())).isZero();
     }
 }
