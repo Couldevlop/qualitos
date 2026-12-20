@@ -169,9 +169,11 @@ public final class AiDraftReview {
         citedOtherThan(step.sortie(), step.non()).ifPresent(c -> mismatches.add("sa sortie cite " + c));
         citedOtherThan(step.description(), step.non()).ifPresent(c -> mismatches.add("sa description cite " + c));
         if (!mismatches.isEmpty()) {
-            control.add(PREFIX + "l’étape " + n + " « " + quote(step.activite()) + " » renvoie à l’étape "
-                    + step.non() + " en cas de « non », mais " + String.join(" et ", mismatches)
-                    + " : incohérence à vérifier, rien n’a été changé.");
+            String head = PREFIX + "l’étape " + n + " « " + quote(step.activite()) + " » renvoie à l’étape "
+                    + step.non() + " en cas de « non », mais ";
+            String tail = " : incohérence à vérifier, rien n’a été changé.";
+            control.add(bounded(head + String.join(" et ", mismatches) + tail,
+                    head + "sa sortie ou sa description cite d’autres étapes" + tail));
         }
         return step;
     }

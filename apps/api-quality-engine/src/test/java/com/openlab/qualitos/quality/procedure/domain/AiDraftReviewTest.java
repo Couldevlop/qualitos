@@ -248,6 +248,19 @@ class AiDraftReviewTest {
     }
 
     @Test
+    void a_decision_citing_too_many_steps_gives_a_short_note() {
+        StringBuilder d = new StringBuilder("Conforme ?");
+        for (int i = 100; i < 600; i++) {
+            d.append(" étape ").append(i);
+        }
+        List<String> control = new ArrayList<>();
+        AiDraftReview.decision(5, decision("Conforme ?", 2, d.toString(), ""), control);
+        assertThat(control).containsExactly(PREFIX + "l’étape 5 « Conforme ? » renvoie à l’étape 2 en cas de "
+                + "« non », mais sa sortie ou sa description cite d’autres étapes : incohérence à vérifier, rien "
+                + "n’a été changé.");
+    }
+
+    @Test
     void cited_steps_ignore_other_numbers() {
         assertThat(AiDraftReview.citedOtherThan("Voir la fiche 4 et l’étape 2.", 2)).isEmpty();
         assertThat(AiDraftReview.citedOtherThan("étape 1234", 3)).isEmpty();
