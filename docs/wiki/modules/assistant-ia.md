@@ -65,16 +65,40 @@ quand vous cherchez un chiffre.
 ## Storyboard IA (`/storyboard`)
 
 Cet écran rédige le **commentaire** d'une série d'indicateurs, pour une revue de direction ou un
-comité qualité. Il ne va chercher aucune donnée : **il ne commente que les chiffres que vous lui
-donnez.**
+comité qualité. **Il ne commente que les chiffres de la fiche** : ceux que vous choisissez
+parmi vos KPI, et ceux que vous saisissez.
 
 ### Parcours pas à pas
 
-1. Renseigner la **période** (« Mai 2026 », « T1 2026 ») et, si utile, le **contexte**
-   (« Site de Lyon, atelier mécanique »).
-2. Ajouter les **indicateurs** un par un : libellé, valeur, tendance. Le bouton « Exemple »
-   remplit la fiche pour voir le fonctionnement.
-3. **Générer le récit**.
+1. Choisir la **période** dans la liste : un mois, au format MM/AAAA (« 05/2026 »). La liste
+   propose le mois en cours et les 23 précédents. Ajouter, si utile, le **contexte** (« Site de
+   Lyon, atelier mécanique »).
+2. Choisir les **indicateurs KPI** dans la liste à choix multiple. Elle contient les KPI actifs
+   de votre organisation. Une ligne apparaît pour chacun, préremplie avec :
+   - son **nom** et son **unité** ;
+   - sa **cible**, précédée de « ≥ » ou « ≤ » selon le sens du KPI ;
+   - sa **valeur** du mois choisi ;
+   - sa **tendance** : l'écart avec le dernier mois mesuré avant celui-ci.
+3. Relire les lignes. Elles **restent modifiables**. Vous pouvez aussi ajouter des
+   indicateurs à la main avec « Ajouter un indicateur ». Le bouton « Exemple » remplit la fiche
+   pour voir le fonctionnement.
+4. **Générer le récit**. La rédaction peut prendre une à deux minutes avec un modèle local.
+
+Changer de mois ou de KPI recalcule les lignes des KPI. Les lignes saisies à la main restent.
+Retirer la ligne d'un KPI le retire aussi de la liste.
+
+### Quand un KPI n'a pas de mesure ce mois-là
+
+La ligne reste **sans valeur**, et l'écran affiche « Aucune mesure ce mois-là ». Rien n'est
+inventé à sa place. Saisissez la valeur ou retirez la ligne : la génération reste bloquée tant
+qu'une ligne n'a pas de valeur.
+
+C'est le cas habituel d'un KPI **trimestriel ou annuel** : sa mesure compte pour le mois où sa
+période commence (par exemple avril pour le deuxième trimestre). Les autres mois, il n'a pas de
+mesure.
+
+Un KPI **quotidien ou hebdomadaire** a plusieurs relevés dans le mois. La valeur est alors leur
+**moyenne**, et la ligne indique « Moyenne de N relevés ».
 
 ### Comment lire le résultat
 
@@ -84,6 +108,15 @@ donnez.**
   apparaissent dans le texte sans figurer dans les indicateurs fournis. Ce bloc est le point le
   plus important de l'écran : s'il n'est pas vide, le récit avance un chiffre que vous ne lui
   avez pas donné, et il faut le corriger avant diffusion.
+
+### Messages d'erreur
+
+| Message | Ce qu'il faut faire |
+| --- | --- |
+| « Génération trop longue » | Le modèle n'a pas répondu à temps. Relancez, ou réduisez le nombre d'indicateurs. |
+| « La passerelle IA a refusé la demande » | Le texte envoyé est trop long ou a été refusé. Raccourcissez le contexte ou les libellés. |
+| « Débit/quota IA dépassé » | Relancez plus tard. |
+| « Préremplissage impossible » | Les lignes des KPI n'ont pas pu être lues. Saisissez-les à la main ou relancez. |
 
 ## Le fournisseur de modèle est celui de votre organisation
 
