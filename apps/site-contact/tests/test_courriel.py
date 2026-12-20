@@ -4,7 +4,7 @@ import smtplib
 
 import pytest
 
-from app.courriel import EnvoiImpossible, ExpediteurSmtp, ReglagesSmtp, compose
+from app.courriel import EnvoiImpossible, ExpediteurSmtp, ReglagesSmtp, compose, motif_de
 from app.domaine import Demande
 
 REGLAGES = ReglagesSmtp(
@@ -110,3 +110,24 @@ def test_une_panne_du_relais_devient_une_erreur_du_service(monkeypatch, panne):
     monkeypatch.setattr(smtplib, "SMTP_SSL", tombe)
     with pytest.raises(EnvoiImpossible):
         ExpediteurSmtp(REGLAGES).envoie(demande())
+
+
+@pytest.mark.parametrize("panne, motif", [
+    (smtplib.SMTPAuthenticationError(535, b"5.7.8 compte contact@qualitos.fr refuse, mdp=x"),
+     "SMTPAuthenticationError (535)"),
+    (smtplib.SMTPServerDisconnected("Connection unexpectedly closed"), "SMTPServerDisconnected"),
+    (OSError("ssl0.ovh.net injoignable"), "OSError"),
+])
+def test_le_motif_d_un_echec_ne_reprend_pas_le_texte_du_relais(monkeypatch, panne, motif):
+    def tombe(*a, **k):
+        raise panne
+
+    monkeypatch.setattr(smtplib, "SMTP_SSL", tombe)
+    with pytest.raises(EnvoiImpossible) as echec:
+        ExpediteurSmtp(REGLAGES).envoie(demande())
+    assert echec.value.motif == motif == motif_de(panne)
+    assert "contact@" not in echec.value.motif and "ovh" not in echec.value.motif
+
+
+def test_un_envoi_impossible_sans_motif_en_a_un_vide():
+    assert EnvoiImpossible("relais injoignable").motif == ""

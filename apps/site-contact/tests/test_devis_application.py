@@ -8,7 +8,8 @@ import pytest
 
 from app.courriel import EnvoiImpossible
 from app.devis.application import ServiceDevis, cellule, filtre_depuis
-from app.devis.domaine import DemandeDevis, Filtre, TransitionInvalide
+from app.devis.domaine import DemandeDevis, Filtre, IssueAlerte, TransitionInvalide
+from app.erreurs import DepotIndisponible
 from tests.faux import DEVIS, DepotDevisMemoire, HorlogeUtc
 
 
@@ -141,3 +142,59 @@ def test_les_filtres_inconnus_sont_ignores_et_les_dates_bornent_la_journee():
     assert f.au.isoformat() == "2026-12-16T00:00:00+00:00"
     vide = filtre_depuis("perdu", "' OR 1=1 --", "hier", "")
     assert vide == Filtre()
+
+
+# --- l'issue du courriel d'alerte ---------------------------------------------
+
+class DepotQuiTombeApresEnregistrement(DepotDevisMemoire):
+    """Enregistre, puis tombe : la base lâche entre l'insertion et la note d'issue."""
+
+    def note_alerte(self, identifiant, issue):
+        raise DepotIndisponible("panne simulée")
+
+
+def test_un_envoi_reussi_est_note_avec_sa_date_et_journalise_sans_donnee_personnelle(caplog):
+    depot, horloge = DepotDevisMemoire(), HorlogeUtc()
+    with caplog.at_level(logging.INFO, logger="site-contact.devis"):
+        identifiant = service(depot, horloge=horloge).recois(demande())
+    assert depot.dossiers[identifiant].alerte == IssueAlerte("envoyee", horloge(), "")
+    assert f"devis {identifiant} : courriel d'alerte envoyé" in caplog.text
+    assert "Claire" not in caplog.text and "fonderie" not in caplog.text.lower()
+
+
+def test_un_envoi_en_echec_est_note_avec_sa_date_et_sa_raison_sans_secret():
+    class RelaisBavard:
+        def envoie(self, demande):
+            raise EnvoiImpossible("(535, b'auth failed for compte@relais mdp=s3cr3t')",
+                                  "SMTPAuthenticationError (535)")
+
+    depot, horloge = DepotDevisMemoire(), HorlogeUtc()
+    identifiant = service(depot, RelaisBavard(), horloge).recois(demande())
+    alerte = depot.dossiers[identifiant].alerte
+    assert (alerte.etat, alerte.le, alerte.raison) == ("echec", horloge(), "SMTPAuthenticationError (535)")
+    assert "s3cr3t" not in repr(alerte)
+
+
+def test_un_echec_sans_motif_reste_note_en_echec():
+    depot = DepotDevisMemoire()
+    identifiant = service(depot, Espion(echoue=True)).recois(demande())
+    assert depot.dossiers[identifiant].alerte.etat == "echec"
+    assert depot.dossiers[identifiant].alerte.raison == "raison non précisée"
+
+
+def test_une_base_en_panne_journalise_l_envoi_sans_rien_noter(caplog):
+    espion = Espion()
+    with caplog.at_level(logging.INFO, logger="site-contact.devis"):
+        assert service(DepotDevisMemoire(panne=True), espion).recois(demande()) is None
+    assert len(espion.envoyees) == 1
+    assert "devis non enregistré : courriel d'alerte envoyé" in caplog.text
+
+
+@pytest.mark.parametrize("echoue", [False, True])
+def test_une_base_qui_tombe_avant_la_note_ne_change_rien_pour_le_visiteur(caplog, echoue):
+    depot = DepotQuiTombeApresEnregistrement()
+    with caplog.at_level(logging.ERROR, logger="site-contact.devis"):
+        identifiant = service(depot, Espion(echoue=echoue)).recois(demande())
+    assert identifiant in depot.dossiers
+    assert depot.dossiers[identifiant].alerte.etat == "inconnue"
+    assert "issue du courriel d'alerte non notée" in caplog.text

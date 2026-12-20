@@ -7,7 +7,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 from app.admin.domaine import EntreeJournal
-from app.devis.domaine import DemandeDevis, Dossier, Filtre
+from app.devis.domaine import DemandeDevis, Dossier, Filtre, IssueAlerte
 from app.erreurs import DepotIndisponible
 
 DEVIS = {
@@ -91,6 +91,10 @@ class DepotDevisMemoire:
             return False
         self.dossiers[identifiant] = replace(self.dossiers[identifiant], statut=statut, note=note)
         return True
+
+    def note_alerte(self, identifiant: str, issue: IssueAlerte) -> None:
+        self._verifie()
+        self.dossiers[identifiant] = replace(self.dossiers[identifiant], alerte=issue)
 
     def purge(self, avant: datetime) -> int:
         self._verifie()

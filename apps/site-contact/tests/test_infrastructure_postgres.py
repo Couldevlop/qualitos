@@ -3,11 +3,12 @@
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from psycopg.types.json import Jsonb
 
 from app.admin.domaine import EntreeJournal
 from app.admin.infrastructure import DepotSecuritePostgres
 from app.base import Base, ReglagesBase
-from app.devis.domaine import DemandeDevis, Filtre
+from app.devis.domaine import DemandeDevis, Filtre, IssueAlerte
 from app.devis.infrastructure import DepotDevisPostgres
 from app.erreurs import DepotIndisponible
 from tests.faux import DEVIS
@@ -71,6 +72,44 @@ def test_la_purge_n_efface_que_les_demandes_anterieures(base):
     garde = depot.enregistre(demande(organisation="Récente"), T0 + timedelta(days=40))
     assert depot.purge(T0 + timedelta(days=30)) == 1
     assert [d.identifiant for d in depot.liste(Filtre(), 10)] == [garde]
+
+
+def test_une_demande_neuve_a_une_issue_inconnue_jusqu_a_ce_qu_elle_soit_notee(base):
+    depot = DepotDevisPostgres(base)
+    identifiant = depot.enregistre(demande(), T0)
+    assert depot.lis(identifiant).alerte == IssueAlerte()
+    depot.note_alerte(identifiant, IssueAlerte.envoyee(T0 + timedelta(seconds=2)))
+    assert depot.lis(identifiant).alerte == IssueAlerte("envoyee", T0 + timedelta(seconds=2), "")
+
+
+def test_un_echec_note_se_relit_dans_la_liste_et_la_fiche_sans_toucher_au_suivi(base):
+    depot = DepotDevisPostgres(base)
+    identifiant = depot.enregistre(demande(), T0)
+    depot.note_alerte(identifiant, IssueAlerte.echec(T0, "SMTPServerDisconnected"))
+    attendu = IssueAlerte("echec", T0, "SMTPServerDisconnected")
+    assert depot.lis(identifiant).alerte == attendu
+    assert depot.liste(Filtre(), 10)[0].alerte == attendu
+    with base.connexion() as cnx:
+        assert cnx.execute("SELECT maj_le FROM demandes_devis").fetchone() == (None,)
+
+
+def test_une_table_anterieure_recoit_les_colonnes_et_ses_demandes_restent_inconnues(base):
+    # La table telle que la créait la version précédente, avec une demande déjà
+    # reçue : le démarrage suivant doit ajouter les colonnes sans rien inventer.
+    with base.connexion() as cnx:
+        cnx.execute("DROP TABLE demandes_devis")
+        cnx.execute("""
+            CREATE TABLE demandes_devis (
+                id uuid PRIMARY KEY DEFAULT gen_random_uuid(), recue_le timestamptz NOT NULL,
+                statut text NOT NULL DEFAULT 'nouveau', note text NOT NULL DEFAULT '',
+                maj_le timestamptz, offre text NOT NULL, reponses jsonb NOT NULL)""")
+        identifiant = str(cnx.execute(
+            "INSERT INTO demandes_devis (recue_le, offre, reponses) VALUES (%s, %s, %s) RETURNING id",
+            (T0, "industrie", Jsonb(demande().en_dict()))).fetchone()[0])
+    redemarree = DepotDevisPostgres(Base(base._reglages))
+    assert redemarree.lis(identifiant).alerte == IssueAlerte()
+    assert [d.alerte for d in redemarree.liste(Filtre(), 10)] == [IssueAlerte()]
+    assert redemarree.lis(identifiant).demande == demande()
 
 
 def test_les_echecs_se_comptent_par_cle_et_par_fenetre(base):

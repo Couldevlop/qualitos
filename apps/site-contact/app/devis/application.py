@@ -21,6 +21,7 @@ from .domaine import (
     DepotDevis,
     Dossier,
     Filtre,
+    IssueAlerte,
     verifie_suivi,
 )
 
@@ -54,8 +55,9 @@ class ServiceDevis:
         """Enregistre, puis prévient l'équipe ; rend l'identifiant, ou None.
 
         L'ordre compte : une fois la demande en base, elle n'est plus perdue,
-        même si le relais de courriel refuse — l'échec est journalisé, la demande
-        reste sur la page d'administration, le visiteur n'a rien à refaire.
+        même si le relais de courriel refuse — l'échec est journalisé et noté sur
+        la demande, qui reste sur la page d'administration ; le visiteur n'a rien
+        à refaire. Un envoi réussi est noté de même, avec sa date.
 
         Si la base est indisponible, le courriel part quand même : la demande
         n'est pas conservée, mais elle n'est pas perdue. Ce n'est que si NI la
@@ -72,9 +74,26 @@ class ServiceDevis:
             if identifiant is None:
                 raise
             journal.error("devis enregistré, courriel non parti : %s", echec)
+            self._note_alerte(identifiant, IssueAlerte.echec(self._horloge(), echec.motif))
+        else:
+            # L'identifiant seul : ni le nom ni l'adresse du prospect (§22-9).
+            journal.info("devis %s : courriel d'alerte envoyé", identifiant or "non enregistré")
+            if identifiant is not None:
+                self._note_alerte(identifiant, IssueAlerte.envoyee(self._horloge()))
         if identifiant is not None:
             self.purge()
         return identifiant
+
+    def _note_alerte(self, identifiant: str, issue: IssueAlerte) -> None:
+        """Note l'issue de l'alerte sur la demande, sans jamais faire échouer la réception.
+
+        La demande est déjà en base et le visiteur a sa réponse : si la base
+        tombe entre-temps, l'issue reste « inconnue » et le journal le dit.
+        """
+        try:
+            self._depot.note_alerte(identifiant, issue)
+        except DepotIndisponible as echec:
+            journal.error("devis %s : issue du courriel d'alerte non notée (%s)", identifiant, echec)
 
     def purge(self) -> int:
         """Efface les demandes plus anciennes que la durée de conservation.

@@ -13,7 +13,7 @@ from app.admin.web import COOKIE, PREFIXE
 from app.api import Administration, construis, depuis_environnement
 from app.debit import Debit, DebitGlobal
 from app.devis.application import ServiceDevis
-from app.devis.domaine import DemandeDevis
+from app.devis.domaine import DemandeDevis, IssueAlerte
 from tests.faux import DEVIS, DepotDevisMemoire, DepotSecuriteMemoire, HorlogeUtc
 from tests.test_admin_regles import HACHE, SECRET
 
@@ -334,3 +334,58 @@ def test_l_environnement_assemble_le_devis_et_l_administration(monkeypatch):
     monkeypatch.setenv("DEVIS_CONSERVATION_JOURS", "")
     devis, admin = depuis_environnement(Espion())
     assert devis is not None and admin is None
+
+
+# --- l'issue du courriel d'alerte ---------------------------------------------
+
+def test_la_liste_et_la_fiche_montrent_l_envoi_de_l_alerte(banc):
+    identifiant = banc.depose()
+    banc.connecte()
+    liste = banc.client.get(f"{PREFIXE}/").text
+    assert "Courriel d’alerte" in liste
+    assert '<span class="issue issue-envoyee">Envoyée</span>' in liste
+    assert '<tr class="echec">' not in liste
+    fiche = banc.client.get(f"{PREFIXE}/demandes/{identifiant}").text
+    assert "Courriel d’alerte : envoyé le 15/12/2026 10:00 UTC." in fiche
+
+
+def test_une_alerte_en_echec_se_voit_au_premier_coup_d_oeil(banc):
+    identifiant = banc.depose(organisation="Alpha")
+    banc.depose(organisation="Beta")
+    banc.depot.note_alerte(identifiant, IssueAlerte.echec(banc.horloge(), "SMTPServerDisconnected"))
+    banc.connecte()
+    liste = banc.client.get(f"{PREFIXE}/").text
+    assert liste.count('<tr class="echec">') == 1
+    assert '<span class="issue issue-echec">En échec</span>' in liste
+    fiche = banc.client.get(f"{PREFIXE}/demandes/{identifiant}").text
+    assert '<div class="alerte"><p>Courriel d’alerte non parti (le 15/12/2026 10:00 UTC) : ' \
+           "SMTPServerDisconnected.</p>" in fiche
+    assert "n’a pas été prévenue" in fiche
+
+
+def test_une_demande_anterieure_au_suivi_de_l_envoi_est_dite_inconnue(banc):
+    identifiant = banc.depose()
+    dossier = banc.depot.dossiers[identifiant]
+    banc.depot.dossiers[identifiant] = type(dossier)(identifiant, dossier.recue_le, "nouveau", "",
+                                                     dossier.demande)
+    banc.connecte()
+    liste = banc.client.get(f"{PREFIXE}/").text
+    assert '<span class="issue issue-inconnue">Inconnue</span>' in liste
+    fiche = banc.client.get(f"{PREFIXE}/demandes/{identifiant}").text
+    assert "Courriel d’alerte : issue inconnue (non enregistrée)." in fiche
+    assert "envoyé le" not in fiche and "non parti" not in fiche
+
+
+def test_une_raison_d_echec_hostile_est_echappee(banc):
+    identifiant = banc.depose()
+    banc.depot.note_alerte(identifiant, IssueAlerte("echec", banc.horloge(), "<script>x</script>"))
+    banc.connecte()
+    fiche = banc.client.get(f"{PREFIXE}/demandes/{identifiant}").text
+    assert "<script>" not in fiche and "&lt;script&gt;x&lt;/script&gt;" in fiche
+
+
+def test_la_feuille_de_style_porte_les_marques_d_issue(banc):
+    banc.connecte()
+    feuille = banc.client.get(f"{PREFIXE}/admin.css").text
+    for classe in (".issue-envoyee", ".issue-echec", ".issue-inconnue", "tr.echec"):
+        assert classe in feuille

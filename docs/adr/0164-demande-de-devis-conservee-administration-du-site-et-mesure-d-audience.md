@@ -52,6 +52,20 @@ demandeur, par le même relais SMTP. Base en panne : le courriel part quand mêm
 en panne : la demande reste en base. Seul l'échec des deux est rendu au visiteur, avec
 l'adresse à laquelle écrire. Aucune donnée du demandeur n'est journalisée.
 
+L'**issue du courriel d'alerte** est notée sur la demande, après l'envoi : « envoyée »
+avec sa date, ou « en échec » avec sa date et une raison courte (120 caractères au plus)
+qui n'est que le nom de l'erreur et, s'il y en a un, le code de réponse SMTP — jamais le
+texte du relais, qui peut citer le compte ou l'hôte. L'envoi réussi donne une ligne de
+journal de niveau info portant le seul identifiant de la demande ; avec la configuration
+de journalisation actuelle d'uvicorn, les lignes de niveau info des journaux
+`site-contact` ne sont pas émises (seuls les avertissements et les erreurs le sont) :
+c'est la base, et non le journal, qui fait foi. Si la base tombe entre
+l'enregistrement et cette note, l'issue reste « inconnue », l'échec est journalisé, et
+le visiteur reçoit la même réponse. Les demandes reçues avant ce suivi n'ont pas d'issue
+connue : elles sont affichées « inconnue ». Motif : le 19 décembre 2026, un redémarrage
+du service a effacé le journal où seul l'échec aurait figuré, et il n'était plus possible
+de savoir si l'alerte d'un devis était partie.
+
 ### 2. Les données des prospects (RGPD)
 
 | Point | Décision |
@@ -100,7 +114,9 @@ ligne** : la politique de contenu y est `default-src 'none'; style-src 'self'`.
   déconnexion, modification de suivi et export, avec l'instant et le **réseau** d'origine
   (adresse tronquée), jamais le contenu d'une demande. Consultable sur la page.
 - **Fonctions** : liste (plus récentes d'abord, filtres statut, offre, dates), fiche
-  complète, statut (nouveau, en cours, proforma envoyée, clos) et note interne, export
+  complète, issue du courriel d'alerte (colonne de la liste et ligne de la fiche ; une
+  alerte en échec marque toute la ligne et s'écrit en toutes lettres, la couleur ne
+  faisant que le souligner), statut (nouveau, en cours, proforma envoyée, clos) et note interne, export
   CSV (`;`, UTF-8 avec BOM) dont toute cellule commençant par `=`, `+`, `-`, `@`,
   tabulation ou retour chariot est préfixée d'une apostrophe (injection de formule),
   lien vers le tableau de bord d'audience.
@@ -132,7 +148,9 @@ la période.
 Une instance PostgreSQL 17 dans `qualitos-site`, **deux bases et deux comptes** :
 `site_contact` et `umami`, chacun propriétaire de la sienne, `CONNECT` retiré à `PUBLIC`.
 Mots de passe dans le secret `site-postgres`, jamais dans le dépôt. Les tables de
-`site_contact` sont créées par le service au premier accès.
+`site_contact` sont créées par le service au premier accès ; une colonne ajoutée après
+coup l'est par un `ALTER TABLE … ADD COLUMN IF NOT EXISTS` du même schéma
+(`apps/site-contact/app/base.py`), pour qu'une table déjà en production la reçoive.
 
 ## Conséquences
 
@@ -150,7 +168,9 @@ Mots de passe dans le secret `site-postgres`, jamais dans le dépôt. Les tables
 
 `apps/site-contact/tests/` : chaque liste blanche, chaque borne, chaque champ exigé ou
 conditionnel ; enregistrement et relecture sur un vrai PostgreSQL (job CI) ; contenu du
-courriel ; connexion acceptée, mot de passe seul refusé, code faux, code rejoué, verrou
+courriel ; issue de l'alerte notée (envoi réussi, échec sans le texte du relais, base
+tombée avant la note, table antérieure mise à niveau et demandes héritées « inconnues »)
+et affichée dans la liste et la fiche ; connexion acceptée, mot de passe seul refusé, code faux, code rejoué, verrou
 et levée du verrou, expiration de session, rotation de l'identifiant, déconnexion côté
 serveur, refus CSRF, accès sans session, échappement d'une saisie hostile, export CSV
 neutralisé, débit. Couverture exigée : 98 %.

@@ -33,6 +33,13 @@ CREATE TABLE IF NOT EXISTS demandes_devis (
     reponses    jsonb NOT NULL
 );
 CREATE INDEX IF NOT EXISTS demandes_devis_recue_le ON demandes_devis (recue_le DESC);
+-- L'issue du courriel d'alerte. Ajoutée après coup : ALTER, et non une colonne
+-- du CREATE, pour qu'une table existante la reçoive aussi. NULL = inconnue, ce
+-- qui est le cas de toute demande antérieure.
+ALTER TABLE demandes_devis
+    ADD COLUMN IF NOT EXISTS alerte_etat   text,
+    ADD COLUMN IF NOT EXISTS alerte_le     timestamptz,
+    ADD COLUMN IF NOT EXISTS alerte_raison text;
 
 CREATE TABLE IF NOT EXISTS admin_otp (
     id          smallint PRIMARY KEY CHECK (id = 1),
