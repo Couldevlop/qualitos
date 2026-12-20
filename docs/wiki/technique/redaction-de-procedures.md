@@ -5,7 +5,8 @@
 Décisions : [ADR 0166](../../adr/0166-redaction-de-procedures-assistee-par-l-ia.md)
 (module, règles, droits, GED) et
 [ADR 0167](../../adr/0167-recherche-web-a-sens-unique-pour-la-redaction-de-procedures.md)
-(recherche web). Cette page dit où se trouve chaque morceau ; le code fait foi.
+(recherche web), [ADR 0173](../../adr/0173-controles-du-brouillon-de-procedure-redige-par-l-ia.md)
+(contrôles du brouillon rédigé par l'IA). Cette page dit où se trouve chaque morceau ; le code fait foi.
 
 ## Où vit le code
 
@@ -13,7 +14,7 @@ Module `com.openlab.qualitos.quality.procedure` de `apps/api-quality-engine` (§
 
 | Couche | Contenu |
 |---|---|
-| `domain/` | Agrégat `Procedure` (cycle de vie, versions, signatures, empreinte `ContentFingerprint`), listes fermées `ProcedureCatalog`, critères `ProcedureCriteria`, sections, port `ProcedureRepository` ; tâche de génération `GenerationJob` (états `GenerationStatus`, refus `GenerationFailure`, échéance) et son port `GenerationJobRepository` ; exceptions |
+| `domain/` | Agrégat `Procedure` (cycle de vie, versions, signatures, empreinte `ContentFingerprint`), listes fermées `ProcedureCatalog`, critères `ProcedureCriteria` (dont les références admises `allowedReferences`), contrôles du brouillon de l'IA `AiDraftReview`, sections, port `ProcedureRepository` ; tâche de génération `GenerationJob` (états `GenerationStatus`, refus `GenerationFailure`, échéance) et son port `GenerationJobRepository` ; exceptions |
 | `application/` | `ProcedureService` (classe simple), invites `ProcedurePrompts`, mise en sections `ProcedureDraftMapper`, modèle local `LocalProcedureModel`, rendu `ProcedureRenderMapper`, ports (IA, GED, web, normes, annuaire, scellement, audit, client, acteur, fil de fond `GenerationExecutor`, traduction des échecs `GenerationFailures`), issue d'une demande `GenerationOutcome` |
 | `infrastructure/` | `ProcedureJpaEntity` / `ProcedureJpaRepository` / `ProcedureMapper` / `ProcedureRepositoryAdapter`, `AiProcedureAdapter`, `GedPublicationAdapter`, `ProcedureContextAdapters`, `ProcedureBeanConfiguration` ; `render/` (PDF PDFBox, Word XWPF, diagrammes), `grounding/` (corpus RAG de la GED : interrogation `GedRagGroundingAdapter`, alimentation en arrière-plan `GedRagFeeder`), `websearch/` (appel ai-service), `generation/` (table des tâches `ProcedureGenerationJobJpaEntity` / `GenerationJobRepositoryAdapter`, fil de fond `BackgroundGenerationExecutor`, `GenerationFailureAdapter`, balayage `ProcedureGenerationSweeper`, arrêt `ProcedureGenerationShutdown`) |
 | `web/` | `ProcedureController` (`@Transactional` sauf autour des appels à l'IA, `@RequiresPermission`, second facteur), `ProcedureExceptionHandler`, `ProcedureWebDto` |
@@ -104,7 +105,7 @@ les autres appelants.
 
 | Appel | Schéma |
 |---|---|
-| Rédaction | `ProcedureAiSchemas.draft(minSteps)` : les clés de `ProcedurePrompts.DRAFT_FORM`, au moins `minSteps` étapes (minimum du niveau de détail : 5, 8 ou 11) et un retour « non » au plus égal à ce minimum |
+| Rédaction | `ProcedureAiSchemas.draft(minSteps, allowedReferences)` : les clés de `ProcedurePrompts.DRAFT_FORM`, au moins `minSteps` étapes (minimum du niveau de détail : 5, 8 ou 11), un retour « non » au plus égal à ce minimum, des références en `enum` des libellés admis (`ProcedureCriteria.allowedReferences()` : référentiels cochés, sinon ISO 9001), au plus autant que de libellés |
 | Réécriture d'une section | `ProcedureAiSchemas.section(type)` : titre, type, puis les champs de sa nature |
 | Ajout d'une section | `ProcedureAiSchemas.section(null)` : texte, liste ou tableau (`anyOf`) |
 
@@ -119,6 +120,27 @@ de `DRAFT_FORM` (« paragraphe rédigé » dans `objet`, « deux phrases rédig�
 `etapes.description`…) : valeur entière comparée sans espaces de bord, casse ni accents.
 Tout écart : 502 `procedure-ai-output`, le détail du gabarit recopié nommant la valeur et
 le champ. Une section réécrite ou ajoutée garde la lecture de la maquette.
+
+## Contrôles du brouillon de l'IA (ADR 0173)
+
+Après la mise en sections d'une rédaction par l'IA (mode `AI` seulement, avant
+`Procedure.draft` et l'empreinte), `ProcedureService` passe le brouillon à
+`AiDraftReview.review`, règles pures du domaine :
+
+| Contrôle | Effet |
+|---|---|
+| Références hors des libellés admis | Écartées (casse, accents et espaces ignorés ; doublons retirés ; libellé exact gardé) et nommées dans une note |
+| Référentiel du catalogue fermé non admis cité dans le titre ou une section | Une note par norme, avec ses sections ; texte intact. Motifs tirés des libellés (« AS9100 / EN 9100 » donne deux codes ; « AS 9100 », « AS9100D », « ISO/IEC 27001 » trouvés, « ISO 90011 » non) |
+| Décision sans « ? » dans l'activité ni la description, ou dont le « non » n'est pas une étape strictement antérieure (`1 ≤ non < rang`) | Devient une action, « non » à 0, avec une note : étape, changement, raison(s). Aucune étape de retour inventée |
+| Décision qui reste et dont la sortie ou la description cite une autre étape que son « non » | Note d'incohérence, rien n'est changé |
+| Indicateurs | Une note unique : formule à valider par le relecteur, indicateurs nommés |
+
+Les notes de contrôle commencent par `AiDraftReview.PREFIX` (« Contrôle automatique : »)
+et suivent celles de l'IA. Chacune tient dans `ProcedureText.CELL` (citations ramenées à
+80 caractères, forme courte au-delà) ; l'ensemble ne dépasse pas `ProcedureText.MAX_ITEMS`
+(les dernières notes de l'IA cèdent la place, une note le dit). Le schéma ne peut pas
+exprimer « étape antérieure » : il garde `0 ≤ non ≤ minSteps`. Le modèle local et
+« Modifier avec l'IA » ne passent pas par ces contrôles.
 
 Fenêtre de contexte Ollama : `OLLAMA_NUM_CTX` (ai-service), 8 192 par défaut, `0` pour
 laisser le défaut d'Ollama (4 096 en 0.32.3, qui coupe en silence une invite de
@@ -175,7 +197,8 @@ porte le code et la version, jamais le contenu ni un nom.
 ## Tests
 
 
-`ProcedureTest` et `GenerationJobTest` (domaine), `ProcedureServiceTest` et
+`ProcedureTest`, `GenerationJobTest` et `AiDraftReviewTest` (domaine ; ce dernier rejoue le
+brouillon PR-MAI-001 de préproduction, reconstitué), `ProcedureServiceTest` et
 `ProcedureApplicationHelpersTest` (application), `ProcedureAdaptersTest`,
 `ProcedureRepositoryOnPostgresTest` et les bancs `render/`, `grounding/`, `websearch/`,
 `generation/` (infrastructure, dont `GenerationJobRepositoryOnPostgresTest` sur
