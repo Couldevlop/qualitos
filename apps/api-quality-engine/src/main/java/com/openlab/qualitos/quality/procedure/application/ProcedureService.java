@@ -3,6 +3,7 @@ package com.openlab.qualitos.quality.procedure.application;
 import com.openlab.qualitos.quality.procedure.application.GedGroundingPort.GroundingPassage;
 import com.openlab.qualitos.quality.procedure.application.WebSearchPort.WebResult;
 import com.openlab.qualitos.quality.procedure.application.WebSearchPort.WebSearchQuery;
+import com.openlab.qualitos.quality.procedure.domain.AiDraftReview;
 import com.openlab.qualitos.quality.procedure.domain.AiSource;
 import com.openlab.qualitos.quality.procedure.domain.ContentFingerprint;
 import com.openlab.qualitos.quality.procedure.domain.GenerationAlreadyRunningException;
@@ -330,7 +331,8 @@ public class ProcedureService {
         List<GroundingPassage> passages = screened.passages();
         List<WebResult> results = screened.results();
         ProcedureAiPort.Draft draft = ai.draft(ProcedurePrompts.SYSTEM,
-                ProcedurePrompts.generation(criteria, normCodes, passages, results), criteria.detail().minSteps());
+                ProcedurePrompts.generation(criteria, normCodes, passages, results), criteria.detail().minSteps(),
+                criteria.allowedReferences());
         normCodes.forEach(n -> sources.add(new AiSource(SourceKind.NORME, n, n, "")));
         passages.forEach(g -> sources.add(new AiSource(SourceKind.GED, g.documentTitle(), g.documentCode(),
                 g.excerpt())));
@@ -349,8 +351,16 @@ public class ProcedureService {
             String prefix = "PR-" + criteria.category().prefix() + "-";
             String code = prefix + String.format("%03d", repository.nextSequence(r.tenant(), prefix));
             Instant now = clock.instant();
+            List<ProcedureSection> sections = ProcedureDraftMapper.sections(written);
+            List<String> notes = written.notes();
+            if (r.mode() == GenerationMode.AI) {
+                // Les contrôles du brouillon de l'IA (ADR 0173), pas ceux du modèle local écrit à la main.
+                AiDraftReview.Result reviewed = AiDraftReview.review(criteria, written.titre(), sections, notes);
+                sections = reviewed.sections();
+                notes = reviewed.notes();
+            }
             Procedure p = Procedure.draft(UUID.randomUUID(), r.tenant(), code, written.titre(), r.mode(),
-                    criteria, ProcedureDraftMapper.sections(written), written.notes(), sources, r.actor(),
+                    criteria, sections, notes, sources, r.actor(),
                     r.actorName(), now, LocalDate.now(clock));
             Procedure saved = repository.save(p);
             audit.record(r.tenant(), r.actor(), "procedure.generated", saved.id(),

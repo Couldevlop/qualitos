@@ -3,6 +3,7 @@ package com.openlab.qualitos.quality.procedure.application;
 import com.openlab.qualitos.quality.procedure.application.GedGroundingPort.GroundingPassage;
 import com.openlab.qualitos.quality.procedure.application.WebSearchPort.WebResult;
 import com.openlab.qualitos.quality.procedure.application.WebSearchPort.WebSearchQuery;
+import com.openlab.qualitos.quality.procedure.domain.AiDraftReview;
 import com.openlab.qualitos.quality.procedure.domain.GenerationAlreadyRunningException;
 import com.openlab.qualitos.quality.procedure.domain.GenerationFailure;
 import com.openlab.qualitos.quality.procedure.domain.GenerationJob;
@@ -205,6 +206,8 @@ class ProcedureServiceTest {
     private final List<String> aiCalls = new ArrayList<>();
     /** Le nombre d'étapes minimal ou la nature de section reçus par l'IA, appel par appel. */
     private final List<Object> aiShapes = new ArrayList<>();
+    /** Les références admises reçues par l'IA à la dernière rédaction. */
+    private List<String> allowedReferences;
     private final List<GedPublicationPort.PublishRequest> published = new ArrayList<>();
     private final List<String> sealed = new ArrayList<>();
     private final List<String> sealedWhat = new ArrayList<>();
@@ -230,10 +233,11 @@ class ProcedureServiceTest {
                 null, null, null);
         ProcedureAiPort ai = new ProcedureAiPort() {
             @Override
-            public Draft draft(String system, String user, int minSteps) {
+            public Draft draft(String system, String user, int minSteps, List<String> allowedReferences) {
                 assertThat(inTransaction).as("l'IA répond hors transaction").isFalse();
                 aiCalls.add(user);
                 aiShapes.add(minSteps);
+                ProcedureServiceTest.this.allowedReferences = allowedReferences;
                 if (draftFailure != null) {
                     throw draftFailure;
                 }
@@ -484,6 +488,27 @@ class ProcedureServiceTest {
         assertThat(p.sources()).isEmpty();
         assertThat(p.criteria().redacteurAccountId()).isNull();
         assertThat(p.mode()).isEqualTo(GenerationMode.LOCAL);
+    }
+
+    /**
+     * Une rédaction par l'IA reçoit les références admises et passe les contrôles du
+     * brouillon (ADR 0173) : la référence hors des référentiels cochés est écartée, les
+     * notes de contrôle suivent celles de l'IA. Le modèle local, écrit à la main, n'y passe pas.
+     */
+    @Test
+    void an_ai_draft_is_reviewed_and_a_local_one_is_not() {
+        Procedure p = generated();
+
+        assertThat(allowedReferences).containsExactly("ISO 9001");
+        assertThat(p.section("references")).get().satisfies(s -> assertThat(s.items()).isEmpty());
+        assertThat(p.notes().get(0)).startsWith("Modèle local générique");
+        assertThat(p.notes()).anySatisfy(n -> assertThat(n).startsWith(AiDraftReview.PREFIX + "référence(s) écartée(s)"));
+        // Seule la référence portait IATF 16949 : écartée, elle n’est pas signalée une seconde fois.
+        assertThat(p.notes()).hasSize(3).last().asString().startsWith(AiDraftReview.PREFIX + "formule à valider");
+
+        Procedure local = ((GenerationOutcome.Drafted) service.generate(command(GenerationMode.LOCAL))).procedure();
+        assertThat(local.notes()).singleElement().asString().startsWith("Modèle local générique");
+        assertThat(local.section("references")).get().satisfies(s -> assertThat(s.items()).hasSize(2));
     }
 
     @Test

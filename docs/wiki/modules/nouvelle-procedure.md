@@ -107,6 +107,10 @@ validation et les signatures, et passe le document en « Modification demandée 
 ## Bonnes pratiques
 
 - Relisez les **notes de l'IA** : ce sont des hypothèses à confirmer.
+  Celles qui commencent par « Contrôle automatique : » viennent des vérifications du
+  brouillon : référence écartée hors des référentiels cochés, norme non cochée citée
+  dans le texte, étape « décision » changée en action ou incohérente, formules des
+  indicateurs à valider.
 - Vérifiez les références normatives : l'IA ne cite pas de numéro de clause sauf
   certitude, et peut se tromper.
 - Les cibles des indicateurs sont **indicatives** : fixez-les selon vos données.

@@ -68,9 +68,9 @@ public class AiProcedureAdapter implements ProcedureAiPort {
     }
 
     @Override
-    public Draft draft(String systemPrompt, String userPrompt, int minSteps) {
-        JsonNode o = parse(ai.complete(systemPrompt, userPrompt, DRAFT_TOKENS, ProcedureAiSchemas.draft(minSteps))
-                .text());
+    public Draft draft(String systemPrompt, String userPrompt, int minSteps, List<String> allowedReferences) {
+        JsonNode o = parse(ai.complete(systemPrompt, userPrompt, DRAFT_TOKENS,
+                ProcedureAiSchemas.draft(minSteps, allowedReferences)).text());
         JsonNode t = o.path("tortue");
         if (!t.isMissingNode() && !t.isNull() && !t.isObject()) {
             throw new ProcedureAiOutputException(UNUSABLE);

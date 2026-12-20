@@ -77,6 +77,21 @@ public record ProcedureCriteria(String organisation, UUID redacteurAccountId, St
                 : referentials.stream().map(Option::label).collect(Collectors.joining(", "));
     }
 
+    /**
+     * Les seules références qu'un brouillon rédigé par l'IA peut porter : les libellés
+     * des référentiels cochés, ou ISO 9001 s'il n'y en a aucun — la règle de l'invite
+     * (« références normatives uniquement pour les référentiels demandés (sinon ISO 9001) »).
+     */
+    public List<String> allowedReferences() {
+        if (referentials.isEmpty()) {
+            return List.of(ProcedureCatalog.referential(DEFAULT_REFERENTIAL).orElseThrow().label());
+        }
+        return referentials.stream().map(Option::label).toList();
+    }
+
+    /** Le référentiel retenu quand aucun n'est coché. */
+    static final String DEFAULT_REFERENTIAL = "ISO_9001";
+
     /** Le contexte saisi, ou « aucun ». */
     public String contextText() {
         return context.isEmpty() ? "aucun" : context;
