@@ -217,26 +217,30 @@ services:
       # Modele SERVI par l'Ollama de l'hote. Sans ce reglage, l'ai-service
       # retombe sur son defaut `llama3.1:8b`, absent de cette machine : chaque
       # appel echoue et l'engine le traduit en 502 — c'est la panne observee
-      # sur les ecrans Anomalies et SPC. Lucie-7B est un modele francophone
-      # souverain (OpenLLM-France), coherent avec l'exigence de souverainete.
-      OLLAMA_MODEL: hf.co/OpenLLM-France/Lucie-7B-Instruct-v1.1-gguf:Q4_K_M
+      # sur les ecrans Anomalies et SPC. Ministral 3 3B (Mistral AI, Apache 2.0)
+      # remplace Lucie-7B (ADR 0172) : mesure du 2026-12-20 aux invites reelles,
+      # il redige une procedure complete au JSON valide sans recopier le gabarit,
+      # rend des suggestions de preuves exploitables et appelle les outils, la ou
+      # Lucie-7B echouait aux trois. Il occupe 3,3 Go charge contre 5,4 Go.
+      OLLAMA_MODEL: ministral-3:3b-instruct-2512-q4_K_M
       # Le modele tourne sur CPU : la latence se compte en dizaines de
-      # secondes (une procedure redigee : 176 s sans source, et 176 s de lecture
-      # en plus pour une invite au plafond, mesure 2026-12-19). Le delai doit rester INFERIEUR
+      # secondes (une procedure redigee : 463 s sans source avec Ministral 3 3B,
+      # et 131 s de lecture en plus pour une invite au plafond de 20 000
+      # caracteres, mesure 2026-12-20). Le delai doit rester INFERIEUR
       # au read-timeout de l'engine (AI_READ_TIMEOUT_MS, 620 s), sinon l'engine
       # coupe avant l'ai-service et l'on perd le message d'erreur utile.
       OLLAMA_TIMEOUT_S: "600"
       # Plafond des jetons generes par appel (num_predict), regle sur le debit de
       # cette machine pour qu'Ollama s'arrete de lui-meme (done_reason « length »)
       # avant OLLAMA_TIMEOUT_S, au lieu d'etre coupe sans compte rendu. Mesure du
-      # 2026-12-19 (Lucie-7B, invite de redaction Standard sans source) : 4,07 a
-      # 4,61 jetons/s, 29 s de chargement et de lecture de l'invite a froid, donc
-      # (600 - 29) x 4,07 = 2 324 jetons au plus dans le delai ; redactions
-      # completes mesurees de 1 371 a 1 795 jetons. 2 300 ne coupe aucune d'elles.
-      # Une invite longue (sources au plafond : 176 s de lecture) laisse moins de
-      # temps : le delai coupe alors avant le plafond. Vaut pour tout appel Ollama
-      # (la reecriture d'une section demande 3 000).
-      OLLAMA_NUM_PREDICT_MAX: "2300"
+      # 2026-12-20 (Ministral 3 3B, invite de redaction Standard sans source) :
+      # 5,88 a 6,05 jetons/s, 26 s de chargement et de lecture de l'invite a froid,
+      # donc (600 - 26) x 5,88 = 3 375 jetons au plus dans le delai ; une redaction
+      # complete mesuree : 2 719 jetons en 463 s, que le plafond precedent (2 300)
+      # coupait. 3 300 ne la coupe pas. Une invite longue laisse moins de temps
+      # (131 s de lecture au plafond) : le delai coupe alors avant le plafond.
+      # Vaut pour tout appel Ollama (la reecriture d'une section demande 3 000).
+      OLLAMA_NUM_PREDICT_MAX: "3300"
       # Fournisseur par defaut EXPLICITE. La valeur retombait deja sur ollama
       # faute de reglage, mais un defaut implicite se deplace sans qu'on le
       # voie : le poser ici garantit que les cinq capacites LLM — assistant,
