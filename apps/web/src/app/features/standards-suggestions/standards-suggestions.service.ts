@@ -3,7 +3,9 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { AnalysisResult, EvidenceSuggestion, RefusalReason, SuggestionOverview } from './standards-suggestions.types';
+import {
+  AdoptionCompliance, AdoptionSuggestions, AnalysisView, EvidenceSuggestion, RefusalReason, SuggestionOverview
+} from './standards-suggestions.types';
 
 /**
  * Suggestions de rattachement de preuves entre normes (ADR 0165). Le client et
@@ -24,9 +26,32 @@ export class StandardsSuggestionsService {
     return this.http.get<SuggestionOverview>(this.endpoint, { params });
   }
 
-  /** Lancée après le rattachement d'une preuve de type document. */
-  analyze(adoptionId: string, evidenceId: string): Observable<AnalysisResult> {
-    return this.http.post<AnalysisResult>(`${this.endpoint}/analyze`, { adoptionId, evidenceId });
+  /**
+   * Lancée après le rattachement d'une preuve de type document. Le serveur rend la
+   * main tout de suite (202) : l'analyse se lit ensuite jusqu'à son terme.
+   */
+  analyze(adoptionId: string, evidenceId: string): Observable<AnalysisView> {
+    return this.http.post<AnalysisView>(`${this.endpoint}/analyze`, { adoptionId, evidenceId });
+  }
+
+  analysis(id: string): Observable<AnalysisView> {
+    return this.http.get<AnalysisView>(`${this.endpoint}/analyses/${id}`);
+  }
+
+  /** Les analyses encore en cours des preuves de cette norme adoptée. */
+  runningAnalyses(adoptionId: string): Observable<AnalysisView[]> {
+    return this.http.get<AnalysisView[]>(`${this.endpoint}/analyses`,
+      { params: new HttpParams().set('adoptionId', adoptionId) });
+  }
+
+  /** Les suggestions nées des preuves de cette norme adoptée, et sa conformité. */
+  forAdoption(adoptionId: string): Observable<AdoptionSuggestions> {
+    return this.http.get<AdoptionSuggestions>(`${this.endpoint}/adoptions/${adoptionId}`);
+  }
+
+  /** Prouvé et suggéré en attente, norme adoptée par norme adoptée. */
+  compliance(): Observable<AdoptionCompliance[]> {
+    return this.http.get<AdoptionCompliance[]>(`${this.endpoint}/compliance`);
   }
 
   accept(id: string): Observable<EvidenceSuggestion> {

@@ -118,19 +118,4 @@ TRANSLATIONS = {
 
     'standards.detail.evidence-document-label': ('Document de la GED', 'Document from the DMS', 'Documento del gestor documental', 'وثيقة من نظام إدارة الوثائق', '文書管理の文書', '文档管理中的文档'),
     'standards.detail.evidence-document-none': ('Aucun', 'None', 'Ninguno', 'لا شيء', 'なし', '无'),
-    'standards.detail.suggestions-proposed': (
-        "Ce document pourrait couvrir d'autres normes : {$count} suggestion(s) à valider",
-        'This document could cover other standards: {$count} suggestion(s) to validate',
-        'Este documento podría cubrir otras normas: {$count} sugerencia(s) por validar',
-        'قد تغطي هذه الوثيقة معايير أخرى: {$count} اقتراح(ات) بانتظار المصادقة',
-        'この文書は他の規格も満たす可能性があります：承認待ちの提案 {$count} 件',
-        '此文档可能覆盖其他标准：{$count} 条建议待验证'),
-    'standards.detail.suggestions-open': ('Voir', 'View', 'Ver', 'عرض', '表示', '查看'),
-    'standards.detail.suggestions-failed': (
-        "La recherche de clauses équivalentes n'a pas abouti",
-        'The search for equivalent clauses did not succeed',
-        'La búsqueda de cláusulas equivalentes no ha dado resultado',
-        'لم يُكتمل البحث عن البنود المكافئة',
-        '同等条項の検索は完了しませんでした',
-        '等效条款搜索未能完成'),
 }

@@ -3,14 +3,10 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Subscription } from 'rxjs';
 
 import { AuthService } from '../../../../core/auth/auth.service';
-import {
-  REFUSAL_REASONS, clauseLabel, linkLabel, refusalLabel, standardLabel, verdictLabel, versionLabel
-} from '../../standards-suggestions.labels';
+import { DECIDE_ROLES } from '../../components/suggestion-card/suggestion-card.component';
+import { clauseLabel, standardLabel, verdictLabel } from '../../standards-suggestions.labels';
 import { StandardsSuggestionsService } from '../../standards-suggestions.service';
 import { EvidenceSuggestion, RefusalReason, SuggestionOverview } from '../../standards-suggestions.types';
-
-/** Les rôles qui décident : ceux que le serveur exige pour accepter ou refuser. */
-const DECIDE_ROLES = ['QUALITY_MANAGER', 'DIRECTOR_QUALITY', 'ADMIN_TENANT', 'SUPER_ADMIN'];
 
 export type SuggestionTab = 'pending' | 'validated' | 'refused';
 
@@ -34,7 +30,6 @@ export class SuggestionsPageComponent implements OnInit, OnDestroy {
     { label: $localize`:@@standards-suggestions.crumb:Suggestions de preuves` }
   ];
 
-  readonly reasons = REFUSAL_REASONS;
   readonly canDecide: boolean;
 
   overview: SuggestionOverview | null = null;
@@ -44,7 +39,6 @@ export class SuggestionsPageComponent implements OnInit, OnDestroy {
   tab: SuggestionTab = 'pending';
   targetStandard = '';
   selected: EvidenceSuggestion | null = null;
-  refusalReason: RefusalReason | '' = '';
 
   private sub?: Subscription;
 
@@ -97,12 +91,10 @@ export class SuggestionsPageComponent implements OnInit, OnDestroy {
   showTab(tab: SuggestionTab): void {
     this.tab = tab;
     this.selected = this.rows[0] ?? null;
-    this.refusalReason = '';
   }
 
   select(s: EvidenceSuggestion): void {
     this.selected = s;
-    this.refusalReason = '';
   }
 
   accept(): void {
@@ -115,11 +107,7 @@ export class SuggestionsPageComponent implements OnInit, OnDestroy {
       $localize`:@@standards-suggestions.done.partial:Suggestion acceptée comme partielle.`);
   }
 
-  refuse(): void {
-    const reason = this.refusalReason;
-    if (!reason) {
-      return;
-    }
+  refuse(reason: RefusalReason): void {
     this.decide(s => this.svc.refuse(s.id, reason),
       $localize`:@@standards-suggestions.done.refused:Suggestion refusée.`);
   }
@@ -158,8 +146,5 @@ export class SuggestionsPageComponent implements OnInit, OnDestroy {
   standard(code: string): string { return standardLabel(code); }
   clause(standardCode: string, clauseCode: string): string { return clauseLabel(standardCode, clauseCode); }
   verdict(s: EvidenceSuggestion): string { return verdictLabel(s.verdict); }
-  link(s: EvidenceSuggestion): string { return linkLabel(s.linkType); }
-  version(s: EvidenceSuggestion): string { return versionLabel(s.documentVersionStatus, s.documentSigned); }
-  refusal(reason: RefusalReason | null): string { return refusalLabel(reason); }
   trackById(_: number, s: EvidenceSuggestion): string { return s.id; }
 }

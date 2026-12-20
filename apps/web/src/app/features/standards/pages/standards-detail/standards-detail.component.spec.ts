@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -12,12 +12,14 @@ import { UiModule } from '../../../../shared/ui/ui.module';
 import { DocumentsService } from '../../../documents/documents.service';
 import { DocumentResponse } from '../../../documents/documents.types';
 import { StandardsExtrasService } from '../../../standards-extras/standards-extras.service';
+import { StandardsSuggestionsSharedModule } from '../../../standards-suggestions/standards-suggestions-shared.module';
 import { StandardsSuggestionsService } from '../../../standards-suggestions/standards-suggestions.service';
+import { AnalysisView, EvidenceSuggestion } from '../../../standards-suggestions/standards-suggestions.types';
 import { MockAuditReport } from '../../../standards-extras/standards-extras.types';
 import { StandardsService } from '../../standards.service';
 import {
   AdoptionResponse, AlignmentReport, EvidenceResponse, AuditBlancReport, ClauseDetail, RequirementDetail,
-  RoadmapSummary, SectionDetail, StandardDetail
+  RoadmapSummary, SectionDetail, StandardDetail, UploadedEvidence
 } from '../../standards.types';
 import { StandardsDetailComponent } from './standards-detail.component';
 
@@ -98,7 +100,7 @@ describe('StandardsDetailComponent', () => {
       'listRevisions', 'getAlignment', 'getRoadmap', 'getAuditBlanc', 'listEvidence',
       'addSection', 'updateSection', 'deleteSection',
       'addClause', 'updateClause', 'deleteClause',
-      'addRequirement', 'updateRequirement', 'deleteRequirement', 'linkEvidence'
+      'addRequirement', 'updateRequirement', 'deleteRequirement', 'linkEvidence', 'uploadEvidence'
     ]);
     svc.getAdoption.and.returnValue(of(ADOPTION));
     svc.getStandardDetail.and.returnValue(of(detail()));
@@ -120,21 +122,31 @@ describe('StandardsDetailComponent', () => {
       'StandardsExtrasService', ['mockAuditHistory', 'runMockAudit']);
     extras.mockAuditHistory.and.returnValue(of([]));
     extras.runMockAudit.and.returnValue(of(run()));
-    documents = jasmine.createSpyObj<DocumentsService>('DocumentsService', ['search']);
+    documents = jasmine.createSpyObj<DocumentsService>('DocumentsService', ['search', 'uploadPolicy']);
     documents.search.and.returnValue(of({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 0 }));
-    suggestions = jasmine.createSpyObj<StandardsSuggestionsService>('StandardsSuggestionsService', ['analyze']);
+    documents.uploadPolicy.and.returnValue(of({ maxFileMb: 50, allowedTypes: [], allowedExtensions: ['pdf', 'png'] }));
+    suggestions = jasmine.createSpyObj<StandardsSuggestionsService>('StandardsSuggestionsService',
+      ['analyze', 'analysis', 'runningAnalyses', 'forAdoption', 'accept', 'acceptAsPartial', 'refuse']);
+    suggestions.runningAnalyses.and.returnValue(of([]));
+    suggestions.forAdoption.and.returnValue(of({ pending: [], compliance: null }));
     roles = undefined;
 
     await TestBed.configureTestingModule({
       declarations: [StandardsDetailComponent],
       // FormsModule : la fiche pilote son formulaire de liaison de preuve en
       // ngModel, comme le fait StandardsModule.
-      imports: [SharedModule, UiModule, FormsModule, NoopAnimationsModule],
+      imports: [SharedModule, UiModule, FormsModule, StandardsSuggestionsSharedModule, NoopAnimationsModule],
       providers: [
         { provide: StandardsService, useValue: svc },
         { provide: MatDialog, useValue: dialog },
         { provide: MatSnackBar, useValue: snack },
-        { provide: AuthService, useValue: { snapshot: () => ({ userId: 'u1', roles }) } },
+        {
+          provide: AuthService,
+          useValue: {
+            snapshot: () => ({ userId: 'u1', roles }),
+            hasAnyRole: (wanted: string[]) => (roles ?? ['QUALITY_MANAGER']).some(r => wanted.includes(r))
+          }
+        },
         { provide: StandardsExtrasService, useValue: extras },
         { provide: DocumentsService, useValue: documents },
         { provide: StandardsSuggestionsService, useValue: suggestions },
@@ -304,10 +316,36 @@ describe('StandardsDetailComponent', () => {
       component.linkEvidence();
     }
 
+    function analysis(over: Partial<AnalysisView> = {}): AnalysisView {
+      return {
+        id: 'an1', adoptionId: 'ad1', evidenceId: 'ev1', status: 'RUNNING', outcome: null, proposed: 0,
+        tooWeak: 0, failure: null, startedAt: '2026-12-20T09:00:00Z', finishedAt: null, ...over
+      };
+    }
+
+    function pending(over: Partial<EvidenceSuggestion> = {}): EvidenceSuggestion {
+      return {
+        id: 'sg1', status: 'PENDING', sourceEvidenceId: 'ev1', documentId: 'doc1',
+        documentTitle: 'Politique qualité', documentVersionId: 'v1', documentVersionNumber: 1,
+        documentVersionStatus: 'PUBLISHED', documentSigned: false,
+        sourceStandardCode: 'pro-002', sourceClauseCode: '1.1',
+        targetStandardCode: 'iso-14001', targetClauseCode: '5.2', linkType: 'EQUIVALENT',
+        verdict: 'FITS', confidence: 84, justification: 'Couvre la politique.', passage: 'Nous protégeons',
+        passagePage: 1, missing: [], textTruncated: false, createdAt: '2026-12-20T09:03:00Z',
+        decidedAt: null, refusalReason: null, ...over
+      };
+    }
+
+    function ouvrirPreuves(): void {
+      fixture.detectChanges();
+      component.selectedTab = 5;
+      fixture.detectChanges();
+    }
+
     it('propose les documents de la GED et transmet celui choisi', () => {
       documents.search.and.returnValue(of({ content: [DOC], totalElements: 1, totalPages: 1, number: 0, size: 1 }));
       svc.linkEvidence.and.returnValue(of(linked()));
-      suggestions.analyze.and.returnValue(of({ outcome: 'NO_CANDIDATE', proposed: 0, tooWeak: 0 }));
+      suggestions.analyze.and.returnValue(of(analysis({ status: 'DONE', outcome: 'NO_CANDIDATE', finishedAt: 'x' })));
       fixture.detectChanges();
       expect(component.gedDocuments).toEqual([DOC]);
 
@@ -316,6 +354,7 @@ describe('StandardsDetailComponent', () => {
 
       expect(svc.linkEvidence).toHaveBeenCalledWith('ad1', jasmine.objectContaining({ evidenceRefId: 'doc1' }));
       expect(component.linkDocumentId).toBe('');
+      expect(component.analysisNotes[0].text).toContain('rien à analyser');
     });
 
     it('ne transmet aucune référence pour une preuve d\'un autre type', () => {
@@ -327,43 +366,212 @@ describe('StandardsDetailComponent', () => {
 
       expect(svc.linkEvidence).toHaveBeenCalledWith('ad1', jasmine.objectContaining({ evidenceRefId: undefined }));
       expect(suggestions.analyze).not.toHaveBeenCalled();
+      expect(component.canAnalyze).toBeFalse();
     });
 
-    it('lance l\'analyse après le rattachement et mène aux suggestions proposées', () => {
+    it('sans la case « Analyser avec l\'IA », la preuve est liée sans analyse', () => {
       svc.linkEvidence.and.returnValue(of(linked()));
-      suggestions.analyze.and.returnValue(of({ outcome: 'PROPOSED', proposed: 2, tooWeak: 1 }));
-      snack.open.and.returnValue({ onAction: () => of(undefined) } as never);
       fixture.detectChanges();
+      component.analyzeWithAi = false;
       component.linkDocumentId = 'doc1';
       link();
-
-      expect(suggestions.analyze).toHaveBeenCalledWith('ad1', 'ev1');
-      expect(snack.open.calls.mostRecent().args[0]).toContain('2 suggestion(s) à valider');
-      expect(navigate).toHaveBeenCalledWith(['/standards-suggestions']);
+      expect(svc.linkEvidence).toHaveBeenCalled();
+      expect(suggestions.analyze).not.toHaveBeenCalled();
     });
 
-    it('garde le rattachement quand l\'analyse échoue', () => {
+    it('une analyse longue s\'affiche « en cours », se relit, puis montre les suggestions sur place', fakeAsync(() => {
+      svc.linkEvidence.and.returnValue(of(linked()));
+      suggestions.analyze.and.returnValue(of(analysis()));
+      suggestions.analysis.and.returnValue(of(analysis()));
+      ouvrirPreuves();
+      component.linkDocumentId = 'doc1';
+      link();
+      fixture.detectChanges();
+
+      expect(suggestions.analyze).toHaveBeenCalledWith('ad1', 'ev1');
+      expect(un('analyses')!.textContent).toContain('Analyse IA en cours');
+      expect(un('badge-analyse')).not.toBeNull();
+
+      tick(5000);
+      expect(suggestions.analysis).toHaveBeenCalledWith('an1');
+      expect(component.runningCount).toBe(1);
+
+      suggestions.analysis.and.returnValue(of(analysis({ status: 'DONE', outcome: 'PROPOSED', proposed: 1,
+        finishedAt: '2026-12-20T09:03:02Z' })));
+      suggestions.forAdoption.and.returnValue(of({ pending: [pending()],
+        compliance: { adoptionId: 'ad1', standardCode: 'pro-002', provenPercent: 40, pendingPoints: 0, pendingSuggestions: 0 } }));
+      tick(5000);
+      fixture.detectChanges();
+
+      expect(component.runningCount).toBe(0);
+      expect(un('analyses')!.textContent).toContain('1 suggestion(s) à valider ci-dessous');
+      expect(un('badge-analyse')).toBeNull();
+      expect(un('badge-suggestions')!.textContent!.trim()).toBe('1');
+      expect(un('suggestions-norme')!.textContent).toContain('ISO 14001 §5.2');
+      expect(el.querySelector('qos-suggestion-card')!.textContent).toContain('Couvre la politique.');
+
+      const calls = suggestions.analysis.calls.count();
+      tick(15000);
+      expect(suggestions.analysis.calls.count()).toBe(calls);
+      discardPeriodicTasks();
+    }));
+
+    it('retrouve après un rechargement une analyse encore en cours, et cesse de relire en quittant', fakeAsync(() => {
+      suggestions.runningAnalyses.and.returnValue(of([analysis()]));
+      suggestions.analysis.and.returnValue(of(analysis()));
+      fixture.detectChanges();
+      expect(component.runningCount).toBe(1);
+
+      fixture.destroy();
+      tick(10000);
+      expect(suggestions.analysis).not.toHaveBeenCalled();
+    }));
+
+    it('dit pourquoi une analyse n\'a rien donné ou n\'a pas abouti', () => {
+      svc.linkEvidence.and.returnValue(of(linked()));
+      fixture.detectChanges();
+      const cases: [Partial<AnalysisView>, string][] = [
+        [{ status: 'DONE', outcome: 'DOCUMENT_UNREADABLE' }, 'une image ou un scan ne produit aucune suggestion'],
+        [{ status: 'DONE', outcome: 'NOTHING_TO_PROPOSE' }, "aucune clause d'une autre norme"],
+        [{ status: 'FAILED', failure: 'SATURATED' }, "Trop d'analyses"],
+        [{ status: 'FAILED', failure: 'TENANT_BUSY' }, "Trop d'analyses"],
+        [{ status: 'FAILED', failure: 'EXPIRED' }, 'dépassé son délai'],
+        [{ status: 'FAILED', failure: 'ERROR' }, "n'a pas abouti"]
+      ];
+      cases.forEach(([over, text], i) => {
+        suggestions.analyze.and.returnValue(of(analysis({ id: 'an' + i, finishedAt: 'x', ...over })));
+        component.linkDocumentId = 'doc1';
+        link();
+        expect(component.analysisNotes[0].text).toContain(text);
+      });
+      expect(component.runningCount).toBe(0);
+    });
+
+    it('garde le rattachement quand l\'analyse ne peut pas être lancée', () => {
       svc.linkEvidence.and.returnValue(of(linked()));
       suggestions.analyze.and.returnValue(throwError(() => ({ status: 502 })));
       fixture.detectChanges();
       component.linkDocumentId = 'doc1';
       link();
 
-      expect(snack.open.calls.mostRecent().args[0]).toContain("n'a pas abouti");
+      expect(component.analysisNotes[0].text).toContain("n'a pas pu être lancée");
       expect(component.linking).toBeFalse();
+      expect(snack.open.calls.mostRecent().args[0]).toContain('Preuve liée');
     });
 
-    it('ne dit rien quand rien n\'est proposé, et sans document lié n\'analyse rien', () => {
-      svc.linkEvidence.and.returnValue(of(linked()));
-      suggestions.analyze.and.returnValue(of({ outcome: 'NOTHING_TO_PROPOSE', proposed: 0, tooWeak: 0 }));
+    it('sans document lié n\'analyse rien', () => {
+      svc.linkEvidence.and.returnValue(of(linked({ evidenceRefId: undefined })));
       fixture.detectChanges();
       link();
-      expect(snack.open.calls.mostRecent().args[0]).toContain('Preuve liée');
-
-      svc.linkEvidence.and.returnValue(of(linked({ evidenceRefId: undefined })));
-      suggestions.analyze.calls.reset();
-      link();
       expect(suggestions.analyze).not.toHaveBeenCalled();
+    });
+
+    it('téléverse un fichier dans la GED, le lie comme preuve puis l\'analyse', () => {
+      const up: UploadedEvidence = { evidenceId: 'ev7', requirementId: 'r1', requirementCode: '1.1.1',
+        documentId: 'doc7', documentCode: 'PRV-20261220-091542-A1B2C3', documentTitle: 'PV', fileName: 'PV.pdf', image: false };
+      svc.uploadEvidence.and.returnValue(of(up));
+      suggestions.analyze.and.returnValue(of(analysis({ evidenceId: 'ev7' })));
+      fixture.detectChanges();
+      expect(component.uploadAccept).toBe('.pdf,.png');
+
+      component.evidenceSource = 'UPLOAD';
+      component.linkRequirementId = 'r1';
+      component.linkNote = 'Revue 2026';
+      component.linkEvidence();
+      expect(svc.uploadEvidence).not.toHaveBeenCalled();
+      expect(snack.open.calls.mostRecent().args[0]).toContain('Choisissez un fichier');
+
+      const file = new File(['%PDF-1.7'], 'PV.pdf', { type: 'application/pdf' });
+      component.onFileChosen({ target: { files: [file] } } as unknown as Event);
+      component.linkEvidence();
+
+      expect(svc.uploadEvidence).toHaveBeenCalledWith('ad1', 'r1', file, 'Revue 2026');
+      expect(svc.linkEvidence).not.toHaveBeenCalled();
+      expect(snack.open.calls.mostRecent().args[0]).toContain('PRV-20261220-091542-A1B2C3');
+      expect(suggestions.analyze).toHaveBeenCalledWith('ad1', 'ev7');
+      expect(component.uploadFile).toBeNull();
+      expect(component.analysisNotes[0].requirementCode).toBe('1.1.1');
+    });
+
+    it('prévient qu\'une image ne produit aucune suggestion', () => {
+      ouvrirPreuves();
+      component.linkEvidenceType = 'DOCUMENT';
+      component.evidenceSource = 'UPLOAD';
+      component.onFileChosen({ target: { files: [new File(['x'], 'photo.JPG', { type: '' })] } } as unknown as Event);
+      fixture.detectChanges();
+      expect(component.uploadIsImage).toBeTrue();
+      expect(un('avertissement-image')!.textContent).toContain('Une image ne produit aucune suggestion');
+
+      component.onFileChosen({ target: { files: [new File(['x'], 'scan', { type: 'image/png' })] } } as unknown as Event);
+      expect(component.uploadIsImage).toBeTrue();
+      component.onFileChosen({ target: { files: [new File(['x'], 'note.pdf', { type: 'application/pdf' })] } } as unknown as Event);
+      expect(component.uploadIsImage).toBeFalse();
+      component.onFileChosen({ target: { files: [] } } as unknown as Event);
+      expect(component.uploadIsImage).toBeFalse();
+    });
+
+    it('dit pourquoi un dépôt est refusé', () => {
+      fixture.detectChanges();
+      component.evidenceSource = 'UPLOAD';
+      component.onFileChosen({ target: { files: [new File(['x'], 'a.pdf')] } } as unknown as Event);
+      const cases: [unknown, string][] = [
+        [{ status: 403 }, 'pilotage qualité'],
+        [{ status: 413 }, 'dépasse la taille'],
+        [{ status: 400, error: { detail: 'File content does not match its type' } }, 'File content does not match its type'],
+        [{ status: 500 }, "n'a pas pu être déposé"]
+      ];
+      cases.forEach(([err, text]) => {
+        svc.uploadEvidence.and.returnValue(throwError(() => err));
+        component.linkRequirementId = 'r1';
+        component.linkEvidence();
+        expect(snack.open.calls.mostRecent().args[0]).toContain(text);
+        expect(component.linking).toBeFalse();
+      });
+    });
+
+    it('montre prouvé et suggéré en attente dans l\'alignement global, sans changer le prouvé', () => {
+      suggestions.forAdoption.and.returnValue(of({ pending: [],
+        compliance: { adoptionId: 'ad1', standardCode: 'pro-002', provenPercent: 40, pendingPoints: 20, pendingSuggestions: 2 } }));
+      fixture.detectChanges();
+      const kpi = un('kpi-suggere')!.textContent!;
+      expect(kpi).toContain('Prouvé 40 %');
+      expect(kpi).toContain('+20 points (2 suggestion(s))');
+      expect(un('kpi-alignement')!.textContent).toContain('Une suggestion en attente ne compte jamais');
+    });
+
+    it('décide sur place : accepter, accepter comme partielle, refuser avec motif', () => {
+      suggestions.forAdoption.and.returnValue(of({ pending: [pending(), pending({ id: 'sg2', verdict: 'PARTIAL', missing: ['Prévention'] })],
+        compliance: null }));
+      suggestions.accept.and.returnValue(of(pending({ status: 'ACCEPTED' })));
+      suggestions.acceptAsPartial.and.returnValue(of(pending({ status: 'ACCEPTED_PARTIAL' })));
+      suggestions.refuse.and.returnValue(of(pending({ status: 'REFUSED' })));
+      fixture.detectChanges();
+      expect(component.selectedSuggestion!.id).toBe('sg1');
+      expect(component.pendingBadgeLabel).toContain('2 suggestion(s) en attente');
+
+      component.acceptSuggestion();
+      expect(suggestions.accept).toHaveBeenCalledWith('sg1');
+      expect(suggestions.forAdoption).toHaveBeenCalledTimes(2);
+
+      component.selectSuggestion(component.pendingSuggestions[1]);
+      component.acceptSuggestionAsPartial();
+      expect(suggestions.acceptAsPartial).toHaveBeenCalledWith('sg2');
+
+      component.selectSuggestion(component.pendingSuggestions[0]);
+      component.refuseSuggestion('OUT_OF_SCOPE');
+      expect(suggestions.refuse).toHaveBeenCalledWith('sg1', 'OUT_OF_SCOPE');
+    });
+
+    it('rapporte le refus du serveur sur une décision', () => {
+      suggestions.forAdoption.and.returnValue(of({ pending: [pending()], compliance: null }));
+      fixture.detectChanges();
+      suggestions.accept.and.returnValue(throwError(() => ({ status: 409, error: { detail: 'Déjà décidée' } })));
+      component.acceptSuggestion();
+      expect(snack.open.calls.mostRecent().args[0]).toBe('Déjà décidée');
+      suggestions.accept.and.returnValue(throwError(() => ({ status: 500 })));
+      component.acceptSuggestion();
+      expect(snack.open.calls.mostRecent().args[0]).toContain("n'a pas pu être enregistrée");
+      expect(component.deciding).toBeFalse();
     });
 
     it('une GED illisible laisse la liste vide', () => {

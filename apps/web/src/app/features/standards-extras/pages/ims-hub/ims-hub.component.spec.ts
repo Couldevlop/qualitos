@@ -227,6 +227,7 @@ describe('ImsHubComponent', () => {
     expect(component.batchResult?.batchSize).toBe(0);
     // Le lot ayant pu modifier les txRef, la liste est rechargée.
     expect(svc.recentAuditEvents).toHaveBeenCalledTimes(2);
+    expect(svc.recentAuditEvents).toHaveBeenCalledWith(20, ['capa_case', 'capa_evidence', 'dmaic-resolution']);
   });
 
   it('refuse d\'ancrer un lot hors des bornes acceptées par le serveur', async () => {

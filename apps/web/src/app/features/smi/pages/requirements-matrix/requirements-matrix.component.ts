@@ -4,6 +4,8 @@ import { Subscription } from 'rxjs';
 import { safeErrorMessage } from '../../../../core/http/error-message';
 import { PageBreadcrumb } from '../../../../shared/ui/page-header/page-header.component';
 import { StandardsService } from '../../../standards/standards.service';
+import { StandardsSuggestionsService } from '../../../standards-suggestions/standards-suggestions.service';
+import { AdoptionCompliance } from '../../../standards-suggestions/standards-suggestions.types';
 import { ClauseAlignment } from '../../../standards/standards.types';
 import { chapterLabel, coverageLabel, moduleLabel, standardShortName } from '../../smi.labels';
 import { SmiStandardsOpener } from '../../smi-standards-opener.service';
@@ -52,12 +54,21 @@ export class RequirementsMatrixComponent implements OnInit, OnDestroy {
   /** L'administrateur du client paramètre les normes du SMI ; les autres le consultent. */
   readonly canAddStandard: boolean;
 
+  /**
+   * Prouvé et suggéré en attente, par norme adoptée (ADR 0165). Lu à part de la
+   * matrice : les cases ne comptent que le prouvé, une suggestion en attente n'y
+   * entre jamais. Illisible, l'en-tête ne montre que le nom de la norme.
+   */
+  compliance = new Map<string, AdoptionCompliance>();
+
   private gapsSub?: Subscription;
+  private complianceSub?: Subscription;
 
   constructor(
     private readonly service: SmiService,
     private readonly standards: StandardsService,
-    private readonly opener: SmiStandardsOpener
+    private readonly opener: SmiStandardsOpener,
+    private readonly suggestions: StandardsSuggestionsService
   ) {
     this.canAddStandard = opener.canAdd();
   }
@@ -68,6 +79,7 @@ export class RequirementsMatrixComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.gapsSub?.unsubscribe();
+    this.complianceSub?.unsubscribe();
   }
 
   charger(): void {
@@ -81,6 +93,7 @@ export class RequirementsMatrixComponent implements OnInit, OnDestroy {
         this.selected = null;
         this.gaps = [];
         this.selectFirstGap();
+        this.chargerConformite();
       },
       error: err => {
         this.loading = false;
@@ -88,6 +101,19 @@ export class RequirementsMatrixComponent implements OnInit, OnDestroy {
           $localize`:@@smi.req.failed:La matrice des exigences n'a pas pu être chargée.`);
       }
     });
+  }
+
+  private chargerConformite(): void {
+    this.complianceSub?.unsubscribe();
+    this.complianceSub = this.suggestions.compliance().subscribe({
+      next: list => this.compliance = new Map(list.map(c => [c.adoptionId, c])),
+      error: () => this.compliance = new Map()
+    });
+  }
+
+  /** La conformité d'une colonne, si elle a été lue. */
+  complianceOf(s: StandardRef): AdoptionCompliance | undefined {
+    return this.compliance.get(s.adoptionId);
   }
 
   /** Ajoute une norme ; la matrice se recharge avec sa colonne. */

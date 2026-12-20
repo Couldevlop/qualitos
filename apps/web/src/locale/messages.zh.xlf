@@ -35692,13 +35692,13 @@ Cordialement,
         <source>Actualiser</source>
         <target state="translated">刷新</target>
       </trans-unit>
-      <trans-unit id="standards-extras.anchor.events-subtitle" datatype="html">
-        <source>Les vingt événements les plus récents de votre tenant, avec leur état d'ancrage.</source>
-        <target state="translated">该租户最近的二十条事件及其锚定状态。</target>
+      <trans-unit id="standards-extras.anchor.journal-subtitle" datatype="html">
+        <source>Les vingt derniers événements du journal, hors dossiers CAPA et résolutions DMAIC, avec leur état d'ancrage.</source>
+        <target state="translated">日志中最近的二十条事件（不含 CAPA 案件和 DMAIC 解决），及其锚定状态。</target>
       </trans-unit>
-      <trans-unit id="standards-extras.anchor.events-title" datatype="html">
-        <source>Derniers événements du journal d'audit</source>
-        <target state="translated">审计日志最新事件</target>
+      <trans-unit id="standards-extras.anchor.journal-title" datatype="html">
+        <source>Journal d'audit ancré</source>
+        <target state="translated">已锚定的审计日志</target>
       </trans-unit>
       <trans-unit id="standards-extras.anchor.hash-invalid" datatype="html">
         <source>Un hash d'intégrité est un SHA-256 hexadécimal de 64 caractères. Reprenez-le depuis la liste des événements ci-dessous.</source>
@@ -36251,6 +36251,134 @@ Cordialement,
       <trans-unit id="standards-extras.title" datatype="html">
         <source>Système intégré, audit blanc IA et preuves ancrées</source>
         <target state="translated">集成体系、AI 模拟审核与已锚定证据</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.evidence-source-label" datatype="html">
+        <source>Document</source>
+        <target state="translated">文档</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.evidence-source-ged" datatype="html">
+        <source>Déjà dans la GED</source>
+        <target state="translated">已在文档管理中</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.evidence-source-upload" datatype="html">
+        <source>Téléverser un fichier ou une image</source>
+        <target state="translated">上传文件或图片</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-choose" datatype="html">
+        <source>Choisir un fichier</source>
+        <target state="translated">选择文件</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-none" datatype="html">
+        <source>Aucun fichier choisi</source>
+        <target state="translated">未选择文件</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-choose-file" datatype="html">
+        <source>Choisissez un fichier à déposer</source>
+        <target state="translated">请选择要上传的文件</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-done" datatype="html">
+        <source>Fichier déposé dans la GED (<x id="code"/>) et lié comme preuve</source>
+        <target state="translated">文件已存入文档管理（<x id="code"/>）并关联为证据</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-forbidden" datatype="html">
+        <source>Déposer un fichier dans la GED relève du pilotage qualité : demandez-le au manager qualité.</source>
+        <target state="translated">向文档管理存入文件属于质量管理职责：请联系质量经理。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-too-large" datatype="html">
+        <source>Ce fichier dépasse la taille admise par la GED.</source>
+        <target state="translated">此文件超出文档管理允许的大小。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-rejected" datatype="html">
+        <source>Fichier refusé par la GED : <x id="detail"/></source>
+        <target state="translated">文档管理拒绝了该文件：<x id="detail"/></target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-error" datatype="html">
+        <source>Le fichier n'a pas pu être déposé.</source>
+        <target state="translated">无法上传该文件。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analyze-with-ai" datatype="html">
+        <source>Analyser avec l'IA : chercher les clauses d'autres normes adoptées que ce document pourrait couvrir</source>
+        <target state="translated">用 AI 分析：查找此文档可能覆盖的其他已采用标准的条款</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.image-no-suggestion" datatype="html">
+        <source>Une image ne produit aucune suggestion : l'IA lit le texte d'un document, elle n'analyse pas les photos. Le fichier sera bien déposé et lié comme preuve.</source>
+        <target state="translated">图片不会产生任何建议：AI 读取文档的文本，不分析照片。文件仍会被存入并关联为证据。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analyses-title" datatype="html">
+        <source>Analyses IA</source>
+        <target state="translated">AI 分析</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-not-started" datatype="html">
+        <source>L'analyse IA n'a pas pu être lancée.</source>
+        <target state="translated">无法启动 AI 分析。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-running" datatype="html">
+        <source>Analyse IA en cours : sur un long document, elle peut prendre quelques minutes.</source>
+        <target state="translated">AI 分析进行中：对于较长的文档，可能需要几分钟。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-busy" datatype="html">
+        <source>Trop d'analyses sont déjà en cours : l'analyse n'a pas été lancée.</source>
+        <target state="translated">正在进行的分析过多：未启动本次分析。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-expired" datatype="html">
+        <source>L'analyse a dépassé son délai et n'aboutira plus.</source>
+        <target state="translated">分析已超时，不会再完成。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-failed" datatype="html">
+        <source>L'analyse IA n'a pas abouti.</source>
+        <target state="translated">AI 分析未能完成。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-proposed" datatype="html">
+        <source>Ce document pourrait couvrir d'autres normes : <x id="count"/> suggestion(s) à valider ci-dessous.</source>
+        <target state="translated">此文档可能覆盖其他标准：下方有 <x id="count"/> 条建议待验证。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-no-candidate" datatype="html">
+        <source>Aucune autre norme adoptée n'a de clause équivalente à celle-ci dans le catalogue : rien à analyser.</source>
+        <target state="translated">目录中没有其他已采用标准具有与此等效的条款：无需分析。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-unreadable" datatype="html">
+        <source>Le texte de ce document n'a pas pu être lu : une image ou un scan ne produit aucune suggestion.</source>
+        <target state="translated">无法读取此文档的文本：图片或扫描件不会产生任何建议。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-nothing" datatype="html">
+        <source>L'IA n'a trouvé aucune clause d'une autre norme que ce document couvre.</source>
+        <target state="translated">AI 未找到此文档覆盖的其他标准条款。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.pending-suggestions-title" datatype="html">
+        <source>Suggestions à valider</source>
+        <target state="translated">待验证的建议</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.pending-suggestions-intro" datatype="html">
+        <source>Les documents liés à cette norme pourraient couvrir des clauses équivalentes d'autres normes adoptées. Rien ne compte dans la conformité avant votre décision.</source>
+        <target state="translated">与此标准关联的文档可能覆盖其他已采用标准的等效条款。在您做出决定之前，任何内容都不计入合规。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.badge-pending" datatype="html">
+        <source><x id="count"/> suggestion(s) en attente de validation</source>
+        <target state="translated"><x id="count"/> 条建议待验证</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.badge-running" datatype="html">
+        <source>Analyse IA en cours</source>
+        <target state="translated">AI 分析进行中</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.kpi-proven-pending" datatype="html">
+        <source>Prouvé <x id="INTERPOLATION"/> % · suggéré en attente : +<x id="INTERPOLATION_1"/> points (<x id="INTERPOLATION_2"/> suggestion(s))</source>
+        <target state="translated">已证明 <x id="INTERPOLATION"/>% · 建议待定：+<x id="INTERPOLATION_1"/> 分（<x id="INTERPOLATION_2"/> 条建议）</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.kpi-pending-formula" datatype="html">
+        <source>Le prouvé ne compte que les preuves liées et les suggestions acceptées. Une suggestion en attente ne compte jamais : elle s'affiche à part, avec les points qu'elle ajouterait si une personne la validait.</source>
+        <target state="translated">已证明只计入已关联的证据和已接受的建议。待定建议从不计入：它会单独显示，并注明若有人验证将增加的分数。</target>
+      </trans-unit>
+      <trans-unit id="smi.req.header-proven" datatype="html">
+        <source>Prouvé <x id="INTERPOLATION"/> %</source>
+        <target state="translated">已证明 <x id="INTERPOLATION"/>%</target>
+      </trans-unit>
+      <trans-unit id="smi.req.header-pending" datatype="html">
+        <source>Suggéré en attente : +<x id="INTERPOLATION"/> pts</source>
+        <target state="translated">建议待定：+<x id="INTERPOLATION"/> 分</target>
+      </trans-unit>
+      <trans-unit id="smi.req.legend-pending" datatype="html">
+        <source>Une suggestion en attente de validation ne compte pas dans le prouvé ni dans les cases : elle s'affiche à part, en tête de colonne.</source>
+        <target state="translated">待验证的建议既不计入已证明，也不计入单元格：它单独显示在列首。</target>
       </trans-unit>
       <trans-unit id="standards.list.title" datatype="html">
         <source>Standards Hub</source>
@@ -38277,18 +38405,6 @@ Inde (centre de service)</source>
       <trans-unit id="standards.detail.evidence-document-none" datatype="html">
         <source>Aucun</source>
         <target state="translated">无</target>
-      </trans-unit>
-      <trans-unit id="standards.detail.suggestions-proposed" datatype="html">
-        <source>Ce document pourrait couvrir d'autres normes : <x id="count"/> suggestion(s) à valider</source>
-        <target state="translated">此文档可能覆盖其他标准：<x id="count"/> 条建议待验证</target>
-      </trans-unit>
-      <trans-unit id="standards.detail.suggestions-open" datatype="html">
-        <source>Voir</source>
-        <target state="translated">查看</target>
-      </trans-unit>
-      <trans-unit id="standards.detail.suggestions-failed" datatype="html">
-        <source>La recherche de clauses équivalentes n'a pas abouti</source>
-        <target state="translated">等效条款搜索未能完成</target>
       </trans-unit>
       <trans-unit id="status.abandoned" datatype="html">
         <source>Abandonné</source>

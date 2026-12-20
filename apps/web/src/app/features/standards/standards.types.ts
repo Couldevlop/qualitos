@@ -195,6 +195,18 @@ export interface EvidenceResponse {
   linkedAt: string;
 }
 
+/** Un fichier déposé depuis l'espace d'une norme : entré dans la GED, lié comme preuve DOCUMENT. */
+export interface UploadedEvidence {
+  evidenceId: string;
+  requirementId: string;
+  requirementCode: string;
+  documentId: string;
+  documentCode: string;
+  documentTitle: string;
+  fileName: string;
+  image: boolean;
+}
+
 export interface LinkEvidenceRequest {
   requirementId: string;
   evidenceType: EvidenceType;

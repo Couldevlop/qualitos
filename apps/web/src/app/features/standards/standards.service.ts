@@ -9,7 +9,7 @@ import {
   AuditBlancReport, ClauseRequest, DocumentTemplate, DossierResponse,
   EvidenceResponse, LinkEvidenceRequest, ProcessTemplate, RequirementRequest, RoadmapSummary,
   SectionRequest, StandardDetail, StandardRevision, StandardSummary, StandardsPage,
-  StoryboardResponse, UpdateStageRequest
+  StoryboardResponse, UpdateStageRequest, UploadedEvidence
 } from './standards.types';
 
 @Injectable({ providedIn: 'root' })
@@ -145,6 +145,22 @@ export class StandardsService {
 
   linkEvidence(id: string, req: LinkEvidenceRequest): Observable<EvidenceResponse> {
     return this.http.post<EvidenceResponse>(`${this.baseEndpoint}/adoptions/${id}/evidence`, req);
+  }
+
+  /**
+   * Dépose un fichier dans la GED et le lie comme preuve DOCUMENT à l'exigence. La
+   * route vit sous `/api/v1/document-files` : c'est le seul préfixe auquel le proxy
+   * accorde la taille d'un fichier de la GED.
+   */
+  uploadEvidence(id: string, requirementId: string, file: File, note?: string): Observable<UploadedEvidence> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    form.append('requirementId', requirementId);
+    if (note) {
+      form.append('note', note);
+    }
+    return this.http.post<UploadedEvidence>(
+      `${environment.apiBaseUrl}/api/v1/document-files/standards-evidence/${id}`, form);
   }
 
   unlinkEvidence(id: string, evidenceId: string): Observable<unknown> {

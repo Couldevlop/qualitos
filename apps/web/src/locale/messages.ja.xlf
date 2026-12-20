@@ -35691,13 +35691,13 @@ Cordialement,
         <source>Actualiser</source>
         <target state="translated">更新</target>
       </trans-unit>
-      <trans-unit id="standards-extras.anchor.events-subtitle" datatype="html">
-        <source>Les vingt événements les plus récents de votre tenant, avec leur état d'ancrage.</source>
-        <target state="translated">テナントの直近 20 件のイベントと、そのアンカリング状態。</target>
+      <trans-unit id="standards-extras.anchor.journal-subtitle" datatype="html">
+        <source>Les vingt derniers événements du journal, hors dossiers CAPA et résolutions DMAIC, avec leur état d'ancrage.</source>
+        <target state="translated">CAPA 案件と DMAIC 解決を除く、ログの直近 20 件のイベントとそのアンカリング状態。</target>
       </trans-unit>
-      <trans-unit id="standards-extras.anchor.events-title" datatype="html">
-        <source>Derniers événements du journal d'audit</source>
-        <target state="translated">監査ログの最新イベント</target>
+      <trans-unit id="standards-extras.anchor.journal-title" datatype="html">
+        <source>Journal d'audit ancré</source>
+        <target state="translated">アンカリング済み監査ログ</target>
       </trans-unit>
       <trans-unit id="standards-extras.anchor.hash-invalid" datatype="html">
         <source>Un hash d'intégrité est un SHA-256 hexadécimal de 64 caractères. Reprenez-le depuis la liste des événements ci-dessous.</source>
@@ -36250,6 +36250,134 @@ Cordialement,
       <trans-unit id="standards-extras.title" datatype="html">
         <source>Système intégré, audit blanc IA et preuves ancrées</source>
         <target state="translated">統合マネジメントシステム、AI 模擬監査、アンカーされた証拠</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.evidence-source-label" datatype="html">
+        <source>Document</source>
+        <target state="translated">文書</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.evidence-source-ged" datatype="html">
+        <source>Déjà dans la GED</source>
+        <target state="translated">文書管理に登録済み</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.evidence-source-upload" datatype="html">
+        <source>Téléverser un fichier ou une image</source>
+        <target state="translated">ファイルまたは画像をアップロード</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-choose" datatype="html">
+        <source>Choisir un fichier</source>
+        <target state="translated">ファイルを選択</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-none" datatype="html">
+        <source>Aucun fichier choisi</source>
+        <target state="translated">ファイルが選択されていません</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-choose-file" datatype="html">
+        <source>Choisissez un fichier à déposer</source>
+        <target state="translated">アップロードするファイルを選択してください</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-done" datatype="html">
+        <source>Fichier déposé dans la GED (<x id="code"/>) et lié comme preuve</source>
+        <target state="translated">ファイルを文書管理に登録し（<x id="code"/>）、証拠として紐付けました</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-forbidden" datatype="html">
+        <source>Déposer un fichier dans la GED relève du pilotage qualité : demandez-le au manager qualité.</source>
+        <target state="translated">文書管理への登録は品質管理の担当です。品質マネージャーに依頼してください。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-too-large" datatype="html">
+        <source>Ce fichier dépasse la taille admise par la GED.</source>
+        <target state="translated">このファイルは文書管理で許容されるサイズを超えています。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-rejected" datatype="html">
+        <source>Fichier refusé par la GED : <x id="detail"/></source>
+        <target state="translated">文書管理がファイルを拒否しました：<x id="detail"/></target>
+      </trans-unit>
+      <trans-unit id="standards.detail.upload-error" datatype="html">
+        <source>Le fichier n'a pas pu être déposé.</source>
+        <target state="translated">ファイルをアップロードできませんでした。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analyze-with-ai" datatype="html">
+        <source>Analyser avec l'IA : chercher les clauses d'autres normes adoptées que ce document pourrait couvrir</source>
+        <target state="translated">AI で分析：この文書が満たし得る、採用済みの他規格の条項を探す</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.image-no-suggestion" datatype="html">
+        <source>Une image ne produit aucune suggestion : l'IA lit le texte d'un document, elle n'analyse pas les photos. Le fichier sera bien déposé et lié comme preuve.</source>
+        <target state="translated">画像からは提案は生まれません。AI は文書のテキストを読み、写真は分析しません。ファイルは登録され、証拠として紐付けられます。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analyses-title" datatype="html">
+        <source>Analyses IA</source>
+        <target state="translated">AI 分析</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-not-started" datatype="html">
+        <source>L'analyse IA n'a pas pu être lancée.</source>
+        <target state="translated">AI 分析を開始できませんでした。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-running" datatype="html">
+        <source>Analyse IA en cours : sur un long document, elle peut prendre quelques minutes.</source>
+        <target state="translated">AI 分析中です。長い文書では数分かかることがあります。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-busy" datatype="html">
+        <source>Trop d'analyses sont déjà en cours : l'analyse n'a pas été lancée.</source>
+        <target state="translated">実行中の分析が多すぎるため、分析は開始されませんでした。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-expired" datatype="html">
+        <source>L'analyse a dépassé son délai et n'aboutira plus.</source>
+        <target state="translated">分析は制限時間を超えたため、完了しません。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-failed" datatype="html">
+        <source>L'analyse IA n'a pas abouti.</source>
+        <target state="translated">AI 分析は完了しませんでした。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-proposed" datatype="html">
+        <source>Ce document pourrait couvrir d'autres normes : <x id="count"/> suggestion(s) à valider ci-dessous.</source>
+        <target state="translated">この文書は他の規格も満たす可能性があります：下記で承認する提案 <x id="count"/> 件。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-no-candidate" datatype="html">
+        <source>Aucune autre norme adoptée n'a de clause équivalente à celle-ci dans le catalogue : rien à analyser.</source>
+        <target state="translated">カタログ上、採用済みの他規格にこの条項と同等の条項はありません。分析対象はありません。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-unreadable" datatype="html">
+        <source>Le texte de ce document n'a pas pu être lu : une image ou un scan ne produit aucune suggestion.</source>
+        <target state="translated">この文書のテキストを読み取れませんでした。画像やスキャンからは提案は生まれません。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.analysis-nothing" datatype="html">
+        <source>L'IA n'a trouvé aucune clause d'une autre norme que ce document couvre.</source>
+        <target state="translated">AI は、この文書が満たす他規格の条項を見つけませんでした。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.pending-suggestions-title" datatype="html">
+        <source>Suggestions à valider</source>
+        <target state="translated">承認待ちの提案</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.pending-suggestions-intro" datatype="html">
+        <source>Les documents liés à cette norme pourraient couvrir des clauses équivalentes d'autres normes adoptées. Rien ne compte dans la conformité avant votre décision.</source>
+        <target state="translated">この規格に紐付く文書は、採用済みの他規格の同等条項を満たす可能性があります。あなたが判断するまで、適合性には一切算入されません。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.badge-pending" datatype="html">
+        <source><x id="count"/> suggestion(s) en attente de validation</source>
+        <target state="translated">承認待ちの提案 <x id="count"/> 件</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.badge-running" datatype="html">
+        <source>Analyse IA en cours</source>
+        <target state="translated">AI 分析中</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.kpi-proven-pending" datatype="html">
+        <source>Prouvé <x id="INTERPOLATION"/> % · suggéré en attente : +<x id="INTERPOLATION_1"/> points (<x id="INTERPOLATION_2"/> suggestion(s))</source>
+        <target state="translated">証明済み <x id="INTERPOLATION"/>% · 提案（承認待ち）：+<x id="INTERPOLATION_1"/> ポイント（提案 <x id="INTERPOLATION_2"/> 件）</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.kpi-pending-formula" datatype="html">
+        <source>Le prouvé ne compte que les preuves liées et les suggestions acceptées. Une suggestion en attente ne compte jamais : elle s'affiche à part, avec les points qu'elle ajouterait si une personne la validait.</source>
+        <target state="translated">証明済みには、紐付けた証拠と承認された提案のみが算入されます。承認待ちの提案は決して算入されず、承認された場合に加わるポイントとともに別に表示されます。</target>
+      </trans-unit>
+      <trans-unit id="smi.req.header-proven" datatype="html">
+        <source>Prouvé <x id="INTERPOLATION"/> %</source>
+        <target state="translated">証明済み <x id="INTERPOLATION"/>%</target>
+      </trans-unit>
+      <trans-unit id="smi.req.header-pending" datatype="html">
+        <source>Suggéré en attente : +<x id="INTERPOLATION"/> pts</source>
+        <target state="translated">提案（承認待ち）：+<x id="INTERPOLATION"/> pt</target>
+      </trans-unit>
+      <trans-unit id="smi.req.legend-pending" datatype="html">
+        <source>Une suggestion en attente de validation ne compte pas dans le prouvé ni dans les cases : elle s'affiche à part, en tête de colonne.</source>
+        <target state="translated">承認待ちの提案は、証明済みにもセルにも算入されず、列の見出しに別に表示されます。</target>
       </trans-unit>
       <trans-unit id="standards.list.title" datatype="html">
         <source>Standards Hub</source>
@@ -38276,18 +38404,6 @@ Inde (centre de service)</source>
       <trans-unit id="standards.detail.evidence-document-none" datatype="html">
         <source>Aucun</source>
         <target state="translated">なし</target>
-      </trans-unit>
-      <trans-unit id="standards.detail.suggestions-proposed" datatype="html">
-        <source>Ce document pourrait couvrir d'autres normes : <x id="count"/> suggestion(s) à valider</source>
-        <target state="translated">この文書は他の規格も満たす可能性があります：承認待ちの提案 <x id="count"/> 件</target>
-      </trans-unit>
-      <trans-unit id="standards.detail.suggestions-open" datatype="html">
-        <source>Voir</source>
-        <target state="translated">表示</target>
-      </trans-unit>
-      <trans-unit id="standards.detail.suggestions-failed" datatype="html">
-        <source>La recherche de clauses équivalentes n'a pas abouti</source>
-        <target state="translated">同等条項の検索は完了しませんでした</target>
       </trans-unit>
       <trans-unit id="status.abandoned" datatype="html">
         <source>Abandonné</source>

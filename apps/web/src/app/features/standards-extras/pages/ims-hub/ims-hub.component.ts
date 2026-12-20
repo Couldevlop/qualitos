@@ -52,6 +52,13 @@ export interface HubTile {
  *
  * Le tenant vient du JWT côté serveur : aucun identifiant de tenant ne circule ici.
  */
+/**
+ * Les types de ressource que le journal ancré du hub IMS ne montre pas : les dossiers
+ * CAPA et leurs preuves, les résolutions DMAIC. Ils ont leur propre écran, et leur
+ * volume masquait les événements du système de management.
+ */
+export const ANCHORED_JOURNAL_EXCLUDED: readonly string[] = ['capa_case', 'capa_evidence', 'dmaic-resolution'];
+
 @Component({
   selector: 'qos-ims-hub',
   templateUrl: './ims-hub.component.html',
@@ -368,7 +375,7 @@ export class ImsHubComponent implements OnInit {
 
   loadEvents(): void {
     this.eventsLoadingState$.next(true);
-    this.svc.recentAuditEvents(20)
+    this.svc.recentAuditEvents(20, ANCHORED_JOURNAL_EXCLUDED)
       .pipe(finalize(() => this.eventsLoadingState$.next(false)))
       .subscribe({
         next: list => (this.events = list),
