@@ -13,6 +13,7 @@ import smtplib
 import ssl
 from dataclasses import dataclass
 from email.message import EmailMessage
+from email.utils import formatdate, make_msgid
 from typing import Protocol
 
 class Courrier(Protocol):
@@ -110,8 +111,18 @@ def compose(demande: Courrier, reglages: ReglagesSmtp) -> EmailMessage:
     message["From"] = reglages.expediteur
     message["To"] = reglages.destinataire
     message["Reply-To"] = f"{demande.nom} <{demande.courriel}>"
+    # La date et l'identifiant ne sont pas ajoutés par smtplib. Un message qui
+    # n'en a pas est fortement pénalisé par les filtres de la boîte de réception.
+    # L'identifiant porte le domaine de l'expéditeur, jamais le nom de la machine.
+    message["Date"] = formatdate(localtime=False, usegmt=True)
+    message["Message-ID"] = make_msgid(domain=_domaine(reglages.expediteur))
     message.set_content(demande.corps())
     return message
+
+
+def _domaine(adresse: str) -> str:
+    """Le domaine d'une adresse ; sans « @ », l'adresse entière."""
+    return adresse.rsplit("@", 1)[-1].strip().strip(">")
 
 
 class ExpediteurSmtp:

@@ -42,6 +42,31 @@ def test_le_sujet_est_porte():
     assert compose(demande(), REGLAGES)["Subject"].startswith("Demande de démonstration")
 
 
+def test_le_message_porte_une_date():
+    """smtplib n'en ajoute pas, et les filtres pénalisent son absence."""
+    from email.utils import parsedate_to_datetime
+
+    message = compose(demande(), REGLAGES)
+    assert parsedate_to_datetime(message["Date"]).tzinfo is not None
+
+
+def test_l_identifiant_du_message_porte_le_domaine_de_l_expediteur():
+    message = compose(demande(), REGLAGES)
+    identifiant = message["Message-ID"]
+    assert identifiant.startswith("<") and identifiant.endswith("@qualitos.fr>")
+
+
+def test_chaque_message_a_son_propre_identifiant():
+    assert compose(demande(), REGLAGES)["Message-ID"] != compose(demande(), REGLAGES)["Message-ID"]
+
+
+def test_le_domaine_d_une_adresse_entre_chevrons_est_lu():
+    from app.courriel import _domaine
+
+    assert _domaine("QualitOS <contact@qualitos.fr>") == "qualitos.fr"
+    assert _domaine("qualitos.fr") == "qualitos.fr"
+
+
 def test_une_configuration_incomplete_refuse_de_demarrer(monkeypatch):
     for nom in ("SMTP_HOTE", "SMTP_UTILISATEUR", "SMTP_MOT_DE_PASSE", "SMTP_EXPEDITEUR"):
         monkeypatch.delenv(nom, raising=False)
