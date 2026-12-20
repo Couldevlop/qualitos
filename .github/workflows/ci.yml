@@ -548,7 +548,7 @@ jobs:
         run: |
           docker run --rm --user root --entrypoint /bin/sh \
             -v "$PWD/apps/ai-service:/src:ro" \
-            cgr.dev/chainguard/python:latest-dev@sha256:79cf63d11b9c9b0858e6b73eeff5a80d258ee590b99407cb4dd4690a90b257fc -c '
+            cgr.dev/chainguard/python:latest-dev@sha256:c0762e152bcd40a4e5320124fc00634cbaf170f9a76b52bde279801f0aad77cd -c '
               set -eu
               python -V
               mkdir -p /w && cd /w && cp -r /src/. . && rm -rf .venv .pytest_cache
@@ -636,7 +636,7 @@ jobs:
       # l'interpréteur testé est celui qui sera livré.
       - name: Tests (dans l'image de base du runtime)
         run: |
-          docker run --rm --user root --entrypoint /bin/sh --network host             -e SITE_PG_TEST_HOTE=127.0.0.1 -e SITE_PG_TEST_PORT=5432             -v "$PWD/apps/site-contact:/src:ro"             cgr.dev/chainguard/python:latest-dev@sha256:79cf63d11b9c9b0858e6b73eeff5a80d258ee590b99407cb4dd4690a90b257fc -c '
+          docker run --rm --user root --entrypoint /bin/sh --network host             -e SITE_PG_TEST_HOTE=127.0.0.1 -e SITE_PG_TEST_PORT=5432             -v "$PWD/apps/site-contact:/src:ro"             cgr.dev/chainguard/python:latest-dev@sha256:c0762e152bcd40a4e5320124fc00634cbaf170f9a76b52bde279801f0aad77cd -c '
               set -eu
               python -V
               mkdir -p /w && cd /w && cp -r /src/. . && rm -rf .pytest_cache

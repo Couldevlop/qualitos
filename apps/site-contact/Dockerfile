@@ -40,7 +40,7 @@
 # ENSEMBLE, comme l'exige la ligne ci-dessus.
 
 # -------- étage de construction --------
-FROM cgr.dev/chainguard/python:latest-dev@sha256:79cf63d11b9c9b0858e6b73eeff5a80d258ee590b99407cb4dd4690a90b257fc AS builder
+FROM cgr.dev/chainguard/python:latest-dev@sha256:c0762e152bcd40a4e5320124fc00634cbaf170f9a76b52bde279801f0aad77cd AS builder
 # Les images Chainguard démarrent en nonroot ; cet étage doit écrire dans /deps.
 # Cela ne concerne QUE le builder — l'étage d'exécution ci-dessous garde son
 # utilisateur nonroot.
@@ -56,7 +56,7 @@ RUN python -m pip install --no-cache-dir --upgrade pip \
       -r requirements.txt
 
 # -------- étage d'exécution (sans pip, sans shell, nonroot) --------
-FROM cgr.dev/chainguard/python:latest@sha256:54479ac01996bc9a46d6766cbc7986d7f33f53cd57b1d50fba7b288ee7f06a2d
+FROM cgr.dev/chainguard/python:latest@sha256:1dca1874f8172e0dcd241189a0677e59295b9615983dd29eed68a012d33d3613
 WORKDIR /app
 
 COPY --from=builder /deps /deps
