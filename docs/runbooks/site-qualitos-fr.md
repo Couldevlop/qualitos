@@ -442,4 +442,6 @@ curl -sI https://qualitos.fr/script.js | head -1
 | Connexion « Trop de tentatives » | verrou de 15 minutes après 5 échecs (1 heure après 20 pour le compte) |
 | Code refusé alors qu'il est juste | heure du téléphone décalée de plus de 30 s, ou code déjà utilisé : attendre le suivant |
 | Aucune visite dans Umami | ConfigMap `site-audience` absente, ou identifiant différent de celui du site déclaré |
+| Une demande marquée **« En échec »** dans la colonne « Courriel d'alerte » | le relais SMTP a refusé l'alerte : la demande est en base mais l'équipe n'a reçu aucun courriel. La raison affichée est le nom de l'erreur et, s'il y en a un, le code SMTP (`SMTPAuthenticationError (535)` : identifiants du secret SMTP). Traiter la demande depuis sa fiche |
+| « Courriel d'alerte : Inconnue » | demande reçue avant que l'issue de l'envoi ne soit enregistrée, ou base tombée entre l'enregistrement et la note de l'issue (le journal du pod le dit) : vérifier la boîte `contact@qualitos.fr` |
 
