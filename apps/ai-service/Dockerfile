@@ -41,7 +41,7 @@
 # Relevees en meme temps que apps/site-contact, qui partage cet interpreteur.
 # ai-vision-5s et l'inférence edge restent en 3.14 : onnxruntime n'a pas de roue
 # 3.15. Elles ne sont ni scannées ni livrées par la CD.
-FROM cgr.dev/chainguard/python:latest-dev@sha256:79cf63d11b9c9b0858e6b73eeff5a80d258ee590b99407cb4dd4690a90b257fc AS builder
+FROM cgr.dev/chainguard/python:latest-dev@sha256:c0762e152bcd40a4e5320124fc00634cbaf170f9a76b52bde279801f0aad77cd AS builder
 # Les images Chainguard démarrent en nonroot ; l'étage de construction a besoin
 # d'écrire dans /deps. Cela ne concerne QUE le builder — le runtime plus bas
 # conserve l'utilisateur nonroot par défaut.
@@ -85,7 +85,7 @@ RUN python -m pip install --no-cache-dir --upgrade pip \
     "psycopg[binary]>=3.2"
 
 # -------- runtime stage (Chainguard — surface minimale, nonroot, sans shell) ----
-FROM cgr.dev/chainguard/python:latest@sha256:54479ac01996bc9a46d6766cbc7986d7f33f53cd57b1d50fba7b288ee7f06a2d
+FROM cgr.dev/chainguard/python:latest@sha256:1dca1874f8172e0dcd241189a0677e59295b9615983dd29eed68a012d33d3613
 WORKDIR /app
 
 # site-packages tiers + code applicatif.
