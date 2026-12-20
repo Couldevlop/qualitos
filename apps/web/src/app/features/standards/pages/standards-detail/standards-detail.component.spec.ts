@@ -562,6 +562,75 @@ describe('StandardsDetailComponent', () => {
       expect(suggestions.refuse).toHaveBeenCalledWith('sg1', 'OUT_OF_SCOPE');
     });
 
+    it('une lecture en échec ne casse pas l\'onglet : politique, analyses en cours, suggestions, relecture', fakeAsync(() => {
+      spyOn(console, 'warn');
+      documents.uploadPolicy.and.returnValue(throwError(() => ({ status: 503 })));
+      suggestions.runningAnalyses.and.returnValue(throwError(() => ({ status: 503 })));
+      suggestions.forAdoption.and.returnValue(throwError(() => ({ status: 503 })));
+      fixture.detectChanges();
+      expect(component.uploadAccept).toBe('');
+      expect(component.pendingSuggestions).toEqual([]);
+      expect(component.selectedSuggestion).toBeNull();
+
+      svc.linkEvidence.and.returnValue(of(linked()));
+      suggestions.analyze.and.returnValue(of(analysis()));
+      suggestions.analysis.and.returnValue(throwError(() => ({ status: 502 })));
+      component.linkDocumentId = 'doc1';
+      link();
+      tick(5000);
+      expect(component.runningCount).toBe(1);
+      expect(console.warn).toHaveBeenCalledWith('[standards-detail] analysis poll failed', 502);
+
+      component.analysisNotes = [];
+      tick(5000);
+      const calls = suggestions.analysis.calls.count();
+      tick(10000);
+      expect(suggestions.analysis.calls.count()).toBe(calls);
+      discardPeriodicTasks();
+    }));
+
+    it('une analyse retrouvée après rechargement garde la sélection et relit sans exigence connue', fakeAsync(() => {
+      suggestions.runningAnalyses.and.returnValue(of([analysis()]));
+      suggestions.analysis.and.returnValue(of(analysis({ status: 'DONE', outcome: 'PROPOSED', proposed: 2, finishedAt: 'x' })));
+      suggestions.forAdoption.and.returnValue(of({ pending: [pending(), pending({ id: 'sg2' })], compliance: null }));
+      fixture.detectChanges();
+      component.selectSuggestion(component.pendingSuggestions[1]);
+      component.analysisNotes = component.analysisNotes.map(n => ({ ...n, analysisId: 'autre' }));
+      tick(5000);
+      expect(suggestions.analysis).toHaveBeenCalledWith('autre');
+      expect(suggestions.forAdoption).toHaveBeenCalledTimes(2);
+      expect(component.selectedSuggestion!.id).toBe('sg2');
+      discardPeriodicTasks();
+    }));
+
+    it('deux analyses en cours partagent une seule relecture ; un résultat immédiat recharge les suggestions', fakeAsync(() => {
+      svc.linkEvidence.and.returnValue(of(linked()));
+      suggestions.analyze.and.returnValues(of(analysis({ id: 'a1' })), of(analysis({ id: 'a2' })),
+        of(analysis({ id: 'a3', status: 'DONE', outcome: 'PROPOSED', proposed: 1, finishedAt: 'x' })));
+      suggestions.analysis.and.callFake(id => of(analysis({ id })));
+      fixture.detectChanges();
+      for (let i = 0; i < 3; i++) {
+        component.linkDocumentId = 'doc1';
+        link();
+      }
+      expect(component.runningCount).toBe(2);
+      expect(suggestions.forAdoption).toHaveBeenCalledTimes(2);
+
+      tick(5000);
+      expect(suggestions.analysis).toHaveBeenCalledTimes(2);
+      discardPeriodicTasks();
+    }));
+
+    it('ne décide rien sans suggestion choisie ni pendant une décision', () => {
+      fixture.detectChanges();
+      component.acceptSuggestion();
+      expect(suggestions.accept).not.toHaveBeenCalled();
+      component.selectSuggestion(pending());
+      component.deciding = true;
+      component.acceptSuggestion();
+      expect(suggestions.accept).not.toHaveBeenCalled();
+    });
+
     it('rapporte le refus du serveur sur une décision', () => {
       suggestions.forAdoption.and.returnValue(of({ pending: [pending()], compliance: null }));
       fixture.detectChanges();

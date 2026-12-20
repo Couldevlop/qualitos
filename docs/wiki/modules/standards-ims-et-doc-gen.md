@@ -78,8 +78,7 @@ n'a pas été réécrit après coup. Aucune donnée personnelle n'est ancrée �
 empreintes.
 
 Le panneau **Journal d'audit ancré** liste les vingt derniers événements du journal avec leur
-état d'ancrage, **hors dossiers CAPA et résolutions DMAIC** : ceux-ci ont leur propre écran, et
-leur nombre masquait les événements du système de management. Les rapports 8D y restent.
+état d'ancrage, **hors dossiers CAPA et résolutions DMAIC**. Les rapports 8D y restent.
 
 ---
 

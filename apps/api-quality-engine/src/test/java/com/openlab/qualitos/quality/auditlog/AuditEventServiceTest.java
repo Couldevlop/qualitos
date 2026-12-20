@@ -218,6 +218,19 @@ class AuditEventServiceTest {
     }
 
     @Test
+    void list_exclusion_ignore_les_entrees_nulles_et_les_filtres_incomplets() {
+        when(eventRepo.findByTenantIdAndResourceTypeNotInOrderBySequenceNoDesc(
+                eq(TENANT), eq(java.util.Set.of("capa_case")), any()))
+                .thenReturn(new PageImpl<>(List.of(event(4L))));
+        List<String> ex = java.util.Arrays.asList(null, "capa_case");
+        Instant from = Instant.parse("2026-05-01T00:00:00Z");
+        assertThat(service.list(null, "capa", null, null, null, null, ex, PageRequest.of(0, 20))
+                .getTotalElements()).isOne();
+        assertThat(service.list(null, null, null, null, from, null, ex, PageRequest.of(0, 20))
+                .getTotalElements()).isOne();
+    }
+
+    @Test
     void list_exclusion_combinee_a_un_autre_filtre_est_refusee() {
         Instant from = Instant.parse("2026-05-01T00:00:00Z");
         Instant to = Instant.parse("2026-05-31T23:59:59Z");
