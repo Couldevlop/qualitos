@@ -1,9 +1,13 @@
 package com.openlab.qualitos.quality.standards.suggestion.infrastructure;
 
+import com.openlab.qualitos.quality.standards.suggestion.domain.AnalysisFailure;
+import com.openlab.qualitos.quality.standards.suggestion.domain.AnalysisOutcome;
+import com.openlab.qualitos.quality.standards.suggestion.domain.AnalysisStatus;
 import com.openlab.qualitos.quality.standards.suggestion.domain.Assessment;
 import com.openlab.qualitos.quality.standards.suggestion.domain.CatalogueLinkType;
 import com.openlab.qualitos.quality.standards.suggestion.domain.ClauseKey;
 import com.openlab.qualitos.quality.standards.suggestion.domain.DocumentRef;
+import com.openlab.qualitos.quality.standards.suggestion.domain.EvidenceAnalysis;
 import com.openlab.qualitos.quality.standards.suggestion.domain.EvidenceSuggestion;
 import com.openlab.qualitos.quality.standards.suggestion.domain.RefusalReason;
 import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionOrigin;
@@ -35,6 +39,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Le registre des suggestions sur un VRAI PostgreSQL, schéma posé par Flyway (V199).
+ *
+ * Les analyses en arrière-plan (V202) passent par le même serveur.
  *
  * <p>Le profil {@code test} bâtit H2 depuis les entités : la migration n'y tourne
  * pas, et ses contrôles ({@code CHECK}, unicité) ne s'y appliquent pas. Ici,
@@ -75,6 +81,7 @@ class EvidenceSuggestionsOnPostgresTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired UnproposedAnalysisRepositoryAdapter unproposed;
     @Autowired PlatformTransactionManager transactions;
+    @Autowired EvidenceAnalysisRepositoryAdapter analyses;
 
     static final Instant NOW = Instant.parse("2026-12-18T09:00:00Z");
 
@@ -220,5 +227,100 @@ class EvidenceSuggestionsOnPostgresTest {
         Integer count = jdbc.queryForObject("SELECT count(*) FROM information_schema.columns "
                 + "WHERE table_name = 'standard_evidence_suggestions' AND column_name = 'tenant_id'", Integer.class);
         assertThat(count).isEqualTo(1);
+    }
+
+    // ------------------------------------------------------------------ analyses en arrière-plan (V202)
+
+    static EvidenceAnalysis analysis(UUID tenant, UUID adoption, UUID evidence, Instant at) {
+        return EvidenceAnalysis.start(UUID.randomUUID(), tenant, adoption, evidence, UUID.randomUUID(), at);
+    }
+
+    @Test
+    void une_analyse_s_ecrit_en_cours_puis_se_relit_aboutie() {
+        UUID tenant = UUID.randomUUID();
+        UUID evidence = UUID.randomUUID();
+        EvidenceAnalysis a = analyses.save(analysis(tenant, UUID.randomUUID(), evidence, NOW));
+        assertThat(analyses.findRunning(tenant, evidence)).map(EvidenceAnalysis::getId).contains(a.getId());
+
+        a.complete(AnalysisOutcome.PROPOSED, 2, 1, NOW.plusSeconds(182));
+        analyses.save(a);
+
+        EvidenceAnalysis read = analyses.findById(tenant, a.getId()).orElseThrow();
+        assertThat(read.getStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(read.getOutcome()).isEqualTo(AnalysisOutcome.PROPOSED);
+        assertThat(read.getProposed()).isEqualTo(2);
+        assertThat(read.getTooWeak()).isEqualTo(1);
+        assertThat(read.getFinishedAt()).isEqualTo(NOW.plusSeconds(182));
+        assertThat(analyses.findRunning(tenant, evidence)).isEmpty();
+        assertThat(analyses.findById(UUID.randomUUID(), a.getId())).isEmpty();
+    }
+
+    @Test
+    void chaque_echec_passe_les_controles_du_schema() {
+        UUID tenant = UUID.randomUUID();
+        for (AnalysisFailure why : AnalysisFailure.values()) {
+            EvidenceAnalysis a = analyses.save(analysis(tenant, UUID.randomUUID(), UUID.randomUUID(), NOW));
+            a.fail(why, NOW.plusSeconds(1));
+            analyses.save(a);
+            assertThat(analyses.findById(tenant, a.getId()).orElseThrow().getFailure()).isEqualTo(why);
+        }
+        for (AnalysisOutcome outcome : AnalysisOutcome.values()) {
+            EvidenceAnalysis a = analyses.save(analysis(tenant, UUID.randomUUID(), UUID.randomUUID(), NOW));
+            a.complete(outcome, 0, 0, NOW.plusSeconds(1));
+            analyses.save(a);
+            assertThat(analyses.findById(tenant, a.getId()).orElseThrow().getOutcome()).isEqualTo(outcome);
+        }
+    }
+
+    @Test
+    void une_seule_analyse_en_cours_par_preuve_meme_sous_deux_demandes() {
+        UUID tenant = UUID.randomUUID();
+        UUID evidence = UUID.randomUUID();
+        EvidenceAnalysis first = analyses.save(analysis(tenant, UUID.randomUUID(), evidence, NOW));
+        assertThatThrownBy(() -> analyses.save(analysis(tenant, UUID.randomUUID(), evidence, NOW)))
+                .isInstanceOf(DataIntegrityViolationException.class);
+
+        // Close, elle laisse partir la suivante.
+        first.fail(AnalysisFailure.EXPIRED, NOW.plusSeconds(901));
+        analyses.save(first);
+        assertThat(analyses.save(analysis(tenant, UUID.randomUUID(), evidence, NOW.plusSeconds(902))).isRunning())
+                .isTrue();
+    }
+
+    @Test
+    void les_analyses_en_cours_d_une_adoption_se_relisent_la_plus_recente_d_abord() {
+        UUID tenant = UUID.randomUUID();
+        UUID adoption = UUID.randomUUID();
+        EvidenceAnalysis older = analyses.save(analysis(tenant, adoption, UUID.randomUUID(), NOW));
+        EvidenceAnalysis newer = analyses.save(analysis(tenant, adoption, UUID.randomUUID(), NOW.plusSeconds(5)));
+        EvidenceAnalysis done = analyses.save(analysis(tenant, adoption, UUID.randomUUID(), NOW));
+        done.complete(AnalysisOutcome.NO_CANDIDATE, 0, 0, NOW);
+        analyses.save(done);
+        analyses.save(analysis(UUID.randomUUID(), adoption, UUID.randomUUID(), NOW));
+
+        assertThat(analyses.findRunningByAdoption(tenant, adoption)).extracting(EvidenceAnalysis::getId)
+                .containsExactly(newer.getId(), older.getId());
+    }
+
+    @Test
+    void un_etat_incoherent_est_refuse_par_la_base() {
+        UUID tenant = UUID.randomUUID();
+        EvidenceAnalysis a = analyses.save(analysis(tenant, UUID.randomUUID(), UUID.randomUUID(), NOW));
+        assertThatThrownBy(() -> jdbc.update(
+                "UPDATE standard_evidence_analyses SET status = 'DONE', finished_at = now() WHERE id = ?", a.getId()))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update(
+                "UPDATE standard_evidence_analyses SET status = 'FAILED', failure = 'ERROR' WHERE id = ?", a.getId()))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void une_analyse_d_un_autre_client_ne_s_ecrase_pas() {
+        UUID tenant = UUID.randomUUID();
+        EvidenceAnalysis a = analyses.save(analysis(tenant, UUID.randomUUID(), UUID.randomUUID(), NOW));
+        EvidenceAnalysis forged = EvidenceAnalysis.rehydrate(a.getId(), UUID.randomUUID(), a.getAdoptionId(),
+                a.getEvidenceId(), a.getRequestedBy(), a.getStartedAt(), AnalysisStatus.RUNNING, null, 0, 0, null,
+                null);
+        assertThatThrownBy(() -> analyses.save(forged)).isInstanceOf(IllegalStateException.class);
     }
 }

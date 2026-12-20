@@ -135,6 +135,27 @@ public final class SuggestionPorts {
         int attach(UUID adoptionId, String clauseCode, UUID documentId, String note, UUID actorId);
     }
 
+    /**
+     * Le fil de fond des analyses. La demande rend la main tout de suite ; l'analyse
+     * (lecture du document, appel de l'IA, enregistrement) s'exécute ici, bornée pour
+     * tous et par client. Le fil de fond n'hérite d'aucun contexte : la réalisation pose
+     * le client et l'acteur de la demande pour la durée du travail, puis les retire.
+     */
+    public interface AnalysisExecutor {
+
+        /** La réponse du fil de fond à une demande. */
+        enum Admission {
+            /** Le travail est confié. */
+            ACCEPTED,
+            /** Le client occupe déjà toutes ses places : rien n'est lancé. */
+            TENANT_BUSY,
+            /** Toutes les places sont prises : rien n'est lancé. */
+            FULL
+        }
+
+        Admission submit(UUID tenantId, UUID analysisId, Runnable work);
+    }
+
     /** Le journal d'audit : qui, quand, motif, version du document. */
     public interface AuditTrail {
         void recordDecision(EvidenceSuggestion decided, int evidenceCreated);

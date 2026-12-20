@@ -1,6 +1,6 @@
 package com.openlab.qualitos.quality.standards.suggestion.application;
 
-import com.openlab.qualitos.quality.standards.suggestion.application.SuggestionDto.AnalysisOutcome;
+import com.openlab.qualitos.quality.standards.suggestion.domain.AnalysisOutcome;
 import com.openlab.qualitos.quality.standards.suggestion.application.SuggestionPorts.DocumentContentReader.DocumentContent;
 import com.openlab.qualitos.quality.standards.suggestion.application.SuggestionPorts.EvidenceAssessor;
 import com.openlab.qualitos.quality.standards.suggestion.application.SuggestionPorts.EvidenceAssessor.Outcome;
@@ -358,6 +358,64 @@ class EvidenceSuggestionServiceTest {
     @Test
     void un_perimetre_sans_exigence_n_affiche_pas_de_taux() {
         assertThat(service.overview("iso-27001").compliance()).isEqualTo(new SuggestionDto.Compliance(null, 0));
+    }
+
+    @Test
+    void l_espace_d_une_norme_montre_les_suggestions_nees_de_ses_preuves() {
+        answers.add(answer("C1", SuggestionVerdict.PARTIAL, "Nous nous engageons à améliorer en continu",
+                "Prévention des pollutions"));
+        answers.add(answer("C2", SuggestionVerdict.FITS, "travailleurs sont protégées sur chaque site"));
+        service.analyze(QMS, EVIDENCE);
+
+        SuggestionDto.AdoptionSuggestions qms = service.forAdoption(QMS);
+        assertThat(qms.pending()).extracting(SuggestionDto.SuggestionView::targetStandardCode)
+                .containsExactlyInAnyOrder("iso-14001", "iso-45001");
+        // Aucune suggestion ne vise l'ISO 9001 : rien d'autre que le prouvé.
+        assertThat(qms.compliance()).isEqualTo(new SuggestionDto.AdoptionCompliance(QMS, "iso-9001", 40, 0, 0));
+
+        // L'ISO 14001 ne porte aucune preuve d'origine ici, mais une suggestion la vise.
+        SuggestionDto.AdoptionSuggestions ems = service.forAdoption(EMS);
+        assertThat(ems.pending()).isEmpty();
+        assertThat(ems.compliance()).isEqualTo(new SuggestionDto.AdoptionCompliance(EMS, "iso-14001", 40, 20, 1));
+    }
+
+    @Test
+    void une_suggestion_en_attente_ne_compte_jamais_dans_le_prouve() {
+        answers.add(answer("C1", SuggestionVerdict.FITS, "Nous nous engageons à améliorer en continu"));
+        answers.add(answer("C2", SuggestionVerdict.FITS, "travailleurs sont protégées sur chaque site"));
+        int provenBefore = service.forAdoption(EMS).compliance().provenPercent();
+        service.analyze(QMS, EVIDENCE);
+
+        SuggestionDto.AdoptionCompliance ems = service.forAdoption(EMS).compliance();
+        assertThat(ems.provenPercent()).isEqualTo(provenBefore);
+        assertThat(ems.pendingPoints()).isEqualTo(20);
+
+        service.refuse(repository.byTarget(E52).getId(), RefusalReason.OUT_OF_SCOPE);
+        assertThat(service.forAdoption(EMS).compliance())
+                .isEqualTo(new SuggestionDto.AdoptionCompliance(EMS, "iso-14001", 40, 0, 0));
+    }
+
+    @Test
+    void une_adoption_retiree_n_a_plus_de_conformite_a_montrer() {
+        assertThat(service.forAdoption(UUID.randomUUID()))
+                .isEqualTo(new SuggestionDto.AdoptionSuggestions(List.of(), null));
+    }
+
+    @Test
+    void la_conformite_se_lit_norme_par_norme_pour_la_matrice() {
+        answers.add(answer("C1", SuggestionVerdict.PARTIAL, "Nous nous engageons à améliorer en continu",
+                "Prévention des pollutions"));
+        answers.add(answer("C2", SuggestionVerdict.FITS, "travailleurs sont protégées sur chaque site"));
+        service.analyze(QMS, EVIDENCE);
+
+        List<SuggestionDto.AdoptionCompliance> all = service.complianceByAdoption();
+        assertThat(all).hasSize(4);
+        assertThat(all.get(0)).isEqualTo(new SuggestionDto.AdoptionCompliance(QMS, "iso-9001", 40, 0, 0));
+        assertThat(all.get(1)).isEqualTo(new SuggestionDto.AdoptionCompliance(EMS, "iso-14001", 40, 20, 1));
+        assertThat(all.get(2)).isEqualTo(new SuggestionDto.AdoptionCompliance(OHS, "iso-45001", 40, 30, 1));
+        // Une norme sans exigence n'affiche pas de taux.
+        assertThat(all.get(3).provenPercent()).isNull();
+        assertThat(all.get(3).pendingPoints()).isZero();
     }
 
     // ------------------------------------------------------------------ décisions
