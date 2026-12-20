@@ -38,6 +38,26 @@ def test_query_is_deterministic_and_deduplicates_referentials():
     assert c.query() == _crit(referentiels=("ISO_9001", "QUALIOPI")).query()
 
 
+def test_short_query_is_the_first_referential_label_only():
+    assert _crit().short_query() == "ISO 9001"
+    assert _crit(referentiels=("IATF_16949", "ISO_9001")).short_query() == "IATF 16949"
+
+
+@pytest.mark.parametrize("code,expected", [("AS9100", "AS9100"), ("ISO_22000", "ISO 22000")])
+def test_short_query_keeps_the_first_name_of_a_double_label(code, expected):
+    assert _crit(referentiels=(code,)).short_query() == expected
+
+
+def test_short_query_needs_a_referential():
+    assert _crit(referentiels=()).short_query() is None
+
+
+def test_short_query_takes_nothing_from_category_sector_or_type():
+    q = _crit(categorie="MAI", sous_categorie="MAI-1", secteur="AGRO", type="PILOTAGE",
+              referentiels=("ISO_45001",)).short_query()
+    assert q == REFERENTIELS["ISO_45001"]
+
+
 def test_autre_and_tous_secteurs_add_nothing():
     q = _crit(sous_categorie="QUA-AUTRE", secteur="TOUS", referentiels=()).query()
     assert q == "procédure Qualité"

@@ -186,6 +186,23 @@ class ProcedureSearchCriteria:
             parts.append(SECTEURS[self.secteur])
         return " ".join(parts)
 
+    def short_query(self) -> str | None:
+        """Requête courte : le libellé du premier référentiel choisi, ou ``None``.
+
+        Mesuré en préprod sur SearXNG : la requête longue « procédure Maîtrise
+        documentaire Qualité ISO 9001 » ne rend rien, « ISO 9001 » seul rend l'article
+        de Wikipédia ; deux référentiels joints (« ISO 9001 ISO 14001 ») ne rendent
+        rien non plus. Elle ne porte donc qu'un référentiel, pris dans la liste
+        fermée, dans l'ordre de saisie. D'un libellé double, seule la première
+        désignation est gardée : « AS9100 / EN 9100 » a fait répondre le moteur
+        Wikipédia en erreur HTTP à deux reprises, et SearXNG suspend alors ce moteur
+        pour les recherches suivantes ; « AS9100 » et « ISO 22000 » ne l'ont pas fait.
+        Sans référentiel, pas de requête courte.
+        """
+        if not self.referentiels:
+            return None
+        return REFERENTIELS[self.referentiels[0]].split(" / ", 1)[0]
+
 
 @dataclass(frozen=True)
 class RawWebResult:
