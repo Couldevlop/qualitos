@@ -12750,10 +12750,6 @@ Livraison en retard
         <source>Bulletins de paie salariés</source>
         <target state="translated">قسائم رواتب الموظفين</target>
       </trans-unit>
-      <trans-unit id="storyboard.form.period-placeholder" datatype="html">
-        <source>Mai 2026</source>
-        <target state="translated">مايو 2026</target>
-      </trans-unit>
       <trans-unit id="storyboard.form.scope-placeholder" datatype="html">
         <source>Site de Lyon, atelier mécanique</source>
         <target state="translated">موقع ليون، ورشة الميكانيك</target>
@@ -38831,8 +38827,8 @@ Inde (centre de service)</source>
         <target state="translated">الفترة</target>
       </trans-unit>
       <trans-unit id="storyboard.period-hint" datatype="html">
-        <source>Ex. « Mai 2026 », « T1 2026 »</source>
-        <target state="translated">مثل «مايو 2026»، «الربع الأول 2026»</target>
+        <source>Mois de la revue, au format MM/AAAA (ex. « 05/2026 »)</source>
+        <target state="translated">شهر المراجعة بصيغة MM/YYYY (مثل «05/2026»)</target>
       </trans-unit>
       <trans-unit id="storyboard.context-label" datatype="html">
         <source>Contexte (optionnel)</source>
@@ -38947,8 +38943,8 @@ Inde (centre de service)</source>
         <target state="translated">تعذّر الوصول إلى الخادم (engine على 8082؟).</target>
       </trans-unit>
       <trans-unit id="storyboard.err-invalid" datatype="html">
-        <source>Requête invalide (période + au moins un indicateur libellé/valeur).</source>
-        <target state="translated">طلب غير صالح (الفترة + مؤشر واحد على الأقل بتسمية/قيمة).</target>
+        <source>Requête invalide (période au format MM/AAAA + au moins un indicateur libellé/valeur).</source>
+        <target state="translated">طلب غير صالح (الفترة بصيغة MM/YYYY + مؤشر واحد على الأقل بتسمية/قيمة).</target>
       </trans-unit>
       <trans-unit id="storyboard.err-too-large" datatype="html">
         <source>Trop d'indicateurs (garde-fou IA).</source>
@@ -38969,6 +38965,54 @@ Inde (centre de service)</source>
       <trans-unit id="storyboard.err-generic" datatype="html">
         <source>Échec de la génération (HTTP <x id="status"/>).</source>
         <target state="translated">فشل الإنشاء (HTTP <x id="status"/>).</target>
+      </trans-unit>
+      <trans-unit id="storyboard.kpi-label" datatype="html">
+        <source>Indicateurs KPI du client</source>
+        <target state="translated">مؤشرات الأداء الخاصة بالمؤسسة</target>
+      </trans-unit>
+      <trans-unit id="storyboard.kpi-hint" datatype="html">
+        <source>Une ligne par KPI, préremplie avec sa mesure du mois choisi. Les lignes restent modifiables.</source>
+        <target state="translated">سطر لكل مؤشر، مُعبّأ مسبقًا بقياسه للشهر المختار. تبقى الأسطر قابلة للتعديل.</target>
+      </trans-unit>
+      <trans-unit id="storyboard.kpi-none" datatype="html">
+        <source>Aucun KPI actif : saisissez les indicateurs à la main.</source>
+        <target state="translated">لا يوجد مؤشر أداء نشط: أدخل المؤشرات يدويًا.</target>
+      </trans-unit>
+      <trans-unit id="storyboard.kpi-load-error" datatype="html">
+        <source>Liste des KPI indisponible : saisissez les indicateurs à la main.</source>
+        <target state="translated">قائمة مؤشرات الأداء غير متاحة: أدخل المؤشرات يدويًا.</target>
+      </trans-unit>
+      <trans-unit id="storyboard.prefilling" datatype="html">
+        <source>Préremplissage depuis les KPI…</source>
+        <target state="translated">جارٍ التعبئة المسبقة من مؤشرات الأداء…</target>
+      </trans-unit>
+      <trans-unit id="storyboard.unmeasured-one" datatype="html">
+        <source>Un KPI n'a aucune mesure ce mois-là : saisissez sa valeur ou retirez sa ligne.</source>
+        <target state="translated">أحد المؤشرات بلا قياس في ذلك الشهر: أدخل قيمته أو احذف سطره.</target>
+      </trans-unit>
+      <trans-unit id="storyboard.unmeasured-many" datatype="html">
+        <source><x id="INTERPOLATION"/> KPI n'ont aucune mesure ce mois-là : saisissez leur valeur ou retirez leur ligne.</source>
+        <target state="translated"><x id="INTERPOLATION"/> مؤشرات بلا قياس في ذلك الشهر: أدخل قيمها أو احذف أسطرها.</target>
+      </trans-unit>
+      <trans-unit id="storyboard.row-no-measure" datatype="html">
+        <source>Aucune mesure ce mois-là</source>
+        <target state="translated">لا قياس في ذلك الشهر</target>
+      </trans-unit>
+      <trans-unit id="storyboard.row-average" datatype="html">
+        <source>Moyenne de <x id="INTERPOLATION"/> relevés</source>
+        <target state="translated">متوسط <x id="INTERPOLATION"/> قراءات</target>
+      </trans-unit>
+      <trans-unit id="storyboard.err-prefill" datatype="html">
+        <source>Préremplissage impossible (HTTP <x id="status"/>). Les lignes restent modifiables à la main.</source>
+        <target state="translated">تعذّرت التعبئة المسبقة (HTTP <x id="status"/>). تبقى الأسطر قابلة للتعديل يدويًا.</target>
+      </trans-unit>
+      <trans-unit id="storyboard.err-rejected" datatype="html">
+        <source>La passerelle IA a refusé la demande (texte trop long ou contenu refusé). Raccourcissez le contexte ou les libellés, puis relancez.</source>
+        <target state="translated">رفضت بوابة الذكاء الاصطناعي الطلب (نص طويل جدًا أو محتوى مرفوض). اختصر السياق أو التسميات ثم أعد المحاولة.</target>
+      </trans-unit>
+      <trans-unit id="storyboard.err-timeout" datatype="html">
+        <source>Génération trop longue : le modèle n'a pas répondu à temps. Réessayez, ou réduisez le nombre d'indicateurs.</source>
+        <target state="translated">استغرق الإنشاء وقتًا طويلًا: لم يستجب النموذج في الوقت المحدد. أعد المحاولة أو قلّل عدد المؤشرات.</target>
       </trans-unit>
       <trans-unit id="nav.nc-fournisseurs" datatype="html">
         <source>NC fournisseurs</source>

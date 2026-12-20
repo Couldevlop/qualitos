@@ -18,7 +18,6 @@ TRANSLATIONS = {
     'iot.threshold.metric-placeholder': ('Ex. : temperature', 'E.g.: temperature', 'Ej.: temperatura', 'مثال: temperature', '例：temperature', '例如：temperature'),
     'ishikawa.cause.weight-placeholder': ('Ex. : 0.85', 'E.g.: 0.85', 'Ej.: 0,85', 'مثال: 0.85', '例：0.85', '例如：0.85'),
     'retention.rule.label-placeholder': ('Bulletins de paie salariés', 'Employee payslips', 'Nóminas de los empleados', 'قسائم رواتب الموظفين', '従業員の給与明細', '员工工资单'),
-    'storyboard.form.period-placeholder': ('Mai 2026', 'May 2026', 'Mayo de 2026', 'مايو 2026', '2026年5月', '2026年5月'),
     'storyboard.form.scope-placeholder': ('Site de Lyon, atelier mécanique', 'Lyon site, machining workshop', 'Sede de Lyon, taller mecánico', 'موقع ليون، ورشة الميكانيك', 'リヨン工場、機械加工作業場', '里昂工厂，机加工车间'),
     'suppliers.cert.standard-placeholder': ('Ex. : iso-9001, iatf-16949, as9100', 'E.g.: iso-9001, iatf-16949, as9100', 'Ej.: iso-9001, iatf-16949, as9100', 'مثال: iso-9001, iatf-16949, as9100', '例：iso-9001, iatf-16949, as9100', '例如：iso-9001, iatf-16949, as9100'),
     'training.path-dialog.code-placeholder': ('Ex. : yellow-belt-quality', 'E.g.: yellow-belt-quality', 'Ej.: yellow-belt-quality', 'مثال: yellow-belt-quality', '例：yellow-belt-quality', '例如：yellow-belt-quality'),

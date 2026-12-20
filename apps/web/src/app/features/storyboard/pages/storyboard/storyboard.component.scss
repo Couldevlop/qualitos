@@ -23,6 +23,30 @@
   }
 }
 
+.kpi-select {
+  width: 100%;
+  margin-top: 12px;
+
+  .kpi-unit {
+    color: var(--qos-fg-secondary, #475569);
+  }
+}
+
+.note {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: var(--qos-fg-secondary, #475569);
+}
+
+.warn {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--qos-warn-bg-soft);
+  color: var(--qos-warn-fg);
+  font-size: 0.875rem;
+}
+
 .rows-title {
   margin: 8px 0 4px;
   font-size: 0.95rem;
@@ -66,6 +90,10 @@
 
   .rm {
     margin-top: 4px;
+  }
+
+  .row-warn {
+    color: var(--qos-warn-fg);
   }
 }
 

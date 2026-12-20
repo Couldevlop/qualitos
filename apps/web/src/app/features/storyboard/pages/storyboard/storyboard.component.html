@@ -12,8 +12,10 @@
       <div class="opts-row">
         <mat-form-field appearance="outline">
           <mat-label i18n="@@storyboard.period-label">Période</mat-label>
-          <input matInput formControlName="period" placeholder="Mai 2026" i18n-placeholder="@@storyboard.form.period-placeholder">
-          <mat-hint i18n="@@storyboard.period-hint">Ex. « Mai 2026 », « T1 2026 »</mat-hint>
+          <mat-select formControlName="period" data-test="period">
+            <mat-option *ngFor="let m of months" [value]="m">{{ m }}</mat-option>
+          </mat-select>
+          <mat-hint i18n="@@storyboard.period-hint">Mois de la revue, au format MM/AAAA (ex. « 05/2026 »)</mat-hint>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label i18n="@@storyboard.context-label">Contexte (optionnel)</mat-label>
@@ -21,6 +23,23 @@
           <mat-hint i18n="@@storyboard.context-hint">Ex. « Site de Lyon, atelier mécanique »</mat-hint>
         </mat-form-field>
       </div>
+
+      <mat-form-field appearance="outline" class="kpi-select">
+        <mat-label i18n="@@storyboard.kpi-label">Indicateurs KPI du client</mat-label>
+        <mat-select formControlName="kpiIds" multiple data-test="kpis">
+          <mat-option *ngFor="let k of kpis" [value]="k.id">{{ k.name }}<span class="kpi-unit" *ngIf="k.unit"> ({{ k.unit }})</span></mat-option>
+        </mat-select>
+        <mat-hint *ngIf="!kpisError && (kpisLoading || kpis.length > 0)" i18n="@@storyboard.kpi-hint">Une ligne par KPI, préremplie avec sa mesure du mois choisi. Les lignes restent modifiables.</mat-hint>
+        <mat-hint *ngIf="!kpisLoading && !kpisError && kpis.length === 0" data-test="kpis-empty" i18n="@@storyboard.kpi-none">Aucun KPI actif : saisissez les indicateurs à la main.</mat-hint>
+        <mat-hint *ngIf="kpisError" data-test="kpis-error" i18n="@@storyboard.kpi-load-error">Liste des KPI indisponible : saisissez les indicateurs à la main.</mat-hint>
+      </mat-form-field>
+
+      <p class="note" *ngIf="prefilling" role="status" data-test="prefilling" i18n="@@storyboard.prefilling">Préremplissage depuis les KPI…</p>
+      <p class="error" *ngIf="prefillError" role="alert" data-test="prefill-error">{{ prefillError }}</p>
+      <p class="warn" *ngIf="unmeasuredCount > 0" role="alert" data-test="unmeasured">
+        <ng-container *ngIf="unmeasuredCount === 1; else severalUnmeasured" i18n="@@storyboard.unmeasured-one">Un KPI n'a aucune mesure ce mois-là : saisissez sa valeur ou retirez sa ligne.</ng-container>
+        <ng-template #severalUnmeasured><ng-container i18n="@@storyboard.unmeasured-many">{{ unmeasuredCount }} KPI n'ont aucune mesure ce mois-là : saisissez leur valeur ou retirez leur ligne.</ng-container></ng-template>
+      </p>
 
       <h3 class="rows-title" i18n="@@storyboard.indicators-label">Indicateurs</h3>
 
@@ -34,12 +53,15 @@
           <span></span>
         </div>
 
-        <div class="ind-row" *ngFor="let p of points.controls; let i = index" [formGroupName]="i">
+        <div class="ind-row" *ngFor="let p of points.controls; let i = index" [formGroupName]="i"
+             [class.unmeasured]="isUnmeasured(i)">
           <mat-form-field appearance="outline" class="dense">
             <input matInput formControlName="label" i18n-placeholder="@@storyboard.ph-label" placeholder="Taux de NC">
           </mat-form-field>
           <mat-form-field appearance="outline" class="dense">
             <input matInput formControlName="value" i18n-placeholder="@@storyboard.ph-value" placeholder="1,8">
+            <mat-hint *ngIf="isUnmeasured(i)" class="row-warn" data-test="row-unmeasured" i18n="@@storyboard.row-no-measure">Aucune mesure ce mois-là</mat-hint>
+            <mat-hint *ngIf="readingsOf(i) > 1" data-test="row-average" i18n="@@storyboard.row-average">Moyenne de {{ readingsOf(i) }} relevés</mat-hint>
           </mat-form-field>
           <mat-form-field appearance="outline" class="dense">
             <input matInput formControlName="unit" i18n-placeholder="@@storyboard.ph-unit" placeholder="%">
