@@ -81,9 +81,17 @@ Trois arêtes de ce schéma méritent d'être connues :
   document est lu dans la GED par le moteur, découpé sous le plafond du garde-fou
   (invite système comprise) et sous celui de l'ai-service, et la réponse JSON est
   validée avant toute écriture. `POST /api/v1/standards/evidence-suggestions/analyze`
-  n'ouvre pas de transaction au contrôleur, parce qu'il attend le modèle ; chaque
-  écriture prend celle du dépôt, et l'isolation par client reste portée par la
-  connexion (`TenantAwareDataSource`).
+  rend 202 et confie l'analyse à un pool de fond borné (2 fils, file de 8, 2 places par
+  client ; ADR 0171), qui pose le client et le contexte de sécurité de la demande pour
+  la durée du travail. L'état de l'analyse est persisté (`standard_evidence_analyses`,
+  V202 : une analyse en cours par preuve, orpheline expirée après 15 min) et relu par
+  l'écran. Le travail de fond n'ouvre pas de transaction, parce qu'il attend le
+  modèle ; chaque écriture prend celle du dépôt, et l'isolation par client reste portée
+  par la connexion (`TenantAwareDataSource`). Le dépôt d'un fichier de preuve depuis le
+  Standards Hub (`POST /api/v1/document-files/standards-evidence/{adoptionId}`, sous-module
+  `standards.evidenceupload`) passe par les services de la GED puis par
+  `StandardsService.linkEvidence`, en une transaction posée au contrôleur, sous le
+  préfixe de l'ingress `qualitos-document-files` (52 Mo).
 
 ---
 

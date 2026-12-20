@@ -3,7 +3,8 @@
 [← Retour à l'index](../README.md) · Route : **`/standards-suggestions`** ·
 Menu : *Opérations › Suggestions de preuves*
 
-> Décision : [ADR 0165](../../adr/0165-suggestions-de-rattachement-de-preuves-entre-normes.md).
+> Décisions : [ADR 0165](../../adr/0165-suggestions-de-rattachement-de-preuves-entre-normes.md),
+> [ADR 0171](../../adr/0171-preuves-deposees-et-analysees-depuis-l-espace-d-une-norme.md).
 
 Une même pièce répond souvent à plusieurs normes : la politique qualité déposée pour
 l'ISO 9001 §5.2 peut aussi servir l'ISO 14001 §5.2. Cet écran propose ces réutilisations.
@@ -14,11 +15,21 @@ l'ISO 9001 §5.2 peut aussi servir l'ISO 14001 §5.2. Cet écran propose ces ré
 ## D'où viennent les suggestions
 
 1. Dans la fiche d'une norme adoptée ([Standards Hub](standards-hub.md)), onglet *Mes
-   preuves*, liez une preuve de type **DOCUMENT** et choisissez le **document de la GED**
-   qu'elle désigne.
+   preuves*, liez une preuve de type **DOCUMENT** : choisissez un **document de la GED**,
+   ou **téléversez un fichier** qui y entre à ce moment. Laissez cochée la case
+   **Analyser avec l'IA**.
 2. Juste après, l'IA lit ce document et cherche, dans le catalogue des correspondances,
    les clauses des **autres normes que vous avez adoptées** qui lui sont reliées.
-3. Si elle en trouve, un message propose de **Voir** les suggestions.
+   L'analyse tourne en arrière-plan : sur un long document, elle peut prendre quelques
+   minutes, et l'onglet affiche « Analyse IA en cours » jusqu'à son terme, même si vous
+   rechargez la page.
+3. Les suggestions trouvées s'affichent **dans l'onglet *Mes preuves*** de la norme, où
+   vous pouvez décider sur place ; un badge sur l'onglet compte celles en attente. Cet
+   écran les rassemble toutes, toutes normes confondues.
+
+Une **image** (photo, capture) ne produit aucune suggestion : l'IA lit le texte d'un
+document, elle n'analyse pas les photos. L'image est bien déposée et liée comme preuve,
+et l'écran indique que son texte n'a pas pu être lu.
 
 Seuls deux liens du catalogue ouvrent une suggestion : **« Équivalente »** et
 **« Couvre »**. Un lien **« Liée »** est trop faible pour proposer une réutilisation :

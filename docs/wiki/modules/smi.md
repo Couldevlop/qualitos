@@ -55,6 +55,11 @@ d'origine : le SMI ouvre les écrans, il ne se substitue pas à eux.
    prouver, et ouvrir soit **Compléter les preuves** dans le Standards Hub, soit
    **Créer une action CAPA**.
 
+En tête de chaque colonne, sous le nom de la norme, la matrice indique le **prouvé** de la
+norme et, s'il y en a, le **suggéré en attente** : les points que les suggestions de l'IA
+en attente de validation ajouteraient. Ces suggestions ne changent aucune case : une
+case ne compte que les preuves rattachées.
+
 ### Ajouter une norme au système
 
 1. Depuis `/smi` ou `/smi/exigences`, le bouton **« Ajouter une norme »**.

@@ -10,6 +10,8 @@
 - **S'appuie sur** : ADR 0094 (GED, objets compressés), ADR 0102 (routage du fournisseur
   d'IA par client, échec fermé), catalogue des correspondances entre clauses (V53, module
   `ims`)
+- **Complété par** : ADR 0171 (analyse en arrière-plan, dépôt d'un fichier et décision
+  depuis l'espace de la norme, « prouvé » et « suggéré en attente » par norme)
 
 ## Contexte
 
@@ -44,11 +46,14 @@ retirée** ouvrent une suggestion. Un lien « Liée » est trop faible : il est 
 Une paire déjà proposée pour la même preuve n'est pas reproposée (contrainte unique en
 base).
 
-**Analyse.** Lancée par le navigateur juste après le rattachement d'une preuve
-documentaire (`POST /api/v1/standards/evidence-suggestions/analyze`). Le rattachement est
-acquis avant : un échec de l'IA ne l'annule pas. Le point d'entrée n'ouvre pas de
-transaction, parce qu'il attend l'IA ; chaque écriture se fait dans la transaction du
-dépôt. Le document est lu dans sa version en vigueur (publiée), à défaut la plus récente,
+**Analyse.** Proposée dans le formulaire de liaison et lancée par le navigateur juste
+après le rattachement d'une preuve documentaire
+(`POST /api/v1/standards/evidence-suggestions/analyze`). Le rattachement est acquis
+avant : un échec de l'IA ne l'annule pas. Depuis l'ADR 0171, la demande rend la main
+tout de suite (202) et l'analyse tourne en arrière-plan : mesurée en préproduction à
+182 s pour un long document, elle dépassait la limite de 60 s de l'ingress. Le travail de
+fond n'ouvre pas de transaction, parce qu'il attend l'IA ; chaque écriture se fait dans
+la transaction du dépôt. Le document est lu dans sa version en vigueur (publiée), à défaut la plus récente,
 dont le statut est affiché. Le texte envoyé tient sous le plafond du garde-fou IA
 (`qualitos.ai.guard.max-prompt-chars`, invite système comprise) et sous celui de
 l'ai-service ; un document plus long n'est lu qu'en tête, et la suggestion le dit.
@@ -103,7 +108,8 @@ document, version, empreinte du contenu, nombre de preuves créées.
 **Conformité.** Une suggestion en attente ne compte pas. L'écran montre la part prouvée
 (exigences couvertes ÷ exigences, sur les normes adoptées, ou la norme filtrée) et les
 points que les suggestions en attente pourraient ajouter (exigences encore non couvertes
-des clauses cibles en attente).
+des clauses cibles en attente). La même mesure se lit norme par norme dans la fiche
+d'adoption et en tête de la matrice des exigences du SMI (ADR 0171).
 
 ## Conséquences
 
