@@ -18,8 +18,16 @@ Mesures du 24 décembre 2026, `ministral-3:3b-instruct-2512-q4_K_M`, trois photo
 poste de développement : 40 à 130 s par photo, JSON toujours valide, mais des défauts
 **inventés** (fissure, déformation, impact).
 
-Avec l'invite retenue ici, une photo de roulement lue par l'Ollama de la préproduction :
-61 s, JSON valide, aucun défaut relevé. Une photo ne suffit pas à juger la qualité.
+Avec l'invite retenue ici, trois photos lues par l'Ollama de la préproduction, 55 à 66 s
+chacune, JSON toujours conforme :
+
+| Photo | Réponse | Confiance déclarée |
+|---|---|---|
+| Porte de voiture rayée | la rayure, sur une porte | 95 % |
+| Roulement | aucun défaut | — |
+| Manivelle de vélo rompue | « du métal et un morceau de bois », usure et bois déformé : objet et défauts faux | 95 et 85 % |
+
+La confiance déclarée ne distingue donc pas une lecture juste d'une lecture fausse.
 
 ## Décision
 
@@ -27,7 +35,7 @@ Avec l'invite retenue ici, une photo de roulement lue par l'Ollama de la prépro
    fichier pour l'IA. Un document, une photo HEIC ou WebP sont refusés (422,
    `nc-photo-not-readable`) sans appeler le modèle.
 2. **Le résultat est une proposition.** Il s'affiche avec la confiance que le modèle
-   *déclare*, nommée ainsi parce qu'elle n'est pas mesurée. L'écran dit que l'IA peut
+   *déclare*, nommée ainsi parce qu'elle ne mesure rien (voir le tableau). L'écran dit que l'IA peut
    signaler un défaut inexistant. Rien n'est recopié sur la fiche.
 3. **Le modèle ne reçoit que la photo**, ni le titre ni la description de l'écart, qui lui
    souffleraient le défaut à trouver. Sa réponse est contrainte par un schéma JSON, puis
