@@ -95,7 +95,7 @@ significatif ou changement d'hébergement.
 | Règle | État | Preuve |
 | --- | --- | --- |
 | TLS sur toute connexion exposée à Internet, certificats Let's Encrypt via `cert-manager` | En place | `infra/k8s/qualitos/values-preprod.yaml` (`cluster-issuer`) |
-| TLS 1.2 minimum | Partiel : les versions acceptées relèvent de l'ingress partagé du nœud, non configurées dans le dépôt ; **à vérifier** et consigner dans `preuves/` | — |
+| TLS 1.2 minimum | En place, vérifié le 2026-12-24 sur le site et la préproduction ; réglage porté par l'ingress partagé du nœud, non configuré dans le dépôt | `docs/smsi/preuves/2026-12-24-tls-et-en-tetes.md` |
 | Secrets relisibles (mots de passe SMTP des clients) chiffrés en AES-256-GCM | En place | `apps/api-core/src/main/java/com/openlab/qualitos/core/secret/AesGcmSecretCipher.java`, `docs/adr/0127-chaque-organisation-parametre-sa-messagerie.md` |
 | Mots de passe et clés d'API jamais stockés en clair (Keycloak, bcrypt) | En place | `docs/adr/0127-chaque-organisation-parametre-sa-messagerie.md` |
 | Inventaire des algorithmes (CBOM) tenu à jour | En place | `docs/security/cbom.md` |
@@ -130,10 +130,10 @@ couvrent une erreur logique, pas la perte du nœud ni un rançongiciel
 | Aucune dépendance avec CVE Critique ou Haute ne franchit la CI | En place | `CLAUDE.md` §18.2 #1 ; Trivy, OWASP Dependency-Check dans `.github/workflows/ci.yml` et `.github/workflows/cd-preprod.yml` |
 | Analyse statique bloquante (Semgrep) | En place | `.github/workflows/ci.yml` |
 | Test dynamique (OWASP ZAP) en CI | En place | `docs/adr/0039-dast-owasp-zap-ci.md` |
-| Toute exception est motivée, datée et revue à échéance ; une exception échue est soit levée, soit reconduite par écrit | Partiel : exceptions motivées, mais l'entrée `CVE-2026-111943` a dépassé sa date de revue du 2026-11-21 sans revue écrite | `.trivyignore` |
+| Toute exception est motivée, datée et revue à échéance ; une exception échue est soit levée, soit reconduite par écrit | En place : aucune exception ouverte ; `CVE-2026-111943`, échue le 2026-11-21, retirée après la revue écrite du 2026-12-14 | `.trivyignore` |
 | Délais de correction : Critique 7 jours, Haute 30 jours, Moyenne 90 jours | **À décider** (valeurs proposées) | — |
 | Test d'intrusion externe annuel (web, API, isolation entre clients, Keycloak) | **À produire** | `docs/ROADMAP-vers-100.md` |
-| Point de contact pour la divulgation : `security.txt` (`contact@qualitos.fr`) | Versionné ; en ligne après fusion et déploiement du site | `apps/site/.well-known/security.txt` |
+| Point de contact pour la divulgation : `security.txt` (`contact@qualitos.fr`) | En place, en ligne (vérifié le 2026-12-24) | `apps/site/.well-known/security.txt` |
 | Veille (avis CERT-FR, éditeurs des composants) | **À produire** | — |
 
 ## 6. Politique de développement sécurisé (mesures 8.25 à 8.29, 8.32)

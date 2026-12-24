@@ -43,7 +43,7 @@ limité aux postes de l'équipe.
 | 5.14 Transfert de l'information | Oui | RGPD art. 32 ; R-08 | Partiel | TLS à l'ingress ; export scellé du journal (`docs/adr/0109-piste-d-audit-de-la-plateforme-et-ajout-seul-en-base.md`) ; paquet hors ligne signé (`docs/adr/0085-un-paquet-hors-ligne-signe-et-une-copie-hors-serveur.md`) | Règles écrites ; clauses DPA (docs/contrats/) |
 | 5.15 Contrôle d'accès | Oui | Isolation entre clients ; RGPD art. 32 | En place (technique) | `docs/adr/0001-multi-tenant-via-jwt-claim.md`, `docs/adr/0065-autorisation-decidee-avant-la-lecture-du-corps.md`, `docs/adr/0081-chacun-voit-ce-qui-le-concerne-ou-tout.md` | Politique approuvée (`01-politique-securite.md` §2) |
 | 5.16 Gestion des identités | Oui | RGPD art. 32 | En place | Keycloak, `docs/adr/0079-les-comptes-naissent-dans-le-client-du-jeton.md`, `docs/adr/0091-annuaire-en-lecture-restreinte.md` | Revue périodique des comptes |
-| 5.17 Informations d'authentification | Oui | R-16 | Partiel | `infra/keycloak/realm-export.json` (TOTP administrateurs) | MFA pour tous ; fin des comptes de démonstration (R-16) |
+| 5.17 Informations d'authentification | Oui | R-16 | Partiel | `infra/keycloak/realm-export.json` (TOTP administrateurs), `docs/adr/0159-second-facteur-des-consultants-et-echeance-des-auditeurs-externes.md` | MFA pour tous ; fin des comptes de démonstration (R-16) |
 | 5.18 Droits d'accès | Oui | R-16 | En place | `docs/adr/0126-desactiver-n-est-pas-revoquer.md`, `docs/adr/0106-cabinets-partenaires.md` | Revue semestrielle consignée |
 | 5.19 SSI dans les relations fournisseurs | Oui | R-08 ; RGPD art. 28 | Partiel | `docs/smsi/05-sous-traitants.md`, `01-politique-securite.md` §8 | Valider la politique |
 | 5.20 SSI dans les accords fournisseurs | Oui | R-08 ; RGPD art. 28 | Absent | — | DPA avec chaque sous-traitant (R-08) |
@@ -62,7 +62,7 @@ limité aux postes de l'équipe.
 | 5.33 Protection des enregistrements | Oui | R-05, R-07 | Partiel | Journal non modifiable par déclencheur (`docs/adr/0109-piste-d-audit-de-la-plateforme-et-ajout-seul-en-base.md`) | Durées de conservation ; sauvegarde MinIO (R-05) |
 | 5.34 Vie privée et protection des DCP | Oui | RGPD ; R-08 | Partiel | `apps/ai-service/infrastructure/guardrails/presidio_pii_filter.py`, `Sha256SubjectIdentifierHasher` | Registre des traitements de l'éditeur, DPA (R-08) |
 | 5.35 Revue indépendante de la SSI | Oui | R-14 | Absent | DAST automatisé (`docs/adr/0039-dast-owasp-zap-ci.md`) | Test d'intrusion, audit interne (R-14) |
-| 5.36 Conformité aux politiques | Oui | R-11 | Partiel | Règles CI bloquantes (`.github/workflows/ci.yml`) | Contrôle annuel ; revue de `.trivyignore` (R-11) |
+| 5.36 Conformité aux politiques | Oui | R-11 | Partiel | Règles CI bloquantes (`.github/workflows/ci.yml`) | Contrôle annuel |
 | 5.37 Procédures d'exploitation documentées | Oui | R-06 ; exploitation | Partiel | `docs/runbooks/` | Revue annuelle ; notes « pas de production » posées le 2026-12-11 |
 
 ## 6. Mesures liées aux personnes
@@ -76,7 +76,7 @@ limité aux postes de l'équipe.
 | 6.5 Responsabilités après la fin du contrat | Oui | RGPD art. 28.3 b (confidentialité) | Absent | — | Clauses de confidentialité post-contrat |
 | 6.6 Accords de confidentialité | Oui | RGPD art. 28.3 b ; cabinets partenaires | Absent | — | NDA personnel, prestataires, consultants des cabinets (docs/contrats/) |
 | 6.7 Travail à distance | Oui | R-17 | Absent | — | Règles du télétravail (R-17) |
-| 6.8 Signalement des événements de sécurité | Oui | R-10 | Partiel | `apps/site/.well-known/security.txt` (versionné ; en ligne après fusion et déploiement du site), `docs/smsi/06-plan-reponse-incidents.md` | Canal interne ; déployer le site |
+| 6.8 Signalement des événements de sécurité | Oui | R-10 | Partiel | `apps/site/.well-known/security.txt` (en ligne, vérifié le 2026-12-24), `docs/smsi/06-plan-reponse-incidents.md` | Canal interne |
 
 ## 7. Mesures physiques
 
@@ -125,10 +125,10 @@ attendue est son attestation (**à obtenir**), référencée sous 5.23.
 | 8.18 Utilitaires à privilèges | Oui | R-06 | Partiel | — | `kubectl`/`psql` nominatifs et tracés (R-06) |
 | 8.19 Installation de logiciels en exploitation | Oui | R-13 | Partiel | Images `main-<sha>` passées par Trivy, `infra/k8s/auto-deploy.sh` | Vérification Cosign au tirage (R-13) |
 | 8.20 Sécurité des réseaux | Oui | R-18 | Partiel | `infra/k8s/qualitos/templates/networkpolicy.yaml` (entrant) | Règles de sortie (R-18) |
-| 8.21 Sécurité des services réseau | Oui | R-02 (transit) | Partiel | TLS ; CSP propre à QualitOS et WAF à l'ingress (`infra/k8s/qualitos/values-preprod.yaml`) | Versions TLS et autres en-têtes, posés par l'ingress partagé : à vérifier |
+| 8.21 Sécurité des services réseau | Oui | R-02 (transit) | Partiel | TLS ; CSP propre à QualitOS et WAF à l'ingress (`infra/k8s/qualitos/values-preprod.yaml`) | TLS 1.2 minimum, HSTS et en-têtes vérifiés le 2026-12-24 (`docs/smsi/preuves/2026-12-24-tls-et-en-tetes.md`) ; réglage de l'ingress à porter au dépôt |
 | 8.22 Cloisonnement des réseaux | Oui | R-03 | Partiel | Espace de noms dédié + NetworkPolicies | Environnement dédié (R-03) |
 | 8.23 Filtrage web | Oui (objet limité aux postes) | R-17 | Absent | — | Règle des postes ; à réévaluer |
-| 8.24 Utilisation de la cryptographie | Oui | R-02 | Partiel | `AesGcmSecretCipher.java`, `docs/security/cbom.md` | Chiffrement au repos (R-02) |
+| 8.24 Utilisation de la cryptographie | Oui | R-02 | Partiel | `AesGcmSecretCipher.java`, `docs/security/cbom.md`, `docs/adr/0169-cles-des-fournisseurs-d-ia-saisies-en-console.md`, `docs/adr/0170-la-cle-des-secrets-de-connecteurs-vient-d-un-secret-kubernetes.md` | Chiffrement au repos (R-02) |
 | 8.25 Cycle de développement sécurisé | Oui | R-09 | En place | `CLAUDE.md` §18, `.github/workflows/ci.yml` | Revue par un pair (R-09) |
 | 8.26 Exigences de sécurité des applications | Oui | RGPD art. 25 | En place | `docs/security/owasp-checklist-p3.md` à `p5` | — |
 | 8.27 Architecture et ingénierie sécurisées | Oui | Isolation entre clients | En place | `CLAUDE.md` §18.3, ADR | — |
