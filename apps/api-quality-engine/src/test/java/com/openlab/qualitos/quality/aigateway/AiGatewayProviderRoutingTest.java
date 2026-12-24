@@ -36,6 +36,7 @@ class AiGatewayProviderRoutingTest {
     private static final UUID TENANT = UUID.fromString("11111111-1111-1111-1111-111111111111");
     private static final UUID OTHER = UUID.fromString("33333333-3333-3333-3333-333333333333");
 
+    private int status = 200;
     private HttpServer server;
     private int port;
     private final List<String> bodies = new CopyOnWriteArrayList<>();
@@ -52,7 +53,7 @@ class AiGatewayProviderRoutingTest {
                     : "{\"text\":\"ok\",\"provider\":\"ollama\",\"questions\":[]}";
             byte[] b = reply.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
-            exchange.sendResponseHeaders(200, b.length);
+            exchange.sendResponseHeaders(status, b.length);
             exchange.getResponseBody().write(b);
             exchange.close();
         });
@@ -124,6 +125,48 @@ class AiGatewayProviderRoutingTest {
                 .contains("\"provider\":\"ollama\"");
         assertThat(bodies.get(1)).contains("\"response_format\":\"json\"");
         assertThat(bodies.get(2)).doesNotContain("response_format");
+    }
+
+    @Test
+    void une_image_va_au_modele_local_avec_ou_sans_politique() {
+        AiGatewayClient c = client(new TenantAiPolicyResolver(policies));
+        c.describeImage("s", "u", 10, Map.of("type", "object"), new byte[] {1, 2, 3});
+        pin(TENANT, AiProvider.OLLAMA);
+        c.describeImage("s", "u", 10, Map.of("type", "object"), new byte[] {1, 2, 3});
+
+        assertThat(bodies).hasSize(2).allSatisfy(b -> assertThat(b)
+                .contains("\"provider\":\"ollama\"").contains("\"image_base64\":\"AQID\""));
+    }
+
+    @Test
+    void une_image_ne_part_jamais_chez_un_fournisseur_externe() {
+        AiGatewayClient c = client(new TenantAiPolicyResolver(policies));
+        for (AiProvider external : List.of(AiProvider.MISTRAL, AiProvider.ANTHROPIC)) {
+            pin(TENANT, external);
+            assertThatThrownBy(() -> c.describeImage("s", "u", 10, "json", new byte[] {1}))
+                    .isInstanceOf(AiExternalImageException.class).hasMessageContaining(external.wireName());
+        }
+        assertThat(bodies).isEmpty();
+    }
+
+    @Test
+    void un_modele_local_sans_vision_se_distingue_d_une_requete_refusee() {
+        AiGatewayClient c = client(new TenantAiPolicyResolver(policies));
+        status = 415;
+        assertThatThrownBy(() -> c.describeImage("s", "u", 10, "json", new byte[] {1}))
+                .isInstanceOf(AiImageUnsupportedException.class);
+        status = 422;
+        assertThatThrownBy(() -> c.describeImage("s", "u", 10, "json", new byte[] {1}))
+                .isInstanceOf(AiRequestRejectedException.class);
+    }
+
+    @Test
+    void sans_client_une_image_ne_part_pas() {
+        TenantContext.clear();
+        AiGatewayClient c = client(new TenantAiPolicyResolver(policies));
+        assertThatThrownBy(() -> c.describeImage("s", "u", 10, "json", new byte[] {1}))
+                .isInstanceOf(com.openlab.qualitos.quality.common.MissingTenantContextException.class);
+        assertThat(bodies).isEmpty();
     }
 
     @Test

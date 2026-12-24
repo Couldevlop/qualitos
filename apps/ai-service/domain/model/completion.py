@@ -52,6 +52,9 @@ class CompletionRequest:
     # ou un schéma JSON (objet). Un fournisseur qui ne sait pas la contraindre l'ignore ;
     # l'appelant valide toujours la réponse lui-même.
     response_format: str | dict[str, Any] | None = None
+    # Une image jointe, en base64 (JPEG ou PNG). Seul un fournisseur qui déclare
+    # `supports_images` la reçoit ; elle n'entre dans aucun journal.
+    image_base64: str | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         if isinstance(self.response_format, str) and self.response_format != "json":

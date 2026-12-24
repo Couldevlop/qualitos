@@ -31,6 +31,7 @@ import {
   CapaActionPanelStubModule
 } from '../../../capa/components/capa-action-panel/testing/capa-action-panel.stub';
 import { CapaEvidencePanelStubModule } from '../../../capa/components/capa-evidence-panel/testing/capa-evidence-panel.stub';
+import { NcPhotoAnalysisStubModule } from '../../components/nc-photo-analysis/testing/nc-photo-analysis.stub';
 
 /**
  * LE PRODUIT AU D2, LA NOTE D'ANALYSE AU D4.
@@ -119,7 +120,7 @@ describe('NcDetailComponent — le produit du D2 et la note du D4', () => {
       declarations: [NcDetailComponent, NcCauseAnalysisComponent],
       imports: [SharedModule, UiModule, UserPickerModule, FiveWhysSharedModule,
                 IshikawaSharedModule, NoopAnimationsModule, MatDatepickerModule, MatNativeDateModule, CapaActionPanelStubModule,
-                CapaEvidencePanelStubModule],
+                CapaEvidencePanelStubModule, NcPhotoAnalysisStubModule],
       providers: [
         provideRouter([]),
         { provide: NcService, useValue: svc },

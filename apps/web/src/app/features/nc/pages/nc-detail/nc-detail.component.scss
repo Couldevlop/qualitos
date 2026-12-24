@@ -384,198 +384,6 @@
 .sev-major    { background: var(--qos-warn-bg-soft); color: var(--qos-warn-fg); }
 .sev-critical { background: var(--qos-danger-bg-soft); color: var(--qos-danger-fg); }
 
-/* --- Analyse Vision 5S (IA) ------------------------------------------------ */
-
-/* Le bloc d analyse visuelle vit maintenant DANS le D2 : il lit une photo du
-   constat, et appartient donc a la description du probleme. */
-
-.vision-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.vision-title-block { display: flex; flex-direction: column; gap: 2px; }
-.vision-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.vision-actions button { display: inline-flex; align-items: center; gap: 6px; }
-.analyze-btn mat-spinner { display: inline-block; }
-
-.vision-unavailable,
-.vision-offline-note {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--qos-text-muted);
-}
-.vision-unavailable {
-  padding: 14px 16px;
-  background: var(--qos-surface-2);
-  border-radius: 8px;
-}
-.vision-offline-note { margin: 12px 0 0; }
-
-/* Scores : carte score global + barres par pilier */
-.vision-scores {
-  display: grid;
-  grid-template-columns: minmax(120px, 160px) 1fr;
-  gap: 24px;
-  align-items: center;
-  padding: 8px 0 4px;
-}
-@media (max-width: 600px) {
-  .vision-scores { grid-template-columns: 1fr; gap: 12px; }
-}
-
-.score-overall {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 16px;
-  border-radius: 12px;
-  background: var(--qos-surface-2);
-}
-.score-overall-value {
-  font-size: 40px;
-  font-weight: 700;
-  line-height: 1;
-  font-family: 'IBM Plex Mono', monospace;
-}
-.score-overall-label {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--qos-text-muted);
-  text-align: center;
-}
-
-.score-bars {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-
-  li {
-    display: grid;
-    grid-template-columns: minmax(120px, 180px) 1fr 40px;
-    align-items: center;
-    gap: 12px;
-  }
-}
-.bar-label { font-size: 13px; }
-.bar-track {
-  position: relative;
-  height: 8px;
-  border-radius: 6px;
-  background: var(--qos-surface-3);
-  overflow: hidden;
-}
-.bar-fill {
-  position: absolute;
-  inset-inline-start: 0;
-  top: 0;
-  height: 100%;
-  border-radius: 6px;
-  transition: width 0.3s ease;
-}
-.bar-value {
-  font-size: 13px;
-  font-weight: 600;
-  text-align: end;
-  font-family: 'IBM Plex Mono', monospace;
-}
-
-/* Couleurs de score, sobres */
-.score-good { color: var(--qos-success-fg); }
-.bar-fill.score-good { background: var(--qos-success-fg); }
-.score-warn { color: var(--qos-warn-fg); }
-.bar-fill.score-warn { background: var(--qos-warn-fg); }
-.score-bad { color: var(--qos-danger-fg); }
-.bar-fill.score-bad { background: var(--qos-danger-fg); }
-
-/* Findings */
-.vision-findings { margin-top: 18px; }
-.findings-title {
-  margin: 0 0 10px;
-  font-size: 13px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--qos-text-muted);
-}
-.findings-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.finding {
-  display: grid;
-  grid-template-columns: auto 1fr auto auto;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--qos-surface-2);
-  border: 1px solid var(--qos-border);
-}
-@media (max-width: 600px) {
-  .finding { grid-template-columns: auto 1fr; }
-}
-.finding-pillar {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  padding: 2px 8px;
-  border-radius: 8px;
-  background: var(--qos-surface-3);
-  font-family: 'IBM Plex Mono', monospace;
-}
-.finding-desc { font-size: 14px; }
-.finding-conf {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--qos-text-muted);
-  font-family: 'IBM Plex Mono', monospace;
-}
-
-.vsev {
-  display: inline-block;
-  padding: 2px 10px;
-  border-radius: 12px;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-.vsev-low      { background: var(--qos-success-bg-soft); color: var(--qos-success-fg); }
-.vsev-medium   { background: var(--qos-warn-bg-soft); color: var(--qos-warn-fg); }
-.vsev-high     { background: var(--qos-danger-bg-soft); color: var(--qos-danger-fg); }
-.vsev-critical { background: var(--qos-danger-fg); color: var(--qos-fg-inverse); }
-.vsev-unknown  { background: var(--qos-bg-sunken); }
-
-.vision-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 28px 16px;
-  text-align: center;
-  color: var(--qos-text-muted);
-
-  .mat-icon { font-size: 36px; width: 36px; height: 36px; opacity: 0.7; }
-  p { margin: 0; font-size: 13px; max-width: 420px; }
-
-  &.good .mat-icon { color: var(--qos-success-fg); opacity: 1; }
-}
-
 // Ce qui s'oppose à l'avancement de l'écart. Même traitement que sur la fiche
 // d'un dossier CAPA : un encart qui se lit sans être criard, et dont le filet
 // gauche suffit à dire « attention » sans peindre la carte en rouge.
@@ -875,7 +683,7 @@ section.card > .sub {
 
 .form-foot mat-spinner { margin-right: 8px; }
 
-/* --- Les en-tetes de bloc interne (photos, vision) --- */
+/* --- Les en-tetes de bloc interne (photos) --- */
 
 .block-head {
   display: flex;
@@ -886,8 +694,7 @@ section.card > .sub {
   margin-bottom: 12px;
 }
 
-.photos-block,
-.vision-block {
+.photos-block {
   margin-top: 22px;
   padding-top: 18px;
   border-top: 1px solid var(--qos-border-subtle);

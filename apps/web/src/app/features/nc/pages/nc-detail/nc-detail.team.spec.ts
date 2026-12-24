@@ -24,6 +24,7 @@ import { NcDetailComponent } from './nc-detail.component';
 import {
   NcCauseAnalysisStubModule
 } from '../../components/nc-cause-analysis/testing/nc-cause-analysis.stub';
+import { NcPhotoAnalysisStubModule } from '../../components/nc-photo-analysis/testing/nc-photo-analysis.stub';
 import { CapaActionPanelStubModule } from '../../../capa/components/capa-action-panel/testing/capa-action-panel.stub';
 import { CapaEvidencePanelStubModule } from '../../../capa/components/capa-evidence-panel/testing/capa-evidence-panel.stub';
 
@@ -95,7 +96,7 @@ describe('NcDetailComponent — équipe en charge', () => {
     await TestBed.configureTestingModule({
       declarations: [NcDetailComponent],
       imports: [SharedModule, UiModule, UserPickerModule, NoopAnimationsModule, MatDatepickerModule, MatNativeDateModule,
-                CapaActionPanelStubModule, CapaEvidencePanelStubModule, NcCauseAnalysisStubModule],
+                CapaActionPanelStubModule, CapaEvidencePanelStubModule, NcCauseAnalysisStubModule, NcPhotoAnalysisStubModule],
       providers: [
         { provide: NcService, useValue: svc },
         { provide: MatSnackBar, useValue: snack },

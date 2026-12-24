@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from application.usecase.complete_text import CompleteTextRequest
 from domain.model.errors import (
+    ImageNotSupportedError,
     PiiViolationError,
     PromptInjectionError,
     ProviderUnavailableError,
@@ -47,12 +48,16 @@ def complete(
                 temperature=payload.temperature,
                 reject_on_pii=payload.reject_on_pii,
                 response_format=payload.response_format,
+                image_base64=payload.image_base64,
             ),
         )
     except PromptInjectionError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except PiiViolationError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except ImageNotSupportedError as exc:
+        # 415 et non 422 : le moteur distingue un modèle sans vision d'une requête refusée.
+        raise HTTPException(status_code=415, detail=str(exc)) from exc
     except ProviderUnavailableError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 

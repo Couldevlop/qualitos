@@ -21,6 +21,7 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -115,7 +116,6 @@ public class AiGatewayClient {
      * Un fournisseur qui ne sait pas contraindre sa sortie l'ignore : l'appelant valide
      * toujours la réponse. {@code null} : aucune contrainte, comme la forme à trois arguments.
      */
-    @SuppressWarnings("unchecked")
     public AiCompletionResult complete(String systemPrompt, String userPrompt, int maxTokens,
                                        Object responseFormat) {
         if (!TenantContext.hasTenant()) {
@@ -134,6 +134,48 @@ public class AiGatewayClient {
         AiCallContext ctx = new AiCallContext(TenantContext.getTenantId(), "complete",
                 (systemPrompt == null ? 0 : systemPrompt.length())
                         + (userPrompt == null ? 0 : userPrompt.length()));
+        return postCompletion(body, auth, ctx);
+    }
+
+    /**
+     * Fait lire une image par le modèle LOCAL, et par lui seul : une photo ne passe pas
+     * par le caviardage, qui ne lit que du texte. Un client épinglé sur un fournisseur
+     * externe est refusé, sans repli : sa politique (ADR 0102) n'est ni contournée ni
+     * remplacée. Sans politique, le modèle local est imposé, quel que soit le défaut de
+     * la plateforme.
+     */
+    public AiCompletionResult describeImage(String systemPrompt, String userPrompt, int maxTokens,
+                                            Object responseFormat, byte[] image) {
+        if (!TenantContext.hasTenant()) {
+            throw new MissingTenantContextException();
+        }
+        UUID tenantId = UUID.fromString(TenantContext.getTenantId());
+        Optional<AiProvider> pinned = providerResolver.providerFor(tenantId);
+        if (pinned.isPresent() && pinned.get() != AiProvider.OLLAMA) {
+            throw new AiExternalImageException(pinned.get().wireName());
+        }
+        Map<String, Object> body = new HashMap<>();
+        body.put("system_prompt", systemPrompt);
+        body.put("user_prompt", userPrompt);
+        body.put("max_tokens", maxTokens);
+        body.put("temperature", 0.0);
+        body.put("response_format", responseFormat);
+        body.put("provider", AiProvider.OLLAMA.wireName());
+        body.put("image_base64", Base64.getEncoder().encodeToString(image));
+        try {
+            return postCompletion(body, authHeaders(tenantId), new AiCallContext(tenantId.toString(),
+                    "describe-image", systemPrompt.length() + userPrompt.length()));
+        } catch (AiRequestRejectedException refused) {
+            if (refused.getCause() instanceof HttpClientErrorException.UnsupportedMediaType) {
+                throw new AiImageUnsupportedException(refused);
+            }
+            throw refused;
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private AiCompletionResult postCompletion(Map<String, Object> body, Consumer<HttpHeaders> auth,
+                                              AiCallContext ctx) {
         guard.check(ctx);
         try {
             Map<String, Object> resp = client.post()

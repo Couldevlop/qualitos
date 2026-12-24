@@ -31,6 +31,7 @@ import {
   CapaActionPanelStubModule
 } from '../../../capa/components/capa-action-panel/testing/capa-action-panel.stub';
 import { CapaEvidencePanelStubModule } from '../../../capa/components/capa-evidence-panel/testing/capa-evidence-panel.stub';
+import { NcPhotoAnalysisStubModule } from '../../components/nc-photo-analysis/testing/nc-photo-analysis.stub';
 
 /**
  * CE QUI SE CORRIGE SUR LA FICHE.
@@ -121,7 +122,7 @@ describe('NcDetailComponent — ce qui se corrige sur la fiche', () => {
       declarations: [NcDetailComponent, NcCauseAnalysisComponent],
       imports: [SharedModule, UiModule, UserPickerModule, FiveWhysSharedModule,
                 IshikawaSharedModule, NoopAnimationsModule, MatDatepickerModule, MatNativeDateModule, CapaActionPanelStubModule,
-                CapaEvidencePanelStubModule],
+                CapaEvidencePanelStubModule, NcPhotoAnalysisStubModule],
       providers: [
         provideRouter([]),
         { provide: NcService, useValue: svc },

@@ -32,6 +32,7 @@ import {
 import {
   CapaEvidencePanelStubModule
 } from '../../../capa/components/capa-evidence-panel/testing/capa-evidence-panel.stub';
+import { NcPhotoAnalysisStubModule } from '../../components/nc-photo-analysis/testing/nc-photo-analysis.stub';
 
 /**
  * CE QUI MANQUAIT AU D2 : effacer la date de fabrication, et nommer la nature
@@ -114,7 +115,7 @@ describe('NcDetailComponent — effacer la date, nommer la nature (D2)', () => {
       declarations: [NcDetailComponent, NcCauseAnalysisComponent],
       imports: [SharedModule, UiModule, UserPickerModule, FiveWhysSharedModule,
                 IshikawaSharedModule, NoopAnimationsModule, MatDatepickerModule,
-                MatNativeDateModule, CapaActionPanelStubModule, CapaEvidencePanelStubModule],
+                MatNativeDateModule, CapaActionPanelStubModule, CapaEvidencePanelStubModule, NcPhotoAnalysisStubModule],
       providers: [
         provideRouter([]),
         { provide: NcService, useValue: svc },
