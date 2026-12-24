@@ -122,7 +122,8 @@ describe('StandardsDetailComponent', () => {
       'StandardsExtrasService', ['mockAuditHistory', 'runMockAudit']);
     extras.mockAuditHistory.and.returnValue(of([]));
     extras.runMockAudit.and.returnValue(of(run()));
-    documents = jasmine.createSpyObj<DocumentsService>('DocumentsService', ['search', 'uploadPolicy']);
+    documents = jasmine.createSpyObj<DocumentsService>('DocumentsService', ['search', 'uploadPolicy', 'get']);
+    documents.get.and.returnValue(throwError(() => ({ status: 404 })));
     documents.search.and.returnValue(of({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 0 }));
     documents.uploadPolicy.and.returnValue(of({ maxFileMb: 50, allowedTypes: [], allowedExtensions: ['pdf', 'png'] }));
     suggestions = jasmine.createSpyObj<StandardsSuggestionsService>('StandardsSuggestionsService',
@@ -482,12 +483,16 @@ describe('StandardsDetailComponent', () => {
       documents.search.and.returnValue(of({ content: [DOC], totalElements: 1, totalPages: 1, number: 0, size: 1 }));
       svc.listEvidence.and.returnValue(of([
         linked({ evidenceType: 'AUDIT' }), linked({ id: 'ev2', evidenceRefId: 'doc-hors-page' }),
-        linked({ id: 'ev3', evidenceType: 'CAPA', evidenceRefId: 'capa-1' })
+        linked({ id: 'ev3', evidenceType: 'CAPA', evidenceRefId: 'capa-1' }),
+        linked({ id: 'ev4', evidenceType: 'AUDIT', evidenceRefId: 'doc-ancien' })
       ]));
+      documents.get.and.callFake((id: string) => id === 'doc-ancien'
+        ? of({ id, code: 'PRV-9', title: 'PV audit' } as DocumentResponse) : throwError(() => ({ status: 404 })));
       ouvrirPreuves();
       const table = (fixture.nativeElement as HTMLElement).querySelector('.evidence-table')!;
       const liens = Array.from(table.querySelectorAll<HTMLAnchorElement>('a.evid-doc'));
-      expect(liens.map(a => a.textContent!.trim())).toEqual(['PQ-01 — Politique qualité', 'Ouvrir le document']);
+      expect(liens.map(a => a.textContent!.trim())).toEqual(['PQ-01 — Politique qualité', 'Ouvrir le document', 'PRV-9 — PV audit']);
+      expect(documents.get).toHaveBeenCalledTimes(3);
       expect(liens[0].getAttribute('href')).toBe('/documents/doc1');
       expect(table.querySelector('code')!.textContent).toContain('capa-1');
     });

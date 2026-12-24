@@ -114,6 +114,10 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
   /** Document de la GED désigné par une preuve de type DOCUMENT (sa référence). */
   linkDocumentId = '';
   gedDocuments: DocumentResponse[] = [];
+  private gedLoaded = false;
+  /** Les documents de preuves hors de cette page, et ceux déjà demandés. */
+  private readonly linkedDocuments = new Map<string, DocumentResponse>();
+  private readonly requestedDocuments = new Set<string>();
   linking = false;
   /** La pièce : document déjà dans la GED, ou fichier déposé depuis cet écran. */
   evidenceSource: EvidenceSource = 'GED';
@@ -191,9 +195,31 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
    */
   private loadGedDocuments(): void {
     this.documents.search({ view: 'ALL' }, 0, GED_DOCUMENTS_PAGE).subscribe({
-      next: page => this.gedDocuments = page.content,
-      error: e => console.warn('[standards-detail] GED documents failed', e?.status)
+      next: page => { this.gedDocuments = page.content; this.gedLoaded = true; this.resolveLinkedDocuments(); },
+      error: e => {
+        console.warn('[standards-detail] GED documents failed', e?.status);
+        this.gedLoaded = true;
+        this.resolveLinkedDocuments();
+      }
     });
+  }
+
+  /**
+   * Va chercher, un par un, les documents que des preuves désignent hors de la page
+   * chargée. Une référence qui n'est pas un document (une CAPA posée par l'API) reste
+   * introuvable, et n'est demandée qu'une fois.
+   */
+  private resolveLinkedDocuments(): void {
+    if (!this.gedLoaded) return;
+    for (const ev of this.evidence) {
+      const id = ev.evidenceRefId;
+      if (!id || this.requestedDocuments.has(id) || this.gedDocumentOf(ev)) continue;
+      this.requestedDocuments.add(id);
+      this.documents.get(id).subscribe({
+        next: d => this.linkedDocuments.set(id, d),
+        error: e => console.warn('[standards-detail] linked document failed', e?.status)
+      });
+    }
   }
 
   /** Les rôles habilités à déclencher l'audit blanc IA (miroir de `MockAuditController`). */
@@ -248,7 +274,7 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
     this.loadAuditBlanc();
     this.loadMockAuditRuns();
     this.svc.listEvidence(this.adoptionId).subscribe({
-      next: r => this.evidence = r,
+      next: r => { this.evidence = r; this.resolveLinkedDocuments(); },
       error: e => console.warn('[standards-detail] listEvidence failed', e?.status)
     });
   }
@@ -578,9 +604,10 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
     return this.evidenceSource === 'UPLOAD';
   }
 
-  /** Le document de la GED que cette preuve désigne, s'il fait partie de ceux chargés. */
+  /** Le document de la GED que cette preuve désigne, une fois chargé. */
   gedDocumentOf(ev: EvidenceResponse): DocumentResponse | undefined {
-    return this.gedDocuments.find(d => d.id === ev.evidenceRefId);
+    return this.gedDocuments.find(d => d.id === ev.evidenceRefId)
+      ?? this.linkedDocuments.get(ev.evidenceRefId ?? '');
   }
 
   /** L'analyse IA ne concerne qu'une preuve documentaire. */

@@ -145,6 +145,9 @@ class EvidenceSuggestionServiceTest {
         assertThat(env.getAssessment().passagePage()).isEqualTo(1);
         assertThat(env.getTarget().adoptionId()).isEqualTo(EMS);
         assertThat(repository.byTarget(S52).getAssessment().passagePage()).isEqualTo(2);
+        assertThat(env.getTarget().linkConfidence()).isEqualTo(95);
+        assertThat(repository.byTarget(S52).getTarget().linkConfidence()).isEqualTo(80);
+        assertThat(repository.byTarget(S61).getTarget().linkConfidence()).isEqualTo(60);
         assertThat(repository.byTarget(S61).getStatus()).isEqualTo(SuggestionStatus.NOT_PROPOSED);
     }
 
