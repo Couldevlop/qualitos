@@ -75,6 +75,16 @@
         </mat-select>
       </mat-form-field>
 
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@docgen.config.language">Langue de rédaction</mat-label>
+        <mat-select formControlName="language" data-test="procedure-langue">
+          <mat-option value="fr" i18n="@@docgen.lang.fr">Français</mat-option>
+          <mat-option value="en" i18n="@@docgen.lang.en">Anglais</mat-option>
+          <mat-option value="es" i18n="@@docgen.lang.es">Espagnol</mat-option>
+          <mat-option value="de" i18n="@@docgen.lang.de">Allemand</mat-option>
+        </mat-select>
+      </mat-form-field>
+
       <span class="procia-label" id="procia-ref-label" i18n="@@procia.form.referentials">Référentiels</span>
       <div class="procia-chips" role="group" aria-labelledby="procia-ref-label">
         <button *ngFor="let r of options?.referentials" type="button" class="procia-chip"
@@ -106,6 +116,8 @@
         <div class="procia-note" role="alert">{{ error }}</div>
         <button *ngIf="lastMode === 'AI'" mat-stroked-button type="button" (click)="generate('LOCAL')"
                 i18n="@@procia.error.use-local">Utiliser le modèle local à la place</button>
+        <p *ngIf="lastMode === 'AI' && form.controls.language.value !== 'fr'" class="procia-hint"
+           data-test="modele-local-francais" i18n="@@procia.error.local-french">Le modèle local n’existe qu’en français.</p>
       </div>
 
       <ng-container *ngSwitchCase="'ready'">

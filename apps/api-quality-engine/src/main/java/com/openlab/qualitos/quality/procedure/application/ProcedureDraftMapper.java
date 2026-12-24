@@ -5,6 +5,8 @@ import com.openlab.qualitos.quality.procedure.application.ProcedureAiPort.Sectio
 import com.openlab.qualitos.quality.procedure.application.ProcedureAiPort.Step;
 import com.openlab.qualitos.quality.procedure.application.ProcedureAiPort.TurtleContent;
 import com.openlab.qualitos.quality.procedure.domain.AiDraftReview;
+import com.openlab.qualitos.quality.procedure.domain.ProcedureLabel;
+import com.openlab.qualitos.quality.procedure.domain.ProcedureLanguage;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureSection;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureStep;
 import com.openlab.qualitos.quality.procedure.domain.SectionType;
@@ -23,28 +25,34 @@ public final class ProcedureDraftMapper {
     private ProcedureDraftMapper() {
     }
 
-    public static List<ProcedureSection> sections(Draft d) {
+    public static List<ProcedureSection> sections(Draft d, ProcedureLanguage l) {
         List<ProcedureSection> s = new ArrayList<>();
-        s.add(ProcedureSection.text("objet", "Objet", nn(d.objet())));
-        s.add(ProcedureSection.text("domaine", "Domaine d’application", nn(d.domaine())));
-        s.add(ProcedureSection.list(AiDraftReview.REFERENCES_ID, "Références", nn(d.references())));
-        s.add(ProcedureSection.table("definitions", "Définitions et abréviations",
-                List.of("Terme", "Définition"), nn(d.definitions())));
-        s.add(ProcedureSection.table("responsabilites", "Rôles et responsabilités",
-                List.of("Fonction", "Responsabilités"), nn(d.responsabilites())));
-        s.add(ProcedureSection.computed("org", "Organigramme fonctionnel du processus", SectionType.ORG));
-        s.add(ProcedureSection.turtle("tortue", "Diagramme tortue du processus", turtle(d.tortue())));
-        s.add(ProcedureSection.steps("etapes", "Description du processus", d.declencheur(), steps(d.etapes())));
-        s.add(ProcedureSection.table("risques", "Risques et opportunités",
-                List.of("Risque", "Gravité (1-5)", "Probabilité (1-5)", "Maîtrise"), nn(d.risques())));
-        s.add(ProcedureSection.table(AiDraftReview.INDICATORS_ID, "Indicateurs de performance",
-                List.of("Indicateur", "Formule", "Cible indicative", "Fréquence"), nn(d.indicateurs())));
-        s.add(ProcedureSection.table("enregistrements", "Enregistrements",
-                List.of("Enregistrement", "Responsable", "Classement", "Durée de conservation"),
+        s.add(ProcedureSection.text("objet", ProcedureLabel.OBJET.in(l), nn(d.objet())));
+        s.add(ProcedureSection.text("domaine", ProcedureLabel.DOMAINE.in(l), nn(d.domaine())));
+        s.add(ProcedureSection.list(AiDraftReview.REFERENCES_ID, ProcedureLabel.REFERENCES.in(l),
+                nn(d.references())));
+        s.add(ProcedureSection.table("definitions", ProcedureLabel.DEFINITIONS.in(l),
+                ProcedureLabel.all(l, ProcedureLabel.TERME, ProcedureLabel.DEFINITION), nn(d.definitions())));
+        s.add(ProcedureSection.table("responsabilites", ProcedureLabel.RESPONSABILITES.in(l),
+                ProcedureLabel.all(l, ProcedureLabel.FONCTION, ProcedureLabel.RESPONSABILITES_COL),
+                nn(d.responsabilites())));
+        s.add(ProcedureSection.computed("org", ProcedureLabel.ORGANIGRAMME.in(l), SectionType.ORG));
+        s.add(ProcedureSection.turtle("tortue", ProcedureLabel.TORTUE.in(l), turtle(d.tortue())));
+        s.add(ProcedureSection.steps("etapes", ProcedureLabel.ETAPES.in(l), d.declencheur(),
+                steps(d.etapes())));
+        s.add(ProcedureSection.table("risques", ProcedureLabel.RISQUES.in(l),
+                ProcedureLabel.all(l, ProcedureLabel.RISQUE, ProcedureLabel.GRAVITE, ProcedureLabel.PROBABILITE,
+                        ProcedureLabel.MAITRISE), nn(d.risques())));
+        s.add(ProcedureSection.table(AiDraftReview.INDICATORS_ID, ProcedureLabel.INDICATEURS.in(l),
+                ProcedureLabel.all(l, ProcedureLabel.INDICATEUR, ProcedureLabel.FORMULE, ProcedureLabel.CIBLE,
+                        ProcedureLabel.FREQUENCE), nn(d.indicateurs())));
+        s.add(ProcedureSection.table("enregistrements", ProcedureLabel.ENREGISTREMENTS.in(l),
+                ProcedureLabel.all(l, ProcedureLabel.ENREGISTREMENT, ProcedureLabel.RESPONSABLE,
+                        ProcedureLabel.CLASSEMENT, ProcedureLabel.CONSERVATION),
                 nn(d.enregistrements())));
-        s.add(ProcedureSection.list("documents", "Documents associés", nn(d.documents())));
-        s.add(ProcedureSection.computed("hist", "Historique des révisions", SectionType.HIST));
-        s.add(ProcedureSection.computed("sig", "Approbation", SectionType.SIG));
+        s.add(ProcedureSection.list("documents", ProcedureLabel.DOCUMENTS.in(l), nn(d.documents())));
+        s.add(ProcedureSection.computed("hist", ProcedureLabel.HISTORIQUE.in(l), SectionType.HIST));
+        s.add(ProcedureSection.computed("sig", ProcedureLabel.APPROBATION.in(l), SectionType.SIG));
         return s;
     }
 

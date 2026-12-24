@@ -28,8 +28,6 @@ import java.util.UUID;
  */
 public final class Procedure {
 
-    public static final String DEFAULT_ORGANISATION = "Votre organisation";
-    public static final String DEFAULT_DATE = "À définir";
     public static final String STALE_COPY = "La procédure a changé entre-temps : rechargez-la avant de reprendre.";
     /** La GED range un titre en 255 caractères au plus : une procédure versée y garde le sien. */
     static final int TITRE_MAX = 255;
@@ -118,15 +116,18 @@ public final class Procedure {
         }
         checkStructure(sections);
         String t = ProcedureText.clean(titre, TITRE_MAX, "titre");
-        String org = criteria.organisation().isEmpty() ? DEFAULT_ORGANISATION : criteria.organisation();
+        String org = criteria.organisation().isEmpty() ? ProcedureLabel.VOTRE_ORGANISATION.in(criteria.language())
+                : criteria.organisation();
         Procedure p = new Procedure(id, tenantId, ProcedureText.clean(code, 64, "code"),
-                t.isEmpty() ? criteria.subcategory().label() : t, org, DEFAULT_DATE,
+                t.isEmpty() ? criteria.subcategory().label() : t, org,
+                ProcedureLabel.A_DEFINIR.in(criteria.language()),
                 DocumentVersionNumber.FIRST, ProcedureStatus.BROUILLON, mode, criteria, sections,
                 ProcedureText.cleanAll(notes, ProcedureText.CELL, "note"), sources == null ? List.of() : sources,
                 List.of(), List.of(Signatory.pilotFor(criteria.pilotFunction())), List.of(), null,
                 null, null, null, null, null, null, createdBy, now, now, 0L);
         p.revisions.add(new Revision(DocumentVersionNumber.FIRST, today,
-                mode == GenerationMode.LOCAL ? "Création (modèle local)" : "Création (brouillon généré par l’IA)",
+                mode == GenerationMode.LOCAL ? "Création (modèle local)"
+                        : ProcedureLabel.CREATION.in(criteria.language()),
                 criteria.redacteurText()));
         p.log(now, actorName, mode == GenerationMode.LOCAL
                 ? "Brouillon créé à partir du modèle local." : "Brouillon généré par l’IA.");
@@ -236,7 +237,7 @@ public final class Procedure {
 
     private void openNextMinor(LocalDate today) {
         version = DocumentVersionNumber.nextMinor(version);
-        revisions.add(new Revision(version, today, "Modification après approbation (brouillon)",
+        revisions.add(new Revision(version, today, ProcedureLabel.MODIFICATION.in(criteria.language()),
                 criteria.redacteurText()));
     }
 
@@ -421,7 +422,8 @@ public final class Procedure {
         if (pilot.status() == SignatoryStatus.SIGNED && allRequired) {
             status = ProcedureStatus.APPROUVE;
             version = DocumentVersionNumber.nextMajor(version);
-            revisions.add(new Revision(version, today, "Approbation", pilot.displayName()));
+            revisions.add(new Revision(version, today, ProcedureLabel.APPROBATION.in(criteria.language()),
+                    pilot.displayName()));
             log(now, s.displayName(), "Procédure approuvée : version " + version + ".");
             return true;
         }

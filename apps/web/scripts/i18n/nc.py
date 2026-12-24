@@ -126,12 +126,10 @@ TRANSLATIONS = {
 
     # --- analyse Vision 5S (IA) ----------------------------------------------
     'nc.vision.title': ('Analyse visuelle (IA)', 'Visual analysis (AI)', 'Análisis visual (IA)', 'تحليل بصري (ذكاء اصطناعي)', '画像解析（AI）', '视觉分析（AI）'),
-    'nc.vision.subtitle': ('Détecte automatiquement les non-conformités 5S sur une photo (vision par ordinateur).', 'Automatically detects 5S non-conformances on a photo (computer vision).', 'Detecta automáticamente las no conformidades 5S en una foto (visión por computadora).', 'يكتشف تلقائيًا حالات عدم مطابقة 5S في صورة (الرؤية الحاسوبية).', '写真上の5S不適合を自動検出します（コンピュータービジョン）。', '自动检测照片中的 5S 不合格项（计算机视觉）。'),
     'nc.vision.analyze': ('Analyser une photo', 'Analyze a photo', 'Analizar una foto', 'تحليل صورة', '写真を解析', '分析照片'),
     'nc.vision.analyzing': ("Analyse de l'image en cours…", 'Analyzing the image…', 'Analizando la imagen…', 'جارٍ تحليل الصورة…', '画像を解析中…', '正在分析图像……'),
     'nc.vision.clear': ('Effacer', 'Clear', 'Borrar', 'مسح', 'クリア', '清除'),
     'nc.vision.clear-tooltip': ('Effacer le résultat', 'Clear the result', 'Borrar el resultado', 'مسح النتيجة', '結果をクリア', '清除结果'),
-    'nc.vision.intro': ("Analysez une photo terrain pour obtenir un score 5S et la liste des non-conformités détectées par l'IA.", 'Analyze a field photo to get a 5S score and the list of non-conformances detected by the AI.', 'Analiza una foto de campo para obtener una puntuación 5S y la lista de no conformidades detectadas por la IA.', 'حلّل صورة ميدانية للحصول على درجة 5S وقائمة حالات عدم المطابقة التي اكتشفها الذكاء الاصطناعي.', '現場写真を解析して、5SスコアとAIが検出した不適合の一覧を取得します。', '分析现场照片以获取 5S 评分及 AI 检测到的不合格项列表。'),
     'nc.vision.unavailable': ('Analyse vision désactivée sur cet environnement.', 'Vision analysis is disabled on this environment.', 'El análisis visual está desactivado en este entorno.', 'تحليل الرؤية معطّل في هذه البيئة.', 'この環境では画像解析が無効です。', '此环境已禁用视觉分析。'),
     'nc.vision.offline-tooltip': ('Analyse disponible en ligne uniquement', 'Analysis available online only', 'Análisis disponible solo en línea', 'التحليل متاح عبر الإنترنت فقط', '解析はオンラインでのみ利用可能', '分析仅在线时可用'),
     'nc.vision.offline-note': ("Hors-ligne : l'analyse visuelle est disponible uniquement en ligne.", 'Offline: visual analysis is available online only.', 'Sin conexión: el análisis visual solo está disponible en línea.', 'دون اتصال: التحليل البصري متاح عبر الإنترنت فقط.', 'オフライン：画像解析はオンライン時のみ利用できます。', '离线：视觉分析仅在线时可用。'),

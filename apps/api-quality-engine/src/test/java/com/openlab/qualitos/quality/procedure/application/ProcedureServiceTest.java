@@ -360,7 +360,7 @@ class ProcedureServiceTest {
 
     private ProcedureDto.GenerateCommand command(GenerationMode mode) {
         return new ProcedureDto.GenerateCommand("ACME", CREATOR, "RESP_QUALITE", "QUA", "QUA-1", "SUPPORT",
-                "STANDARD", "AUTOMOBILE", List.of("ISO_9001"), "Deux sites", mode);
+                "STANDARD", "AUTOMOBILE", List.of("ISO_9001"), "Deux sites", mode, null);
     }
 
     /** Une génération par l'IA menée à son terme : le fil de fond simulé l'exécute sur-le-champ. */
@@ -477,10 +477,13 @@ class ProcedureServiceTest {
     @Test
     void a_local_generation_calls_no_source_and_no_ai() {
         GenerationOutcome outcome = service.generate(new ProcedureDto.GenerateCommand(null, null, "RESP_QUALITE",
-                "QUA", "QUA-1", "SUPPORT", "SYNTHETIQUE", "TOUS", null, null, GenerationMode.LOCAL));
+                "QUA", "QUA-1", "SUPPORT", "SYNTHETIQUE", "TOUS", null, null, GenerationMode.LOCAL, "en"));
 
         // Le modèle local reste immédiat : aucune tâche de fond.
         assertThat(outcome).isInstanceOf(GenerationOutcome.Drafted.class);
+        // Il n'existe qu'en français : l'anglais demandé n'est pas annoncé sur un texte français.
+        assertThat(((GenerationOutcome.Drafted) outcome).procedure().criteria().language())
+                .isEqualTo(com.openlab.qualitos.quality.procedure.domain.ProcedureLanguage.FR);
         assertThat(jobs.rows).isEmpty();
         Procedure p = ((GenerationOutcome.Drafted) outcome).procedure();
         assertThat(aiCalls).isEmpty();

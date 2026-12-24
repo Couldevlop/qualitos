@@ -46,6 +46,7 @@ public class AuditLogSuggestionTrail implements SuggestionPorts.AuditTrail {
         payload.put("target", s.getTarget().clause().standardCode() + " " + s.getTarget().clause().clauseCode());
         payload.put("targetAdoptionId", s.getTarget().adoptionId());
         payload.put("linkType", s.getTarget().linkType().name());
+        payload.put("linkConfidence", s.getTarget().linkConfidence());
         payload.put("verdict", s.getAssessment().verdict().name());
         payload.put("confidence", s.getAssessment().confidence());
         payload.put("refusalReason", s.getRefusalReason() == null ? null : s.getRefusalReason().name());

@@ -23,7 +23,7 @@ class AiDraftReviewTest {
     /** Les critères de la génération : Maintenance › Maintenance préventive, Support, Standard, seul ISO 9001 coché. */
     private static ProcedureCriteria maintenance() {
         return ProcedureCriteria.fromCodes("ACME", null, "", "", "RESP_MAINTENANCE", "MAI", "MAI-1", "SUPPORT",
-                "STANDARD", "TOUS", List.of("ISO_9001"), "");
+                "STANDARD", "TOUS", List.of("ISO_9001"), "", null);
     }
 
     private static ProcedureStep action(String activite, String description, String sortie) {
@@ -135,7 +135,7 @@ class AiDraftReviewTest {
         assertThat(maintenance().allowedReferences()).containsExactly("ISO 9001");
         assertThat(ProcedureSamples.criteria().allowedReferences()).containsExactly("ISO 9001", "IATF 16949");
         ProcedureCriteria none = ProcedureCriteria.fromCodes("", null, "", "", "RESP_QUALITE", "QUA", "QUA-1",
-                "SUPPORT", "STANDARD", "TOUS", List.of(), "");
+                "SUPPORT", "STANDARD", "TOUS", List.of(), "", null);
         assertThat(none.allowedReferences()).containsExactly("ISO 9001");
     }
 

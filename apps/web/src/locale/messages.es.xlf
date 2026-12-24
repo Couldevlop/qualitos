@@ -23246,10 +23246,6 @@ historial de 12 meses</target>
         <source>Analyse visuelle (IA)</source>
         <target state="translated">Análisis visual (IA)</target>
       </trans-unit>
-      <trans-unit id="nc.vision.subtitle" datatype="html">
-        <source>Détecte automatiquement les non-conformités 5S sur une photo (vision par ordinateur).</source>
-        <target state="translated">Detecta automáticamente las no conformidades 5S en una foto (visión por computadora).</target>
-      </trans-unit>
       <trans-unit id="nc.vision.analyze" datatype="html">
         <source>Analyser une photo</source>
         <target state="translated">Analizar una foto</target>
@@ -23265,10 +23261,6 @@ historial de 12 meses</target>
       <trans-unit id="nc.vision.clear-tooltip" datatype="html">
         <source>Effacer le résultat</source>
         <target state="translated">Borrar el resultado</target>
-      </trans-unit>
-      <trans-unit id="nc.vision.intro" datatype="html">
-        <source>Analysez une photo terrain pour obtenir un score 5S et la liste des non-conformités détectées par l'IA.</source>
-        <target state="translated">Analiza una foto de campo para obtener una puntuación 5S y la lista de no conformidades detectadas por la IA.</target>
       </trans-unit>
       <trans-unit id="nc.vision.unavailable" datatype="html">
         <source>Analyse vision désactivée sur cet environnement.</source>
@@ -28265,6 +28257,10 @@ historial de 12 meses</target>
       <trans-unit id="procia.error.use-local" datatype="html">
         <source>Utiliser le modèle local à la place</source>
         <target state="translated">Usar el modelo local en su lugar</target>
+      </trans-unit>
+      <trans-unit id="procia.error.local-french" datatype="html">
+        <source>Le modèle local n’existe qu’en français.</source>
+        <target state="translated">El modelo local solo existe en francés.</target>
       </trans-unit>
       <trans-unit id="procia.solo.text" datatype="html">
         <source>Aperçu du document seul. Pour un PDF à imprimer : bouton « Export PDF » de l’édition.</source>
@@ -38259,8 +38255,12 @@ India (centro de servicio)</target>
         <target state="translated">Vínculo del catálogo: <x id="INTERPOLATION"/></target>
       </trans-unit>
       <trans-unit id="standards-suggestions.detail.confidence" datatype="html">
-        <source>Confiance <x id="INTERPOLATION"/> %</source>
-        <target state="translated">Confianza <x id="INTERPOLATION"/> %</target>
+        <source>Confiance de l'IA <x id="INTERPOLATION"/> %</source>
+        <target state="translated">Confianza de la IA <x id="INTERPOLATION"/> %</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.link-confidence" datatype="html">
+        <source>Indice du catalogue <x id="INTERPOLATION"/> %</source>
+        <target state="translated">Índice del catálogo <x id="INTERPOLATION"/> %</target>
       </trans-unit>
       <trans-unit id="standards-suggestions.detail.verdict" datatype="html">
         <source>Verdict : <x id="INTERPOLATION"/></source>
@@ -38397,6 +38397,10 @@ India (centro de servicio)</target>
       <trans-unit id="standards.detail.evidence-document-label" datatype="html">
         <source>Document de la GED</source>
         <target state="translated">Documento del gestor documental</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.evidence-piece-required" datatype="html">
+        <source>Joignez la preuve : un document de la GED, un fichier ou un lien</source>
+        <target state="translated">Adjunte la evidencia: un documento del gestor documental, un archivo o un enlace</target>
       </trans-unit>
       <trans-unit id="standards.detail.evidence-document-none" datatype="html">
         <source>Aucun</source>

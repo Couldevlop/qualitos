@@ -42,10 +42,11 @@ public final class ProcedureWebDto {
 
     public record GeneratePayload(String organisation, UUID redacteurAccountId, String pilotFunction,
                                   String category, String subcategory, String type, String detail, String sector,
-                                  List<String> referentials, String context, GenerationMode mode) {
+                                  List<String> referentials, String context, GenerationMode mode,
+                                  String language) {
         ProcedureDto.GenerateCommand toCommand() {
             return new ProcedureDto.GenerateCommand(organisation, redacteurAccountId, pilotFunction, category,
-                    subcategory, type, detail, sector, referentials, context, mode);
+                    subcategory, type, detail, sector, referentials, context, mode, language);
         }
     }
 
@@ -145,13 +146,15 @@ public final class ProcedureWebDto {
 
     public record CriteriaView(Person redacteur, Option pilotFunction, Option category, Option subcategory,
                                Option type, Option detail, Option sector, List<Option> referentials,
-                               String context) {
+                               String context, String language) {
         static CriteriaView of(ProcedureCriteria c) {
             Person redacteur = c.redacteurAccountId() == null ? null
                     : new Person(c.redacteurAccountId(), blankToNull(c.redacteurName()), blankToNull(c.redacteurEmail()));
-            return new CriteriaView(redacteur, c.pilotFunction(), new Option(c.category().code(), c.category().label()),
+            return new CriteriaView(redacteur, new Option(c.pilotFunction().code(), c.pilotFunctionText()),
+                    new Option(c.category().code(), c.category().label()),
                     c.subcategory(), new Option(c.type().name(), c.type().label()),
-                    new Option(c.detail().name(), c.detail().label()), c.sector(), c.referentials(), c.context());
+                    new Option(c.detail().name(), c.detail().label()), c.sector(), c.referentials(), c.context(),
+                    c.language().code());
         }
     }
 

@@ -41,7 +41,7 @@ public final class ProcedureDto {
     public record GenerateCommand(String organisation, UUID redacteurAccountId, String pilotFunction,
                                   String category, String subcategory, String type, String detail,
                                   String sector, List<String> referentials, String context,
-                                  GenerationMode mode) {
+                                  GenerationMode mode, String language) {
     }
 
     /**

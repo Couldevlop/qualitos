@@ -334,7 +334,8 @@ class ProcedureAdaptersTest {
         com.openlab.qualitos.quality.procedure.domain.Procedure p =
                 com.openlab.qualitos.quality.procedure.domain.Procedure.draft(UUID.randomUUID(), TENANT, "PR-QUA-001",
                         d.titre(), com.openlab.qualitos.quality.procedure.domain.GenerationMode.AI, criteria,
-                        com.openlab.qualitos.quality.procedure.application.ProcedureDraftMapper.sections(d), d.notes(),
+                        com.openlab.qualitos.quality.procedure.application.ProcedureDraftMapper.sections(d,
+                                criteria.language()), d.notes(),
                         List.of(), USER, "Claire", Instant.parse("2026-12-19T09:00:00Z"),
                         java.time.LocalDate.parse("2026-12-19"));
 

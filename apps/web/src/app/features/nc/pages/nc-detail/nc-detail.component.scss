@@ -397,12 +397,6 @@
   flex-wrap: wrap;
 }
 .vision-title-block { display: flex; flex-direction: column; gap: 2px; }
-.vision-subtitle {
-  margin: 0;
-  font-size: 12px;
-  color: var(--qos-text-muted);
-  max-width: 420px;
-}
 .vision-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .vision-actions button { display: inline-flex; align-items: center; gap: 6px; }
 .analyze-btn mat-spinner { display: inline-block; }

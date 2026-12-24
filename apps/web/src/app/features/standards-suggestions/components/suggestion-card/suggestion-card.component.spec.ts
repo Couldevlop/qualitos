@@ -12,7 +12,7 @@ function suggestion(over: Partial<EvidenceSuggestion> = {}): EvidenceSuggestion 
     documentTitle: 'Politique qualité v3.2', documentVersionId: 'v3', documentVersionNumber: 3,
     documentVersionStatus: 'PUBLISHED', documentSigned: false,
     sourceStandardCode: 'iso-9001', sourceClauseCode: '5.2',
-    targetStandardCode: 'iso-14001', targetClauseCode: '5.2', linkType: 'COVERS',
+    targetStandardCode: 'iso-14001', targetClauseCode: '5.2', linkType: 'COVERS', linkConfidence: 80,
     verdict: 'FITS', confidence: 81, justification: 'Couvre la politique.',
     passage: 'Nous protégeons l\'environnement', passagePage: null,
     missing: [], textTruncated: true,
@@ -48,7 +48,8 @@ describe('SuggestionCardComponent', () => {
     expect(text).toContain('ISO 9001 §5.2');
     expect(text).toContain('ISO 14001 §5.2');
     expect(text).toContain('Lien catalogue : Couvre');
-    expect(text).toContain('Confiance 81 %');
+    expect(text).toContain('Indice du catalogue 80 %');
+    expect(text).toContain('Confiance de l\'IA 81 %');
     expect(text).toContain('Version publiée');
     expect(text).toContain('Verdict : Convient');
     expect(text).toContain('Couvre la politique.');
@@ -56,6 +57,12 @@ describe('SuggestionCardComponent', () => {
     expect(text).toContain('seule sa première partie a été lue');
     expect(text).not.toContain('Ce qui manque');
     expect(text).not.toContain('page ');
+  });
+
+  it('n\'invente pas d\'indice pour une suggestion antérieure', () => {
+    show(suggestion({ linkConfidence: null }));
+    expect(el.querySelector('[data-test="indice-catalogue"]')).toBeNull();
+    expect(el.textContent).toContain('Lien catalogue : Couvre');
   });
 
   it('dit ce qui manque à une suggestion partielle', () => {

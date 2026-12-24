@@ -80,13 +80,13 @@ class ProcedureValuesTest {
     @Test
     void the_criteria_take_only_codes_of_the_closed_lists() {
         ProcedureCriteria c = ProcedureCriteria.fromCodes("O", null, null, null, "RESP_QUALITE", "QUA", "QUA-1",
-                "SUPPORT", "STANDARD", "TOUS", Arrays.asList("ISO_9001", "ISO_9001"), null);
+                "SUPPORT", "STANDARD", "TOUS", Arrays.asList("ISO_9001", "ISO_9001"), null, null);
         assertThat(c.referentials()).hasSize(1);
         assertThat(c.referentialsText()).isEqualTo(c.referentials().get(0).label());
         assertThat(c.contextText()).isEqualTo("aucun");
         assertThat(c.redacteurText()).isEqualTo("—");
         ProcedureCriteria none = ProcedureCriteria.fromCodes("O", null, null, null, "RESP_QUALITE", "QUA",
-                "QUA-1", "SUPPORT", "STANDARD", "TOUS", null, "Deux sites");
+                "QUA-1", "SUPPORT", "STANDARD", "TOUS", null, "Deux sites", null);
         assertThat(none.referentialsText()).isEqualTo("aucun imposé");
         assertThat(none.contextText()).isEqualTo("Deux sites");
 
@@ -99,13 +99,13 @@ class ProcedureValuesTest {
         bad.add(new String[]{"RESP_QUALITE", "QUA", "QUA-1", "SUPPORT", "STANDARD", "LUNE", "Secteur"});
         for (String[] b : bad) {
             assertThatThrownBy(() -> ProcedureCriteria.fromCodes("O", null, null, null, b[0], b[1], b[2], b[3],
-                    b[4], b[5], List.of(), null)).as(String.join(",", b))
+                    b[4], b[5], List.of(), null, null)).as(String.join(",", b))
                     .isInstanceOf(ProcedureValidationException.class).hasMessageStartingWith(b[6]);
         }
         assertThatThrownBy(() -> ProcedureCriteria.fromCodes("O", null, null, null, "RESP_QUALITE", "QUA", "QUA-1",
-                "SUPPORT", "STANDARD", "TOUS", List.of("ISO_INCONNUE"), null)).hasMessage("Référentiel inconnu.");
+                "SUPPORT", "STANDARD", "TOUS", List.of("ISO_INCONNUE"), null, null)).hasMessage("Référentiel inconnu.");
         assertThatThrownBy(() -> new ProcedureCriteria("O", null, null, null, null, c.category(), c.subcategory(),
-                c.type(), c.detail(), c.sector(), null, null)).isInstanceOf(ProcedureValidationException.class);
+                c.type(), c.detail(), c.sector(), null, null, null)).isInstanceOf(ProcedureValidationException.class);
     }
 
     @Test

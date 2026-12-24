@@ -1,6 +1,8 @@
 package com.openlab.qualitos.quality.procedure.application;
 
 import com.openlab.qualitos.quality.procedure.domain.Procedure;
+import com.openlab.qualitos.quality.procedure.domain.ProcedureLabel;
+import com.openlab.qualitos.quality.procedure.domain.ProcedureLanguage;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureSection;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureStatus;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureStep;
@@ -24,8 +26,6 @@ public final class ProcedureRenderMapper {
 
     static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     static final DateTimeFormatter MOMENT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-    static final List<String> HIST_COLS = List.of("Version", "Date", "Nature de la modification", "Auteur");
-    static final List<String> SIG_COLS = List.of("Fonction", "Nom", "État", "Date et empreinte");
 
     private ProcedureRenderMapper() {
     }
@@ -39,12 +39,14 @@ public final class ProcedureRenderMapper {
         for (int i = 0; i < sections.size(); i++) {
             out.add(section(String.valueOf(i + 1), sections.get(i), p, indicateurs, zone));
         }
+        ProcedureLanguage l = p.criteria().language();
         Signatory pilot = p.pilot();
-        String pilote = pilot.function().label()
+        String pilote = ProcedureLabel.function(pilot.function(), l)
                 + (pilot.displayName().isEmpty() ? "" : " — " + pilot.displayName());
-        return new RenderableProcedure(p.organisation(), p.titre(), p.code(), p.version(), p.status().label(),
+        return new RenderableProcedure(p.organisation(), p.titre(), p.code(), p.version(),
+                ProcedureLabel.status(p.status(), l),
                 p.approved(), p.dateApplication(), pilote, p.criteria().redacteurText(),
-                p.criteria().pilotFunction().label(), out, p.contentHash());
+                p.criteria().pilotFunctionText(), out, p.contentHash(), l);
     }
 
     private static RenderableProcedure.Section section(String number, ProcedureSection s, Procedure p,
@@ -63,9 +65,11 @@ public final class ProcedureRenderMapper {
                     s.turtle().ressources(), s.turtle().methodes(), s.turtle().competences(), indicateurs));
             case ORG -> new RenderableProcedure.Section(number, s.titre(), "ORG", null, null, null, null,
                     null, null, null);
-            case HIST -> new RenderableProcedure.Section(number, s.titre(), "TABLE", null, null, HIST_COLS,
+            case HIST -> new RenderableProcedure.Section(number, s.titre(), "TABLE", null, null,
+                    histCols(p.criteria().language()),
                     histRows(p), null, null, null);
-            case SIG -> new RenderableProcedure.Section(number, s.titre(), "TABLE", null, null, SIG_COLS,
+            case SIG -> new RenderableProcedure.Section(number, s.titre(), "TABLE", null, null,
+                    sigCols(p.criteria().language()),
                     sigRows(p, zone), null, null, null);
         };
     }
@@ -73,6 +77,16 @@ public final class ProcedureRenderMapper {
     private static RenderableProcedure.Step step(ProcedureStep x) {
         return new RenderableProcedure.Step(x.activite(), x.responsable(), x.decision(), x.non(),
                 x.description(), x.entree(), x.sortie(), x.enregistrement());
+    }
+
+    static List<String> histCols(ProcedureLanguage l) {
+        return ProcedureLabel.all(l, ProcedureLabel.VERSION, ProcedureLabel.DATE, ProcedureLabel.NATURE,
+                ProcedureLabel.AUTEUR);
+    }
+
+    static List<String> sigCols(ProcedureLanguage l) {
+        return ProcedureLabel.all(l, ProcedureLabel.FONCTION, ProcedureLabel.NOM, ProcedureLabel.ETAT,
+                ProcedureLabel.DATE_EMPREINTE);
     }
 
     static List<List<String>> histRows(Procedure p) {
@@ -85,12 +99,15 @@ public final class ProcedureRenderMapper {
 
     /** Les lignes du tableau d'approbation, comme {@code sigRows} de la maquette. */
     static List<List<String>> sigRows(Procedure p, ZoneId zone) {
+        ProcedureLanguage l = p.criteria().language();
         List<List<String>> rows = new ArrayList<>();
         for (Signatory s : p.signatories()) {
-            String fn = (s.pilot() ? "Pilote · " : "") + s.function().label()
-                    + (s.required() && !s.pilot() ? " (obligatoire)" : s.pilot() ? "" : " (optionnel)");
-            String etat = s.status() == SignatoryStatus.SIGNED ? "Signé"
-                    : s.status() == SignatoryStatus.REQUESTED ? "En attente" : "Non demandé";
+            String fn = (s.pilot() ? ProcedureLabel.PILOTE.in(l) + " · " : "") + ProcedureLabel.function(s.function(), l)
+                    + (s.required() && !s.pilot() ? ProcedureLabel.OBLIGATOIRE.in(l)
+                    : s.pilot() ? "" : ProcedureLabel.OPTIONNEL.in(l));
+            String etat = s.status() == SignatoryStatus.SIGNED ? ProcedureLabel.SIGNE.in(l)
+                    : s.status() == SignatoryStatus.REQUESTED ? ProcedureLabel.EN_ATTENTE.in(l)
+                    : ProcedureLabel.NON_DEMANDE.in(l);
             String quand = s.status() == SignatoryStatus.SIGNED && s.signedAt() != null && s.hash() != null
                     ? MOMENT.format(s.signedAt().atZone(zone)) + " · "
                     + s.hash().substring(0, Math.min(12, s.hash().length()))
@@ -102,7 +119,8 @@ public final class ProcedureRenderMapper {
 
     /** Le texte brut du document ({@code toText} de la maquette), versé comme contenu de la version GED. */
     public static String text(Procedure p) {
-        StringBuilder b = new StringBuilder(p.organisation() + " — Procédure : " + p.titre() + " (" + p.code()
+        StringBuilder b = new StringBuilder(p.organisation() + " — "
+                + ProcedureLabel.PROCEDURE.in(p.criteria().language()) + p.titre() + " (" + p.code()
                 + ", V" + p.version() + ")");
         List<ProcedureSection> sections = p.sections();
         for (int i = 0; i < sections.size(); i++) {

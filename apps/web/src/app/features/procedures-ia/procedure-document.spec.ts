@@ -40,6 +40,13 @@ describe('procedure-document', () => {
     expect(storedColumn(2, -1)).toBe(2);
   });
 
+  it('calcule la criticité sur les en-têtes de chaque langue de rédaction', () => {
+    [['Severity (1-5)', 'Probability (1-5)'], ['Gravedad (1-5)', 'Probabilidad (1-5)'],
+      ['Schweregrad (1-5)', 'Wahrscheinlichkeit (1-5)']].forEach(cols => {
+      expect(viewOf({ id: 'r', titre: 'r', type: 'table', cols, rows: [['4', '3']] }).rows[0]).toEqual(['4', '3', '12']);
+    });
+  });
+
   it('ne calcule rien sur un tableau sans gravité ni probabilité', () => {
     const s: ProcedureSection = { id: 'x', titre: 'x', type: 'table', cols: ['A'], rows: [['1']] };
     expect(viewOf(s).ci).toBe(-1);

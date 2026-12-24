@@ -16,6 +16,7 @@ import com.openlab.qualitos.quality.procedure.domain.Procedure;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureCatalog;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureCatalog.Option;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureCriteria;
+import com.openlab.qualitos.quality.procedure.domain.ProcedureLanguage;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureListing;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureNotFoundException;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureRepository;
@@ -179,10 +180,13 @@ public class ProcedureService {
         DirectoryPort.Person redacteur = c.redacteurAccountId() == null ? null
                 : directory.find(c.redacteurAccountId()).orElseThrow(
                         () -> new ProcedureValidationException("Le rédacteur n'est pas dans l'annuaire."));
+        // Le modèle local n'existe qu'en français : la procédure qu'il crée est en français,
+        // quelle que soit la langue demandée ; la fenêtre le dit avant de le proposer.
+        String language = c.mode() == GenerationMode.LOCAL ? ProcedureLanguage.FR.code() : c.language();
         ProcedureCriteria criteria = ProcedureCriteria.fromCodes(c.organisation(), c.redacteurAccountId(),
                 redacteur == null ? "" : redacteur.displayName(), redacteur == null ? "" : redacteur.email(),
                 c.pilotFunction(), c.category(), c.subcategory(), c.type(), c.detail(), c.sector(),
-                c.referentials(), c.context());
+                c.referentials(), c.context(), language);
         return new Request(tenant, actor, actors.currentUserName(), c.mode(), criteria);
     }
 
@@ -330,7 +334,7 @@ public class ProcedureService {
                         criteria.subcategory().code(), criteria.sector().code(), criteria.type().name())));
         List<GroundingPassage> passages = screened.passages();
         List<WebResult> results = screened.results();
-        ProcedureAiPort.Draft draft = ai.draft(ProcedurePrompts.SYSTEM,
+        ProcedureAiPort.Draft draft = ai.draft(ProcedurePrompts.system(criteria.language()),
                 ProcedurePrompts.generation(criteria, normCodes, passages, results), criteria.detail().minSteps(),
                 criteria.allowedReferences());
         normCodes.forEach(n -> sources.add(new AiSource(SourceKind.NORME, n, n, "")));
@@ -351,7 +355,7 @@ public class ProcedureService {
             String prefix = "PR-" + criteria.category().prefix() + "-";
             String code = prefix + String.format("%03d", repository.nextSequence(r.tenant(), prefix));
             Instant now = clock.instant();
-            List<ProcedureSection> sections = ProcedureDraftMapper.sections(written);
+            List<ProcedureSection> sections = ProcedureDraftMapper.sections(written, criteria.language());
             List<String> notes = written.notes();
             if (r.mode() == GenerationMode.AI) {
                 // Les contrôles du brouillon de l'IA (ADR 0173), pas ceux du modèle local écrit à la main.
@@ -453,7 +457,7 @@ public class ProcedureService {
             // Refusé avant l'appel : l'IA n'a pas à rédiger ce que le document calcule.
             throw new ProcedureStateException("Cette section ne se réécrit pas avec l'IA.");
         }
-        ProcedureAiPort.Section answer = ai.section(ProcedurePrompts.SYSTEM,
+        ProcedureAiPort.Section answer = ai.section(ProcedurePrompts.system(p.criteria().language()),
                 ProcedurePrompts.sectionEdit(p.titre(), p.criteria(), current, what), current.type());
         ProcedureSection rewritten = ProcedureDraftMapper.section(current.id(), answer, current.type());
         p.replaceSection(sectionId, rewritten, what, actors.currentUserName(), clock.instant(),
@@ -484,7 +488,7 @@ public class ProcedureService {
         String sectionId = "s" + HexFormat.of().toHexDigits(UUID.randomUUID().getMostSignificantBits());
         ProcedureSection section;
         if (c.useAi()) {
-            ProcedureAiPort.Section answer = ai.section(ProcedurePrompts.SYSTEM,
+            ProcedureAiPort.Section answer = ai.section(ProcedurePrompts.system(p.criteria().language()),
                     ProcedurePrompts.sectionAdd(p.titre(), p.criteria(), name, description), null);
             section = ProcedureDraftMapper.section(sectionId, answer, null);
         } else {

@@ -53,7 +53,8 @@ export function view(over: Partial<ProcedureView> = {}): ProcedureView {
       detail: { code: 'STANDARD', label: 'Standard' },
       sector: { code: 'ALL', label: 'Tous secteurs' },
       referentials: [{ code: 'ISO9001', label: 'ISO 9001' }],
-      context: 'Deux sites'
+      context: 'Deux sites',
+      language: 'fr'
     },
     sections: [
       { id: 'objet', titre: 'Objet', type: 'text', paras: ['Premier paragraphe.', 'Second paragraphe.'] },

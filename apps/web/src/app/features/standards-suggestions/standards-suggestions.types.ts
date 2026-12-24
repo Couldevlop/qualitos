@@ -22,6 +22,8 @@ export interface EvidenceSuggestion {
   targetStandardCode: string;
   targetClauseCode: string;
   linkType: CatalogueLinkType;
+  /** Indice de confiance du lien au catalogue ; nul pour une suggestion antérieure. */
+  linkConfidence: number | null;
   verdict: SuggestionVerdict | null;
   confidence: number | null;
   justification: string | null;

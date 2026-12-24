@@ -12,6 +12,7 @@ import com.openlab.qualitos.quality.standards.suggestion.application.SuggestionP
 import com.openlab.qualitos.quality.standards.suggestion.application.SuggestionPorts.StandardsCatalog.ClauseText;
 import com.openlab.qualitos.quality.standards.suggestion.domain.Assessment;
 import com.openlab.qualitos.quality.standards.suggestion.domain.Candidate;
+import com.openlab.qualitos.quality.standards.suggestion.domain.ClauseKey;
 import com.openlab.qualitos.quality.standards.suggestion.domain.CandidateSelection;
 import com.openlab.qualitos.quality.standards.suggestion.domain.CatalogueLinkType;
 import com.openlab.qualitos.quality.standards.suggestion.domain.EvidenceSuggestion;
@@ -138,7 +139,7 @@ public class EvidenceSuggestionService {
         for (Candidate weak : tooWeak) {
             Adoption target = adoptionByCode.get(weak.target().standardCode());
             repository.save(EvidenceSuggestion.tooWeak(UUID.randomUUID(), tenantId, origin,
-                    new SuggestionTarget(target.adoptionId(), weak.target(), weak.type()), now));
+                    new SuggestionTarget(target.adoptionId(), weak.target(), weak.type(), weak.confidence()), now));
         }
 
         List<CandidateClause> candidates = new ArrayList<>();
@@ -164,6 +165,8 @@ public class EvidenceSuggestionService {
         int proposed = 0;
         Map<String, CandidateClause> byKey = candidates.stream()
                 .collect(Collectors.toMap(CandidateClause::key, Function.identity()));
+        Map<ClauseKey, Integer> linkConfidence = proposable.stream()
+                .collect(Collectors.toMap(Candidate::target, Candidate::confidence));
         Set<String> answered = new HashSet<>();
         Set<String> saved = new HashSet<>();
         for (RawAssessment raw : outcome.assessments()) {
@@ -178,7 +181,8 @@ public class EvidenceSuggestionService {
             }
             Adoption target = adoptionByCode.get(candidate.clause().standardCode());
             repository.save(EvidenceSuggestion.propose(UUID.randomUUID(), tenantId, origin,
-                    new SuggestionTarget(target.adoptionId(), candidate.clause(), candidate.linkType()),
+                    new SuggestionTarget(target.adoptionId(), candidate.clause(), candidate.linkType(),
+                            linkConfidence.get(candidate.clause())),
                     assessment.get(), now));
             saved.add(raw.candidateKey());
             proposed++;

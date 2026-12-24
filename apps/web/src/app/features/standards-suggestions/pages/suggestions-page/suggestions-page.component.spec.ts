@@ -19,7 +19,7 @@ function suggestion(over: Partial<EvidenceSuggestion> = {}): EvidenceSuggestion 
     documentTitle: 'Politique qualité v3.2', documentVersionId: 'v3', documentVersionNumber: 3,
     documentVersionStatus: 'APPROVED', documentSigned: true,
     sourceStandardCode: 'iso-9001', sourceClauseCode: '5.2',
-    targetStandardCode: 'iso-14001', targetClauseCode: '5.2', linkType: 'EQUIVALENT',
+    targetStandardCode: 'iso-14001', targetClauseCode: '5.2', linkType: 'EQUIVALENT', linkConfidence: 90,
     verdict: 'PARTIAL', confidence: 92, justification: 'La politique ne mentionne pas l\'environnement.',
     passage: 'Nous nous engageons à satisfaire nos clients', passagePage: 2,
     missing: ['Engagement de prévention de la pollution'], textTruncated: false,
@@ -33,7 +33,7 @@ function overview(over: Partial<SuggestionOverview> = {}): SuggestionOverview {
     pending: [suggestion(), suggestion({ id: 's2', verdict: 'FITS', confidence: 88, missing: [] })],
     validated: [suggestion({ id: 's3', status: 'ACCEPTED', verdict: 'FITS', decidedAt: '2026-12-17T10:00:00Z' })],
     refused: [suggestion({ id: 's4', status: 'REFUSED', refusalReason: 'OUT_OF_SCOPE', decidedAt: '2026-12-17T10:00:00Z' })],
-    tooWeak: [suggestion({ id: 's5', status: 'NOT_PROPOSED', linkType: 'RELATED', verdict: null,
+    tooWeak: [suggestion({ id: 's5', status: 'NOT_PROPOSED', linkType: 'RELATED', linkConfidence: 90, verdict: null,
       documentTitle: 'Registre des risques', targetStandardCode: 'iso-45001', targetClauseCode: '6.1' })],
     counters: { pending: 2, pendingFits: 1, pendingPartial: 1 },
     compliance: { provenPercent: 64, pendingPoints: 9 },
@@ -87,7 +87,7 @@ describe('SuggestionsPageComponent', () => {
     expect(text).toContain('ISO 9001 §5.2 → ISO 14001 §5.2');
     expect(text).toContain('Détail de la suggestion');
     expect(text).toContain('Lien catalogue : Équivalente');
-    expect(text).toContain('Confiance 92 %');
+    expect(text).toContain('Confiance de l\'IA 92 %');
     expect(text).toContain('Version approuvée, signée');
     expect(text).toContain('Verdict : Partiel');
     expect(text).toContain('page 2');

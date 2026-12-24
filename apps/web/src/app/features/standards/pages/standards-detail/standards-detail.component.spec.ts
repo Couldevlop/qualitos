@@ -122,7 +122,8 @@ describe('StandardsDetailComponent', () => {
       'StandardsExtrasService', ['mockAuditHistory', 'runMockAudit']);
     extras.mockAuditHistory.and.returnValue(of([]));
     extras.runMockAudit.and.returnValue(of(run()));
-    documents = jasmine.createSpyObj<DocumentsService>('DocumentsService', ['search', 'uploadPolicy']);
+    documents = jasmine.createSpyObj<DocumentsService>('DocumentsService', ['search', 'uploadPolicy', 'get']);
+    documents.get.and.returnValue(throwError(() => ({ status: 404 })));
     documents.search.and.returnValue(of({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 0 }));
     documents.uploadPolicy.and.returnValue(of({ maxFileMb: 50, allowedTypes: [], allowedExtensions: ['pdf', 'png'] }));
     suggestions = jasmine.createSpyObj<StandardsSuggestionsService>('StandardsSuggestionsService',
@@ -329,7 +330,7 @@ describe('StandardsDetailComponent', () => {
         documentTitle: 'Politique qualité', documentVersionId: 'v1', documentVersionNumber: 1,
         documentVersionStatus: 'PUBLISHED', documentSigned: false,
         sourceStandardCode: 'pro-002', sourceClauseCode: '1.1',
-        targetStandardCode: 'iso-14001', targetClauseCode: '5.2', linkType: 'EQUIVALENT',
+        targetStandardCode: 'iso-14001', targetClauseCode: '5.2', linkType: 'EQUIVALENT', linkConfidence: 95,
         verdict: 'FITS', confidence: 84, justification: 'Couvre la politique.', passage: 'Nous protégeons',
         passagePage: 1, missing: [], textTruncated: false, createdAt: '2026-12-20T09:03:00Z',
         decidedAt: null, refusalReason: null, ...over
@@ -357,14 +358,14 @@ describe('StandardsDetailComponent', () => {
       expect(component.analysisNotes[0].text).toContain('rien à analyser');
     });
 
-    it('ne transmet aucune référence pour une preuve d\'un autre type', () => {
-      svc.linkEvidence.and.returnValue(of(linked({ evidenceType: 'AUDIT', evidenceRefId: undefined })));
+    it('transmet la pièce choisie pour tout type de preuve, sans analyse hors document', () => {
+      svc.linkEvidence.and.returnValue(of(linked({ evidenceType: 'AUDIT' })));
       fixture.detectChanges();
       component.linkEvidenceType = 'AUDIT';
       component.linkDocumentId = 'doc1';
       link();
 
-      expect(svc.linkEvidence).toHaveBeenCalledWith('ad1', jasmine.objectContaining({ evidenceRefId: undefined }));
+      expect(svc.linkEvidence).toHaveBeenCalledWith('ad1', jasmine.objectContaining({ evidenceType: 'AUDIT', evidenceRefId: 'doc1' }));
       expect(suggestions.analyze).not.toHaveBeenCalled();
       expect(component.canAnalyze).toBeFalse();
     });
@@ -459,10 +460,53 @@ describe('StandardsDetailComponent', () => {
       expect(snack.open.calls.mostRecent().args[0]).toContain('Preuve liée');
     });
 
-    it('sans document lié n\'analyse rien', () => {
+    it('refuse une preuve sans pièce, accepte un lien, et dit le refus du serveur', () => {
       svc.linkEvidence.and.returnValue(of(linked({ evidenceRefId: undefined })));
       fixture.detectChanges();
+      component.linkUri = '   ';
       link();
+      expect(svc.linkEvidence).not.toHaveBeenCalled();
+      expect(snack.open.calls.mostRecent().args[0]).toContain('Joignez la preuve');
+
+      component.linkUri = ' https://exemple.fr/pv ';
+      link();
+      expect(svc.linkEvidence).toHaveBeenCalledWith('ad1', jasmine.objectContaining({ evidenceUri: 'https://exemple.fr/pv' }));
+      expect(suggestions.analyze).not.toHaveBeenCalled();
+
+      svc.linkEvidence.and.returnValue(throwError(() => ({ status: 422 })));
+      component.linkUri = 'https://exemple.fr/pv';
+      link();
+      expect(snack.open.calls.mostRecent().args[0]).toContain('Joignez la preuve');
+    });
+
+    it('ouvre le document d\'une preuve liée au lieu de montrer son identifiant', () => {
+      documents.search.and.returnValue(of({ content: [DOC], totalElements: 1, totalPages: 1, number: 0, size: 1 }));
+      svc.listEvidence.and.returnValue(of([
+        linked({ evidenceType: 'AUDIT' }), linked({ id: 'ev2', evidenceRefId: 'doc-hors-page' }),
+        linked({ id: 'ev3', evidenceType: 'CAPA', evidenceRefId: 'capa-1' }),
+        linked({ id: 'ev4', evidenceType: 'AUDIT', evidenceRefId: 'doc-ancien' })
+      ]));
+      documents.get.and.callFake((id: string) => id === 'doc-ancien'
+        ? of({ id, code: 'PRV-9', title: 'PV audit' } as DocumentResponse) : throwError(() => ({ status: 404 })));
+      ouvrirPreuves();
+      const table = (fixture.nativeElement as HTMLElement).querySelector('.evidence-table')!;
+      const liens = Array.from(table.querySelectorAll<HTMLAnchorElement>('a.evid-doc'));
+      expect(liens.map(a => a.textContent!.trim())).toEqual(['PQ-01 — Politique qualité', 'Ouvrir le document', 'PRV-9 — PV audit']);
+      expect(documents.get).toHaveBeenCalledTimes(3);
+      expect(liens[0].getAttribute('href')).toBe('/documents/doc1');
+      expect(table.querySelector('code')!.textContent).toContain('capa-1');
+    });
+
+    it('téléverse un fichier pour un audit sans lancer d\'analyse', () => {
+      svc.uploadEvidence.and.returnValue(of({ evidenceId: 'ev8', requirementId: 'r1', requirementCode: '1.1.1',
+        documentId: 'doc8', documentCode: 'PRV-1', documentTitle: 'PV', fileName: 'PV.pdf', image: false }));
+      fixture.detectChanges();
+      component.linkEvidenceType = 'AUDIT';
+      component.evidenceSource = 'UPLOAD';
+      const file = new File(['%PDF-1.7'], 'PV.pdf', { type: 'application/pdf' });
+      component.onFileChosen({ target: { files: [file] } } as unknown as Event);
+      link();
+      expect(svc.uploadEvidence).toHaveBeenCalledWith('ad1', 'r1', 'AUDIT', file, undefined);
       expect(suggestions.analyze).not.toHaveBeenCalled();
     });
 
@@ -485,7 +529,7 @@ describe('StandardsDetailComponent', () => {
       component.onFileChosen({ target: { files: [file] } } as unknown as Event);
       component.linkEvidence();
 
-      expect(svc.uploadEvidence).toHaveBeenCalledWith('ad1', 'r1', file, 'Revue 2026');
+      expect(svc.uploadEvidence).toHaveBeenCalledWith('ad1', 'r1', 'DOCUMENT', file, 'Revue 2026');
       expect(svc.linkEvidence).not.toHaveBeenCalled();
       expect(snack.open.calls.mostRecent().args[0]).toContain('PRV-20261220-091542-A1B2C3');
       expect(suggestions.analyze).toHaveBeenCalledWith('ad1', 'ev7');

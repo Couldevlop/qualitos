@@ -36,6 +36,7 @@ describe('ProcedureWindowComponent', () => {
     expect(v.pilotFunction).toBe('RQ');
     expect(v.detail).toBe('STANDARD');
     expect(v.sector).toBe('ALL');
+    expect(v.language).toBe('fr');
     expect(comp.form.controls.subcategory.disabled).toBeTrue();
     expect(comp.canGenerate).toBeFalse();
     expect(comp.hint).toBe('Catégorie et sous-catégorie sont obligatoires.');
@@ -74,6 +75,29 @@ describe('ProcedureWindowComponent', () => {
     expect(comp.state).toBe('ready');
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('qos-procedure-editor')).not.toBeNull();
+  });
+
+  it('envoie la langue choisie, et prévient que le modèle local n’existe qu’en français', () => {
+    svc.draftWithAi.and.returnValue(throwError(() => ({ status: 502 })));
+    setup();
+    comp.form.controls.category.setValue('QUA');
+    comp.form.controls.subcategory.setValue('QUA-1');
+    comp.form.controls.language.setValue('en');
+    comp.generate();
+    fixture.detectChanges();
+    expect(svc.draftWithAi).toHaveBeenCalledWith(jasmine.objectContaining({ language: 'en' }));
+    expect(text()).toContain('Le modèle local n’existe qu’en français.');
+
+    comp.form.controls.language.setValue('fr');
+    fixture.detectChanges();
+    expect(text()).not.toContain('Le modèle local n’existe qu’en français.');
+  });
+
+  it('rouvre une procédure dans sa langue', () => {
+    const v = view();
+    svc.get.and.returnValue(of({ ...v, criteria: { ...v.criteria, language: 'de' } }));
+    setup({ procedureId: 'p1' });
+    expect(comp.form.controls.language.value).toBe('de');
   });
 
   it('ne génère rien tant que les critères manquent', () => {

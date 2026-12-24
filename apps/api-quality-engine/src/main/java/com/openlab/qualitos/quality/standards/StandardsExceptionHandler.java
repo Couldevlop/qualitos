@@ -91,6 +91,12 @@ public class StandardsExceptionHandler {
                 "requirement-evidence-not-found", "Requirement Evidence Not Found");
     }
 
+    @ExceptionHandler(EvidenceWithoutPieceException.class)
+    public ProblemDetail handleEvidenceWithoutPiece(EvidenceWithoutPieceException ex) {
+        return ProblemDetails.of(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage(),
+                "requirement-evidence-without-piece", "Evidence Without Piece");
+    }
+
     @ExceptionHandler(RoadmapStageNotFoundException.class)
     public ProblemDetail handleRoadmapStageNotFound(RoadmapStageNotFoundException ex) {
         return ProblemDetails.of(HttpStatus.NOT_FOUND, ex.getMessage(),

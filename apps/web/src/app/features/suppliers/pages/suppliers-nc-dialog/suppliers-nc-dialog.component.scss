@@ -28,13 +28,23 @@ mat-dialog-actions button[type='submit'] { display: inline-flex; align-items: ce
 
 /* ---------- Écarts antérieurs similaires ---------- */
 
+/* LE CADRE regroupe les écarts proposés : ils posent une seule
+   question, « est-ce déjà arrivé ? ». */
+.recidive {
+  margin: 0 0 16px;
+  padding: 16px;
+  border: 1px solid var(--qos-warn-fg);
+  border-radius: 12px;
+  background: var(--qos-warn-bg-soft);
+}
+
 .recidive__titre {
   margin: 0 0 4px;
   font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--qos-text-muted, rgba(0, 0, 0, 0.6));
+  color: var(--qos-warn-fg);
 }
 
 .recidive__hint {
@@ -60,6 +70,7 @@ mat-dialog-actions button[type='submit'] { display: inline-flex; align-items: ce
   padding: 6px 8px 6px 4px;
   border: 1px solid var(--qos-border, rgba(0, 0, 0, 0.12));
   border-radius: 8px;
+  background: var(--qos-bg-elevated);
 }
 
 /* La référence et le descriptif se lisent SUR DEUX LIGNES : c'est la référence

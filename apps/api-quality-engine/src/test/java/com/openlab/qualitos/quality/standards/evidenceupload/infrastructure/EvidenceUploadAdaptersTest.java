@@ -84,7 +84,7 @@ class EvidenceUploadAdaptersTest {
     }
 
     @Test
-    void la_preuve_est_posee_comme_document_par_le_service_du_standards_hub() {
+    void la_preuve_est_posee_sous_son_type_par_le_service_du_standards_hub() {
         StandardsService standards = mock(StandardsService.class);
         UUID adoption = UUID.randomUUID();
         UUID requirement = UUID.randomUUID();
@@ -94,12 +94,12 @@ class EvidenceUploadAdaptersTest {
                 adoption, requirement, "5.2.1", EvidenceType.DOCUMENT, DOCUMENT, null, "note", OWNER, at));
 
         EvidenceUploadPorts.EvidenceLink.Linked linked = new StandardsEvidenceLinkAdapter(standards)
-                .linkDocument(adoption, requirement, DOCUMENT, "note", OWNER);
+                .linkDocument(adoption, requirement, EvidenceType.TRAINING_RECORD, DOCUMENT, "note", OWNER);
 
         ArgumentCaptor<StandardsDto.LinkEvidenceRequest> req =
                 ArgumentCaptor.forClass(StandardsDto.LinkEvidenceRequest.class);
         verify(standards).linkEvidence(eq(adoption), req.capture());
-        assertThat(req.getValue()).isEqualTo(new StandardsDto.LinkEvidenceRequest(requirement, EvidenceType.DOCUMENT,
+        assertThat(req.getValue()).isEqualTo(new StandardsDto.LinkEvidenceRequest(requirement, EvidenceType.TRAINING_RECORD,
                 DOCUMENT, null, "note", OWNER));
         assertThat(linked).isEqualTo(new EvidenceUploadPorts.EvidenceLink.Linked(evidence, requirement, "5.2.1", at));
     }

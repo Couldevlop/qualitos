@@ -220,13 +220,14 @@ class ProcedureControllerTest {
                         .content("{\"organisation\":\"ACME\",\"redacteurAccountId\":\"" + PILOT + "\","
                                 + "\"pilotFunction\":\"RESP_QUALITE\",\"category\":\"QUA\",\"subcategory\":\"QUA-1\","
                                 + "\"type\":\"SUPPORT\",\"detail\":\"STANDARD\",\"sector\":\"TOUS\","
-                                + "\"referentials\":[\"ISO_9001\"],\"context\":\"c\",\"mode\":\"LOCAL\"}"))
+                                + "\"referentials\":[\"ISO_9001\"],\"context\":\"c\",\"mode\":\"LOCAL\",\"language\":\"en\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.code").value("PR-QUA-001"));
         ArgumentCaptor<ProcedureDto.GenerateCommand> c = ArgumentCaptor.forClass(ProcedureDto.GenerateCommand.class);
         verify(service).generate(c.capture());
         assertThat(c.getValue()).isEqualTo(new ProcedureDto.GenerateCommand("ACME", PILOT, "RESP_QUALITE", "QUA",
-                "QUA-1", "SUPPORT", "STANDARD", "TOUS", List.of("ISO_9001"), "c", GenerationMode.LOCAL));
+                "QUA-1", "SUPPORT", "STANDARD", "TOUS", List.of("ISO_9001"), "c", GenerationMode.LOCAL,
+                "en"));
     }
 
     @Test

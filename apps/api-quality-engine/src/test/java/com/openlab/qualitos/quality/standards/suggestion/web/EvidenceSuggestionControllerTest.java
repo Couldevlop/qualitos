@@ -52,7 +52,7 @@ class EvidenceSuggestionControllerTest {
     static SuggestionDto.SuggestionView view(SuggestionStatus status) {
         return new SuggestionDto.SuggestionView(ID, status, UUID.randomUUID(), UUID.randomUUID(),
                 "Politique qualité v3.2", UUID.randomUUID(), 3, "PUBLISHED", true,
-                "iso-9001", "5.2", "iso-14001", "5.2", CatalogueLinkType.EQUIVALENT,
+                "iso-9001", "5.2", "iso-14001", "5.2", CatalogueLinkType.EQUIVALENT, 95,
                 SuggestionVerdict.PARTIAL, 92, "Pourquoi", "Nous nous engageons", 1,
                 List.of("Prévention des pollutions"), false, Instant.parse("2026-12-18T09:00:00Z"), null, null);
     }

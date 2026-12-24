@@ -70,6 +70,9 @@ public class EvidenceSuggestionJpaEntity {
     @Column(name = "link_type", nullable = false, length = 20, updatable = false)
     private String linkType;
 
+    @Column(name = "link_confidence", updatable = false)
+    private Integer linkConfidence;
+
     @Column(name = "verdict", length = 20, updatable = false)
     private String verdict;
 
@@ -154,6 +157,8 @@ public class EvidenceSuggestionJpaEntity {
     public void setLinkType(String v) { this.linkType = v; }
     public String getVerdict() { return verdict; }
     public void setVerdict(String v) { this.verdict = v; }
+    public Integer getLinkConfidence() { return linkConfidence; }
+    public void setLinkConfidence(Integer v) { this.linkConfidence = v; }
     public Integer getConfidence() { return confidence; }
     public void setConfidence(Integer v) { this.confidence = v; }
     public String getJustification() { return justification; }

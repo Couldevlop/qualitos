@@ -23246,10 +23246,6 @@ historique 12 mois</source>
         <source>Analyse visuelle (IA)</source>
         <target state="translated">视觉分析（AI）</target>
       </trans-unit>
-      <trans-unit id="nc.vision.subtitle" datatype="html">
-        <source>Détecte automatiquement les non-conformités 5S sur une photo (vision par ordinateur).</source>
-        <target state="translated">自动检测照片中的 5S 不合格项（计算机视觉）。</target>
-      </trans-unit>
       <trans-unit id="nc.vision.analyze" datatype="html">
         <source>Analyser une photo</source>
         <target state="translated">分析照片</target>
@@ -23265,10 +23261,6 @@ historique 12 mois</source>
       <trans-unit id="nc.vision.clear-tooltip" datatype="html">
         <source>Effacer le résultat</source>
         <target state="translated">清除结果</target>
-      </trans-unit>
-      <trans-unit id="nc.vision.intro" datatype="html">
-        <source>Analysez une photo terrain pour obtenir un score 5S et la liste des non-conformités détectées par l'IA.</source>
-        <target state="translated">分析现场照片以获取 5S 评分及 AI 检测到的不合格项列表。</target>
       </trans-unit>
       <trans-unit id="nc.vision.unavailable" datatype="html">
         <source>Analyse vision désactivée sur cet environnement.</source>
@@ -28265,6 +28257,10 @@ historique 12 mois</source>
       <trans-unit id="procia.error.use-local" datatype="html">
         <source>Utiliser le modèle local à la place</source>
         <target state="translated">改用本地模板</target>
+      </trans-unit>
+      <trans-unit id="procia.error.local-french" datatype="html">
+        <source>Le modèle local n’existe qu’en français.</source>
+        <target state="translated">本地模板仅有法语版本。</target>
       </trans-unit>
       <trans-unit id="procia.solo.text" datatype="html">
         <source>Aperçu du document seul. Pour un PDF à imprimer : bouton « Export PDF » de l’édition.</source>
@@ -38259,8 +38255,12 @@ Inde (centre de service)</source>
         <target state="translated">目录链接：<x id="INTERPOLATION"/></target>
       </trans-unit>
       <trans-unit id="standards-suggestions.detail.confidence" datatype="html">
-        <source>Confiance <x id="INTERPOLATION"/> %</source>
-        <target state="translated">置信度 <x id="INTERPOLATION"/>%</target>
+        <source>Confiance de l'IA <x id="INTERPOLATION"/> %</source>
+        <target state="translated">AI 置信度 <x id="INTERPOLATION"/>%</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.link-confidence" datatype="html">
+        <source>Indice du catalogue <x id="INTERPOLATION"/> %</source>
+        <target state="translated">目录置信度 <x id="INTERPOLATION"/>%</target>
       </trans-unit>
       <trans-unit id="standards-suggestions.detail.verdict" datatype="html">
         <source>Verdict : <x id="INTERPOLATION"/></source>
@@ -38397,6 +38397,10 @@ Inde (centre de service)</source>
       <trans-unit id="standards.detail.evidence-document-label" datatype="html">
         <source>Document de la GED</source>
         <target state="translated">文档管理中的文档</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.evidence-piece-required" datatype="html">
+        <source>Joignez la preuve : un document de la GED, un fichier ou un lien</source>
+        <target state="translated">请附上证据：文档管理中的文档、文件或链接</target>
       </trans-unit>
       <trans-unit id="standards.detail.evidence-document-none" datatype="html">
         <source>Aucun</source>

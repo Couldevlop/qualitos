@@ -680,9 +680,6 @@
               <div class="block-head">
                 <div class="vision-title-block">
                   <span class="info-label" i18n="@@nc.vision.title">Analyse visuelle (IA)</span>
-                  <p class="vision-subtitle" i18n="@@nc.vision.subtitle">
-                    Détecte automatiquement les non-conformités 5S sur une photo (vision par ordinateur).
-                  </p>
                 </div>
                 <div class="vision-actions">
                   <button mat-stroked-button type="button"
@@ -761,12 +758,6 @@
                     </ng-template>
                   </ng-container>
                 </ng-container>
-
-                <div class="vision-empty"
-                     *ngIf="!(visionResult$ | async) && !(visionAnalyzing$ | async)">
-                  <mat-icon>insights</mat-icon>
-                  <p i18n="@@nc.vision.intro">Analysez une photo terrain pour obtenir un score 5S et la liste des non-conformités détectées par l'IA.</p>
-                </div>
 
                 <p class="vision-offline-note" *ngIf="!(online$ | async)"
                    i18n="@@nc.vision.offline-note">

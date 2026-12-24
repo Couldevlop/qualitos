@@ -114,8 +114,12 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
   /** Document de la GED désigné par une preuve de type DOCUMENT (sa référence). */
   linkDocumentId = '';
   gedDocuments: DocumentResponse[] = [];
+  private gedLoaded = false;
+  /** Les documents de preuves hors de cette page, et ceux déjà demandés. */
+  private readonly linkedDocuments = new Map<string, DocumentResponse>();
+  private readonly requestedDocuments = new Set<string>();
   linking = false;
-  /** Preuve DOCUMENT : document déjà dans la GED, ou fichier déposé depuis cet écran. */
+  /** La pièce : document déjà dans la GED, ou fichier déposé depuis cet écran. */
   evidenceSource: EvidenceSource = 'GED';
   uploadFile: File | null = null;
   /** Les extensions que la GED accepte, pour le sélecteur de fichier. */
@@ -191,9 +195,31 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
    */
   private loadGedDocuments(): void {
     this.documents.search({ view: 'ALL' }, 0, GED_DOCUMENTS_PAGE).subscribe({
-      next: page => this.gedDocuments = page.content,
-      error: e => console.warn('[standards-detail] GED documents failed', e?.status)
+      next: page => { this.gedDocuments = page.content; this.gedLoaded = true; this.resolveLinkedDocuments(); },
+      error: e => {
+        console.warn('[standards-detail] GED documents failed', e?.status);
+        this.gedLoaded = true;
+        this.resolveLinkedDocuments();
+      }
     });
+  }
+
+  /**
+   * Va chercher, un par un, les documents que des preuves désignent hors de la page
+   * chargée. Une référence qui n'est pas un document (une CAPA posée par l'API) reste
+   * introuvable, et n'est demandée qu'une fois.
+   */
+  private resolveLinkedDocuments(): void {
+    if (!this.gedLoaded) return;
+    for (const ev of this.evidence) {
+      const id = ev.evidenceRefId;
+      if (!id || this.requestedDocuments.has(id) || this.gedDocumentOf(ev)) continue;
+      this.requestedDocuments.add(id);
+      this.documents.get(id).subscribe({
+        next: d => this.linkedDocuments.set(id, d),
+        error: e => console.warn('[standards-detail] linked document failed', e?.status)
+      });
+    }
   }
 
   /** Les rôles habilités à déclencher l'audit blanc IA (miroir de `MockAuditController`). */
@@ -248,7 +274,7 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
     this.loadAuditBlanc();
     this.loadMockAuditRuns();
     this.svc.listEvidence(this.adoptionId).subscribe({
-      next: r => this.evidence = r,
+      next: r => { this.evidence = r; this.resolveLinkedDocuments(); },
       error: e => console.warn('[standards-detail] listEvidence failed', e?.status)
     });
   }
@@ -535,13 +561,17 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
       this.snack.open($localize`:@@standards.detail.session-expired-short:Session expirée`, $localize`:@@common.close:Fermer`, { duration: 3000 });
       return;
     }
+    if (!this.linkDocumentId && !this.linkUri.trim()) {
+      this.snack.open(this.pieceRequired, $localize`:@@common.ok:OK`, { duration: 3500 });
+      return;
+    }
     this.linking = true;
     this.svc.linkEvidence(this.adoptionId, {
       requirementId: this.linkRequirementId,
       evidenceType: this.linkEvidenceType,
       note: this.linkNote || undefined,
-      evidenceUri: this.linkUri || undefined,
-      evidenceRefId: this.linkEvidenceType === 'DOCUMENT' && this.linkDocumentId ? this.linkDocumentId : undefined,
+      evidenceUri: this.linkUri.trim() || undefined,
+      evidenceRefId: this.linkDocumentId || undefined,
       linkedBy
     }).subscribe({
       next: ev => {
@@ -557,15 +587,27 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
         this.linking = false;
         const msg = err?.status === 409
           ? $localize`:@@standards.detail.evidence-conflict:Cette preuve est déjà liée à cette exigence`
-          : $localize`:@@standards.detail.evidence-link-error:Échec de la liaison de preuve`;
+          : err?.status === 422
+            ? this.pieceRequired
+            : $localize`:@@standards.detail.evidence-link-error:Échec de la liaison de preuve`;
         this.snack.open(msg, $localize`:@@common.close:Fermer`, { duration: 3000 });
       }
     });
   }
 
-  /** Une preuve DOCUMENT dont le fichier est déposé ici plutôt que choisi dans la GED. */
+  /** Une preuve sans pièce ne prouve rien : le serveur la refuse, l'écran le dit avant. */
+  private readonly pieceRequired =
+    $localize`:@@standards.detail.evidence-piece-required:Joignez la preuve : un document de la GED, un fichier ou un lien`;
+
+  /** Le fichier de la preuve est déposé ici plutôt que choisi dans la GED, quel que soit son type. */
   get isUpload(): boolean {
-    return this.linkEvidenceType === 'DOCUMENT' && this.evidenceSource === 'UPLOAD';
+    return this.evidenceSource === 'UPLOAD';
+  }
+
+  /** Le document de la GED que cette preuve désigne, une fois chargé. */
+  gedDocumentOf(ev: EvidenceResponse): DocumentResponse | undefined {
+    return this.gedDocuments.find(d => d.id === ev.evidenceRefId)
+      ?? this.linkedDocuments.get(ev.evidenceRefId ?? '');
   }
 
   /** L'analyse IA ne concerne qu'une preuve documentaire. */
@@ -589,7 +631,7 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
 
   /**
    * Le fichier entre dans la GED, avec ses contrôles (type, signature binaire, taille,
-   * empreinte), puis il est lié comme preuve DOCUMENT à l'exigence.
+   * empreinte), puis il est lié à l'exigence sous le type de preuve choisi.
    */
   private uploadEvidence(): void {
     const file = this.uploadFile;
@@ -598,7 +640,9 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
       return;
     }
     this.linking = true;
-    this.svc.uploadEvidence(this.adoptionId, this.linkRequirementId, file, this.linkNote || undefined).subscribe({
+    const analyzable = this.canAnalyze;
+    this.svc.uploadEvidence(this.adoptionId, this.linkRequirementId, this.linkEvidenceType, file,
+      this.linkNote || undefined).subscribe({
       next: up => {
         this.linking = false;
         this.resetLinkForm();
@@ -607,7 +651,7 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
           $localize`:@@common.ok:OK`, { duration: 3000 });
         this.loadReports();
         this.loadGedDocuments();
-        if (this.analyzeWithAi) {
+        if (this.analyzeWithAi && analyzable) {
           this.analyzeEvidence(up.evidenceId, up.requirementCode);
         }
       },

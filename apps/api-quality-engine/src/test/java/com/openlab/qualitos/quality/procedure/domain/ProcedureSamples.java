@@ -22,7 +22,7 @@ public final class ProcedureSamples {
     public static ProcedureCriteria criteria() {
         return ProcedureCriteria.fromCodes("ACME", CREATOR, "Claire Martin", "claire@acme.test", "RESP_QUALITE",
                 "QUA", "QUA-1", "SUPPORT", "STANDARD", "AUTOMOBILE", List.of("ISO_9001", "IATF_16949"),
-                "Deux sites");
+                "Deux sites", null);
     }
 
     public static List<ProcedureStep> steps() {

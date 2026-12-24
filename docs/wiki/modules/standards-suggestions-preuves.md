@@ -47,11 +47,16 @@ le verdict :
 - **Convient** : le document couvre la clause cible ;
 - **Partiel** : il en couvre une partie ; *Ce qui manque* dit quoi.
 
-Le détail montre le type de lien du catalogue, la **confiance** de l'IA, l'**état de la
+Le détail montre le type de lien du catalogue et l'**indice du catalogue** (combien les
+deux clauses se correspondent), la **confiance de l'IA** (combien le document répond à la
+clause visée), l'**état de la
 version** lue (par exemple « Version approuvée, signée » quand tous les signataires ont
 approuvé), le **Pourquoi**, le **passage du document** sur lequel l'IA s'appuie (avec sa
 page pour un PDF) et le lien **Ouvrir le document**. Un passage que l'IA cite mais qui
 n'est pas dans le document n'est jamais montré : la suggestion est écartée.
+
+Les suggestions nées avant décembre 2026 n'ont pas d'indice du catalogue : seul le type du
+lien s'affiche.
 
 ## Décider
 

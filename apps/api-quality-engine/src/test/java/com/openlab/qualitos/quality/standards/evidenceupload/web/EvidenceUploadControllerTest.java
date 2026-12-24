@@ -3,6 +3,7 @@ package com.openlab.qualitos.quality.standards.evidenceupload.web;
 import com.openlab.qualitos.quality.docs.DocumentFileRejectedException;
 import com.openlab.qualitos.quality.docs.DocumentFileTooLargeException;
 import com.openlab.qualitos.quality.standards.AdoptionStateException;
+import com.openlab.qualitos.quality.standards.EvidenceType;
 import com.openlab.qualitos.quality.standards.RequirementNotFoundException;
 import com.openlab.qualitos.quality.standards.evidenceupload.application.EvidenceUploadService;
 import com.openlab.qualitos.quality.standards.evidenceupload.domain.EvidenceFileRejectedException;
@@ -68,10 +69,28 @@ class EvidenceUploadControllerTest {
         verify(service).upload(cmd.capture());
         assertThat(cmd.getValue().adoptionId()).isEqualTo(ADOPTION);
         assertThat(cmd.getValue().requirementId()).isEqualTo(REQUIREMENT);
+        assertThat(cmd.getValue().type()).isEqualTo(EvidenceType.DOCUMENT);
         assertThat(cmd.getValue().note()).isEqualTo("Revue 2026");
         assertThat(cmd.getValue().fileName()).isEqualTo("PV revue.pdf");
         assertThat(cmd.getValue().contentType()).isEqualTo("application/pdf");
         assertThat(cmd.getValue().content()).isEqualTo(PDF);
+    }
+
+    @Test
+    @WithMockUser(roles = "QUALITY_MANAGER")
+    void le_type_choisi_est_garde_et_un_type_inconnu_refuse() throws Exception {
+        mockMvc.perform(multipart(URL).file(pdf()).param("requirementId", REQUIREMENT.toString())
+                        .param("evidenceType", "INCONNU").with(csrf()))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
+
+        mockMvc.perform(multipart(URL).file(pdf()).param("requirementId", REQUIREMENT.toString())
+                        .param("evidenceType", "AUDIT").with(csrf()))
+                .andExpect(status().isCreated());
+        ArgumentCaptor<EvidenceUploadService.UploadCommand> cmd =
+                ArgumentCaptor.forClass(EvidenceUploadService.UploadCommand.class);
+        verify(service).upload(cmd.capture());
+        assertThat(cmd.getValue().type()).isEqualTo(EvidenceType.AUDIT);
     }
 
     @Test

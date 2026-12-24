@@ -93,7 +93,7 @@ class EvidenceSuggestionsOnPostgresTest {
 
     static EvidenceSuggestion pending(UUID tenant, UUID evidence, String clause, Instant at) {
         return EvidenceSuggestion.propose(UUID.randomUUID(), tenant, origin(evidence),
-                new SuggestionTarget(UUID.randomUUID(), new ClauseKey("iso-14001", clause), CatalogueLinkType.EQUIVALENT),
+                new SuggestionTarget(UUID.randomUUID(), new ClauseKey("iso-14001", clause), CatalogueLinkType.EQUIVALENT, 95),
                 new Assessment(SuggestionVerdict.PARTIAL, 92, "Il manque l'environnement",
                         "Nous nous engageons à améliorer", 1, List.of("Prévention des pollutions", "Protection"), true),
                 at);
@@ -109,6 +109,7 @@ class EvidenceSuggestionsOnPostgresTest {
         assertThat(read.getAssessment().missing()).containsExactly("Prévention des pollutions", "Protection");
         assertThat(read.getAssessment().textTruncated()).isTrue();
         assertThat(read.getOrigin().document().signed()).isTrue();
+        assertThat(read.getTarget().linkConfidence()).isEqualTo(95);
         assertThat(read.getStatus()).isEqualTo(SuggestionStatus.PENDING);
         assertThat(repository.existsFor(tenant, evidence, new ClauseKey("iso-14001", "5.2"))).isTrue();
         assertThat(repository.existsFor(tenant, evidence, new ClauseKey("iso-14001", "7.5"))).isFalse();
@@ -128,7 +129,7 @@ class EvidenceSuggestionsOnPostgresTest {
         accepted.acceptAsPartial(UUID.randomUUID(), NOW);
         repository.save(accepted);
         EvidenceSuggestion weak = EvidenceSuggestion.tooWeak(UUID.randomUUID(), tenant, origin(UUID.randomUUID()),
-                new SuggestionTarget(UUID.randomUUID(), new ClauseKey("iso-45001", "6.1"), CatalogueLinkType.RELATED),
+                new SuggestionTarget(UUID.randomUUID(), new ClauseKey("iso-45001", "6.1"), CatalogueLinkType.RELATED, 60),
                 NOW);
         repository.save(weak);
 

@@ -110,6 +110,10 @@ TRANSLATIONS = {
     'procia.error.use-local': (
         'Utiliser le modèle local à la place', 'Use the local template instead', 'Usar el modelo local en su lugar',
         'استخدام النموذج المحلي بدلاً من ذلك', '代わりにローカルテンプレートを使用', '改用本地模板'),
+    'procia.error.local-french': (
+        'Le modèle local n’existe qu’en français.', 'The local template exists in French only.',
+        'El modelo local solo existe en francés.', 'النموذج المحلي متوفر بالفرنسية فقط.',
+        'ローカルテンプレートはフランス語版のみです。', '本地模板仅有法语版本。'),
 
     # ---------- aperçu ----------
     'procia.solo.text': (

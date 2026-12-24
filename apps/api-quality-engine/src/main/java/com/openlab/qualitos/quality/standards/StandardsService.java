@@ -221,6 +221,11 @@ public class StandardsService {
             throw new AdoptionStateException(
                     "Requirement does not belong to the adopted standard");
         }
+        // Chaque ligne liée compte comme prouvée : sans pièce, elle gonflerait la conformité.
+        if (request.evidenceRefId() == null
+                && (request.evidenceUri() == null || request.evidenceUri().isBlank())) {
+            throw new EvidenceWithoutPieceException();
+        }
         if (request.evidenceRefId() != null
                 && evidenceRepository.existsByTenantStandardIdAndRequirementIdAndEvidenceRefId(
                     adoptionId, req.getId(), request.evidenceRefId())) {

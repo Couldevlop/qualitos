@@ -25,13 +25,20 @@ class DomainValuesTest {
     @Test
     void un_lien_du_catalogue_est_complet() {
         ClauseKey b = new ClauseKey("iso-14001", "5.2");
-        assertThat(new CatalogueLink(CLAUSE, b, CatalogueLinkType.EQUIVALENT).type())
+        assertThat(new CatalogueLink(CLAUSE, b, CatalogueLinkType.EQUIVALENT, 95).type())
                 .isEqualTo(CatalogueLinkType.EQUIVALENT);
-        assertThatThrownBy(() -> new CatalogueLink(null, b, CatalogueLinkType.EQUIVALENT))
+        assertThatThrownBy(() -> new CatalogueLink(null, b, CatalogueLinkType.EQUIVALENT, 95))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new CatalogueLink(CLAUSE, null, CatalogueLinkType.EQUIVALENT))
+        assertThatThrownBy(() -> new CatalogueLink(CLAUSE, null, CatalogueLinkType.EQUIVALENT, 95))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new CatalogueLink(CLAUSE, b, null)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new CatalogueLink(CLAUSE, b, null, 95)).isInstanceOf(IllegalArgumentException.class);
+        for (int outOfRange : new int[]{-1, 101}) {
+            assertThatThrownBy(() -> new CatalogueLink(CLAUSE, b, CatalogueLinkType.COVERS, outOfRange))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new SuggestionTarget(UUID.randomUUID(), b, CatalogueLinkType.COVERS, outOfRange))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+        assertThat(new SuggestionTarget(UUID.randomUUID(), b, CatalogueLinkType.COVERS, null).linkConfidence()).isNull();
     }
 
     @Test
@@ -68,11 +75,11 @@ class DomainValuesTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new SuggestionOrigin(id, id, CLAUSE, null))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new SuggestionTarget(null, CLAUSE, CatalogueLinkType.COVERS))
+        assertThatThrownBy(() -> new SuggestionTarget(null, CLAUSE, CatalogueLinkType.COVERS, 80))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new SuggestionTarget(id, null, CatalogueLinkType.COVERS))
+        assertThatThrownBy(() -> new SuggestionTarget(id, null, CatalogueLinkType.COVERS, 80))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new SuggestionTarget(id, CLAUSE, null))
+        assertThatThrownBy(() -> new SuggestionTarget(id, CLAUSE, null, 95))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
