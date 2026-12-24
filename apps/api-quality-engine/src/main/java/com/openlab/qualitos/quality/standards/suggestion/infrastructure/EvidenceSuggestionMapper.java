@@ -46,6 +46,7 @@ final class EvidenceSuggestionMapper {
         e.setTargetStandardCode(s.getTarget().clause().standardCode());
         e.setTargetClauseCode(s.getTarget().clause().clauseCode());
         e.setLinkType(s.getTarget().linkType().name());
+        e.setLinkConfidence(s.getTarget().linkConfidence());
         Assessment a = s.getAssessment();
         if (a != null) {
             e.setVerdict(a.verdict().name());
@@ -72,7 +73,7 @@ final class EvidenceSuggestionMapper {
                         e.getDocumentContentHash()));
         SuggestionTarget target = new SuggestionTarget(e.getTargetAdoptionId(),
                 new ClauseKey(e.getTargetStandardCode(), e.getTargetClauseCode()),
-                CatalogueLinkType.valueOf(e.getLinkType()));
+                CatalogueLinkType.valueOf(e.getLinkType()), e.getLinkConfidence());
         Assessment assessment = e.getVerdict() == null ? null
                 : new Assessment(SuggestionVerdict.valueOf(e.getVerdict()), e.getConfidence(),
                         e.getJustification(), e.getPassage(), e.getPassagePage(),

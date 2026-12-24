@@ -21,9 +21,10 @@ public class StandardsEvidenceLinkAdapter implements EvidenceUploadPorts.Evidenc
     }
 
     @Override
-    public Linked linkDocument(UUID adoptionId, UUID requirementId, UUID documentId, String note, UUID actorId) {
+    public Linked linkDocument(UUID adoptionId, UUID requirementId, EvidenceType type, UUID documentId, String note,
+                               UUID actorId) {
         StandardsDto.EvidenceResponse ev = standards.linkEvidence(adoptionId, new StandardsDto.LinkEvidenceRequest(
-                requirementId, EvidenceType.DOCUMENT, documentId, null, note, actorId));
+                requirementId, type, documentId, null, note, actorId));
         return new Linked(ev.id(), ev.requirementId(), ev.requirementCode(), ev.linkedAt());
     }
 }

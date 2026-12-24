@@ -115,7 +115,7 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
   linkDocumentId = '';
   gedDocuments: DocumentResponse[] = [];
   linking = false;
-  /** Preuve DOCUMENT : document déjà dans la GED, ou fichier déposé depuis cet écran. */
+  /** La pièce : document déjà dans la GED, ou fichier déposé depuis cet écran. */
   evidenceSource: EvidenceSource = 'GED';
   uploadFile: File | null = null;
   /** Les extensions que la GED accepte, pour le sélecteur de fichier. */
@@ -535,13 +535,17 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
       this.snack.open($localize`:@@standards.detail.session-expired-short:Session expirée`, $localize`:@@common.close:Fermer`, { duration: 3000 });
       return;
     }
+    if (!this.linkDocumentId && !this.linkUri.trim()) {
+      this.snack.open(this.pieceRequired, $localize`:@@common.ok:OK`, { duration: 3500 });
+      return;
+    }
     this.linking = true;
     this.svc.linkEvidence(this.adoptionId, {
       requirementId: this.linkRequirementId,
       evidenceType: this.linkEvidenceType,
       note: this.linkNote || undefined,
-      evidenceUri: this.linkUri || undefined,
-      evidenceRefId: this.linkEvidenceType === 'DOCUMENT' && this.linkDocumentId ? this.linkDocumentId : undefined,
+      evidenceUri: this.linkUri.trim() || undefined,
+      evidenceRefId: this.linkDocumentId || undefined,
       linkedBy
     }).subscribe({
       next: ev => {
@@ -557,15 +561,26 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
         this.linking = false;
         const msg = err?.status === 409
           ? $localize`:@@standards.detail.evidence-conflict:Cette preuve est déjà liée à cette exigence`
-          : $localize`:@@standards.detail.evidence-link-error:Échec de la liaison de preuve`;
+          : err?.status === 422
+            ? this.pieceRequired
+            : $localize`:@@standards.detail.evidence-link-error:Échec de la liaison de preuve`;
         this.snack.open(msg, $localize`:@@common.close:Fermer`, { duration: 3000 });
       }
     });
   }
 
-  /** Une preuve DOCUMENT dont le fichier est déposé ici plutôt que choisi dans la GED. */
+  /** Une preuve sans pièce ne prouve rien : le serveur la refuse, l'écran le dit avant. */
+  private readonly pieceRequired =
+    $localize`:@@standards.detail.evidence-piece-required:Joignez la preuve : un document de la GED, un fichier ou un lien`;
+
+  /** Le fichier de la preuve est déposé ici plutôt que choisi dans la GED, quel que soit son type. */
   get isUpload(): boolean {
-    return this.linkEvidenceType === 'DOCUMENT' && this.evidenceSource === 'UPLOAD';
+    return this.evidenceSource === 'UPLOAD';
+  }
+
+  /** Le document de la GED que cette preuve désigne, s'il fait partie de ceux chargés. */
+  gedDocumentOf(ev: EvidenceResponse): DocumentResponse | undefined {
+    return this.gedDocuments.find(d => d.id === ev.evidenceRefId);
   }
 
   /** L'analyse IA ne concerne qu'une preuve documentaire. */
@@ -589,7 +604,7 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
 
   /**
    * Le fichier entre dans la GED, avec ses contrôles (type, signature binaire, taille,
-   * empreinte), puis il est lié comme preuve DOCUMENT à l'exigence.
+   * empreinte), puis il est lié à l'exigence sous le type de preuve choisi.
    */
   private uploadEvidence(): void {
     const file = this.uploadFile;
@@ -598,7 +613,9 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
       return;
     }
     this.linking = true;
-    this.svc.uploadEvidence(this.adoptionId, this.linkRequirementId, file, this.linkNote || undefined).subscribe({
+    const analyzable = this.canAnalyze;
+    this.svc.uploadEvidence(this.adoptionId, this.linkRequirementId, this.linkEvidenceType, file,
+      this.linkNote || undefined).subscribe({
       next: up => {
         this.linking = false;
         this.resetLinkForm();
@@ -607,7 +624,7 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
           $localize`:@@common.ok:OK`, { duration: 3000 });
         this.loadReports();
         this.loadGedDocuments();
-        if (this.analyzeWithAi) {
+        if (this.analyzeWithAi && analyzable) {
           this.analyzeEvidence(up.evidenceId, up.requirementCode);
         }
       },

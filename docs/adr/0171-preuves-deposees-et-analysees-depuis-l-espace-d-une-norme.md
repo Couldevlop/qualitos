@@ -18,7 +18,7 @@ Décisions des fondateurs :
 
 1. Dans *Mes preuves*, on téléverse directement un fichier ou une image. Il entre dans la
    GED existante, sans second stockage, puis il est lié comme preuve DOCUMENT à
-   l'exigence. Les contrôles existants s'appliquent : droits, client tiré du jeton.
+   l'exigence (tout type de preuve depuis l'ADR 0175). Les contrôles existants s'appliquent : droits, client tiré du jeton.
 2. L'analyse IA est proposée au moment de lier. Les suggestions s'affichent dans l'espace
    de la norme, avec le même contenu que `/standards-suggestions`, et se décident sur
    place. Un badge durable remplace le message de 8 secondes. `/standards-suggestions`

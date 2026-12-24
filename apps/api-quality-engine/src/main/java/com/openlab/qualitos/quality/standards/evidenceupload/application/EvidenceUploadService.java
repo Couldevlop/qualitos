@@ -1,5 +1,6 @@
 package com.openlab.qualitos.quality.standards.evidenceupload.application;
 
+import com.openlab.qualitos.quality.standards.EvidenceType;
 import com.openlab.qualitos.quality.standards.evidenceupload.domain.EvidenceDeposit;
 
 import java.time.Clock;
@@ -9,7 +10,8 @@ import java.util.function.Supplier;
 
 /**
  * Charger une preuve depuis l'espace d'une norme : un fichier ou une image entre dans
- * la GED, puis il est lié comme preuve DOCUMENT à l'exigence.
+ * la GED, puis il est lié comme preuve à l'exigence, sous le type choisi (document,
+ * audit, formation…).
  *
  * <p>Il n'y a pas de second stockage : le fichier devient un document de la GED, par
  * ses services, et passe ses contrôles comme tout dépôt (ADR 0094). La preuve est
@@ -30,8 +32,8 @@ public class EvidenceUploadService {
     }
 
     /** Ce que la personne a déposé ; le client et l'acteur n'y figurent jamais. */
-    public record UploadCommand(UUID adoptionId, UUID requirementId, String note, String fileName,
-                                String contentType, byte[] content) {
+    public record UploadCommand(UUID adoptionId, UUID requirementId, EvidenceType type, String note,
+                                String fileName, String contentType, byte[] content) {
     }
 
     private final EvidenceUploadPorts.GedDeposit ged;
@@ -57,7 +59,7 @@ public class EvidenceUploadService {
                 deposit.code(), deposit.title(), deposit.fileName(), deposit.contentType(), deposit.content(), actor));
         String note = c.note() == null || c.note().isBlank() ? null : c.note().strip();
         EvidenceUploadPorts.EvidenceLink.Linked linked = link.linkDocument(c.adoptionId(), c.requirementId(),
-                stored.documentId(), note, actor);
+                c.type(), stored.documentId(), note, actor);
         return new UploadedEvidence(linked.evidenceId(), linked.requirementId(), linked.requirementCode(),
                 stored.documentId(), stored.code(), deposit.title(), deposit.fileName(), deposit.isImage());
     }

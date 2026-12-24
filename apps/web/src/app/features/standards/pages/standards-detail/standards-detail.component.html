@@ -395,7 +395,7 @@
               <mat-option *ngFor="let t of evidenceTypes" [value]="t">{{ t }}</mat-option>
             </mat-select>
           </mat-form-field>
-          <mat-form-field appearance="outline" *ngIf="linkEvidenceType === 'DOCUMENT'">
+          <mat-form-field appearance="outline">
             <mat-label i18n="@@standards.detail.evidence-source-label">Document</mat-label>
             <mat-select [(value)]="evidenceSource" data-test="source-preuve">
               <mat-option value="GED" i18n="@@standards.detail.evidence-source-ged">Déjà dans la GED</mat-option>
@@ -412,7 +412,7 @@
             <span class="upload-name" *ngIf="uploadFile as f">{{ f.name }}</span>
             <span class="upload-name muted" *ngIf="!uploadFile" i18n="@@standards.detail.upload-none">Aucun fichier choisi</span>
           </div>
-          <mat-form-field appearance="outline" class="grow" *ngIf="linkEvidenceType === 'DOCUMENT' && !isUpload">
+          <mat-form-field appearance="outline" class="grow" *ngIf="!isUpload">
             <mat-label i18n="@@standards.detail.evidence-document-label">Document de la GED</mat-label>
             <mat-select [(value)]="linkDocumentId">
               <mat-option value="" i18n="@@standards.detail.evidence-document-none">Aucun</mat-option>
@@ -477,7 +477,15 @@
               <td>
                 <a *ngIf="e.evidenceUri" [href]="e.evidenceUri" target="_blank" rel="noopener">{{ e.evidenceUri }}</a>
                 <span *ngIf="e.note" class="evid-note">{{ e.note }}</span>
-                <code *ngIf="e.evidenceRefId" class="evid-ref">{{ e.evidenceRefId }}</code>
+                <ng-container *ngIf="e.evidenceRefId">
+                  <a *ngIf="gedDocumentOf(e) as doc; else horsListe" class="evid-doc"
+                     [routerLink]="['/documents', doc.id]">{{ doc.code }} — {{ doc.title }}</a>
+                  <ng-template #horsListe>
+                    <a *ngIf="e.evidenceType === 'DOCUMENT'; else reference" class="evid-doc"
+                       [routerLink]="['/documents', e.evidenceRefId]" i18n="@@standards-suggestions.action.open-document">Ouvrir le document</a>
+                    <ng-template #reference><code class="evid-ref">{{ e.evidenceRefId }}</code></ng-template>
+                  </ng-template>
+                </ng-container>
               </td>
               <td class="nowrap">{{ e.linkedAt | date:'dd/MM/yy' }}</td>
               <td><button mat-icon-button (click)="unlinkEvidence(e)" aria-label="Retirer" i18n-aria-label="@@standards.detail.evidence-unlink-aria">

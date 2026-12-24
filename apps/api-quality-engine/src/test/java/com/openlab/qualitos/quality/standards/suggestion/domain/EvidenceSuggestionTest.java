@@ -27,7 +27,7 @@ class EvidenceSuggestionTest {
     }
 
     static SuggestionTarget target(CatalogueLinkType type) {
-        return new SuggestionTarget(UUID.randomUUID(), new ClauseKey("iso-14001", "5.2"), type);
+        return new SuggestionTarget(UUID.randomUUID(), new ClauseKey("iso-14001", "5.2"), type, 95);
     }
 
     static Assessment fits() {
@@ -142,7 +142,7 @@ class EvidenceSuggestionTest {
     @Test
     void une_suggestion_vise_une_autre_norme() {
         SuggestionTarget sameNorm = new SuggestionTarget(UUID.randomUUID(), new ClauseKey("iso-9001", "7.5"),
-                CatalogueLinkType.EQUIVALENT);
+                CatalogueLinkType.EQUIVALENT, 95);
         assertThatThrownBy(() -> EvidenceSuggestion.propose(UUID.randomUUID(), TENANT, origin(),
                 sameNorm, fits(), NOW)).isInstanceOf(IllegalArgumentException.class);
     }

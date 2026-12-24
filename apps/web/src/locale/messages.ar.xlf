@@ -23246,10 +23246,6 @@ historique 12 mois</source>
         <source>Analyse visuelle (IA)</source>
         <target state="translated">تحليل بصري (ذكاء اصطناعي)</target>
       </trans-unit>
-      <trans-unit id="nc.vision.subtitle" datatype="html">
-        <source>Détecte automatiquement les non-conformités 5S sur une photo (vision par ordinateur).</source>
-        <target state="translated">يكتشف تلقائيًا حالات عدم مطابقة 5S في صورة (الرؤية الحاسوبية).</target>
-      </trans-unit>
       <trans-unit id="nc.vision.analyze" datatype="html">
         <source>Analyser une photo</source>
         <target state="translated">تحليل صورة</target>
@@ -23265,10 +23261,6 @@ historique 12 mois</source>
       <trans-unit id="nc.vision.clear-tooltip" datatype="html">
         <source>Effacer le résultat</source>
         <target state="translated">مسح النتيجة</target>
-      </trans-unit>
-      <trans-unit id="nc.vision.intro" datatype="html">
-        <source>Analysez une photo terrain pour obtenir un score 5S et la liste des non-conformités détectées par l'IA.</source>
-        <target state="translated">حلّل صورة ميدانية للحصول على درجة 5S وقائمة حالات عدم المطابقة التي اكتشفها الذكاء الاصطناعي.</target>
       </trans-unit>
       <trans-unit id="nc.vision.unavailable" datatype="html">
         <source>Analyse vision désactivée sur cet environnement.</source>
@@ -38263,8 +38255,12 @@ Inde (centre de service)</source>
         <target state="translated">رابط الفهرس: <x id="INTERPOLATION"/></target>
       </trans-unit>
       <trans-unit id="standards-suggestions.detail.confidence" datatype="html">
-        <source>Confiance <x id="INTERPOLATION"/> %</source>
-        <target state="translated">الثقة <x id="INTERPOLATION"/>%</target>
+        <source>Confiance de l'IA <x id="INTERPOLATION"/> %</source>
+        <target state="translated">ثقة الذكاء الاصطناعي <x id="INTERPOLATION"/>%</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.link-confidence" datatype="html">
+        <source>Indice du catalogue <x id="INTERPOLATION"/> %</source>
+        <target state="translated">مؤشر الفهرس <x id="INTERPOLATION"/>%</target>
       </trans-unit>
       <trans-unit id="standards-suggestions.detail.verdict" datatype="html">
         <source>Verdict : <x id="INTERPOLATION"/></source>
@@ -38401,6 +38397,10 @@ Inde (centre de service)</source>
       <trans-unit id="standards.detail.evidence-document-label" datatype="html">
         <source>Document de la GED</source>
         <target state="translated">وثيقة من نظام إدارة الوثائق</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.evidence-piece-required" datatype="html">
+        <source>Joignez la preuve : un document de la GED, un fichier ou un lien</source>
+        <target state="translated">أرفق الدليل: وثيقة من نظام إدارة الوثائق أو ملفًا أو رابطًا</target>
       </trans-unit>
       <trans-unit id="standards.detail.evidence-document-none" datatype="html">
         <source>Aucun</source>

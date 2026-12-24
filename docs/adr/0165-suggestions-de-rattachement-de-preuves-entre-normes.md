@@ -87,7 +87,7 @@ avant d'entrer dans l'invite : ils ne peuvent pas fermer le bloc du document.
 un verdict « ne convient pas » ne crée rien ; un passage cité introuvable dans le texte
 lu écarte la réponse (on ne montre jamais une citation inventée). La page du passage est
 celle du texte où il a été retrouvé, et n'existe que pour un PDF. La confiance affichée
-est celle de l'IA, non celle du catalogue. Une clause que l'IA a lue sans que rien n'en
+est celle de l'IA, non celle du catalogue (l'ADR 0175 ajoute l'indice du catalogue, à part). Une clause que l'IA a lue sans que rien n'en
 sorte est consignée pour cette preuve et cette version du document
 (`standard_evidence_unproposed_analyses`) : une nouvelle analyse ne la resoumet pas à
 l'IA, faute de quoi chacun pourrait épuiser le quota IA du client (ADR 0017). Ce registre

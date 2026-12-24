@@ -30,7 +30,7 @@ public final class CandidateSelection {
 
     public static Result select(ClauseKey evidenceClause, List<CatalogueLink> links,
                                 Set<String> adoptedStandardCodes) {
-        Map<ClauseKey, CatalogueLinkType> strongest = new LinkedHashMap<>();
+        Map<ClauseKey, Candidate> strongest = new LinkedHashMap<>();
         for (CatalogueLink link : links) {
             ClauseKey target = targetOf(evidenceClause, link);
             if (target == null
@@ -38,12 +38,13 @@ public final class CandidateSelection {
                     || !adoptedStandardCodes.contains(target.standardCode())) {
                 continue;
             }
-            strongest.merge(target, link.type(), CandidateSelection::stronger);
+            strongest.merge(target, new Candidate(target, link.type(), link.confidence()),
+                    CandidateSelection::stronger);
         }
         List<Candidate> proposable = new ArrayList<>();
         List<Candidate> tooWeak = new ArrayList<>();
-        strongest.forEach((target, type) ->
-                (type.opensASuggestion() ? proposable : tooWeak).add(new Candidate(target, type)));
+        strongest.values().forEach(c ->
+                (c.type().opensASuggestion() ? proposable : tooWeak).add(c));
         return new Result(List.copyOf(proposable), List.copyOf(tooWeak));
     }
 
@@ -58,7 +59,11 @@ public final class CandidateSelection {
         return null;
     }
 
-    private static CatalogueLinkType stronger(CatalogueLinkType a, CatalogueLinkType b) {
-        return a.ordinal() <= b.ordinal() ? a : b;
+    /** Le type le plus fort l'emporte ; à type égal, l'indice le plus haut. */
+    private static Candidate stronger(Candidate a, Candidate b) {
+        if (a.type() != b.type()) {
+            return a.type().ordinal() < b.type().ordinal() ? a : b;
+        }
+        return a.confidence() >= b.confidence() ? a : b;
     }
 }

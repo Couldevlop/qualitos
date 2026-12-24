@@ -1,5 +1,7 @@
 package com.openlab.qualitos.quality.standards.evidenceupload.application;
 
+import com.openlab.qualitos.quality.standards.EvidenceType;
+
 import java.time.Instant;
 import java.util.UUID;
 
@@ -34,12 +36,13 @@ public final class EvidenceUploadPorts {
         Deposited deposit(Request request);
     }
 
-    /** Le Standards Hub : la preuve DOCUMENT posée sur l'exigence, par son service existant. */
+    /** Le Standards Hub : la preuve posée sur l'exigence, par son service existant. */
     public interface EvidenceLink {
 
         record Linked(UUID evidenceId, UUID requirementId, String requirementCode, Instant linkedAt) {
         }
 
-        Linked linkDocument(UUID adoptionId, UUID requirementId, UUID documentId, String note, UUID actorId);
+        Linked linkDocument(UUID adoptionId, UUID requirementId, EvidenceType type, UUID documentId, String note,
+                            UUID actorId);
     }
 }

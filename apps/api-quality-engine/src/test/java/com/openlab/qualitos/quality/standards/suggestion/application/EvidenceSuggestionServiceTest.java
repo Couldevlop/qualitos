@@ -84,9 +84,9 @@ class EvidenceSuggestionServiceTest {
         evidence.put(EVIDENCE, new SourceEvidence(EVIDENCE, QMS, Q52, DOCUMENT));
         standards = new FakeCatalog();
         links = new ArrayList<>(List.of(
-                new CatalogueLink(Q52, E52, CatalogueLinkType.EQUIVALENT),
-                new CatalogueLink(Q52, S52, CatalogueLinkType.COVERS),
-                new CatalogueLink(Q52, S61, CatalogueLinkType.RELATED)));
+                new CatalogueLink(Q52, E52, CatalogueLinkType.EQUIVALENT, 95),
+                new CatalogueLink(Q52, S52, CatalogueLinkType.COVERS, 80),
+                new CatalogueLink(Q52, S61, CatalogueLinkType.RELATED, 60)));
         content = Optional.of(new DocumentContent(new DocumentRef(DOCUMENT, "Politique qualité v3.2",
                 UUID.randomUUID(), 3, "PUBLISHED", true, "hash"), List.of(PAGE1, PAGE2), true));
         answers = new ArrayList<>();

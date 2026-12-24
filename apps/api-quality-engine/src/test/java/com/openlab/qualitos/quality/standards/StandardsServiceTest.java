@@ -394,6 +394,28 @@ class StandardsServiceTest {
     }
 
     @Test
+    void linkEvidence_sansPiece_estRefuse() {
+        Standard s = stdWithTree();
+        TenantStandard ts = adoption(AdoptionStatus.IN_PROGRESS);
+        ts.setStandard(s);
+        StandardRequirement req = s.getSections().get(0).getClauses().get(0).getRequirements().get(0);
+        when(tenantStandardRepo.findByIdAndTenantId(ts.getId(), TENANT)).thenReturn(Optional.of(ts));
+        when(requirementRepo.findById(req.getId())).thenReturn(Optional.of(req));
+
+        for (String uri : new String[]{null, "  "}) {
+            assertThatThrownBy(() -> service.linkEvidence(ts.getId(),
+                    new StandardsDto.LinkEvidenceRequest(req.getId(), EvidenceType.AUDIT, null, uri, "note", USER)))
+                    .isInstanceOf(EvidenceWithoutPieceException.class);
+        }
+        verify(evidenceRepo, never()).save(any());
+
+        when(evidenceRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        assertThat(service.linkEvidence(ts.getId(), new StandardsDto.LinkEvidenceRequest(req.getId(),
+                EvidenceType.AUDIT, null, "https://exemple.fr/pv", null, USER)).evidenceUri())
+                .isEqualTo("https://exemple.fr/pv");
+    }
+
+    @Test
     void linkEvidence_withdrawnAdoption_throws() {
         TenantStandard ts = adoption(AdoptionStatus.WITHDRAWN);
         when(tenantStandardRepo.findByIdAndTenantId(ts.getId(), TENANT)).thenReturn(Optional.of(ts));

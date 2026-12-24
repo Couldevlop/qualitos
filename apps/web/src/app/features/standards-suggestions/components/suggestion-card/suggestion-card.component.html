@@ -12,7 +12,9 @@
 
   <div class="chips">
     <span class="chip" i18n="@@standards-suggestions.detail.link">Lien catalogue : {{ link(s) }}</span>
-    <span class="chip" i18n="@@standards-suggestions.detail.confidence">Confiance {{ s.confidence }} %</span>
+    <span class="chip" *ngIf="s.linkConfidence !== null" data-test="indice-catalogue"
+          i18n="@@standards-suggestions.detail.link-confidence">Indice du catalogue {{ s.linkConfidence }} %</span>
+    <span class="chip" i18n="@@standards-suggestions.detail.confidence">Confiance de l'IA {{ s.confidence }} %</span>
     <span class="chip">{{ version(s) }}</span>
   </div>
 

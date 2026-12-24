@@ -62,7 +62,7 @@ class SuggestionAdaptersTest {
         return EvidenceSuggestion.propose(UUID.randomUUID(), TENANT,
                 new SuggestionOrigin(UUID.randomUUID(), UUID.randomUUID(), new ClauseKey("iso-9001", "5.2"),
                         new DocumentRef(UUID.randomUUID(), "Politique", UUID.randomUUID(), 3, "PUBLISHED", true, "h")),
-                new SuggestionTarget(UUID.randomUUID(), new ClauseKey("iso-14001", "5.2"), CatalogueLinkType.EQUIVALENT),
+                new SuggestionTarget(UUID.randomUUID(), new ClauseKey("iso-14001", "5.2"), CatalogueLinkType.EQUIVALENT, 95),
                 new Assessment(SuggestionVerdict.PARTIAL, 92, "j", "passage", 1, List.of("m"), false), NOW);
     }
 
@@ -80,6 +80,8 @@ class SuggestionAdaptersTest {
 
         assertThat(adapter.linksAmong(Set.of("iso-9001"))).extracting(CatalogueLink::type)
                 .containsExactly(CatalogueLinkType.EQUIVALENT, CatalogueLinkType.COVERS, CatalogueLinkType.RELATED);
+        assertThat(adapter.linksAmong(Set.of("iso-9001"))).extracting(CatalogueLink::confidence)
+                .containsExactly(95, 80, 60);
         assertThat(adapter.linksAmong(Set.of())).isEmpty();
     }
 
@@ -105,6 +107,8 @@ class SuggestionAdaptersTest {
         assertThat(payload.get("refusalReason").asText()).isEqualTo("OUT_OF_SCOPE");
         assertThat(payload.get("documentVersionNumber").asInt()).isEqualTo(3);
         assertThat(payload.get("target").asText()).isEqualTo("iso-14001 5.2");
+        assertThat(payload.get("linkConfidence").asInt()).isEqualTo(95);
+        assertThat(payload.get("confidence").asInt()).isEqualTo(92);
         assertThat(r.summary()).contains("refused", "(v3)");
     }
 

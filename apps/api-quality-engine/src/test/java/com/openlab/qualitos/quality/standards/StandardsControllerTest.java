@@ -284,6 +284,17 @@ class StandardsControllerTest {
     }
 
     @Test @WithMockUser
+    void linkEvidence_sansPiece_returns422() throws Exception {
+        when(service.linkEvidence(eq(ADO), any())).thenThrow(new EvidenceWithoutPieceException());
+        StandardsDto.LinkEvidenceRequest req = new StandardsDto.LinkEvidenceRequest(
+                REQ, EvidenceType.AUDIT, null, null, "n", USER);
+        mockMvc.perform(post("/api/v1/standards/adoptions/{id}/evidence", ADO).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(om.writeValueAsString(req)))
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test @WithMockUser
     void linkEvidence_reqNotFound_returns404() throws Exception {
         when(service.linkEvidence(eq(ADO), any()))
                 .thenThrow(new RequirementNotFoundException(REQ));

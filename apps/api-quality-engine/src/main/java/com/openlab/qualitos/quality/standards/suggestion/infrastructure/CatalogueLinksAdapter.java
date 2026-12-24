@@ -45,7 +45,7 @@ public class CatalogueLinksAdapter implements SuggestionPorts.CatalogueLinks {
             case REFERENCES -> null;
         };
         return type == null ? Optional.empty()
-                : Optional.of(new CatalogueLink(key(m.source()), key(m.target()), type));
+                : Optional.of(new CatalogueLink(key(m.source()), key(m.target()), type, m.confidence()));
     }
 
     private static ClauseKey key(ClauseRef ref) {

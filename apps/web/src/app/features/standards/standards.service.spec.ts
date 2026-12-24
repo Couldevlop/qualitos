@@ -317,16 +317,17 @@ describe('StandardsService', () => {
 
     it('dépose une preuve sous le préfixe des fichiers de la GED, en multipart', () => {
       const file = new File(['%PDF-1.7'], 'PV.pdf', { type: 'application/pdf' });
-      service.uploadEvidence('a-1', 'r-1', file, 'Revue 2026').subscribe();
+      service.uploadEvidence('a-1', 'r-1', 'AUDIT', file, 'Revue 2026').subscribe();
       const up = http.expectOne(`${environment.apiBaseUrl}/api/v1/document-files/standards-evidence/a-1`);
       expect(up.request.method).toBe('POST');
       const form = up.request.body as FormData;
       expect((form.get('file') as File).name).toBe('PV.pdf');
       expect(form.get('requirementId')).toBe('r-1');
+      expect(form.get('evidenceType')).toBe('AUDIT');
       expect(form.get('note')).toBe('Revue 2026');
       up.flush({});
 
-      service.uploadEvidence('a-1', 'r-1', file).subscribe();
+      service.uploadEvidence('a-1', 'r-1', 'DOCUMENT', file).subscribe();
       const sansNote = http.expectOne(`${environment.apiBaseUrl}/api/v1/document-files/standards-evidence/a-1`);
       expect((sansNote.request.body as FormData).has('note')).toBeFalse();
       sansNote.flush({});

@@ -23245,10 +23245,6 @@ historique 12 mois</source>
         <source>Analyse visuelle (IA)</source>
         <target state="translated">画像解析（AI）</target>
       </trans-unit>
-      <trans-unit id="nc.vision.subtitle" datatype="html">
-        <source>Détecte automatiquement les non-conformités 5S sur une photo (vision par ordinateur).</source>
-        <target state="translated">写真上の5S不適合を自動検出します（コンピュータービジョン）。</target>
-      </trans-unit>
       <trans-unit id="nc.vision.analyze" datatype="html">
         <source>Analyser une photo</source>
         <target state="translated">写真を解析</target>
@@ -23264,10 +23260,6 @@ historique 12 mois</source>
       <trans-unit id="nc.vision.clear-tooltip" datatype="html">
         <source>Effacer le résultat</source>
         <target state="translated">結果をクリア</target>
-      </trans-unit>
-      <trans-unit id="nc.vision.intro" datatype="html">
-        <source>Analysez une photo terrain pour obtenir un score 5S et la liste des non-conformités détectées par l'IA.</source>
-        <target state="translated">現場写真を解析して、5SスコアとAIが検出した不適合の一覧を取得します。</target>
       </trans-unit>
       <trans-unit id="nc.vision.unavailable" datatype="html">
         <source>Analyse vision désactivée sur cet environnement.</source>
@@ -38262,8 +38254,12 @@ Inde (centre de service)</source>
         <target state="translated">カタログのリンク：<x id="INTERPOLATION"/></target>
       </trans-unit>
       <trans-unit id="standards-suggestions.detail.confidence" datatype="html">
-        <source>Confiance <x id="INTERPOLATION"/> %</source>
-        <target state="translated">信頼度 <x id="INTERPOLATION"/>%</target>
+        <source>Confiance de l'IA <x id="INTERPOLATION"/> %</source>
+        <target state="translated">AIの信頼度 <x id="INTERPOLATION"/>%</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.link-confidence" datatype="html">
+        <source>Indice du catalogue <x id="INTERPOLATION"/> %</source>
+        <target state="translated">カタログの信頼度 <x id="INTERPOLATION"/>%</target>
       </trans-unit>
       <trans-unit id="standards-suggestions.detail.verdict" datatype="html">
         <source>Verdict : <x id="INTERPOLATION"/></source>
@@ -38400,6 +38396,10 @@ Inde (centre de service)</source>
       <trans-unit id="standards.detail.evidence-document-label" datatype="html">
         <source>Document de la GED</source>
         <target state="translated">文書管理の文書</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.evidence-piece-required" datatype="html">
+        <source>Joignez la preuve : un document de la GED, un fichier ou un lien</source>
+        <target state="translated">証跡を添付してください：文書管理の文書、ファイル、またはリンク</target>
       </trans-unit>
       <trans-unit id="standards.detail.evidence-document-none" datatype="html">
         <source>Aucun</source>

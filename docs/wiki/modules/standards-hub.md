@@ -141,19 +141,24 @@ Les audits déjà menés, eux, ne perdent rien : ils gardent leurs questions et 
 Décision : [ADR 0171](../../adr/0171-preuves-deposees-et-analysees-depuis-l-espace-d-une-norme.md).
 
 1. Onglet **Mes preuves** : choisissez l'**exigence à couvrir** et le **type** de preuve.
-2. Pour une preuve **DOCUMENT**, choisissez sa source :
+2. Joignez la **pièce**, quel que soit le type (document, audit, formation…) :
    - **Déjà dans la GED** : sélectionnez le document ;
    - **Téléverser un fichier ou une image** : le fichier entre dans la GED comme
      *enregistrement*, avec un code `PRV-…` et le nom du fichier pour titre, puis il est lié
      à l'exigence. Les contrôles de la GED s'appliquent (types admis, taille, contenu
      conforme à son extension). Déposer un fichier demande le droit d'écrire dans la GED
-     (manager qualité, directeur qualité, administrateur).
-3. **Analyser avec l'IA** (cochée par défaut) : après le rattachement, l'IA cherche les
+     (manager qualité, directeur qualité, administrateur) ;
+   - ou collez un **lien** vers la pièce.
+
+   Sans pièce, la preuve est refusée : elle compterait comme prouvée sans rien prouver
+   ([ADR 0175](../../adr/0175-une-preuve-porte-une-piece.md)). Dans la liste, le code et le
+   titre du document l'ouvrent.
+3. **Analyser avec l'IA** (preuve **DOCUMENT**, cochée par défaut) : après le rattachement, l'IA cherche les
    clauses d'autres normes adoptées que ce document pourrait couvrir. La ligne
    « Analyse IA en cours » se met à jour seule ; le résultat reste affiché.
    Une image ne produit aucune suggestion, le formulaire le signale avant l'envoi.
 4. **Suggestions à valider** : elles s'affichent sous le formulaire, avec la clause visée,
-   le lien du catalogue, la confiance, le verdict, le pourquoi, le passage cité et ce qui
+   le lien du catalogue et son indice, la confiance de l'IA, le verdict, le pourquoi, le passage cité et ce qui
    manque. Acceptez, acceptez comme partielle ou refusez avec un motif, sur place. Le
    badge de l'onglet compte celles en attente. Toutes restent aussi sur l'écran
    [Suggestions de preuves](standards-suggestions-preuves.md).

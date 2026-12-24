@@ -23246,10 +23246,6 @@ declared income
         <source>Analyse visuelle (IA)</source>
         <target state="translated">Visual analysis (AI)</target>
       </trans-unit>
-      <trans-unit id="nc.vision.subtitle" datatype="html">
-        <source>Détecte automatiquement les non-conformités 5S sur une photo (vision par ordinateur).</source>
-        <target state="translated">Automatically detects 5S non-conformances on a photo (computer vision).</target>
-      </trans-unit>
       <trans-unit id="nc.vision.analyze" datatype="html">
         <source>Analyser une photo</source>
         <target state="translated">Analyze a photo</target>
@@ -23265,10 +23261,6 @@ declared income
       <trans-unit id="nc.vision.clear-tooltip" datatype="html">
         <source>Effacer le résultat</source>
         <target state="translated">Clear the result</target>
-      </trans-unit>
-      <trans-unit id="nc.vision.intro" datatype="html">
-        <source>Analysez une photo terrain pour obtenir un score 5S et la liste des non-conformités détectées par l'IA.</source>
-        <target state="translated">Analyze a field photo to get a 5S score and the list of non-conformances detected by the AI.</target>
       </trans-unit>
       <trans-unit id="nc.vision.unavailable" datatype="html">
         <source>Analyse vision désactivée sur cet environnement.</source>
@@ -38263,8 +38255,12 @@ India (service centre)</target>
         <target state="translated">Catalogue link: <x id="INTERPOLATION"/></target>
       </trans-unit>
       <trans-unit id="standards-suggestions.detail.confidence" datatype="html">
-        <source>Confiance <x id="INTERPOLATION"/> %</source>
-        <target state="translated">Confidence <x id="INTERPOLATION"/>%</target>
+        <source>Confiance de l'IA <x id="INTERPOLATION"/> %</source>
+        <target state="translated">AI confidence <x id="INTERPOLATION"/>%</target>
+      </trans-unit>
+      <trans-unit id="standards-suggestions.detail.link-confidence" datatype="html">
+        <source>Indice du catalogue <x id="INTERPOLATION"/> %</source>
+        <target state="translated">Catalogue confidence <x id="INTERPOLATION"/>%</target>
       </trans-unit>
       <trans-unit id="standards-suggestions.detail.verdict" datatype="html">
         <source>Verdict : <x id="INTERPOLATION"/></source>
@@ -38401,6 +38397,10 @@ India (service centre)</target>
       <trans-unit id="standards.detail.evidence-document-label" datatype="html">
         <source>Document de la GED</source>
         <target state="translated">Document from the DMS</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.evidence-piece-required" datatype="html">
+        <source>Joignez la preuve : un document de la GED, un fichier ou un lien</source>
+        <target state="translated">Attach the evidence: a DMS document, a file or a link</target>
       </trans-unit>
       <trans-unit id="standards.detail.evidence-document-none" datatype="html">
         <source>Aucun</source>

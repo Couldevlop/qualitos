@@ -64,7 +64,8 @@ TRANSLATIONS = {
     'standards-suggestions.detail.eyebrow': ('Détail de la suggestion', 'Suggestion details', 'Detalle de la sugerencia', 'تفاصيل الاقتراح', '提案の詳細', '建议详情'),
     'standards-suggestions.detail.poses-on': ('pose sur', 'applied to', 'aplicada a', 'تُطبَّق على', '→ 適用先', '应用于'),
     'standards-suggestions.detail.link': ('Lien catalogue : {$INTERPOLATION}', 'Catalogue link: {$INTERPOLATION}', 'Vínculo del catálogo: {$INTERPOLATION}', 'رابط الفهرس: {$INTERPOLATION}', 'カタログのリンク：{$INTERPOLATION}', '目录链接：{$INTERPOLATION}'),
-    'standards-suggestions.detail.confidence': ('Confiance {$INTERPOLATION} %', 'Confidence {$INTERPOLATION}%', 'Confianza {$INTERPOLATION} %', 'الثقة {$INTERPOLATION}%', '信頼度 {$INTERPOLATION}%', '置信度 {$INTERPOLATION}%'),
+    'standards-suggestions.detail.confidence': ("Confiance de l'IA {$INTERPOLATION} %", 'AI confidence {$INTERPOLATION}%', 'Confianza de la IA {$INTERPOLATION} %', 'ثقة الذكاء الاصطناعي {$INTERPOLATION}%', 'AIの信頼度 {$INTERPOLATION}%', 'AI 置信度 {$INTERPOLATION}%'),
+    'standards-suggestions.detail.link-confidence': ('Indice du catalogue {$INTERPOLATION} %', 'Catalogue confidence {$INTERPOLATION}%', 'Índice del catálogo {$INTERPOLATION} %', 'مؤشر الفهرس {$INTERPOLATION}%', 'カタログの信頼度 {$INTERPOLATION}%', '目录置信度 {$INTERPOLATION}%'),
     'standards-suggestions.detail.verdict': ('Verdict : {$INTERPOLATION}', 'Verdict: {$INTERPOLATION}', 'Veredicto: {$INTERPOLATION}', 'الحكم: {$INTERPOLATION}', '判定：{$INTERPOLATION}', '结论：{$INTERPOLATION}'),
     'standards-suggestions.detail.why': ('Pourquoi', 'Why', 'Por qué', 'لماذا', '理由', '原因'),
     'standards-suggestions.detail.passage': ('Passage du document utilisé', 'Document passage used', 'Pasaje del documento utilizado', 'المقطع المستخدم من الوثيقة', '使用した文書の箇所', '所用文档段落'),
@@ -117,5 +118,6 @@ TRANSLATIONS = {
     'standards-suggestions.version.signed-suffix': (', signée', ', signed', ', firmada', '، موقّع', '、署名済み', '，已签署'),
 
     'standards.detail.evidence-document-label': ('Document de la GED', 'Document from the DMS', 'Documento del gestor documental', 'وثيقة من نظام إدارة الوثائق', '文書管理の文書', '文档管理中的文档'),
+    'standards.detail.evidence-piece-required': ('Joignez la preuve : un document de la GED, un fichier ou un lien', 'Attach the evidence: a DMS document, a file or a link', 'Adjunte la evidencia: un documento del gestor documental, un archivo o un enlace', 'أرفق الدليل: وثيقة من نظام إدارة الوثائق أو ملفًا أو رابطًا', '証跡を添付してください：文書管理の文書、ファイル、またはリンク', '请附上证据：文档管理中的文档、文件或链接'),
     'standards.detail.evidence-document-none': ('Aucun', 'None', 'Ninguno', 'لا شيء', 'なし', '无'),
 }

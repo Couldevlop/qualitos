@@ -7,7 +7,7 @@ import { environment } from '../../../environments/environment';
 import {
   AdoptionResponse, AdoptionsPage, AdoptRequest, AiDraftResponse, AlignmentReport,
   AuditBlancReport, ClauseRequest, DocumentTemplate, DossierResponse,
-  EvidenceResponse, LinkEvidenceRequest, ProcessTemplate, RequirementRequest, RoadmapSummary,
+  EvidenceResponse, EvidenceType, LinkEvidenceRequest, ProcessTemplate, RequirementRequest, RoadmapSummary,
   SectionRequest, StandardDetail, StandardRevision, StandardSummary, StandardsPage,
   StoryboardResponse, UpdateStageRequest, UploadedEvidence
 } from './standards.types';
@@ -148,14 +148,16 @@ export class StandardsService {
   }
 
   /**
-   * Dépose un fichier dans la GED et le lie comme preuve DOCUMENT à l'exigence. La
+   * Dépose un fichier dans la GED et le lie comme preuve à l'exigence, sous son type. La
    * route vit sous `/api/v1/document-files` : c'est le seul préfixe auquel le proxy
    * accorde la taille d'un fichier de la GED.
    */
-  uploadEvidence(id: string, requirementId: string, file: File, note?: string): Observable<UploadedEvidence> {
+  uploadEvidence(id: string, requirementId: string, type: EvidenceType, file: File,
+                 note?: string): Observable<UploadedEvidence> {
     const form = new FormData();
     form.append('file', file, file.name);
     form.append('requirementId', requirementId);
+    form.append('evidenceType', type);
     if (note) {
       form.append('note', note);
     }
