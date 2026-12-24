@@ -11,7 +11,7 @@
              CVE-2026-47890 de spring-webmvc, corrigées en 7.0.9 et jamais sur la
              ligne 6.2 (ADR 0100). Ligne 4.1 depuis 4.1.2 : suivre son dernier
              patch (règle §18.2.1 : 0 CVE Critique/Haute). -->
-        <version>4.1.2</version>
+        <version>4.1.4</version>
         <relativePath/>
     </parent>
 
@@ -50,9 +50,9 @@
         <maven.compiler.target>21</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        <!-- Aucune surcharge de version gérée par Spring Boot : Boot 4.1.2 gère
-             tomcat 11.0.27, netty 4.2.19, jackson 2.21.7 (jackson-2-bom) et pgjdbc
-             42.7.14, au-delà des correctifs que les surcharges de la ligne 3.5
+        <!-- Aucune surcharge de version gérée par Spring Boot : Boot 4.1.4 gère
+             tomcat 11.0.30, netty 4.2.22, jackson 2.21.9 (jackson-2-bom) et pgjdbc
+             42.7.15, au-delà des correctifs que les surcharges de la ligne 3.5
              allaient chercher (ADR 0100). En rajouter une seulement si Boot prend
              du retard, avec la CVE et la date de retrait. -->
         <!-- Dependency versions -->

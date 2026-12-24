@@ -19,7 +19,7 @@
              Ce module ayant son PROPRE parent, il ne bénéficie d'aucune des
              surcharges de sécurité de qualitos-parent : ses versions doivent
              être suivies ici, séparément. -->
-        <version>4.1.2</version>
+        <version>4.1.4</version>
         <relativePath/>
     </parent>
 
