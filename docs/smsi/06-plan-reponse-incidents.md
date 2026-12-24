@@ -12,7 +12,7 @@ peut servir d'**outil** pour tenir le registre ; il ne remplace pas ce plan.
 
 | Qui signale | Comment |
 | --- | --- |
-| Toute personne extérieure (client, chercheur, prospect) | `contact@qualitos.fr`, annoncé par `apps/site/.well-known/security.txt` (en ligne à `https://qualitos.fr/.well-known/security.txt` après fusion et déploiement du site) |
+| Toute personne extérieure (client, chercheur, prospect) | `contact@qualitos.fr`, annoncé par `apps/site/.well-known/security.txt` (en ligne à `https://qualitos.fr/.well-known/security.txt`) |
 | Personnel de l'éditeur | Immédiatement au RSSI, par le même canal ou par téléphone |
 | Fournisseur (hébergeur, GitHub, fournisseur d'IA) | Selon ses propres alertes ; le destinataire transmet au RSSI |
 

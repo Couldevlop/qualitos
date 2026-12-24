@@ -45,6 +45,7 @@ citées ici comme mesures en place.
 | [`05-sous-traitants.md`](05-sous-traitants.md) | Mesures 5.19 à 5.23 : fournisseurs et sous-traitants ultérieurs |
 | [`06-plan-reponse-incidents.md`](06-plan-reponse-incidents.md) | Mesures 5.24 à 5.28, 6.8 : réponse aux incidents |
 | [`07-faq-questionnaires-dsi.md`](07-faq-questionnaires-dsi.md) | Réponses aux questionnaires sécurité des clients |
+| [`08-dossier-dsi.md`](08-dossier-dsi.md) | Documents à remettre à la DSI d'un client, avec leur état |
 | [`preuves/`](preuves/README.md) | Enregistrements : tests de restauration, revues, incidents |
 
 Documents liés, hors de ce dossier : les projets de DPA, de clause contrat

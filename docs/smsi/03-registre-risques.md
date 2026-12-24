@@ -151,10 +151,12 @@ ce que les clients demandent, et c'est ce qui doit être traité avant.
 
 ### R-11 — Exception de vulnérabilité échue
 
-- **Constat** : l'entrée `CVE-2026-111943` de `.trivyignore` a dépassé sa date
-  de revue (2026-11-21). Trivy n'applique plus une exception échue ; l'entrée
-  ne vise plus que `ai-vision-5s` et l'inférence edge, toujours en Python 3.14
-  et non scannées par la CD. Revue écrite **à produire**.
+- **Constat** : l'entrée `CVE-2026-111943` de `.trivyignore`, échue le
+  2026-11-21, a été retirée après la revue écrite du 2026-12-14 ; aucune
+  exception n'est ouverte. Reste : `ai-vision-5s` et l'inférence edge gardent la
+  base concernée (Python 3.14) et aucun scan d'image ne les couvre.
+- **Traitement** : relever leur base dès qu'onnxruntime le permet ; les ajouter
+  aux scans d'image.
 - **Annexe A** : 8.8, 5.36.
 
 ### R-12 à R-18
