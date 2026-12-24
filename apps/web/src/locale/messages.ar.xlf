@@ -28266,6 +28266,10 @@ historique 12 mois</source>
         <source>Utiliser le modèle local à la place</source>
         <target state="translated">استخدام النموذج المحلي بدلاً من ذلك</target>
       </trans-unit>
+      <trans-unit id="procia.error.local-french" datatype="html">
+        <source>Le modèle local n’existe qu’en français.</source>
+        <target state="translated">النموذج المحلي متوفر بالفرنسية فقط.</target>
+      </trans-unit>
       <trans-unit id="procia.solo.text" datatype="html">
         <source>Aperçu du document seul. Pour un PDF à imprimer : bouton « Export PDF » de l’édition.</source>
         <target state="translated">معاينة المستند وحده. للحصول على ملف PDF قابل للطباعة: زر «تصدير PDF» في وضع التحرير.</target>

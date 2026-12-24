@@ -3,6 +3,8 @@ package com.openlab.qualitos.quality.procedure.infrastructure.render;
 import com.openlab.qualitos.quality.procedure.application.RenderableProcedure;
 import com.openlab.qualitos.quality.procedure.application.RenderableProcedure.Section;
 import com.openlab.qualitos.quality.procedure.application.RenderableProcedure.Step;
+import com.openlab.qualitos.quality.procedure.domain.ProcedureLabel;
+import com.openlab.qualitos.quality.procedure.domain.ProcedureLanguage;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,21 +45,29 @@ final class ProcedureBlocks {
     record Diagram(Drawing drawing) implements Block {
     }
 
-    static final List<String> HEADER_COLS = List.of("Organisation", "Code", "Version", "Statut", "Application",
-            "Pilote", "R\u00e9dacteur");
-    static final List<String> STEP_COLS = List.of("N\u00b0", "Activit\u00e9", "Responsable", "Entr\u00e9e",
-            "Sortie", "Enregistrement");
-
-    private static final Pattern GRAVITY = Pattern.compile("^Gravit", Pattern.CASE_INSENSITIVE);
-    private static final Pattern PROBABILITY = Pattern.compile("^Probab", Pattern.CASE_INSENSITIVE);
+    /** Les colonnes de gravité et de probabilité, dans chaque langue de rédaction. */
+    private static final Pattern GRAVITY = Pattern.compile("^(Gravit|Graved|Severity|Schweregrad)",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern PROBABILITY = Pattern.compile("^(Probab|Wahrscheinlich)", Pattern.CASE_INSENSITIVE);
 
     private ProcedureBlocks() {
     }
 
+    static List<String> headerCols(ProcedureLanguage l) {
+        return ProcedureLabel.all(l, ProcedureLabel.ORGANISATION, ProcedureLabel.CODE, ProcedureLabel.VERSION,
+                ProcedureLabel.STATUT, ProcedureLabel.APPLICATION, ProcedureLabel.PILOTE, ProcedureLabel.REDACTEUR);
+    }
+
+    static List<String> stepCols(ProcedureLanguage l) {
+        return ProcedureLabel.all(l, ProcedureLabel.NUMERO, ProcedureLabel.ACTIVITE, ProcedureLabel.RESPONSABLE,
+                ProcedureLabel.ENTREE, ProcedureLabel.SORTIE, ProcedureLabel.ENREGISTREMENT);
+    }
+
     static List<Block> of(RenderableProcedure p) {
+        ProcedureLanguage l = p.language();
         List<Block> b = new ArrayList<>();
-        b.add(new Title("Proc\u00e9dure : " + nz(p.titre())));
-        b.add(new Table(HEADER_COLS, List.of(List.of(nz(p.organisation()), nz(p.code()), nz(p.version()),
+        b.add(new Title(ProcedureLabel.PROCEDURE.in(l) + nz(p.titre())));
+        b.add(new Table(headerCols(l), List.of(List.of(nz(p.organisation()), nz(p.code()), nz(p.version()),
                 nz(p.statusLabel()), nz(p.dateApplication()), nz(p.pilote()),
                 nz(p.redacteur()).isEmpty() ? "\u2014" : p.redacteur()))));
         for (Section s : list(p.sections())) {
@@ -68,7 +78,7 @@ final class ProcedureBlocks {
             switch (nz(s.kind())) {
                 case "TEXT" -> list(s.paras()).forEach(x -> b.add(new Para(nz(x), false)));
                 case "LIST" -> b.add(new Bullets(list(s.items())));
-                case "TABLE" -> b.add(view(list(s.cols()), list(s.rows())));
+                case "TABLE" -> b.add(view(list(s.cols()), list(s.rows()), l));
                 case "ORG" -> addDiagram(b, ProcedureDiagrams.org(p));
                 case "TURTLE" -> addDiagram(b, ProcedureDiagrams.turtle(p));
                 case "STEPS" -> steps(b, p, s);
@@ -77,14 +87,14 @@ final class ProcedureBlocks {
                 }
             }
         }
-        b.add(new Para("Empreinte SHA-256 du contenu : " + nz(p.contentHash()), true));
+        b.add(new Para(ProcedureLabel.EMPREINTE.in(l) + nz(p.contentHash()), true));
         return b;
     }
 
     private static void steps(List<Block> b, RenderableProcedure p, Section s) {
         List<Step> steps = list(s.steps());
         if (!nz(s.declencheur()).isEmpty()) {
-            b.add(new Para("D\u00e9clencheur : " + s.declencheur(), false));
+            b.add(new Para(ProcedureLabel.DECLENCHEUR_LIGNE.in(p.language()) + s.declencheur(), false));
         }
         if (!steps.isEmpty()) {
             addDiagram(b, ProcedureDiagrams.flow(p));
@@ -95,7 +105,7 @@ final class ProcedureBlocks {
             rows.add(List.of(String.valueOf(k + 1), nz(x.activite()), nz(x.responsable()), nz(x.entree()),
                     nz(x.sortie()), nz(x.enregistrement())));
         }
-        b.add(new Table(STEP_COLS, rows));
+        b.add(new Table(stepCols(p.language()), rows));
         for (int k = 0; k < steps.size(); k++) {
             Step x = steps.get(k);
             b.add(new SubHeading(nz(s.number()) + "." + (k + 1) + " " + nz(x.activite()) + " \u2014 "
@@ -115,7 +125,7 @@ final class ProcedureBlocks {
      * colonne « Criticité » (gravité × probabilité) insérée quand les deux existent.
      * Une valeur absente, nulle ou non numérique compte pour 1, comme à l'écran.
      */
-    static Table view(List<String> cols, List<List<String>> rows) {
+    static Table view(List<String> cols, List<List<String>> rows, ProcedureLanguage l) {
         List<String> c = new ArrayList<>();
         for (String col : cols) {
             c.add(nz(col));
@@ -132,7 +142,7 @@ final class ProcedureBlocks {
         int pr = indexOf(c, PROBABILITY);
         if (g > -1 && pr > -1) {
             int ci = Math.max(g, pr) + 1;
-            c.add(ci, "Criticit\u00e9");
+            c.add(ci, ProcedureLabel.CRITICITE.in(l));
             for (List<String> row : r) {
                 row.add(ci, format(number(row.get(g)) * number(row.get(pr))));
             }

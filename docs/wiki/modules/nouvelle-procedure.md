@@ -23,6 +23,9 @@ avant d'avoir été signé.
   détail** (le nombre d'étapes visé est affiché), **secteur**, **référentiels** cochés,
   **fonction du pilote**.
 - Le **rédacteur** se choisit dans l'annuaire, par son nom.
+- La **langue de rédaction** : français (par défaut), anglais, espagnol ou allemand. Le
+  texte, les titres et les exports PDF et Word sont dans cette langue. Les notes de
+  contrôle automatique restent en français.
 - Le **contexte** est facultatif : décrivez ce qui est propre à votre organisation.
 
 ### 2. Générer
@@ -43,7 +46,7 @@ avant d'avoir été signé.
   avant d'en lancer une autre. Le modèle local reste disponible pendant ce temps.
 - Si l'IA échoue, le message s'affiche avec **Utiliser le modèle local à la place**.
 - **Modèle local** : un document générique est produit sans appel à l'IA, à adapter à la
-  main.
+  main. Il n'existe qu'en français.
 - Le document reçoit un code `PR-<catégorie>-NNN` et la version **0.1** (brouillon). Les
   **notes de l'IA** à l'attention du relecteur sont affichées à part ; elles ne figurent
   pas dans le document.

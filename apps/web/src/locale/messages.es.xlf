@@ -28266,6 +28266,10 @@ historial de 12 meses</target>
         <source>Utiliser le modèle local à la place</source>
         <target state="translated">Usar el modelo local en su lugar</target>
       </trans-unit>
+      <trans-unit id="procia.error.local-french" datatype="html">
+        <source>Le modèle local n’existe qu’en français.</source>
+        <target state="translated">El modelo local solo existe en francés.</target>
+      </trans-unit>
       <trans-unit id="procia.solo.text" datatype="html">
         <source>Aperçu du document seul. Pour un PDF à imprimer : bouton « Export PDF » de l’édition.</source>
         <target state="translated">Vista previa del documento solo. Para un PDF imprimible: botón «Exportar PDF» de la edición.</target>

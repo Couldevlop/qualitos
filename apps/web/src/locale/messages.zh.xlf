@@ -28266,6 +28266,10 @@ historique 12 mois</source>
         <source>Utiliser le modèle local à la place</source>
         <target state="translated">改用本地模板</target>
       </trans-unit>
+      <trans-unit id="procia.error.local-french" datatype="html">
+        <source>Le modèle local n’existe qu’en français.</source>
+        <target state="translated">本地模板仅有法语版本。</target>
+      </trans-unit>
       <trans-unit id="procia.solo.text" datatype="html">
         <source>Aperçu du document seul. Pour un PDF à imprimer : bouton « Export PDF » de l’édition.</source>
         <target state="translated">仅预览文档。如需可打印的 PDF：使用编辑界面的“导出 PDF”按钮。</target>

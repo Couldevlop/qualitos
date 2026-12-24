@@ -19,12 +19,13 @@ import java.util.stream.Collectors;
  * @param redacteurAccountId le rédacteur, choisi dans l'annuaire (facultatif, comme
  *                           dans la maquette) ; son nom et son courriel sont figés à
  *                           la création (le courriel sert à « Demander une modification »)
+ * @param language           la langue de rédaction ; absente, le français
  */
 public record ProcedureCriteria(String organisation, UUID redacteurAccountId, String redacteurName,
                                 String redacteurEmail,
                                 Option pilotFunction, Category category, Option subcategory,
                                 ProcessType type, DetailLevel detail, Option sector,
-                                List<Option> referentials, String context) {
+                                List<Option> referentials, String context, ProcedureLanguage language) {
 
     public ProcedureCriteria {
         organisation = ProcedureText.clean(organisation, ProcedureText.TITLE, "organisation");
@@ -32,6 +33,7 @@ public record ProcedureCriteria(String organisation, UUID redacteurAccountId, St
         redacteurEmail = ProcedureText.clean(redacteurEmail, ProcedureText.TITLE, "courriel du rédacteur");
         context = ProcedureText.clean(context, ProcedureText.CONTEXT, "contexte");
         referentials = referentials == null ? List.of() : List.copyOf(referentials);
+        language = language == null ? ProcedureLanguage.FR : language;
         if (pilotFunction == null || category == null || subcategory == null || type == null
                 || detail == null || sector == null) {
             throw new ProcedureValidationException("Catégorie et sous-catégorie sont obligatoires.");
@@ -47,7 +49,8 @@ public record ProcedureCriteria(String organisation, UUID redacteurAccountId, St
                                               String redacteurEmail,
                                               String pilotFunctionCode, String categoryCode,
                                               String subcategoryCode, String typeCode, String detailCode,
-                                              String sectorCode, List<String> referentialCodes, String context) {
+                                              String sectorCode, List<String> referentialCodes, String context,
+                                              String languageCode) {
         Category category = ProcedureCatalog.category(categoryCode)
                 .orElseThrow(() -> new ProcedureValidationException("Catégorie et sous-catégorie sont obligatoires."));
         Option sub = ProcedureCatalog.subcategory(category, subcategoryCode)
@@ -68,7 +71,7 @@ public record ProcedureCriteria(String organisation, UUID redacteurAccountId, St
         }
         return new ProcedureCriteria(organisation, redacteurAccountId, redacteurName, redacteurEmail, pilot,
                 category, sub,
-                type, detail, sector, refs, context);
+                type, detail, sector, refs, context, ProcedureLanguage.fromCode(languageCode));
     }
 
     /** « ISO 9001, ISO 14001 », ou « aucun imposé » — la formule de la maquette. */
@@ -95,6 +98,11 @@ public record ProcedureCriteria(String organisation, UUID redacteurAccountId, St
     /** Le contexte saisi, ou « aucun ». */
     public String contextText() {
         return context.isEmpty() ? "aucun" : context;
+    }
+
+    /** La fonction du pilote dans la langue du document. */
+    public String pilotFunctionText() {
+        return ProcedureLabel.function(pilotFunction, language);
     }
 
     /** Le nom du rédacteur, ou « — ». */

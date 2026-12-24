@@ -40,8 +40,8 @@ export function viewOf(s: ProcedureSection): TableView {
   const cols = [...(s.cols ?? [])];
   let rows = (s.rows ?? []).map(r => [...r]);
   let ci = -1;
-  const g = cols.findIndex(c => /^Gravit/i.test(c));
-  const p = cols.findIndex(c => /^Probab/i.test(c));
+  const g = cols.findIndex(c => /^(Gravit|Graved|Severity|Schweregrad)/i.test(c));
+  const p = cols.findIndex(c => /^(Probab|Wahrscheinlich)/i.test(c));
   if (g > -1 && p > -1) {
     ci = Math.max(g, p) + 1;
     cols.splice(ci, 0, $localize`:@@procia.doc.criticality:Criticité`);

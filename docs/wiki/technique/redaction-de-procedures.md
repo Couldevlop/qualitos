@@ -63,6 +63,13 @@ compte et par `ProcedureGenerationSweeper` (toutes les 5 min, hors profil `test`
 échec tout de suite (`ProcedureGenerationShutdown`). Le verrou optimiste départage le fil
 de fond et la lecture qui constate l'échéance.
 
+## Langue de rédaction
+
+`language` (`fr`, `en`, `es`, `de` ; absent = `fr`, inconnu = 400) est un critère de
+`POST /generate`, gardé avec les critères en JSONB. `ProcedurePrompts` l'emploie dans
+chaque invite, `ProcedureLabel` porte les textes fixes du document et des exports. Le mode
+`LOCAL` force `fr`. Voir l'ADR 0174.
+
 ## Contrat REST — `/api/v1/procedures`
 
 | Méthode et chemin | Droit | Effet |

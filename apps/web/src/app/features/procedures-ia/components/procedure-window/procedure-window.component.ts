@@ -57,6 +57,7 @@ export class ProcedureWindowComponent implements OnInit, OnDestroy {
     type: new FormControl('', { nonNullable: true }),
     detail: new FormControl('', { nonNullable: true }),
     sector: new FormControl('', { nonNullable: true }),
+    language: new FormControl('fr', { nonNullable: true }),
     context: new FormControl('', { nonNullable: true })
   });
 
@@ -187,6 +188,7 @@ export class ProcedureWindowComponent implements OnInit, OnDestroy {
       type: v.type,
       detail: v.detail,
       sector: v.sector,
+      language: v.language,
       referentials: this.options.referentials.map(r => r.code).filter(c => this.referentials.has(c)),
       context: v.context.trim(),
       mode
@@ -266,6 +268,7 @@ export class ProcedureWindowComponent implements OnInit, OnDestroy {
     c.type.setValue(k.type?.code ?? c.type.value);
     c.detail.setValue(k.detail?.code ?? c.detail.value);
     c.sector.setValue(k.sector?.code ?? c.sector.value);
+    c.language.setValue(k.language ?? 'fr');
     c.context.setValue(k.context ?? '');
     this.referentials.clear();
     (k.referentials ?? []).forEach(r => this.referentials.add(r.code));

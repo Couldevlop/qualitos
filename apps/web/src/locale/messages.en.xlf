@@ -28266,6 +28266,10 @@ declared income
         <source>Utiliser le modèle local à la place</source>
         <target state="translated">Use the local template instead</target>
       </trans-unit>
+      <trans-unit id="procia.error.local-french" datatype="html">
+        <source>Le modèle local n’existe qu’en français.</source>
+        <target state="translated">The local template exists in French only.</target>
+      </trans-unit>
       <trans-unit id="procia.solo.text" datatype="html">
         <source>Aperçu du document seul. Pour un PDF à imprimer : bouton « Export PDF » de l’édition.</source>
         <target state="translated">Preview of the document alone. For a printable PDF: the “Export PDF” button in editing mode.</target>

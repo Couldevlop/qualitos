@@ -1,6 +1,7 @@
 package com.openlab.qualitos.quality.procedure.infrastructure.render;
 
 import com.openlab.qualitos.quality.procedure.application.RenderableProcedure;
+import com.openlab.qualitos.quality.procedure.domain.ProcedureLabel;
 import com.openlab.qualitos.quality.procedure.infrastructure.render.ProcedureBlocks.Block;
 import com.openlab.qualitos.quality.procedure.infrastructure.render.ProcedureBlocks.Bullets;
 import com.openlab.qualitos.quality.procedure.infrastructure.render.ProcedureBlocks.Diagram;
@@ -59,7 +60,7 @@ final class DocxProcedureWriter {
 
     byte[] write(RenderableProcedure p) throws IOException {
         try (XWPFDocument doc = new XWPFDocument()) {
-            headerAndFooter(doc, PdfProcedureWriter.headerText(p));
+            headerAndFooter(doc, PdfProcedureWriter.headerText(p), ProcedureLabel.PAGE.in(p.language()));
             pageSetup(doc);
             int pictures = 0;
             for (Block b : ProcedureBlocks.of(p)) {
@@ -88,7 +89,7 @@ final class DocxProcedureWriter {
         }
     }
 
-    private static void headerAndFooter(XWPFDocument doc, String header) {
+    private static void headerAndFooter(XWPFDocument doc, String header, String pageLabel) {
         XWPFHeader h = doc.createHeader(HeaderFooterType.DEFAULT);
         XWPFParagraph hp = h.getParagraphs().isEmpty() ? h.createParagraph() : h.getParagraphs().get(0);
         CTPPr ppr = hp.getCTP().isSetPPr() ? hp.getCTP().getPPr() : hp.getCTP().addNewPPr();
@@ -102,7 +103,7 @@ final class DocxProcedureWriter {
         XWPFFooter f = doc.createFooter(HeaderFooterType.DEFAULT);
         XWPFParagraph fp = f.getParagraphs().isEmpty() ? f.createParagraph() : f.getParagraphs().get(0);
         fp.setAlignment(ParagraphAlignment.RIGHT);
-        run(fp, "Page ", 16, false, null);
+        run(fp, pageLabel + " ", 16, false, null);
         field(fp, "PAGE");
         run(fp, " / ", 16, false, null);
         field(fp, "NUMPAGES");

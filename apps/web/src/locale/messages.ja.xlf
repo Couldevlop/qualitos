@@ -28265,6 +28265,10 @@ historique 12 mois</source>
         <source>Utiliser le modèle local à la place</source>
         <target state="translated">代わりにローカルテンプレートを使用</target>
       </trans-unit>
+      <trans-unit id="procia.error.local-french" datatype="html">
+        <source>Le modèle local n’existe qu’en français.</source>
+        <target state="translated">ローカルテンプレートはフランス語版のみです。</target>
+      </trans-unit>
       <trans-unit id="procia.solo.text" datatype="html">
         <source>Aperçu du document seul. Pour un PDF à imprimer : bouton « Export PDF » de l’édition.</source>
         <target state="translated">文書のみのプレビューです。印刷用 PDF は編集画面の「PDF 書き出し」ボタンから。</target>

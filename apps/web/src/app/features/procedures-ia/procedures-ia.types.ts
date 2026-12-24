@@ -127,6 +127,8 @@ export interface ProcedureCriteria {
   sector: CodeLabel;
   referentials: CodeLabel[];
   context: string | null;
+  /** Langue de rédaction : `fr`, `en`, `es` ou `de`. */
+  language: string;
 }
 
 export interface ProcedureView {
@@ -183,6 +185,7 @@ export interface GenerateProcedureRequest {
   type: string;
   detail: string;
   sector: string;
+  language: string;
   referentials: string[];
   context: string;
   mode: ProcedureMode;

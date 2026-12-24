@@ -8,6 +8,7 @@ import com.openlab.qualitos.quality.procedure.application.WebSearchPort.WebResul
 import com.openlab.qualitos.quality.procedure.domain.Procedure;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureCriteria;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureSamples;
+import com.openlab.qualitos.quality.procedure.domain.ProcedureLanguage;
 import com.openlab.qualitos.quality.procedure.domain.ProcedureSection;
 import com.openlab.qualitos.quality.procedure.domain.SectionType;
 import com.openlab.qualitos.quality.procedure.domain.StepKind;
@@ -71,19 +72,20 @@ class ProcedureApplicationHelpersTest {
      * IA par client ({@code qualitos.ai.guard.max-prompt-chars}, 20 000 par défaut) :
      * au-delà, toute génération d'un client à la GED fournie serait refusée en 413.
      */
-    @Test
-    void the_largest_generation_prompt_fits_under_the_ai_guard_limit() {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(ProcedureLanguage.class)
+    void the_largest_generation_prompt_fits_under_the_ai_guard_limit(ProcedureLanguage language) {
         ProcedureCriteria c = ProcedureCriteria.fromCodes("O".repeat(300), null, null, null, "RESP_QUALITE",
                 "QUA", "QUA-1", "SUPPORT", "DETAILLE", "AUTOMOBILE",
                 com.openlab.qualitos.quality.procedure.domain.ProcedureCatalog.REFERENTIALS.stream()
-                        .map(o -> o.code()).toList(), "c".repeat(4000));
+                        .map(o -> o.code()).toList(), "c".repeat(4000), language.code());
         List<String> norms = java.util.Collections.nCopies(200, "ISO_99999");
         List<GroundingPassage> ged = java.util.Collections.nCopies(ProcedureService.GED_PASSAGES,
                 new GroundingPassage("C".repeat(200), "T".repeat(400), "x".repeat(5000), 1));
         List<WebResult> web = java.util.Collections.nCopies(8,
                 new WebResult("W".repeat(200), "https://" + "u".repeat(2000), "s".repeat(500)));
 
-        int size = ProcedurePrompts.SYSTEM.length() + ProcedurePrompts.generation(c, norms, ged, web).length();
+        int size = ProcedurePrompts.system(language).length() + ProcedurePrompts.generation(c, norms, ged, web).length();
 
         assertThat(size).isLessThanOrEqualTo(20_000);
     }
@@ -97,7 +99,7 @@ class ProcedureApplicationHelpersTest {
         assertThat(ProcedurePrompts.groundingQuery(c)).startsWith("procédure ").contains(c.category().label())
                 .contains(c.subcategory().label());
         ProcedureCriteria other = ProcedureCriteria.fromCodes("", null, null, null, "RESP_QUALITE", "QUA",
-                "QUA-AUTRE", "SUPPORT", "STANDARD", "TOUS", null, null);
+                "QUA-AUTRE", "SUPPORT", "STANDARD", "TOUS", null, null, null);
         assertThat(ProcedurePrompts.groundingQuery(other)).isEqualTo("procédure " + other.category().label());
     }
 
@@ -135,7 +137,7 @@ class ProcedureApplicationHelpersTest {
     void a_draft_becomes_the_mockup_sections_and_missing_lists_are_empty() {
         ProcedureAiPort.Draft d = new ProcedureAiPort.Draft("T", null, null, null, null, null, null, "D",
                 List.of(ACTION), null, null, null, null, null);
-        List<ProcedureSection> s = ProcedureDraftMapper.sections(d);
+        List<ProcedureSection> s = ProcedureDraftMapper.sections(d, ProcedureLanguage.FR);
         assertThat(s).extracting(ProcedureSection::id).containsExactly("objet", "domaine", "references",
                 "definitions", "responsabilites", "org", "tortue", "etapes", "risques", "indicateurs",
                 "enregistrements", "documents", "hist", "sig");
@@ -148,7 +150,7 @@ class ProcedureApplicationHelpersTest {
         ProcedureAiPort.Draft d = LocalProcedureModel.of(ProcedureSamples.criteria());
         assertThat(d.titre()).isNotBlank();
         assertThat(d.etapes()).isNotEmpty();
-        assertThat(ProcedureDraftMapper.sections(d)).hasSize(14);
+        assertThat(ProcedureDraftMapper.sections(d, ProcedureLanguage.FR)).hasSize(14);
     }
 
     @Test
@@ -163,7 +165,7 @@ class ProcedureApplicationHelpersTest {
         assertThat(turtle.turtle().indicateurs()).containsExactly("Taux NC");
         RenderableProcedure.Section sig = r.sections().get(r.sections().size() - 1);
         assertThat(sig.kind()).isEqualTo("TABLE");
-        assertThat(sig.cols()).isEqualTo(ProcedureRenderMapper.SIG_COLS);
+        assertThat(sig.cols()).containsExactly("Fonction", "Nom", "État", "Date et empreinte");
         assertThat(sig.rows().get(0)).containsExactly("Pilote · Responsable qualité", "Paul Pilote", "En attente",
                 "—");
         assertThat(sig.rows().get(1).get(0)).endsWith("(obligatoire)");

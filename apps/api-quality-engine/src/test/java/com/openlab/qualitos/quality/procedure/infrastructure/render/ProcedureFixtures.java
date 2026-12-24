@@ -79,7 +79,8 @@ final class ProcedureFixtures {
     static RenderableProcedure with(List<Section> sections, boolean approved) {
         return new RenderableProcedure("Usine \u00c9ole", "Ma\u00eetrise des non-conformit\u00e9s", "PR-QUA-001",
                 approved ? "1.0" : "0.1", approved ? "Approuv\u00e9" : "Brouillon", approved, "\u00c0 d\u00e9finir",
-                "Responsable qualit\u00e9 \u2014 Marie Curie", "Jean Martin", "Responsable qualit\u00e9", sections, HASH);
+                "Responsable qualit\u00e9 \u2014 Marie Curie", "Jean Martin", "Responsable qualit\u00e9", sections, HASH,
+                null);
     }
 
     static RenderableProcedure sample(boolean approved) {

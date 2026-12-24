@@ -28,7 +28,7 @@ class ProcedureTest {
         assertThat(p.version()).isEqualTo("0.1");
         assertThat(p.status()).isEqualTo(ProcedureStatus.BROUILLON);
         assertThat(p.organisation()).isEqualTo("ACME");
-        assertThat(p.dateApplication()).isEqualTo(Procedure.DEFAULT_DATE);
+        assertThat(p.dateApplication()).isEqualTo("À définir");
         assertThat(p.signatories()).singleElement().satisfies(s -> {
             assertThat(s.pilot()).isTrue();
             assertThat(s.required()).isTrue();
@@ -55,12 +55,12 @@ class ProcedureTest {
     @Test
     void a_local_draft_says_so_and_an_empty_title_or_organisation_falls_back() {
         ProcedureCriteria noOrg = ProcedureCriteria.fromCodes("", null, null, null, "RESP_QUALITE", "QUA", "QUA-2",
-                "SUPPORT", "SYNTHETIQUE", "TOUS", null, null);
+                "SUPPORT", "SYNTHETIQUE", "TOUS", null, null, null);
         Procedure p = Procedure.draft(UUID.randomUUID(), TENANT, "PR-QUA-002", "  ", GenerationMode.LOCAL, noOrg,
                 ProcedureSamples.sections(), null, null, CREATOR, " ", NOW, TODAY);
 
         assertThat(p.titre()).isEqualTo("Actions correctives et préventives");
-        assertThat(p.organisation()).isEqualTo(Procedure.DEFAULT_ORGANISATION);
+        assertThat(p.organisation()).isEqualTo("Votre organisation");
         assertThat(p.revisions().get(0).nature()).isEqualTo("Création (modèle local)");
         assertThat(p.revisions().get(0).auteur()).isEqualTo("—");
         assertThat(p.journal().get(0).message()).isEqualTo("Brouillon créé à partir du modèle local.");

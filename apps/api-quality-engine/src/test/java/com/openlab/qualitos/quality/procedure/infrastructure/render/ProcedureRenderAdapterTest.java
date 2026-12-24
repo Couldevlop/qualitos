@@ -50,7 +50,7 @@ class ProcedureRenderAdapterTest {
     @Test
     void a_very_long_title_is_shortened_in_the_page_header() throws Exception {
         RenderableProcedure p = new RenderableProcedure("Org", "T".repeat(400), "PR-X-001", "0.1", "Brouillon",
-                false, "", "", "", "", List.of(), HASH);
+                false, "", "", "", "", List.of(), HASH, null);
         try (PDDocument doc = Loader.loadPDF(adapter.renderPdf(p))) {
             assertThat(new PDFTextStripper().getText(doc)).contains("...");
         }
@@ -95,7 +95,7 @@ class ProcedureRenderAdapterTest {
     @Test
     void an_empty_procedure_still_renders_in_both_formats() throws Exception {
         RenderableProcedure empty = new RenderableProcedure(null, null, null, null, null, false, null, null, null,
-                null, null, null);
+                null, null, null, null);
         try (PDDocument doc = Loader.loadPDF(adapter.renderPdf(empty))) {
             assertThat(doc.getNumberOfPages()).isEqualTo(1);
         }

@@ -53,7 +53,7 @@ public final class AiDraftReview {
     private static final Pattern MARKS = Pattern.compile("\\p{M}+");
     private static final Pattern SPACES = Pattern.compile("\\s+");
     private static final Pattern STEP_CITED = Pattern.compile(
-            "(?<![\\p{L}\\p{N}])[ée]tapes?\\s*(?:n\\s*[°o]\\s*)?(\\d{1,3})(?!\\p{N})",
+            "(?<![\\p{L}\\p{N}])(?:[ée]tapes?|steps?|pasos?|etapas?|schritte?n?)\\s*(?:n\\s*[°o]\\s*)?(\\d{1,3})(?!\\p{N})",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     private static final Pattern TOKENS = Pattern.compile("\\p{L}+|\\p{N}+");
 

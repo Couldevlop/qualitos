@@ -1,6 +1,7 @@
 package com.openlab.qualitos.quality.procedure.infrastructure.render;
 
 import com.openlab.qualitos.quality.procedure.application.RenderableProcedure;
+import com.openlab.qualitos.quality.procedure.domain.ProcedureLabel;
 import com.openlab.qualitos.quality.procedure.infrastructure.render.Drawing.Rgb;
 import com.openlab.qualitos.quality.procedure.infrastructure.render.ProcedureBlocks.Block;
 import com.openlab.qualitos.quality.procedure.infrastructure.render.ProcedureBlocks.Bullets;
@@ -53,8 +54,9 @@ final class PdfProcedureWriter {
             } finally {
                 layout.close();
             }
-            stamp(doc, regular, headerText(p));
-            doc.getDocumentInformation().setTitle(RenderText.forPdf("Proc\u00e9dure : " + nz(p.titre())));
+            stamp(doc, regular, headerText(p), ProcedureLabel.PAGE.in(p.language()));
+            doc.getDocumentInformation().setTitle(RenderText.forPdf(
+                    ProcedureLabel.PROCEDURE.in(p.language()) + nz(p.titre())));
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             doc.save(out);
             return out.toByteArray();
@@ -63,11 +65,14 @@ final class PdfProcedureWriter {
 
     /** L'en-tête de page, commun au PDF et au Word ; un brouillon le dit sur chaque page. */
     static String headerText(RenderableProcedure p) {
-        return nz(p.organisation()) + "  \u00b7  " + nz(p.code()) + "  \u00b7  Version " + nz(p.version())
-                + "  \u00b7  " + nz(p.titre()) + (p.approved() ? "" : "  \u00b7  BROUILLON NON APPROUV\u00c9");
+        return nz(p.organisation()) + "  \u00b7  " + nz(p.code()) + "  \u00b7  "
+                + ProcedureLabel.VERSION.in(p.language()) + " " + nz(p.version())
+                + "  \u00b7  " + nz(p.titre()) + (p.approved() ? "" : "  \u00b7  "
+                + ProcedureLabel.NON_APPROUVE.in(p.language()));
     }
 
-    private static void stamp(PDDocument doc, PDFont font, String header) throws IOException {
+    private static void stamp(PDDocument doc, PDFont font, String header, String pageLabel)
+            throws IOException {
         int n = doc.getNumberOfPages();
         for (int i = 0; i < n; i++) {
             PDPage page = doc.getPage(i);
@@ -77,7 +82,7 @@ final class PdfProcedureWriter {
                     PDPageContentStream.AppendMode.APPEND, true, true)) {
                 PdfDrawingPainter.fill(cs, MUTED);
                 show(cs, font, 7.5f, MARGIN, h - 28, fit(RenderText.forPdf(header), font, 7.5f, w - 2 * MARGIN));
-                String num = "Page " + (i + 1) + " / " + n;
+                String num = pageLabel + " " + (i + 1) + " / " + n;
                 show(cs, font, 7.5f, w - MARGIN - RenderText.width(font, 7.5f, num), 22, num);
                 cs.setStrokingColor(BLUE.r() / 255f, BLUE.g() / 255f, BLUE.b() / 255f);
                 cs.setLineWidth(0.6f);

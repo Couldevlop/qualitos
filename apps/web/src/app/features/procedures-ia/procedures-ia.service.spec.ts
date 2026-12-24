@@ -42,7 +42,7 @@ describe('ProceduresIaService', () => {
   it('génère une procédure sans jamais porter de tenant dans le corps', () => {
     const req = {
       organisation: 'Acme', redacteurAccountId: 'acc', pilotFunction: 'RQ', category: 'QUA', subcategory: 'QUA-1',
-      type: 'SUPPORT', detail: 'STANDARD', sector: 'ALL', referentials: ['ISO9001'], context: '', mode: 'AI' as const
+      type: 'SUPPORT', detail: 'STANDARD', sector: 'ALL', language: 'fr', referentials: ['ISO9001'], context: '', mode: 'AI' as const
     };
     svc.generate(req).subscribe();
     const t = http.expectOne({ method: 'POST', url: `${base}/generate` });
@@ -108,7 +108,7 @@ describe('ProceduresIaService', () => {
   describe('rédaction par l’IA', () => {
     const req: GenerateProcedureRequest = {
       organisation: '', redacteurAccountId: null, pilotFunction: 'RQ', category: 'QUA', subcategory: 'QUA-1',
-      type: 'SUPPORT', detail: 'STANDARD', sector: 'ALL', referentials: [], context: '', mode: 'AI'
+      type: 'SUPPORT', detail: 'STANDARD', sector: 'ALL', language: 'fr', referentials: [], context: '', mode: 'AI'
     };
     const jobUrl = `${base}/generations/job%201`;
 

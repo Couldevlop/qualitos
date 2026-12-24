@@ -1,5 +1,7 @@
 package com.openlab.qualitos.quality.procedure.application;
 
+import com.openlab.qualitos.quality.procedure.domain.ProcedureLanguage;
+
 import java.util.List;
 
 /**
@@ -15,11 +17,16 @@ import java.util.List;
  * @param pilote        fonction du pilote, suivie de son nom quand il est connu
  * @param pilotFunction fonction seule, racine de l'organigramme
  * @param contentHash   empreinte SHA-256 du contenu, imprimée en pied de document
+ * @param language      langue des textes fixes ; absente, le français
  */
 public record RenderableProcedure(String organisation, String titre, String code, String version,
                                   String statusLabel, boolean approved, String dateApplication,
                                   String pilote, String redacteur, String pilotFunction,
-                                  List<Section> sections, String contentHash) {
+                                  List<Section> sections, String contentHash, ProcedureLanguage language) {
+
+    public RenderableProcedure {
+        language = language == null ? ProcedureLanguage.FR : language;
+    }
 
     /** Une section numérotée du document. */
     public record Section(String number, String titre, String kind, List<String> paras, List<String> items,

@@ -38,7 +38,8 @@ public final class ProcedureMapper {
 
     record CriteriaJson(String organisation, UUID redacteurAccountId, String redacteurName,
                         String redacteurEmail, String pilotFunction, String category, String subcategory,
-                        String type, String detail, String sector, List<String> referentials, String context) {
+                        String type, String detail, String sector, List<String> referentials, String context,
+                        String language) {
     }
 
     record StepJson(String activite, String responsable, String type, int non, String description,
@@ -84,7 +85,7 @@ public final class ProcedureMapper {
         e.setCriteriaJson(write(new CriteriaJson(c.organisation(), c.redacteurAccountId(), c.redacteurName(),
                 c.redacteurEmail(), c.pilotFunction().code(), c.category().code(), c.subcategory().code(),
                 c.type().name(), c.detail().name(), c.sector().code(),
-                c.referentials().stream().map(Option::code).toList(), c.context())));
+                c.referentials().stream().map(Option::code).toList(), c.context(), c.language().code())));
         e.setSectionsJson(write(p.sections().stream().map(ProcedureMapper::section).toList()));
         e.setNotesJson(write(p.notes()));
         e.setSourcesJson(write(p.sources().stream()
@@ -115,7 +116,7 @@ public final class ProcedureMapper {
         });
         ProcedureCriteria criteria = ProcedureCriteria.fromCodes(c.organisation(), c.redacteurAccountId(),
                 c.redacteurName(), c.redacteurEmail(), c.pilotFunction(), c.category(), c.subcategory(), c.type(),
-                c.detail(), c.sector(), c.referentials(), c.context());
+                c.detail(), c.sector(), c.referentials(), c.context(), c.language());
         List<ProcedureSection> sections = this.<List<SectionJson>>read(e.getSectionsJson(), new TypeReference<>() {
         }).stream().map(ProcedureMapper::section).toList();
         List<String> notes = read(e.getNotesJson(), new TypeReference<>() {
