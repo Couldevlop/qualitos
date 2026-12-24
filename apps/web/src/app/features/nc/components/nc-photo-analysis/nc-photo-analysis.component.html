@@ -1,0 +1,60 @@
+<div class="photo-analysis">
+  <span class="title" i18n="@@nc.photo-analysis.title">Défauts visibles sur les photos (IA)</span>
+  <p class="intro" i18n="@@nc.photo-analysis.intro">
+    L'IA locale décrit ce qu'elle voit sur une photo jointe. Elle peut se tromper ou signaler un défaut qui n'existe pas : une personne vérifie, et rien n'est écrit dans la fiche.
+  </p>
+
+  <p class="muted" *ngIf="!readable.length" data-test="no-photo" i18n="@@nc.photo-analysis.no-photo">
+    Joignez une photo JPEG ou PNG pour la faire analyser.
+  </p>
+
+  <ul class="photos" *ngIf="readable.length">
+    <li *ngFor="let p of readable; trackBy: trackPhoto" class="photo" data-test="photo">
+      <img [src]="p.url" [alt]="p.originalFilename" loading="lazy" />
+
+      <div class="body" *ngIf="{ a: analysisOf(p) } as state">
+        <div class="head">
+          <span class="name">{{ p.originalFilename }}</span>
+          <ng-container *ngIf="state.a?.status !== 'RUNNING'">
+            <button mat-stroked-button type="button" *qosCan="'nc.photo'" data-test="analyze"
+                    [disabled]="startingId !== null || !(online$ | async)" (click)="analyze(p)">
+              <mat-icon>image_search</mat-icon>
+              <span *ngIf="!state.a" i18n="@@nc.photo-analysis.analyze">Analyser les défauts</span>
+              <span *ngIf="state.a" i18n="@@nc.photo-analysis.again">Relancer l'analyse</span>
+            </button>
+          </ng-container>
+        </div>
+
+        <div aria-live="polite">
+          <ng-container *ngIf="state.a as a">
+            <p class="running" *ngIf="a.status === 'RUNNING'" data-test="running">
+              <mat-spinner diameter="18"></mat-spinner>
+              <span i18n="@@nc.photo-analysis.running">Analyse en cours : elle peut prendre quelques minutes. Vous pouvez quitter la page.</span>
+            </p>
+
+            <p class="failed" *ngIf="a.status === 'FAILED'" data-test="failed">{{ failureText(a) }}</p>
+
+            <ng-container *ngIf="a.status === 'DONE'">
+              <p class="subject" data-test="subject">
+                <span class="muted" i18n="@@nc.photo-analysis.subject">Ce que montre la photo, selon l'IA :</span>
+                {{ a.subject }}
+              </p>
+              <p *ngIf="!a.defects.length" data-test="none" i18n="@@nc.photo-analysis.none">L'IA ne relève aucun défaut visible.</p>
+              <ul class="defects" *ngIf="a.defects.length">
+                <li *ngFor="let d of a.defects" data-test="defect">
+                  <strong>{{ d.name }}</strong><span *ngIf="d.location"> · {{ d.location }}</span>
+                  <span class="description">{{ d.description }}</span>
+                  <span class="muted" i18n="@@nc.photo-analysis.confidence">Confiance déclarée par l'IA : {{ d.confidence }} %</span>
+                </li>
+              </ul>
+            </ng-container>
+          </ng-container>
+        </div>
+      </div>
+    </li>
+  </ul>
+
+  <p class="muted" *ngIf="readable.length && !(online$ | async)" data-test="offline" i18n="@@nc.photo-analysis.offline">
+    Hors-ligne : l'analyse des photos est disponible uniquement en ligne.
+  </p>
+</div>

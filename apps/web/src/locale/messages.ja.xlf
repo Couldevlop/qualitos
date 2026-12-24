@@ -23241,89 +23241,69 @@ historique 12 mois</source>
         <source>URLs renseignées (sans envoi de fichier)</source>
         <target state="translated">入力されたURL（ファイルアップロードなし）</target>
       </trans-unit>
-      <trans-unit id="nc.vision.title" datatype="html">
-        <source>Analyse visuelle (IA)</source>
-        <target state="translated">画像解析（AI）</target>
+      <trans-unit id="nc.photo-analysis.title" datatype="html">
+        <source>Défauts visibles sur les photos (IA)</source>
+        <target state="translated">写真に見える欠陥（AI）</target>
       </trans-unit>
-      <trans-unit id="nc.vision.analyze" datatype="html">
-        <source>Analyser une photo</source>
-        <target state="translated">写真を解析</target>
+      <trans-unit id="nc.photo-analysis.intro" datatype="html">
+        <source>L'IA locale décrit ce qu'elle voit sur une photo jointe. Elle peut se tromper ou signaler un défaut qui n'existe pas : une personne vérifie, et rien n'est écrit dans la fiche.</source>
+        <target state="translated">ローカルAIが添付写真に見えるものを説明します。誤りや、存在しない欠陥を報告することがあります。必ず人が確認し、記録には何も書き込まれません。</target>
       </trans-unit>
-      <trans-unit id="nc.vision.analyzing" datatype="html">
-        <source>Analyse de l'image en cours…</source>
-        <target state="translated">画像を解析中…</target>
+      <trans-unit id="nc.photo-analysis.no-photo" datatype="html">
+        <source>Joignez une photo JPEG ou PNG pour la faire analyser.</source>
+        <target state="translated">分析するにはJPEGまたはPNGの写真を添付してください。</target>
       </trans-unit>
-      <trans-unit id="nc.vision.clear" datatype="html">
-        <source>Effacer</source>
-        <target state="translated">クリア</target>
+      <trans-unit id="nc.photo-analysis.analyze" datatype="html">
+        <source>Analyser les défauts</source>
+        <target state="translated">欠陥を分析</target>
       </trans-unit>
-      <trans-unit id="nc.vision.clear-tooltip" datatype="html">
-        <source>Effacer le résultat</source>
-        <target state="translated">結果をクリア</target>
+      <trans-unit id="nc.photo-analysis.again" datatype="html">
+        <source>Relancer l'analyse</source>
+        <target state="translated">再分析</target>
       </trans-unit>
-      <trans-unit id="nc.vision.unavailable" datatype="html">
-        <source>Analyse vision désactivée sur cet environnement.</source>
-        <target state="translated">この環境では画像解析が無効です。</target>
+      <trans-unit id="nc.photo-analysis.running" datatype="html">
+        <source>Analyse en cours : elle peut prendre quelques minutes. Vous pouvez quitter la page.</source>
+        <target state="translated">分析中です。数分かかることがあります。ページを離れても構いません。</target>
       </trans-unit>
-      <trans-unit id="nc.vision.offline-tooltip" datatype="html">
-        <source>Analyse disponible en ligne uniquement</source>
-        <target state="translated">解析はオンラインでのみ利用可能</target>
+      <trans-unit id="nc.photo-analysis.subject" datatype="html">
+        <source>Ce que montre la photo, selon l'IA :</source>
+        <target state="translated">AIによる写真の内容：</target>
       </trans-unit>
-      <trans-unit id="nc.vision.offline-note" datatype="html">
-        <source>Hors-ligne : l'analyse visuelle est disponible uniquement en ligne.</source>
-        <target state="translated">オフライン：画像解析はオンライン時のみ利用できます。</target>
+      <trans-unit id="nc.photo-analysis.none" datatype="html">
+        <source>L'IA ne relève aucun défaut visible.</source>
+        <target state="translated">AIは目に見える欠陥を報告していません。</target>
       </trans-unit>
-      <trans-unit id="nc.vision.error" datatype="html">
-        <source>Échec de l'analyse vision.</source>
-        <target state="translated">画像解析に失敗しました。</target>
+      <trans-unit id="nc.photo-analysis.confidence" datatype="html">
+        <source>Confiance déclarée par l'IA : <x id="INTERPOLATION"/> %</source>
+        <target state="translated">AIが示す信頼度：<x id="INTERPOLATION"/>％</target>
       </trans-unit>
-      <trans-unit id="nc.vision.image-invalid" datatype="html">
-        <source>Image invalide — formats acceptés : JPEG, PNG, WebP.</source>
-        <target state="translated">無効な画像 — 対応形式：JPEG、PNG、WebP。</target>
+      <trans-unit id="nc.photo-analysis.offline" datatype="html">
+        <source>Hors-ligne : l'analyse des photos est disponible uniquement en ligne.</source>
+        <target state="translated">オフライン：写真の分析はオンラインでのみ利用できます。</target>
       </trans-unit>
-      <trans-unit id="nc.vision.too-large" datatype="html">
-        <source>Image trop volumineuse pour l'analyse vision.</source>
-        <target state="translated">画像が大きすぎて解析できません。</target>
+      <trans-unit id="nc.photo-analysis.start-error" datatype="html">
+        <source>L'analyse n'a pas pu être lancée.</source>
+        <target state="translated">分析を開始できませんでした。</target>
       </trans-unit>
-      <trans-unit id="nc.vision.gateway-error" datatype="html">
-        <source>Le service d'analyse vision est momentanément indisponible.</source>
-        <target state="translated">画像解析サービスは一時的に利用できません。</target>
+      <trans-unit id="nc.photo-analysis.external" datatype="html">
+        <source>Votre organisation utilise un fournisseur d'IA externe : les photos ne lui sont pas envoyées, l'analyse n'est donc pas disponible.</source>
+        <target state="translated">貴組織は外部のAIプロバイダーを使用しています。写真は送信されないため、分析は利用できません。</target>
       </trans-unit>
-      <trans-unit id="nc.vision.score-overall" datatype="html">
-        <source>Score 5S global</source>
-        <target state="translated">5S総合スコア</target>
+      <trans-unit id="nc.photo-analysis.no-vision" datatype="html">
+        <source>Le modèle d'IA installé ne lit pas les images : l'analyse n'est pas disponible sur cet environnement.</source>
+        <target state="translated">インストールされているAIモデルは画像を読み取れません。この環境では分析を利用できません。</target>
       </trans-unit>
-      <trans-unit id="nc.vision.findings-title" datatype="html">
-        <source>Constats détectés</source>
-        <target state="translated">検出された所見</target>
+      <trans-unit id="nc.photo-analysis.busy" datatype="html">
+        <source>Trop d'analyses sont déjà en cours. Relancez dans quelques minutes.</source>
+        <target state="translated">実行中の分析が多すぎます。数分後にもう一度お試しください。</target>
       </trans-unit>
-      <trans-unit id="nc.vision.no-findings" datatype="html">
-        <source>Aucune non-conformité 5S détectée sur cette image.</source>
-        <target state="translated">この画像で5S不適合は検出されませんでした。</target>
+      <trans-unit id="nc.photo-analysis.expired" datatype="html">
+        <source>L'analyse a dépassé son délai.</source>
+        <target state="translated">分析が時間切れになりました。</target>
       </trans-unit>
-      <trans-unit id="nc.vision.confidence-tooltip" datatype="html">
-        <source>Confiance du modèle</source>
-        <target state="translated">モデルの信頼度</target>
-      </trans-unit>
-      <trans-unit id="nc.vision.pillar.seiri" datatype="html">
-        <source>Seiri (Trier)</source>
-        <target state="translated">整理（Seiri）</target>
-      </trans-unit>
-      <trans-unit id="nc.vision.pillar.seiton" datatype="html">
-        <source>Seiton (Ranger)</source>
-        <target state="translated">整頓（Seiton）</target>
-      </trans-unit>
-      <trans-unit id="nc.vision.pillar.seiso" datatype="html">
-        <source>Seiso (Nettoyer)</source>
-        <target state="translated">清掃（Seiso）</target>
-      </trans-unit>
-      <trans-unit id="nc.vision.pillar.seiketsu" datatype="html">
-        <source>Seiketsu (Standardiser)</source>
-        <target state="translated">清潔（Seiketsu）</target>
-      </trans-unit>
-      <trans-unit id="nc.vision.pillar.shitsuke" datatype="html">
-        <source>Shitsuke (Maintenir)</source>
-        <target state="translated">躾（Shitsuke）</target>
+      <trans-unit id="nc.photo-analysis.failed" datatype="html">
+        <source>L'analyse n'a pas abouti.</source>
+        <target state="translated">分析は完了しませんでした。</target>
       </trans-unit>
       <trans-unit id="nc.detail.reject" datatype="html">
         <source>Rejeter</source>

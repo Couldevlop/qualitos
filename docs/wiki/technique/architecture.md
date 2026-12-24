@@ -92,6 +92,15 @@ Trois arêtes de ce schéma méritent d'être connues :
   `standards.evidenceupload`) passe par les services de la GED puis par
   `StandardsService.linkEvidence`, en une transaction posée au contrôleur, sous le
   préfixe de l'ingress `qualitos-document-files` (52 Mo).
+- **Défauts visibles sur la photo d'un écart** (`nonconformity.photoanalysis`, ADR 0176).
+  `POST /api/v1/nc/{ncId}/photos/{photoId}/defect-analysis` rend 202 et confie la lecture à
+  un fil de fond propre au module (1 fil, file de 8, 3 places par client) ;
+  `GET /api/v1/nc/{ncId}/photos/defect-analyses` rend la dernière analyse de chaque photo.
+  L'état est persisté (`nc_photo_analyses`, V204 : une analyse en cours par photo, orpheline
+  expirée après 15 min, supprimée avec la photo). La photo est relue au stockage dans la
+  portée du lecteur, puis part par `AiGatewayClient.describeImage`, qui n'accepte que le
+  modèle local. `ai-service` vérifie d'abord que ce modèle lit les images (`/api/show`
+  d'Ollama) et refuse sinon (415).
 
 ---
 

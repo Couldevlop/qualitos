@@ -33,6 +33,14 @@ class AIProvider(ABC):
         """
         return True
 
+    def supports_images(self) -> bool:
+        """Whether this adapter sends an attached image to its model.
+
+        False unless an adapter says otherwise: the use case then refuses the image
+        instead of letting the model answer about a picture it never saw.
+        """
+        return False
+
     def with_api_key(self, api_key: str) -> "AIProvider":
         """The same adapter, answering with another API key (ADR 0169).
 

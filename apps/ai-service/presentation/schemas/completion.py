@@ -1,6 +1,8 @@
 ﻿"""Completion API schemas."""
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 from typing import Any, Literal
 
@@ -10,6 +12,9 @@ from domain.model.completion import ProviderName
 from presentation.provider_defaults import DEFAULT_PROVIDER
 
 _SCHEMA_MAX_CHARS = 4000
+# 10 Mio d'image, la limite des pièces d'une NC côté moteur, une fois en base64.
+_IMAGE_MAX_CHARS = 4 * ((10 * 1024 * 1024 + 2) // 3)
+_IMAGE_SIGNATURES = (b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")
 
 
 class CompletionRequestSchema(BaseModel):
@@ -27,6 +32,24 @@ class CompletionRequestSchema(BaseModel):
     # Sortie structurée : "json", ou un schéma JSON (objet). Ollama la contraint
     # (`format`), les autres fournisseurs l'ignorent ; l'appelant valide la réponse.
     response_format: Literal["json"] | dict[str, Any] | None = None
+
+    # Une image jointe (JPEG ou PNG, base64), pour un fournisseur qui en lit une ; les
+    # autres la refusent (415). Le filtre de données personnelles ne lit que du texte :
+    # le moteur n'en envoie qu'au modèle local.
+    image_base64: str | None = Field(default=None, max_length=_IMAGE_MAX_CHARS, repr=False)
+
+    @field_validator("image_base64")
+    @classmethod
+    def _jpeg_or_png(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
+        try:
+            raw = base64.b64decode(v, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise ValueError("image_base64 is not valid base64") from exc
+        if not raw.startswith(_IMAGE_SIGNATURES):
+            raise ValueError("image_base64 must be a JPEG or a PNG")
+        return v
 
     @field_validator("response_format")
     @classmethod

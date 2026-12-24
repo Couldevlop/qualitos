@@ -33,6 +33,7 @@ import {
 import {
   CapaEvidencePanelStubComponent, CapaEvidencePanelStubModule
 } from '../../../capa/components/capa-evidence-panel/testing/capa-evidence-panel.stub';
+import { NcPhotoAnalysisStubModule } from '../../components/nc-photo-analysis/testing/nc-photo-analysis.stub';
 
 /**
  * LE TRAITEMENT D'UN ÉCART, dans l'ordre des huit disciplines.
@@ -105,7 +106,7 @@ describe('NcDetailComponent — le traitement 8D', () => {
     await TestBed.configureTestingModule({
       declarations: [NcDetailComponent, NcCauseAnalysisComponent],
       imports: [SharedModule, UiModule, UserPickerModule, FiveWhysSharedModule,
-                IshikawaSharedModule, NoopAnimationsModule, MatDatepickerModule, MatNativeDateModule, CapaActionPanelStubModule, CapaEvidencePanelStubModule],
+                IshikawaSharedModule, NoopAnimationsModule, MatDatepickerModule, MatNativeDateModule, CapaActionPanelStubModule, CapaEvidencePanelStubModule, NcPhotoAnalysisStubModule],
       providers: [
         provideRouter([]),
         { provide: NcService, useValue: svc },

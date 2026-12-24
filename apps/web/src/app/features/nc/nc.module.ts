@@ -26,6 +26,7 @@ import { NcDetailComponent } from './pages/nc-detail/nc-detail.component';
 import { NcEightDComponent } from './pages/nc-eightd/nc-eightd.component';
 import { NcListComponent } from './pages/nc-list/nc-list.component';
 import { NcRejectDialogComponent } from './pages/nc-reject-dialog/nc-reject-dialog.component';
+import { NcPhotoAnalysisComponent } from './components/nc-photo-analysis/nc-photo-analysis.component';
 import { NcReopenDialogComponent } from './pages/nc-reopen-dialog/nc-reopen-dialog.component';
 import { NcSendBackDialogComponent } from './pages/nc-send-back-dialog/nc-send-back-dialog.component';
 import { NcCloseDialogComponent } from './pages/nc-close-dialog/nc-close-dialog.component';
@@ -56,6 +57,7 @@ const routes: Routes = [
     // Les figures d'analyse de cause sont les MEMES sur la fiche de l'ecart et
     // dans le D4 du rapport 8D : un composant, deux hotes (ADR 0115).
     NcCauseAnalysisComponent,
+    NcPhotoAnalysisComponent,
     NcConvertDialogComponent,
     NcRecurrenceSummaryDialogComponent,
     NcCreateDialogComponent,

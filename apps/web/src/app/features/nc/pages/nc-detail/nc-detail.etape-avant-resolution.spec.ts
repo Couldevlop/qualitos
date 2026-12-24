@@ -32,6 +32,7 @@ import {
 import {
   CapaEvidencePanelStubModule
 } from '../../../capa/components/capa-evidence-panel/testing/capa-evidence-panel.stub';
+import { NcPhotoAnalysisStubModule } from '../../components/nc-photo-analysis/testing/nc-photo-analysis.stub';
 
 /**
  * CE QU'IL RESTE À FAIRE AVANT DE POUVOIR RÉSOUDRE — et rien d'autre.
@@ -103,7 +104,7 @@ describe('NcDetailComponent — l’étape qui manque avant la résolution', () 
       declarations: [NcDetailComponent, NcCauseAnalysisComponent],
       imports: [SharedModule, UiModule, UserPickerModule, FiveWhysSharedModule,
                 IshikawaSharedModule, NoopAnimationsModule, MatDatepickerModule,
-                MatNativeDateModule, CapaActionPanelStubModule, CapaEvidencePanelStubModule],
+                MatNativeDateModule, CapaActionPanelStubModule, CapaEvidencePanelStubModule, NcPhotoAnalysisStubModule],
       providers: [
         provideRouter([]),
         { provide: NcService, useValue: svc },

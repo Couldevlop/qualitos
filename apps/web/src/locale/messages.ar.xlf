@@ -23242,89 +23242,69 @@ historique 12 mois</source>
         <source>URLs renseignées (sans envoi de fichier)</source>
         <target state="translated">روابط مُدخَلة (بدون رفع ملف)</target>
       </trans-unit>
-      <trans-unit id="nc.vision.title" datatype="html">
-        <source>Analyse visuelle (IA)</source>
-        <target state="translated">تحليل بصري (ذكاء اصطناعي)</target>
+      <trans-unit id="nc.photo-analysis.title" datatype="html">
+        <source>Défauts visibles sur les photos (IA)</source>
+        <target state="translated">العيوب الظاهرة في الصور (الذكاء الاصطناعي)</target>
       </trans-unit>
-      <trans-unit id="nc.vision.analyze" datatype="html">
-        <source>Analyser une photo</source>
-        <target state="translated">تحليل صورة</target>
+      <trans-unit id="nc.photo-analysis.intro" datatype="html">
+        <source>L'IA locale décrit ce qu'elle voit sur une photo jointe. Elle peut se tromper ou signaler un défaut qui n'existe pas : une personne vérifie, et rien n'est écrit dans la fiche.</source>
+        <target state="translated">يصف الذكاء الاصطناعي المحلي ما يراه في صورة مرفقة. قد يخطئ أو يشير إلى عيب غير موجود: يتحقق شخص من ذلك، ولا يُكتب شيء في السجل.</target>
       </trans-unit>
-      <trans-unit id="nc.vision.analyzing" datatype="html">
-        <source>Analyse de l'image en cours…</source>
-        <target state="translated">جارٍ تحليل الصورة…</target>
+      <trans-unit id="nc.photo-analysis.no-photo" datatype="html">
+        <source>Joignez une photo JPEG ou PNG pour la faire analyser.</source>
+        <target state="translated">أرفق صورة JPEG أو PNG لتحليلها.</target>
       </trans-unit>
-      <trans-unit id="nc.vision.clear" datatype="html">
-        <source>Effacer</source>
-        <target state="translated">مسح</target>
+      <trans-unit id="nc.photo-analysis.analyze" datatype="html">
+        <source>Analyser les défauts</source>
+        <target state="translated">تحليل العيوب</target>
       </trans-unit>
-      <trans-unit id="nc.vision.clear-tooltip" datatype="html">
-        <source>Effacer le résultat</source>
-        <target state="translated">مسح النتيجة</target>
+      <trans-unit id="nc.photo-analysis.again" datatype="html">
+        <source>Relancer l'analyse</source>
+        <target state="translated">إعادة التحليل</target>
       </trans-unit>
-      <trans-unit id="nc.vision.unavailable" datatype="html">
-        <source>Analyse vision désactivée sur cet environnement.</source>
-        <target state="translated">تحليل الرؤية معطّل في هذه البيئة.</target>
+      <trans-unit id="nc.photo-analysis.running" datatype="html">
+        <source>Analyse en cours : elle peut prendre quelques minutes. Vous pouvez quitter la page.</source>
+        <target state="translated">التحليل جارٍ: قد يستغرق بضع دقائق. يمكنك مغادرة الصفحة.</target>
       </trans-unit>
-      <trans-unit id="nc.vision.offline-tooltip" datatype="html">
-        <source>Analyse disponible en ligne uniquement</source>
-        <target state="translated">التحليل متاح عبر الإنترنت فقط</target>
+      <trans-unit id="nc.photo-analysis.subject" datatype="html">
+        <source>Ce que montre la photo, selon l'IA :</source>
+        <target state="translated">ما تظهره الصورة، وفق الذكاء الاصطناعي:</target>
       </trans-unit>
-      <trans-unit id="nc.vision.offline-note" datatype="html">
-        <source>Hors-ligne : l'analyse visuelle est disponible uniquement en ligne.</source>
-        <target state="translated">دون اتصال: التحليل البصري متاح عبر الإنترنت فقط.</target>
+      <trans-unit id="nc.photo-analysis.none" datatype="html">
+        <source>L'IA ne relève aucun défaut visible.</source>
+        <target state="translated">لا يشير الذكاء الاصطناعي إلى أي عيب ظاهر.</target>
       </trans-unit>
-      <trans-unit id="nc.vision.error" datatype="html">
-        <source>Échec de l'analyse vision.</source>
-        <target state="translated">فشل تحليل الرؤية.</target>
+      <trans-unit id="nc.photo-analysis.confidence" datatype="html">
+        <source>Confiance déclarée par l'IA : <x id="INTERPOLATION"/> %</source>
+        <target state="translated">الثقة التي يصرح بها الذكاء الاصطناعي: <x id="INTERPOLATION"/>٪</target>
       </trans-unit>
-      <trans-unit id="nc.vision.image-invalid" datatype="html">
-        <source>Image invalide — formats acceptés : JPEG, PNG, WebP.</source>
-        <target state="translated">صورة غير صالحة — الصيغ المقبولة: JPEG، PNG، WebP.</target>
+      <trans-unit id="nc.photo-analysis.offline" datatype="html">
+        <source>Hors-ligne : l'analyse des photos est disponible uniquement en ligne.</source>
+        <target state="translated">غير متصل: تحليل الصور متاح عبر الإنترنت فقط.</target>
       </trans-unit>
-      <trans-unit id="nc.vision.too-large" datatype="html">
-        <source>Image trop volumineuse pour l'analyse vision.</source>
-        <target state="translated">الصورة كبيرة جدًا للتحليل البصري.</target>
+      <trans-unit id="nc.photo-analysis.start-error" datatype="html">
+        <source>L'analyse n'a pas pu être lancée.</source>
+        <target state="translated">تعذر بدء التحليل.</target>
       </trans-unit>
-      <trans-unit id="nc.vision.gateway-error" datatype="html">
-        <source>Le service d'analyse vision est momentanément indisponible.</source>
-        <target state="translated">خدمة تحليل الرؤية غير متاحة مؤقتًا.</target>
+      <trans-unit id="nc.photo-analysis.external" datatype="html">
+        <source>Votre organisation utilise un fournisseur d'IA externe : les photos ne lui sont pas envoyées, l'analyse n'est donc pas disponible.</source>
+        <target state="translated">تستخدم مؤسستك مزود ذكاء اصطناعي خارجيًا: لا تُرسل إليه الصور، لذلك فالتحليل غير متاح.</target>
       </trans-unit>
-      <trans-unit id="nc.vision.score-overall" datatype="html">
-        <source>Score 5S global</source>
-        <target state="translated">درجة 5S الإجمالية</target>
+      <trans-unit id="nc.photo-analysis.no-vision" datatype="html">
+        <source>Le modèle d'IA installé ne lit pas les images : l'analyse n'est pas disponible sur cet environnement.</source>
+        <target state="translated">نموذج الذكاء الاصطناعي المثبت لا يقرأ الصور: التحليل غير متاح في هذه البيئة.</target>
       </trans-unit>
-      <trans-unit id="nc.vision.findings-title" datatype="html">
-        <source>Constats détectés</source>
-        <target state="translated">النتائج المكتشفة</target>
+      <trans-unit id="nc.photo-analysis.busy" datatype="html">
+        <source>Trop d'analyses sont déjà en cours. Relancez dans quelques minutes.</source>
+        <target state="translated">هناك عدد كبير جدًا من التحليلات الجارية. أعد المحاولة بعد بضع دقائق.</target>
       </trans-unit>
-      <trans-unit id="nc.vision.no-findings" datatype="html">
-        <source>Aucune non-conformité 5S détectée sur cette image.</source>
-        <target state="translated">لم يتم اكتشاف أي عدم مطابقة 5S في هذه الصورة.</target>
+      <trans-unit id="nc.photo-analysis.expired" datatype="html">
+        <source>L'analyse a dépassé son délai.</source>
+        <target state="translated">تجاوز التحليل مهلته.</target>
       </trans-unit>
-      <trans-unit id="nc.vision.confidence-tooltip" datatype="html">
-        <source>Confiance du modèle</source>
-        <target state="translated">ثقة النموذج</target>
-      </trans-unit>
-      <trans-unit id="nc.vision.pillar.seiri" datatype="html">
-        <source>Seiri (Trier)</source>
-        <target state="translated">سيري (الفرز)</target>
-      </trans-unit>
-      <trans-unit id="nc.vision.pillar.seiton" datatype="html">
-        <source>Seiton (Ranger)</source>
-        <target state="translated">سيتون (الترتيب)</target>
-      </trans-unit>
-      <trans-unit id="nc.vision.pillar.seiso" datatype="html">
-        <source>Seiso (Nettoyer)</source>
-        <target state="translated">سيسو (التنظيف)</target>
-      </trans-unit>
-      <trans-unit id="nc.vision.pillar.seiketsu" datatype="html">
-        <source>Seiketsu (Standardiser)</source>
-        <target state="translated">سيكيتسو (التوحيد القياسي)</target>
-      </trans-unit>
-      <trans-unit id="nc.vision.pillar.shitsuke" datatype="html">
-        <source>Shitsuke (Maintenir)</source>
-        <target state="translated">شيتسوكي (الانضباط)</target>
+      <trans-unit id="nc.photo-analysis.failed" datatype="html">
+        <source>L'analyse n'a pas abouti.</source>
+        <target state="translated">لم يكتمل التحليل.</target>
       </trans-unit>
       <trans-unit id="nc.detail.reject" datatype="html">
         <source>Rejeter</source>

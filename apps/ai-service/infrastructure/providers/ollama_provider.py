@@ -62,6 +62,19 @@ class OllamaProvider(AIProviderBase):
     def name(self) -> ProviderName:
         return ProviderName.OLLAMA
 
+    def supports_images(self) -> bool:
+        """Ask Ollama whether the installed model reads images.
+
+        The model is a deployment choice, and Ollama may answer without the picture
+        when its model cannot see it. An answer that lists no capability means no.
+        """
+        try:
+            resp = self._client.post(f"{self._base_url}/api/show", json={"model": self._model})
+            resp.raise_for_status()
+        except httpx.HTTPError as exc:
+            raise ProviderUnavailableError(f"Ollama unavailable: {exc}") from exc
+        return "vision" in (resp.json().get("capabilities") or [])
+
     def complete(self, request: CompletionRequest) -> CompletionResponse:
         url = f"{self._base_url}/api/generate"
         num_predict = request.max_tokens
@@ -83,6 +96,8 @@ class OllamaProvider(AIProviderBase):
             # "json" ou un schéma JSON : Ollama en tire une grammaire qui contraint la
             # sortie (noms de clés exacts, bornes minItems/maxItems/enum respectées).
             payload["format"] = request.response_format
+        if request.image_base64 is not None:
+            payload["images"] = [request.image_base64]
         started = time.monotonic()
         try:
             resp = self._client.post(url, json=payload)

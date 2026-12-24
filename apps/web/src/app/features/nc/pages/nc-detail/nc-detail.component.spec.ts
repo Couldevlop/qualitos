@@ -25,7 +25,7 @@ import { IshikawaDiagramResponse } from '../../../ishikawa/ishikawa.types';
 import { NcService } from '../../nc.service';
 import { CapaService } from '../../../capa/capa.service';
 import { ProductsService } from '../../../products/products.service';
-import { NcPhoto, NcResponse, NcStatus, VisionAnalysis } from '../../nc.types';
+import { NcPhoto, NcResponse, NcStatus } from '../../nc.types';
 import { NcDetailComponent, TYPES_DE_PIECE_ACCEPTES } from './nc-detail.component';
 import {
   CapaActionsDialogComponent
@@ -37,6 +37,9 @@ import { AuthzService } from '../../../../core/authz/authz.service';
 import {
   NcCauseAnalysisStubModule
 } from '../../components/nc-cause-analysis/testing/nc-cause-analysis.stub';
+import {
+  NcPhotoAnalysisStubComponent, NcPhotoAnalysisStubModule
+} from '../../components/nc-photo-analysis/testing/nc-photo-analysis.stub';
 import {
   CapaActionPanelStubComponent, CapaActionPanelStubModule
 } from '../../../capa/components/capa-action-panel/testing/capa-action-panel.stub';
@@ -120,7 +123,7 @@ describe('NcDetailComponent — section photos', () => {
   beforeEach(async () => {
     svc = jasmine.createSpyObj<NcService>('NcService', [
       'getEightDReport', 
-      'getNc', 'listPhotos', 'uploadPhoto', 'deletePhoto', 'analyzePhotoVision', 'subcategories'
+      'getNc', 'listPhotos', 'uploadPhoto', 'deletePhoto', 'subcategories'
     ]);
     svc.subcategories.and.returnValue(of({ entries: [], defaults: true }));
     // Le D8 lit le rapport 8D pour n'en tirer que les remerciements : un
@@ -132,7 +135,7 @@ describe('NcDetailComponent — section photos', () => {
       declarations: [NcDetailComponent],
       imports: [SharedModule, UiModule, UserPickerModule, FiveWhysSharedModule,
                 IshikawaSharedModule, NoopAnimationsModule, MatDatepickerModule, MatNativeDateModule,
-                CapaActionPanelStubModule, CapaEvidencePanelStubModule, NcCauseAnalysisStubModule],
+                CapaActionPanelStubModule, CapaEvidencePanelStubModule, NcCauseAnalysisStubModule, NcPhotoAnalysisStubModule],
       providers: [
         { provide: DirectoryService, useValue: ANNUAIRE_MUET },
         // Tous les droits : ces bancs testent l'écran, pas la matrice (ADR 0078).
@@ -264,112 +267,12 @@ describe('NcDetailComponent — section photos', () => {
     expect(component.photos$.value.length).toBe(1);
   });
 
-  // --- analyse Vision 5S par IA ---------------------------------------------
-
-  const VISION: VisionAnalysis = {
-    imageSha256: 'abc', width: 1280, height: 720,
-    score: { seiri: 70, seiton: 85, seiso: 55, seiketsu: 90, shitsuke: 65, overall: 73 },
-    findings: [
-      { pillar: 'SEIRI', description: 'Encombrement zone passage', severity: 'HIGH', confidence: 0.91, bbox: [1, 2, 3, 4] },
-      { pillar: 'SEISO', description: 'Salissure au sol', severity: 'MEDIUM', confidence: 0.6, bbox: null }
-    ]
-  };
-
-  function vfile(): File {
-    return new File([new Uint8Array([1])], 'zone.png', { type: 'image/png' });
-  }
-
-  it('affiche l’invite initiale tant qu’aucune analyse n’a tourné', () => {
-    setup(buildNc(), []);
-    const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('.vision-block')).toBeTruthy();
-    expect(el.querySelector('.vision-scores')).toBeNull();
-  });
-
-  it('analyse réussie : rend le score 5S (5 piliers + global) et les findings', () => {
-    setup(buildNc(), []);
-    svc.analyzePhotoVision.and.returnValue(of(VISION));
-    component.onVisionFileSelected({ target: { files: [vfile()], value: '' } } as unknown as Event);
-    fixture.detectChanges();
-
-    expect(svc.analyzePhotoVision).toHaveBeenCalled();
-    const el: HTMLElement = fixture.nativeElement;
-    // score global
-    expect(el.querySelector('.score-overall-value')?.textContent?.trim()).toBe('73');
-    // 5 barres de piliers
-    expect(el.querySelectorAll('.score-bars li').length).toBe(5);
-    // 2 findings
-    const findings = el.querySelectorAll('.finding');
-    expect(findings.length).toBe(2);
-    expect(findings[0].querySelector('.finding-pillar')?.textContent?.trim()).toBe('SEIRI');
-    expect(findings[0].querySelector('.finding-conf')?.textContent?.trim()).toBe('91%');
-  });
-
-  it('503 vision-unavailable : état doux dédié, pas de snackbar brute', () => {
-    setup(buildNc(), []);
-    const snack = TestBed.inject(MatSnackBar);
-    const snackSpy = spyOn(snack, 'open');
-    svc.analyzePhotoVision.and.returnValue(throwError(() =>
-      new HttpErrorResponse({ status: 503, error: { type: 'https://qualitos.io/errors/vision-unavailable' } })));
-    component.onVisionFileSelected({ target: { files: [vfile()], value: '' } } as unknown as Event);
-    fixture.detectChanges();
-
-    expect(component.visionUnavailable$.value).toBeTrue();
-    expect(snackSpy).not.toHaveBeenCalled();
-    const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('.vision-unavailable')).toBeTruthy();
-    expect((el.querySelector('.analyze-btn') as HTMLButtonElement).disabled).toBeTrue();
-  });
-
-  it('413 : snackbar d’erreur, pas d’état unavailable', () => {
-    setup(buildNc(), []);
-    const snack = TestBed.inject(MatSnackBar);
-    const snackSpy = spyOn(snack, 'open');
-    svc.analyzePhotoVision.and.returnValue(throwError(() =>
-      new HttpErrorResponse({ status: 413 })));
-    component.onVisionFileSelected({ target: { files: [vfile()], value: '' } } as unknown as Event);
-    expect(component.visionUnavailable$.value).toBeFalse();
-    expect(snackSpy).toHaveBeenCalled();
-  });
-
-  it('désactive le bouton d’analyse hors-ligne', () => {
-    setup(buildNc(), []);
-    connectivity.online$.next(false);
-    fixture.detectChanges();
-    const el: HTMLElement = fixture.nativeElement;
-    expect((el.querySelector('.analyze-btn') as HTMLButtonElement).disabled).toBeTrue();
-    expect(el.querySelector('.vision-offline-note')).toBeTruthy();
-  });
-
-  it('clearVision efface le résultat affiché', () => {
-    setup(buildNc(), []);
-    svc.analyzePhotoVision.and.returnValue(of(VISION));
-    component.onVisionFileSelected({ target: { files: [vfile()], value: '' } } as unknown as Event);
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.vision-scores')).toBeTruthy();
-    component.clearVision();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.vision-scores')).toBeNull();
-  });
-
-  it('visionScoreClass mappe les paliers (good/warn/bad)', () => {
-    setup(buildNc(), []);
-    expect(component.visionScoreClass(85)).toBe('score-good');
-    expect(component.visionScoreClass(70)).toBe('score-warn');
-    expect(component.visionScoreClass(40)).toBe('score-bad');
-  });
-
-  it('visionConfidencePct arrondit la confiance du modèle en pourcentage', () => {
-    setup(buildNc(), []);
-    expect(component.visionConfidencePct(0.914)).toBe(91);
-    expect(component.visionConfidencePct(0.915)).toBe(92);
-    expect(component.visionConfidencePct(1)).toBe(100);
-  });
-
-  it('visionSeverityClass reste défini même si le backend renvoie une sévérité vide', () => {
-    setup(buildNc(), []);
-    expect(component.visionSeverityClass('HIGH')).toBe('vsev vsev-high');
-    expect(component.visionSeverityClass('')).toBe('vsev vsev-unknown');
+  it('confie ses pièces jointes à l’analyse des photos, qui trie les photos lisibles', () => {
+    setup(buildNc(), [PHOTO]);
+    const analysis: NcPhotoAnalysisStubComponent =
+      fixture.debugElement.query(By.directive(NcPhotoAnalysisStubComponent)).componentInstance;
+    expect(analysis.ncId).toBe('nc-1');
+    expect(analysis.photos).toEqual([PHOTO]);
   });
 
   it('un échec de photos non lié au stockage laisse la fiche utilisable', () => {
@@ -400,20 +303,6 @@ describe('NcDetailComponent — section photos', () => {
     component.uploading$.next(false);
     component.triggerFilePicker(input);
     expect(input.click).toHaveBeenCalled();
-  });
-
-  it('n\'ouvre pas le sélecteur d\'analyse pendant une inférence', () => {
-    setup(buildNc(), []);
-    const input = { click: jasmine.createSpy('click') } as unknown as HTMLInputElement;
-    component.visionAnalyzing$.next(true);
-    component.triggerVisionPicker(input);
-    expect(input.click).not.toHaveBeenCalled();
-  });
-
-  it('ne lance aucune analyse quand la sélection d\'image est annulée', () => {
-    setup(buildNc(), []);
-    component.onVisionFileSelected({ target: { files: [], value: 'x' } } as unknown as Event);
-    expect(svc.analyzePhotoVision).not.toHaveBeenCalled();
   });
 
   it('explique un refus de fichier (413/400) et un ajout sur NC clôturée (409)', () => {
@@ -502,7 +391,7 @@ describe('NcDetailComponent — workflow et escalade CAPA', () => {
     svc = jasmine.createSpyObj<NcService>('NcService', [
       'getEightDReport', 
       'getNc', 'listPhotos', 'startAnalysis', 'defineAction', 'resolve', 'close', 'cancel',
-      'escalateToCapa', 'uploadPhoto', 'deletePhoto', 'analyzePhotoVision', 'subcategories'
+      'escalateToCapa', 'uploadPhoto', 'deletePhoto', 'subcategories'
     ]);
     svc.subcategories.and.returnValue(of({ entries: [], defaults: true }));
     // Le D8 lit le rapport 8D pour n'en tirer que les remerciements : un
@@ -514,7 +403,7 @@ describe('NcDetailComponent — workflow et escalade CAPA', () => {
       declarations: [NcDetailComponent],
       imports: [SharedModule, UiModule, UserPickerModule, FiveWhysSharedModule,
                 IshikawaSharedModule, NoopAnimationsModule, MatDatepickerModule, MatNativeDateModule,
-                CapaActionPanelStubModule, CapaEvidencePanelStubModule, NcCauseAnalysisStubModule],
+                CapaActionPanelStubModule, CapaEvidencePanelStubModule, NcCauseAnalysisStubModule, NcPhotoAnalysisStubModule],
       providers: [
         { provide: DirectoryService, useValue: ANNUAIRE_MUET },
         // Tous les droits : ces bancs testent l'écran, pas la matrice (ADR 0078).
@@ -1136,7 +1025,7 @@ describe('NcDetailComponent — entrée 5 Pourquoi', () => {
       declarations: [NcDetailComponent],
       imports: [SharedModule, UiModule, UserPickerModule, FiveWhysSharedModule,
                 IshikawaSharedModule, NoopAnimationsModule, MatDatepickerModule, MatNativeDateModule,
-                CapaActionPanelStubModule, CapaEvidencePanelStubModule, NcCauseAnalysisStubModule],
+                CapaActionPanelStubModule, CapaEvidencePanelStubModule, NcCauseAnalysisStubModule, NcPhotoAnalysisStubModule],
       providers: [
         { provide: DirectoryService, useValue: ANNUAIRE_MUET },
         // Tous les droits : ces bancs testent l'écran, pas la matrice (ADR 0078).
@@ -1304,7 +1193,7 @@ describe('NcDetailComponent — entrée Ishikawa', () => {
       declarations: [NcDetailComponent],
       imports: [SharedModule, UiModule, UserPickerModule, FiveWhysSharedModule,
                 IshikawaSharedModule, NoopAnimationsModule, MatDatepickerModule, MatNativeDateModule,
-                CapaActionPanelStubModule, CapaEvidencePanelStubModule, NcCauseAnalysisStubModule],
+                CapaActionPanelStubModule, CapaEvidencePanelStubModule, NcCauseAnalysisStubModule, NcPhotoAnalysisStubModule],
       providers: [
         { provide: DirectoryService, useValue: ANNUAIRE_MUET },
         // Tous les droits : ces bancs testent l'écran, pas la matrice (ADR 0078).
@@ -1437,7 +1326,7 @@ describe('NcDetailComponent — conversion en cycle ou en projet', () => {
       declarations: [NcDetailComponent],
       imports: [SharedModule, UiModule, UserPickerModule, FiveWhysSharedModule,
                 IshikawaSharedModule, NoopAnimationsModule, MatDatepickerModule, MatNativeDateModule,
-                CapaActionPanelStubModule, CapaEvidencePanelStubModule, NcCauseAnalysisStubModule],
+                CapaActionPanelStubModule, CapaEvidencePanelStubModule, NcCauseAnalysisStubModule, NcPhotoAnalysisStubModule],
       providers: [
         { provide: DirectoryService, useValue: ANNUAIRE_MUET },
         { provide: AuthzService, useValue: { can: () => of(true) } },
@@ -1624,7 +1513,7 @@ describe('NcDetailComponent — le bouton de cloture reste atteignable', () => {
       declarations: [NcDetailComponent],
       imports: [SharedModule, UiModule, UserPickerModule, FiveWhysSharedModule,
                 IshikawaSharedModule, NoopAnimationsModule, MatDatepickerModule, MatNativeDateModule,
-                CapaActionPanelStubModule, CapaEvidencePanelStubModule, NcCauseAnalysisStubModule],
+                CapaActionPanelStubModule, CapaEvidencePanelStubModule, NcCauseAnalysisStubModule, NcPhotoAnalysisStubModule],
       providers: [
         { provide: DirectoryService, useValue: ANNUAIRE_MUET },
         { provide: AuthzService, useValue: { can: () => of(true) } },

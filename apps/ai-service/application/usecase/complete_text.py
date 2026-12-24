@@ -10,7 +10,7 @@ Flow:
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from domain.model.completion import (
@@ -19,6 +19,7 @@ from domain.model.completion import (
     ProviderName,
 )
 from domain.model.errors import (
+    ImageNotSupportedError,
     PiiViolationError,
     PromptInjectionError,
 )
@@ -41,6 +42,7 @@ class CompleteTextRequest:
     temperature: float = 0.2
     reject_on_pii: bool = False  # if True, throws instead of redacting input
     response_format: str | dict[str, Any] | None = None  # "json" or a JSON schema
+    image_base64: str | None = field(default=None, repr=False)  # JPEG or PNG
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,6 +90,10 @@ class CompleteTextUseCase:
         provider = self._providers.get(req.provider)
         if provider is None:
             raise ValueError(f"provider not configured: {req.provider}")
+        if req.image_base64 is not None and not provider.supports_images():
+            raise ImageNotSupportedError(
+                f"provider {req.provider.value} does not read images"
+            )
 
         completion_req = CompletionRequest(
             system_prompt=req.system_prompt,
@@ -96,6 +102,7 @@ class CompleteTextUseCase:
             max_tokens=req.max_tokens,
             temperature=req.temperature,
             response_format=req.response_format,
+            image_base64=req.image_base64,
         )
 
         # 4) Completion + 5) output PII scrub.

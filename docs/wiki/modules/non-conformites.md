@@ -23,7 +23,12 @@ possibilité d'y joindre des **photos**.
    c'est elle qui regroupera cet écart avec ses semblables.
    Vous **nommez l'équipe** qui le prend en charge — au moins une personne, choisie dans l'annuaire.
    Vous y êtes posé d'office en tête : retirez-vous si vous ne suivez pas l'écart.
-3. **Joindre des photos** pour documenter l'écart.
+3. **Joindre des photos** pour documenter l'écart. Sur une photo JPEG ou PNG jointe, *Analyser
+   les défauts* demande à l'IA locale de décrire ce qu'elle voit : le défaut, où il se trouve,
+   et la confiance qu'elle déclare. L'analyse peut prendre quelques minutes et continue si vous
+   quittez la page. **C'est à vérifier par une personne** : l'IA peut signaler un défaut qui
+   n'existe pas, et rien n'est écrit dans la fiche. Si votre organisation utilise un fournisseur
+   d'IA externe, l'analyse n'est pas disponible : les photos ne lui sont pas envoyées.
 4. **Suivre le traitement** : la NC évolue jusqu'à sa résolution. *Résoudre* ne demande plus
    rien : ce qui a résolu l'écart est déjà écrit, et mieux — les actions menées au D5 et au D7
    du [rapport 8D](rapport-8d.md), les preuves de leur efficacité au D6.

@@ -29,6 +29,13 @@ class ProviderUnavailableError(DomainError):
     http_status = 503
 
 
+class ImageNotSupportedError(DomainError):
+    """The chosen provider does not read images: the picture is refused, never dropped."""
+
+    code = "image-not-supported"
+    http_status = 415
+
+
 class CrossTenantAccessError(DomainError):
     code = "cross-tenant-access"
     http_status = 403
