@@ -22,7 +22,8 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, FastAPI, Request, Response, status
 from fastapi.responses import JSONResponse
 
-from .admin.application import ServiceConnexion, Sessions
+from .admin.application import Compte, ServiceConnexion, Sessions
+from .admin.domaine import Role
 from .admin.infrastructure import DepotSecuritePostgres, OtpPyotp, ReglagesAdmin, VerificateurArgon2
 from .admin.web import routes_admin
 from .base import Base, ReglagesBase
@@ -99,6 +100,25 @@ class Administration:
     stats: str = ""
 
 
+def _compte_redaction(admin: ReglagesAdmin) -> ReglagesAdmin | None:
+    """Le compte de rédaction, s'il est complet et distinct de celui d'admin.
+
+    Facultatif : sans aucune variable, rien n'est dit. Incomplet ou en double,
+    il reste fermé et le démarrage le signale, sans jamais gêner le compte admin.
+    """
+    prefixe = "SITE_REDACTION"
+    configure = any(os.environ.get(f"{prefixe}_{suffixe}") for suffixe in ("IDENTIFIANT", "HACHE", "TOTP"))
+    redaction = ReglagesAdmin.depuis_environnement(prefixe)
+    if redaction is None:
+        if configure:
+            journal.warning("compte de rédaction incomplet ou invalide : rédaction fermée")
+        return None
+    if redaction.identifiant == admin.identifiant:
+        journal.warning("compte de rédaction de même identifiant que l'administration : rédaction fermée")
+        return None
+    return redaction
+
+
 def depuis_environnement(envoi: Expediteur) -> tuple[ServiceDevis | None, Administration | None]:
     """Le devis et l'administration, s'ils sont configurés ; sinon (None, None)."""
     reglages = ReglagesBase.depuis_environnement()
@@ -117,8 +137,13 @@ def depuis_environnement(envoi: Expediteur) -> tuple[ServiceDevis | None, Admini
     if compte is None:
         journal.warning("compte d'administration non configuré : administration fermée")
         return devis, None
-    connexion = ServiceConnexion(compte.identifiant, VerificateurArgon2(compte.hache),
-                                 OtpPyotp(compte.secret_otp), DepotSecuritePostgres(base), maintenant)
+    comptes = [Compte(Role.ADMIN, compte.identifiant, VerificateurArgon2(compte.hache),
+                      OtpPyotp(compte.secret_otp))]
+    redaction = _compte_redaction(compte)
+    if redaction is not None:
+        comptes.append(Compte(Role.REDACTION, redaction.identifiant, VerificateurArgon2(redaction.hache),
+                              OtpPyotp(redaction.secret_otp)))
+    connexion = ServiceConnexion(comptes, DepotSecuritePostgres(base), maintenant)
     sessions = Sessions(maintenant,
                         inactivite=timedelta(minutes=_entier_positif("ADMIN_INACTIVITE_MINUTES") or 15),
                         duree_max=timedelta(hours=_entier_positif("ADMIN_DUREE_MAX_HEURES") or 4))

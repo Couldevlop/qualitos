@@ -123,6 +123,10 @@ spec:
             # d'administration (apps/site-contact/outils/compte_admin.py).
             # Facultatif : absent, l'administration n'existe pas.
             - secretRef: { name: site-admin, optional: true }
+            # Second compte, de rédaction : même forme, son propre secret
+            # (outils/compte_admin.py --role redaction). Facultatif : absent,
+            # ce compte n'existe pas.
+            - secretRef: { name: site-redaction, optional: true }
           # Le port et le moment de la négociation TLS ne sont pas des secrets,
           # et les laisser dans le secret créé à la main les rendait invisibles
           # et intouchables depuis le dépôt. Posés ici, ils priment sur

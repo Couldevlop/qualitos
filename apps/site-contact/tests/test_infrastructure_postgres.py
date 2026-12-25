@@ -3,9 +3,10 @@
 from datetime import datetime, timedelta, timezone
 
 import pytest
+import psycopg
 from psycopg.types.json import Jsonb
 
-from app.admin.domaine import EntreeJournal
+from app.admin.domaine import EntreeJournal, Role
 from app.admin.infrastructure import DepotSecuritePostgres
 from app.base import Base, ReglagesBase
 from app.devis.domaine import DemandeDevis, Filtre, IssueAlerte
@@ -133,12 +134,52 @@ def test_un_echec_de_plus_d_un_jour_est_oublie(base):
 
 def test_un_pas_ne_se_consomme_qu_une_fois_et_seulement_en_avancant(base):
     depot = DepotSecuritePostgres(base)
-    assert depot.dernier_pas() == 0
-    assert depot.consomme_pas(100)
-    assert depot.dernier_pas() == 100
-    assert not depot.consomme_pas(100)
-    assert not depot.consomme_pas(99)
-    assert depot.consomme_pas(101)
+    assert depot.dernier_pas(Role.ADMIN) == 0
+    assert depot.consomme_pas(Role.ADMIN, 100)
+    assert depot.dernier_pas(Role.ADMIN) == 100
+    assert not depot.consomme_pas(Role.ADMIN, 100)
+    assert not depot.consomme_pas(Role.ADMIN, 99)
+    assert depot.consomme_pas(Role.ADMIN, 101)
+
+
+def test_chaque_compte_a_son_propre_dernier_pas(base):
+    depot = DepotSecuritePostgres(base)
+    assert depot.consomme_pas(Role.ADMIN, 500)
+    assert depot.dernier_pas(Role.REDACTION) == 0
+    assert depot.consomme_pas(Role.REDACTION, 500)
+    assert depot.dernier_pas(Role.ADMIN) == 500
+
+
+def test_le_schema_pose_sur_l_ancien_format_conserve_le_pas_et_le_journal(base):
+    r = base._reglages
+    with psycopg.connect(host=r.hote, port=r.port, dbname=r.base, user=r.utilisateur,
+                         password=r.mot_de_passe) as cnx:
+        cnx.execute("CREATE TABLE admin_otp (id smallint PRIMARY KEY CHECK (id = 1), dernier_pas bigint NOT NULL)")
+        cnx.execute("INSERT INTO admin_otp (id, dernier_pas) VALUES (1, 42)")
+        cnx.execute("CREATE TABLE admin_journal (id bigserial PRIMARY KEY, instant timestamptz NOT NULL, "
+                    "evenement text NOT NULL, resultat text NOT NULL, adresse text NOT NULL, "
+                    "objet text NOT NULL DEFAULT '')")
+        cnx.execute("INSERT INTO admin_journal (instant, evenement, resultat, adresse) "
+                    "VALUES (%s, 'connexion', 'acceptée', '10.0.0.0/24')", (T0,))
+    depot = DepotSecuritePostgres(base)
+    assert depot.dernier_pas(Role.ADMIN) == 42
+    assert depot.dernier_pas(Role.REDACTION) == 0
+    assert [(e.evenement, e.compte) for e in depot.journal(10)] == [("connexion", "")]
+
+
+def test_le_schema_se_repose_sans_ecraser_les_pas_deja_consommes(base):
+    depot = DepotSecuritePostgres(base)
+    assert depot.consomme_pas(Role.ADMIN, 7)
+    assert depot.consomme_pas(Role.REDACTION, 9)
+    redemarre = DepotSecuritePostgres(Base(base._reglages))
+    assert redemarre.dernier_pas(Role.ADMIN) == 7
+    assert redemarre.dernier_pas(Role.REDACTION) == 9
+
+
+def test_le_compte_du_journal_se_relit(base):
+    depot = DepotSecuritePostgres(base)
+    depot.journalise(EntreeJournal(T0, "connexion", "acceptée", "10.0.0.0/24", compte="redaction"))
+    assert depot.journal(1)[0].compte == "redaction"
 
 
 def test_le_journal_rend_les_derniers_evenements_d_abord(base):
@@ -149,6 +190,18 @@ def test_le_journal_rend_les_derniers_evenements_d_abord(base):
     assert [x.evenement for x in entrees] == ["export CSV", "connexion"]
     assert entrees[0].objet == "x"
     assert len(depot.journal(1)) == 1
+
+
+def test_un_premier_acces_qui_echoue_laisse_le_schema_en_place(base):
+    # Le schéma est validé avant que l'indicateur ne tombe : si l'opération
+    # qui l'a posé échoue ensuite, la transaction annulée ne doit pas emporter
+    # les tables avec elle, sous peine de ne plus jamais les recréer.
+    with pytest.raises(RuntimeError):
+        with base.connexion():
+            raise RuntimeError("l'opération échoue après la pose du schéma")
+    with base.connexion() as cnx:
+        assert cnx.execute("SELECT count(*) FROM demandes_devis").fetchone()[0] == 0
+        assert cnx.execute("SELECT count(*) FROM admin_otp_comptes").fetchone()[0] == 2
 
 
 def test_une_base_injoignable_devient_depot_indisponible():

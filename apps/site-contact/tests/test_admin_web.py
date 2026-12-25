@@ -7,7 +7,8 @@ from datetime import timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from app.admin.application import ServiceConnexion, Sessions
+from app.admin.application import Compte, Issue, ServiceConnexion, Sessions
+from app.admin.domaine import Role
 from app.admin.infrastructure import OtpPyotp, VerificateurArgon2
 from app.admin.web import COOKIE, PREFIXE
 from app.api import Administration, construis, depuis_environnement
@@ -15,19 +16,21 @@ from app.debit import Debit, DebitGlobal
 from app.devis.application import ServiceDevis
 from app.devis.domaine import DemandeDevis, IssueAlerte
 from tests.faux import DEVIS, DepotDevisMemoire, DepotSecuriteMemoire, HorlogeUtc
-from tests.test_admin_regles import HACHE, SECRET
+from tests.test_admin_regles import HACHE, HACHE2, SECRET, SECRET2
 
 MOT_DE_PASSE = "phrase de passe longue"
 
 
 class Banc:
-    def __init__(self, stats="https://stats.qualitos.openlabconsulting.com"):
+    def __init__(self, stats="https://stats.qualitos.openlabconsulting.com", redaction=False):
         self.horloge = HorlogeUtc()
         self.depot = DepotDevisMemoire()
         self.securite = DepotSecuriteMemoire()
         self.devis = ServiceDevis(self.depot, Espion(), self.horloge, None)
-        connexion = ServiceConnexion("fondateur", VerificateurArgon2(HACHE), OtpPyotp(SECRET),
-                                     self.securite, self.horloge)
+        comptes = [Compte(Role.ADMIN, "fondateur", VerificateurArgon2(HACHE), OtpPyotp(SECRET))]
+        if redaction:
+            comptes.append(Compte(Role.REDACTION, "plume", VerificateurArgon2(HACHE2), OtpPyotp(SECRET2)))
+        connexion = ServiceConnexion(comptes, self.securite, self.horloge)
         self.sessions = Sessions(self.horloge, inactivite=timedelta(minutes=15), duree_max=timedelta(hours=4))
         app = construis(expediteur=Espion(), debit=Debit(100, 3600), global_=DebitGlobal(100, 3600),
                         devis=self.devis, admin=Administration(connexion, self.sessions, stats))
@@ -49,6 +52,14 @@ class Banc:
         r = self.tente()
         assert r.status_code == 303, r.text
         return self.csrf(self.client.get(f"{PREFIXE}/"))
+
+    def connecte_redaction(self):
+        page = self.client.get(f"{PREFIXE}/connexion")
+        r = self.client.post(f"{PREFIXE}/connexion", data={
+            "csrf": self.csrf(page), "identifiant": "plume", "mot_de_passe": "autre phrase de passe",
+            "code": OtpPyotp(SECRET2).code_au_pas(int(self.horloge().timestamp()) // 30)})
+        assert r.status_code == 303, r.text
+        return r
 
     def depose(self, **modifs):
         return self.devis.recois(DemandeDevis.depuis({**DEVIS, **modifs}))
@@ -185,7 +196,7 @@ def test_la_deconnexion_invalide_la_session_cote_serveur(banc):
     # Le cookie rejoué après déconnexion n'ouvre plus rien.
     banc.client.cookies.set(COOKIE, cookie)
     assert banc.client.get(f"{PREFIXE}/").status_code == 303
-    assert banc.securite.entrees[-1].evenement == "déconnexion"
+    assert (banc.securite.entrees[-1].evenement, banc.securite.entrees[-1].compte) == ("déconnexion", "admin")
 
 
 def test_la_deconnexion_tient_meme_si_le_journal_tombe(banc):
@@ -256,6 +267,7 @@ def test_le_suivi_modifie_et_se_journalise(banc):
     assert (dossier.statut, dossier.note) == ("proforma", "envoyée\nle 15")
     derniere = banc.securite.entrees[-1]
     assert (derniere.evenement, derniere.resultat, derniere.objet) == ("suivi de demande", "proforma", identifiant)
+    assert derniere.compte == "admin"
 
 
 def test_un_statut_inconnu_ou_une_demande_absente_sont_refuses(banc):
@@ -277,6 +289,7 @@ def test_l_export_csv_est_un_fichier_neutralise_et_journalise(banc):
     assert r.headers["cache-control"] == "no-store"
     assert ";'=1+1;" in r.text
     assert banc.securite.entrees[-1].resultat == "1 demande(s)"
+    assert banc.securite.entrees[-1].compte == "admin"
 
 
 def test_le_journal_s_affiche(banc):
@@ -305,6 +318,17 @@ def test_une_base_en_panne_donne_une_page_503(banc):
 def test_une_base_en_panne_a_la_connexion_donne_une_page_503(banc):
     banc.securite.panne = True
     assert banc.tente().status_code == 503
+
+
+def test_une_file_d_argon2_pleine_donne_la_page_503_de_la_connexion(banc):
+    from app.admin.infrastructure import VerificateurArgon2
+    prises = [VerificateurArgon2._admission.acquire(blocking=False) for _ in range(4)]
+    try:
+        assert banc.tente().status_code == 503
+    finally:
+        for _ in range(sum(prises)):
+            VerificateurArgon2._admission.release()
+    assert banc.tente().status_code == 303
 
 
 def test_une_base_en_panne_au_suivi_donne_une_page_503(banc):
@@ -389,3 +413,137 @@ def test_la_feuille_de_style_porte_les_marques_d_issue(banc):
     feuille = banc.client.get(f"{PREFIXE}/admin.css").text
     for classe in (".issue-envoyee", ".issue-echec", ".issue-inconnue", "tr.echec"):
         assert classe in feuille
+
+
+# --- le compte de rédaction -------------------------------------------------------
+
+@pytest.fixture
+def banc2():
+    return Banc(redaction=True)
+
+
+def test_la_redaction_arrive_sur_la_page_articles_et_l_admin_sur_la_liste(banc2):
+    r = banc2.connecte_redaction()
+    assert r.headers["location"] == f"{PREFIXE}/articles"
+    page = banc2.client.get(f"{PREFIXE}/articles")
+    assert page.status_code == 200 and "<h1>Articles</h1>" in page.text
+    # Déjà connectée, la page de connexion la renvoie chez elle.
+    assert banc2.client.get(f"{PREFIXE}/connexion").headers["location"] == f"{PREFIXE}/articles"
+    admin = Banc(redaction=True)
+    assert admin.tente().headers["location"] == f"{PREFIXE}/"
+
+
+def test_la_page_articles_exige_une_session(banc2):
+    assert banc2.client.get(f"{PREFIXE}/articles").status_code == 303
+
+
+@pytest.mark.parametrize("chemin", ["/", "/demandes/x", "/export.csv", "/journal"])
+def test_la_redaction_n_ouvre_aucune_page_des_devis(banc2, chemin):
+    banc2.connecte_redaction()
+    # Bases en panne : un 403 prouve qu'aucune lecture n'a eu lieu.
+    banc2.depot.panne = True
+    banc2.securite.panne = True
+    r = banc2.client.get(f"{PREFIXE}{chemin}")
+    assert r.status_code == 403
+    assert "Accès refusé" in r.text
+
+
+@pytest.mark.parametrize("csrf", ["faux", None, "bon"])
+def test_la_redaction_n_ecrit_pas_sur_les_demandes_et_le_jeton_ne_change_rien(banc2, csrf):
+    identifiant = banc2.depose()
+    banc2.connecte_redaction()
+    avant = len(banc2.securite.entrees)
+    donnees = {"statut": "clos", "note": "x"}
+    if csrf == "bon":
+        donnees["csrf"] = banc2.csrf(banc2.client.get(f"{PREFIXE}/articles"))
+    elif csrf:
+        donnees["csrf"] = csrf
+    banc2.depot.panne = True
+    r = banc2.client.post(f"{PREFIXE}/demandes/{identifiant}", data=donnees)
+    assert r.status_code == 403 and "Accès refusé" in r.text
+    banc2.depot.panne = False
+    assert banc2.depot.dossiers[identifiant].statut == "nouveau"
+    assert len(banc2.securite.entrees) == avant
+
+
+def test_sans_session_le_comportement_reste_celui_d_avant(banc2):
+    assert banc2.client.get(f"{PREFIXE}/journal").status_code == 303
+    assert banc2.client.post(f"{PREFIXE}/demandes/x", data={}).status_code == 401
+
+
+def test_la_redaction_peut_se_deconnecter(banc2):
+    banc2.connecte_redaction()
+    csrf = banc2.csrf(banc2.client.get(f"{PREFIXE}/articles"))
+    assert banc2.client.post(f"{PREFIXE}/deconnexion", data={"csrf": csrf}).status_code == 303
+    assert banc2.securite.entrees[-1].compte == "redaction"
+
+
+def test_le_menu_de_la_redaction_ne_montre_que_les_articles_et_la_deconnexion(banc2):
+    banc2.connecte_redaction()
+    nav = re.search(r"<nav.*?</nav>", banc2.client.get(f"{PREFIXE}/articles").text, flags=re.S).group(0)
+    assert "Articles" in nav and "Se déconnecter" in nav
+    for absent in ("Demandes de devis", "Journal", "Umami"):
+        assert absent not in nav
+
+
+def test_le_menu_de_l_admin_reste_celui_d_avant(banc2):
+    banc2.tente()
+    nav = re.search(r"<nav.*?</nav>", banc2.client.get(f"{PREFIXE}/").text, flags=re.S).group(0)
+    assert "Demandes de devis" in nav and "Journal" in nav and "Umami" in nav
+    assert "Articles" not in nav
+
+
+def test_le_journal_montre_le_compte_de_chaque_evenement(banc2):
+    banc2.connecte_redaction()
+    banc2.client.cookies.clear()
+    banc2.tente()
+    page = banc2.client.get(f"{PREFIXE}/journal").text
+    assert '<th scope="col">Compte</th>' in page
+    assert "<td>redaction</td>" in page and "<td>admin</td>" in page
+
+
+# --- l'assemblage depuis l'environnement ------------------------------------------
+
+BASE_ENV = {"SITE_PG_HOTE": "h", "SITE_PG_BASE": "b", "SITE_PG_UTILISATEUR": "u", "SITE_PG_MOT_DE_PASSE": "m",
+            "SITE_ADMIN_IDENTIFIANT": "fondateur", "SITE_ADMIN_HACHE": HACHE, "SITE_ADMIN_TOTP": SECRET}
+REDACTION_ENV = {"SITE_REDACTION_IDENTIFIANT": "plume", "SITE_REDACTION_HACHE": HACHE2,
+                 "SITE_REDACTION_TOTP": SECRET2}
+
+
+def _assemble(monkeypatch, extra):
+    for nom, valeur in {**BASE_ENV, **extra}.items():
+        monkeypatch.setenv(nom, valeur)
+    monkeypatch.setattr("app.api.DepotSecuritePostgres", lambda base: DepotSecuriteMemoire())
+    _, admin = depuis_environnement(Espion())
+    assert admin is not None
+    return admin
+
+
+def _connecte(admin, identifiant, mot_de_passe, secret):
+    code = OtpPyotp(secret).code_au_pas(int(admin.connexion._horloge().timestamp()) // 30)
+    return admin.connexion.connecte(identifiant, mot_de_passe, code, "1.2.3.4")
+
+
+def test_sans_variables_de_redaction_l_administration_est_celle_d_avant(monkeypatch, caplog):
+    admin = _assemble(monkeypatch, {})
+    assert _connecte(admin, "plume", "autre phrase de passe", SECRET2)[0] is Issue.REFUSEE
+    assert "rédaction" not in caplog.text
+
+
+def test_avec_les_trois_variables_la_redaction_se_connecte(monkeypatch):
+    admin = _assemble(monkeypatch, REDACTION_ENV)
+    assert _connecte(admin, "plume", "autre phrase de passe", SECRET2) == (Issue.ACCEPTEE, Role.REDACTION)
+
+
+def test_des_identifiants_identiques_ferment_la_redaction_et_laissent_l_admin(monkeypatch, caplog):
+    admin = _assemble(monkeypatch, {**REDACTION_ENV, "SITE_REDACTION_IDENTIFIANT": "fondateur"})
+    assert "rédaction" in caplog.text
+    assert _connecte(admin, "fondateur", "autre phrase de passe", SECRET2)[0] is Issue.REFUSEE
+    assert _connecte(admin, "fondateur", MOT_DE_PASSE, SECRET) == (Issue.ACCEPTEE, Role.ADMIN)
+
+
+@pytest.mark.parametrize("manquante", list(REDACTION_ENV))
+def test_un_compte_de_redaction_incomplet_est_ferme_avec_un_avertissement(monkeypatch, caplog, manquante):
+    admin = _assemble(monkeypatch, {k: v for k, v in REDACTION_ENV.items() if k != manquante})
+    assert "rédaction" in caplog.text
+    assert _connecte(admin, "plume", "autre phrase de passe", SECRET2)[0] is Issue.REFUSEE

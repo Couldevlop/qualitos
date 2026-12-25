@@ -7,6 +7,7 @@ troncature de l'adresse journalisée.
 
 from __future__ import annotations
 
+import enum
 import hmac
 import ipaddress
 from dataclasses import dataclass
@@ -17,6 +18,19 @@ CODE_CHIFFRES = 6
 # ±1 pas de 30 s : la tolérance d'horloge que recommande la RFC 6238 (§5.2)
 # pour un téléphone légèrement décalé, et pas davantage.
 TOLERANCE_PAS = 1
+
+
+class Role(str, enum.Enum):
+    """Les deux comptes d'administration, fixes. Le rôle EST le compte."""
+
+    ADMIN = "admin"
+    REDACTION = "redaction"
+
+    @property
+    def voit_les_devis(self) -> bool:
+        # Les demandes de devis portent des données de prospects : le compte de
+        # rédaction n'a aucune raison de les lire.
+        return self is Role.ADMIN
 
 
 def tronque_adresse(adresse: str) -> str:
@@ -38,8 +52,8 @@ class PolitiqueVerrou:
     """Combien d'échecs avant de refuser sans même vérifier.
 
     Deux compteurs, aucun définitif. Par réseau d'origine, il arrête celui qui
-    insiste ; pour le compte entier, il arrête celui qui change d'adresse à
-    chaque essai. Un verrou définitif sur le compte unique serait un moyen
+    insiste ; pour un compte entier, il arrête celui qui change d'adresse à
+    chaque essai. Un verrou définitif sur un compte serait un moyen
     gratuit d'interdire l'administration à son titulaire : les deux sont donc
     bornés dans le temps et se lèvent seuls, une fois la fenêtre passée.
     """
@@ -80,6 +94,7 @@ class Session:
     authentifiee: bool
     creee_le: datetime
     vue_le: datetime
+    role: Role | None = None
 
     def expiree(self, maintenant: datetime, inactivite: timedelta, duree_max: timedelta) -> bool:
         return maintenant - self.vue_le > inactivite or maintenant - self.creee_le > duree_max
@@ -95,6 +110,7 @@ class EntreeJournal:
     resultat: str
     adresse: str
     objet: str = ""
+    compte: str = ""
 
 
 class DepotSecurite(Protocol):
@@ -106,9 +122,9 @@ class DepotSecurite(Protocol):
 
     def efface_echecs(self, cle: str) -> None: ...
 
-    def dernier_pas(self) -> int: ...
+    def dernier_pas(self, role: Role) -> int: ...
 
-    def consomme_pas(self, pas: int) -> bool: ...
+    def consomme_pas(self, role: Role, pas: int) -> bool: ...
 
     def journalise(self, entree: EntreeJournal) -> None: ...
 
