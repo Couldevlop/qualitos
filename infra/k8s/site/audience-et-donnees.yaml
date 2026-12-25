@@ -242,7 +242,7 @@ spec:
                   echo "site_contact : $taille octets"
 
                   # Sept nuits conservées : voir l'en-tête de ce document.
-                  find /backups -mindepth 1 -maxdepth 1 -type d -mtime +7 -exec rm -rf {} \;
+                  find /backups -mindepth 1 -maxdepth 1 -type d -mtime +6 -exec rm -rf {} \;
                   echo "sauvegarde $JOUR terminee"
               securityContext:
                 allowPrivilegeEscalation: false
