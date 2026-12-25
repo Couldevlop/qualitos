@@ -14,6 +14,8 @@ import enum
 import hmac
 import secrets
 import threading
+from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Callable, Protocol
 
@@ -22,13 +24,23 @@ from .domaine import (
     DepotSecurite,
     EntreeJournal,
     PolitiqueVerrou,
+    Role,
     Session,
     pas_accepte,
     tronque_adresse,
 )
 
 PERIODE_OTP_S = 30
-CLE_GLOBALE = "*"
+INCONNU = "inconnu"
+
+
+def cle_compte(role: Role | None) -> str:
+    """La clé du verrou d'un compte entier ; `None` : un identifiant qui n'existe pas."""
+    return f"compte:{role.value if role else INCONNU}"
+
+
+def _nom(role: Role | None) -> str:
+    return role.value if role else INCONNU
 
 
 class VerificateurMotDePasse(Protocol):
@@ -45,57 +57,75 @@ class Issue(enum.Enum):
     VERROUILLEE = "verrouillée"
 
 
+@dataclass(frozen=True)
+class Compte:
+    role: Role
+    identifiant: str
+    mot_de_passe: VerificateurMotDePasse
+    otp: GenerateurOtp
+
+
 class ServiceConnexion:
-    def __init__(self, identifiant: str, mot_de_passe: VerificateurMotDePasse,
-                 otp: GenerateurOtp, depot: DepotSecurite,
+    def __init__(self, comptes: Sequence[Compte], depot: DepotSecurite,
                  horloge: Callable[[], datetime],
                  politique: PolitiqueVerrou = PolitiqueVerrou()) -> None:
-        self._identifiant = identifiant
-        self._mot_de_passe = mot_de_passe
-        self._otp = otp
+        self._comptes = tuple(comptes)
         self._depot = depot
         self._horloge = horloge
         self._politique = politique
 
-    def connecte(self, identifiant: str, mot_de_passe: str, code: str, adresse: str) -> Issue:
+    def connecte(self, identifiant: str, mot_de_passe: str, code: str,
+                 adresse: str) -> tuple[Issue, Role | None]:
         maintenant = self._horloge()
         reseau = tronque_adresse(adresse)
         p = self._politique
 
+        # Tous les identifiants sont comparés, sans s'arrêter au premier trouvé.
+        trouve = None
+        for c in self._comptes:
+            if hmac.compare_digest(identifiant.encode(), c.identifiant.encode()):
+                trouve = c
+        role = trouve.role if trouve else None
+        cle = cle_compte(role)
+
         # Le verrou AVANT toute vérification : un réseau verrouillé ne fait plus
         # travailler Argon2, qui est précisément coûteux en mémoire et en temps.
+        # Le verrou global est celui du compte visé : des échecs sur l'un ne
+        # ferment pas l'autre.
         if p.verrouille(self._depot.echecs(reseau, maintenant - p.fenetre_adresse),
-                        self._depot.echecs(CLE_GLOBALE, maintenant - p.fenetre_globale)):
-            self.trace("connexion", "verrouillée", adresse)
-            return Issue.VERROUILLEE
+                        self._depot.echecs(cle, maintenant - p.fenetre_globale)):
+            self.trace("connexion", "verrouillée", adresse, compte=_nom(role))
+            return Issue.VERROUILLEE, None
 
-        # Les trois vérifications sont faites, quelle que soit la première qui
-        # échoue : la durée de la réponse ne dit pas laquelle était fausse.
-        identifiant_ok = hmac.compare_digest(identifiant.encode(), self._identifiant.encode())
-        mot_de_passe_ok = self._mot_de_passe.verifie(mot_de_passe)
+        # Un identifiant inconnu fait travailler le premier compte : la durée de
+        # la réponse ne dit pas si l'identifiant existe.
+        cible = trouve or self._comptes[0]
+        mot_de_passe_ok = cible.mot_de_passe.verifie(mot_de_passe)
         pas_courant = int(maintenant.timestamp()) // PERIODE_OTP_S
-        attendus = {pas: self._otp.code_au_pas(pas)
+        attendus = {pas: cible.otp.code_au_pas(pas)
                     for pas in range(pas_courant - TOLERANCE_PAS, pas_courant + TOLERANCE_PAS + 1)}
-        pas = pas_accepte(code.strip(), attendus, self._depot.dernier_pas())
+        pas = pas_accepte(code.strip(), attendus, self._depot.dernier_pas(cible.role))
 
         # Le pas n'est consommé que si TOUT est juste : un code valide accompagné
         # d'un mauvais mot de passe ne doit pas brûler le code du titulaire.
         # La consommation est atomique en base ; perdue face à une requête
         # concurrente qui présentait le même code, la tentative échoue.
-        if identifiant_ok and mot_de_passe_ok and pas is not None and self._depot.consomme_pas(pas):
+        if (trouve is not None and mot_de_passe_ok and pas is not None
+                and self._depot.consomme_pas(trouve.role, pas)):
             self._depot.efface_echecs(reseau)
-            self.trace("connexion", "acceptée", adresse)
-            return Issue.ACCEPTEE
+            self.trace("connexion", "acceptée", adresse, compte=_nom(role))
+            return Issue.ACCEPTEE, trouve.role
 
         self._depot.note_echec(reseau, maintenant)
-        self._depot.note_echec(CLE_GLOBALE, maintenant)
-        self.trace("connexion", "refusée", adresse)
-        return Issue.REFUSEE
+        self._depot.note_echec(cle, maintenant)
+        self.trace("connexion", "refusée", adresse, compte=_nom(role))
+        return Issue.REFUSEE, None
 
-    def trace(self, evenement: str, resultat: str, adresse: str, objet: str = "") -> None:
+    def trace(self, evenement: str, resultat: str, adresse: str, objet: str = "",
+              compte: str = "") -> None:
         """Qui (le réseau d'origine), quoi, quand. Jamais le contenu d'une demande."""
         self._depot.journalise(EntreeJournal(self._horloge(), evenement, resultat,
-                                             tronque_adresse(adresse), objet))
+                                             tronque_adresse(adresse), objet, compte))
 
     def journal(self, limite: int = 200) -> list[EntreeJournal]:
         return self._depot.journal(limite)
@@ -148,12 +178,14 @@ class Sessions:
             self._menage()
             return self._nouvelle(False)
 
-    def ouvre(self, ancienne: str | None) -> Session:
+    def ouvre(self, ancienne: str | None, role: Role) -> Session:
         """La session authentifiée, sous un identifiant NEUF (fixation de session)."""
         with self._verrou:
             if ancienne:
                 self._sessions.pop(ancienne, None)
-            return self._nouvelle(True)
+            session = self._nouvelle(True)
+            session.role = role
+            return session
 
     def trouve(self, identifiant: str | None, authentifiee: bool) -> Session | None:
         if not identifiant:

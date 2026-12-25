@@ -27,5 +27,5 @@ def base():
                             port=int(os.environ.get("SITE_PG_TEST_PORT", "5432")))
     neuve = Base(reglages)
     with neuve.connexion() as cnx:
-        cnx.execute("DROP TABLE IF EXISTS demandes_devis, admin_otp, admin_echecs, admin_journal")
+        cnx.execute("DROP TABLE IF EXISTS demandes_devis, admin_otp, admin_otp_comptes, admin_echecs, admin_journal")
     return Base(reglages)

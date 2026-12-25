@@ -185,7 +185,7 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
         if anonyme is None or champs is None or not anonyme.jeton_valide(champs.get("csrf", "")):
             return refus_csrf()
         try:
-            issue = await run_in_threadpool(
+            issue, role = await run_in_threadpool(
                 connexion.connecte, champs.get("identifiant", "")[:120],
                 champs.get("mot_de_passe", "")[:1024], champs.get("code", "")[:12], adresse(requete))
         except DepotIndisponible:
@@ -194,7 +194,7 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
             return page_connexion(sessions.anonyme(), "Trop de tentatives. Réessayez plus tard.", 429)
         if issue is Issue.REFUSEE:
             return page_connexion(sessions.anonyme(), "Identifiant, mot de passe ou code incorrect.", 401)
-        session = sessions.ouvre(anonyme.identifiant)
+        session = sessions.ouvre(anonyme.identifiant, role)
         reponse = _entoure(RedirectResponse(f"{PREFIXE}/", status_code=status.HTTP_303_SEE_OTHER))
         _pose_cookie(reponse, session)
         return reponse
@@ -209,7 +209,8 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
             return refus_csrf()
         sessions.ferme(session.identifiant)
         try:
-            await run_in_threadpool(connexion.trace, "déconnexion", "acceptée", adresse(requete))
+            await run_in_threadpool(connexion.trace, "déconnexion", "acceptée", adresse(requete),
+                                     compte=session.role.value)
         except DepotIndisponible:
             journal.error("déconnexion non journalisée : base indisponible")
         reponse = _entoure(RedirectResponse(f"{PREFIXE}/connexion", status_code=status.HTTP_303_SEE_OTHER))
@@ -316,7 +317,8 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
         if not trouve:
             return _page("Demande introuvable", "<p>Cette demande n’existe pas ou a été effacée.</p>",
                          session, stats, code=404)
-        await run_in_threadpool(connexion.trace, "suivi de demande", statut, adresse(requete), identifiant)
+        await run_in_threadpool(connexion.trace, "suivi de demande", statut, adresse(requete), identifiant,
+                                     session.role.value)
         return _entoure(RedirectResponse(f"{PREFIXE}/demandes/{identifiant}",
                                          status_code=status.HTTP_303_SEE_OTHER))
 
@@ -327,7 +329,8 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
             return refus_non_connecte(requete)
         try:
             texte, nombre = devis.export_csv(lire_filtre(requete))
-            connexion.trace("export CSV", f"{nombre} demande(s)", adresse(requete))
+            connexion.trace("export CSV", f"{nombre} demande(s)", adresse(requete),
+                            compte=session.role.value)
         except DepotIndisponible:
             return indisponible()
         reponse = Response(texte, media_type="text/csv; charset=utf-8")

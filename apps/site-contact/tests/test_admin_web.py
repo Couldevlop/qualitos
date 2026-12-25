@@ -7,7 +7,8 @@ from datetime import timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from app.admin.application import ServiceConnexion, Sessions
+from app.admin.application import Compte, ServiceConnexion, Sessions
+from app.admin.domaine import Role
 from app.admin.infrastructure import OtpPyotp, VerificateurArgon2
 from app.admin.web import COOKIE, PREFIXE
 from app.api import Administration, construis, depuis_environnement
@@ -26,7 +27,7 @@ class Banc:
         self.depot = DepotDevisMemoire()
         self.securite = DepotSecuriteMemoire()
         self.devis = ServiceDevis(self.depot, Espion(), self.horloge, None)
-        connexion = ServiceConnexion("fondateur", VerificateurArgon2(HACHE), OtpPyotp(SECRET),
+        connexion = ServiceConnexion([Compte(Role.ADMIN, "fondateur", VerificateurArgon2(HACHE), OtpPyotp(SECRET))],
                                      self.securite, self.horloge)
         self.sessions = Sessions(self.horloge, inactivite=timedelta(minutes=15), duree_max=timedelta(hours=4))
         app = construis(expediteur=Espion(), debit=Debit(100, 3600), global_=DebitGlobal(100, 3600),

@@ -6,7 +6,7 @@ import uuid
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
-from app.admin.domaine import EntreeJournal
+from app.admin.domaine import EntreeJournal, Role
 from app.devis.domaine import DemandeDevis, Dossier, Filtre, IssueAlerte
 from app.erreurs import DepotIndisponible
 
@@ -107,7 +107,7 @@ class DepotDevisMemoire:
 class DepotSecuriteMemoire:
     def __init__(self) -> None:
         self.echecs_notes: list[tuple[str, datetime]] = []
-        self.pas = 0
+        self.pas_par_compte: dict[Role, int] = {}
         self.entrees: list[EntreeJournal] = []
         self.panne = False
 
@@ -122,13 +122,13 @@ class DepotSecuriteMemoire:
     def efface_echecs(self, cle: str) -> None:
         self.echecs_notes = [(c, i) for c, i in self.echecs_notes if c != cle]
 
-    def dernier_pas(self) -> int:
-        return self.pas
+    def dernier_pas(self, role: Role) -> int:
+        return self.pas_par_compte.get(role, 0)
 
-    def consomme_pas(self, pas: int) -> bool:
-        if pas <= self.pas:
+    def consomme_pas(self, role: Role, pas: int) -> bool:
+        if pas <= self.pas_par_compte.get(role, 0):
             return False
-        self.pas = pas
+        self.pas_par_compte[role] = pas
         return True
 
     def journalise(self, entree: EntreeJournal) -> None:

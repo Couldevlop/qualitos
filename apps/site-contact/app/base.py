@@ -46,6 +46,13 @@ CREATE TABLE IF NOT EXISTS admin_otp (
     dernier_pas bigint NOT NULL
 );
 
+-- Un dernier pas par compte. `admin_otp` reste en place : elle n'est plus lue
+-- que pour reprendre le pas du compte admin au premier démarrage.
+CREATE TABLE IF NOT EXISTS admin_otp_comptes (
+    compte      text PRIMARY KEY,
+    dernier_pas bigint NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS admin_echecs (
     cle         text NOT NULL,
     instant     timestamptz NOT NULL
@@ -60,6 +67,7 @@ CREATE TABLE IF NOT EXISTS admin_journal (
     adresse     text NOT NULL,
     objet       text NOT NULL DEFAULT ''
 );
+ALTER TABLE admin_journal ADD COLUMN IF NOT EXISTS compte text NOT NULL DEFAULT '';
 """
 
 
@@ -108,6 +116,13 @@ class Base:
                         cnx.execute(SCHEMA)
                         cnx.execute("INSERT INTO admin_otp (id, dernier_pas) VALUES (1, 0) "
                                     "ON CONFLICT (id) DO NOTHING")
+                        # Le pas déjà consommé par admin est repris, jamais écrasé
+                        # aux démarrages suivants : un code ne doit pas redevenir valide.
+                        cnx.execute("INSERT INTO admin_otp_comptes (compte, dernier_pas) "
+                                    "SELECT 'admin', dernier_pas FROM admin_otp WHERE id = 1 "
+                                    "ON CONFLICT (compte) DO NOTHING")
+                        cnx.execute("INSERT INTO admin_otp_comptes (compte, dernier_pas) "
+                                    "VALUES ('redaction', 0) ON CONFLICT (compte) DO NOTHING")
                         self._schema_pose = True
                 yield cnx
         except (psycopg.Error, OSError) as echec:

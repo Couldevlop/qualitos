@@ -22,7 +22,8 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, FastAPI, Request, Response, status
 from fastapi.responses import JSONResponse
 
-from .admin.application import ServiceConnexion, Sessions
+from .admin.application import Compte, ServiceConnexion, Sessions
+from .admin.domaine import Role
 from .admin.infrastructure import DepotSecuritePostgres, OtpPyotp, ReglagesAdmin, VerificateurArgon2
 from .admin.web import routes_admin
 from .base import Base, ReglagesBase
@@ -117,8 +118,9 @@ def depuis_environnement(envoi: Expediteur) -> tuple[ServiceDevis | None, Admini
     if compte is None:
         journal.warning("compte d'administration non configuré : administration fermée")
         return devis, None
-    connexion = ServiceConnexion(compte.identifiant, VerificateurArgon2(compte.hache),
-                                 OtpPyotp(compte.secret_otp), DepotSecuritePostgres(base), maintenant)
+    connexion = ServiceConnexion([Compte(Role.ADMIN, compte.identifiant, VerificateurArgon2(compte.hache),
+                                         OtpPyotp(compte.secret_otp))],
+                                 DepotSecuritePostgres(base), maintenant)
     sessions = Sessions(maintenant,
                         inactivite=timedelta(minutes=_entier_positif("ADMIN_INACTIVITE_MINUTES") or 15),
                         duree_max=timedelta(hours=_entier_positif("ADMIN_DUREE_MAX_HEURES") or 4))
