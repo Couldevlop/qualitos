@@ -9,7 +9,7 @@ import psycopg
 import pytest
 
 from app.articles.domaine import (
-    PAR_PAGE, AdresseDejaPrise, ArticleIntrouvable, ConflitDeVersion, Contenu, PlaceEpuisee,
+    PAR_PAGE, AdresseDejaPrise, ArticleIntrouvable, ArticleInvalide, ConflitDeVersion, Contenu, PlaceEpuisee,
 )
 from app.articles.fichiers import MORCEAU
 from app.articles.infrastructure import CLE_VERROU, DepotArticlesPostgres
@@ -80,7 +80,7 @@ def test_un_identifiant_inconnu_ou_mal_forme(depot):
         with pytest.raises(ArticleIntrouvable):
             depot.ecrit(replace(a, identifiant=faux), 1)
         with pytest.raises(ArticleIntrouvable):
-            depot.supprime(faux, 1)
+            depot.supprime(faux, 1, T0)
         with pytest.raises(ArticleIntrouvable):
             depot.depose(faux, 1, "pdf", "application/pdf", PDF)
         with pytest.raises(ArticleIntrouvable):
@@ -130,8 +130,8 @@ def test_supprimer_emporte_les_fichiers(depot, base):
     a = depot.cree(contenu())
     depot.depose(a.identifiant, 1, "pdf", "application/pdf", PDF)
     with pytest.raises(ConflitDeVersion):
-        depot.supprime(a.identifiant, 1)  # la version est passée à 2 avec le dépôt
-    depot.supprime(a.identifiant, 2)
+        depot.supprime(a.identifiant, 1, T0)  # la version est passée à 2 avec le dépôt
+    depot.supprime(a.identifiant, 2, T0)
     assert depot.lis(a.identifiant) is None
     with base.connexion() as cnx:
         assert cnx.execute("SELECT count(*) FROM articles_fichiers").fetchone()[0] == 0
@@ -336,3 +336,16 @@ def test_deux_depots_simultanes_ne_passent_pas_tous_les_deux(base):
         assert sorted(issues) == ["ok", "plein"]
         with base.connexion() as cnx:
             cnx.execute("DELETE FROM articles")  # repart d'un total vide au tour suivant
+
+
+def test_supprimer_refuse_un_article_dont_la_date_est_passee(depot):
+    a = depot.cree(contenu())
+    a = depot.ecrit(replace(a, publie_le=T0 + timedelta(hours=1)), a.version)
+    with pytest.raises(ArticleInvalide):
+        depot.supprime(a.identifiant, a.version, T0 + timedelta(hours=2))  # la date a passé entre-temps
+    assert depot.lis(a.identifiant) == a
+    retire = depot.ecrit(replace(a, retire=True), a.version)
+    with pytest.raises(ArticleInvalide):
+        depot.supprime(retire.identifiant, retire.version, T0 + timedelta(hours=2))
+    depot.supprime(retire.identifiant, retire.version, T0)  # encore programmé à cet instant
+    assert depot.lis(a.identifiant) is None

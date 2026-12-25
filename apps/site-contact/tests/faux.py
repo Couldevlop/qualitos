@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 from app.admin.domaine import EntreeJournal, Role
 from app.articles.domaine import (
-    PAR_PAGE, AdresseDejaPrise, Article, ArticleIntrouvable, ConflitDeVersion, Contenu, Fichier,
+    PAR_PAGE, REFUS_SUPPRESSION, AdresseDejaPrise, Article, ArticleIntrouvable, ArticleInvalide, ConflitDeVersion, Contenu, Fichier,
     PlaceEpuisee, nom_du_fichier,
 )
 from app.articles.fichiers import MORCEAU, TOTAL_MAX
@@ -203,9 +203,11 @@ class DepotArticlesMemoire:
         self.articles[article.identifiant] = replace(article, version=version + 1)
         return self._avec_fichiers(self.articles[article.identifiant])
 
-    def supprime(self, identifiant: str, version: int) -> None:
+    def supprime(self, identifiant: str, version: int, maintenant: datetime) -> None:
         self._verifie()
-        self._existant(identifiant, version)
+        a = self._existant(identifiant, version)
+        if a.publie_le is not None and a.publie_le <= maintenant:
+            raise ArticleInvalide(REFUS_SUPPRESSION)
         del self.articles[identifiant]
         for cle in [k for k in self.fichiers if k[0] == identifiant]:
             del self.fichiers[cle]

@@ -18,6 +18,7 @@ from .domaine import (
     Contenu,
     DepotArticles,
     Etat,
+    REFUS_SUPPRESSION,
     Fichier,
 )
 from .fichiers import type_du_fichier
@@ -81,9 +82,11 @@ class ServiceArticles:
 
     def supprime(self, identifiant: str, version: int) -> None:
         article = self._article(identifiant, version)
-        if not article.supprimable(self._horloge()):
-            raise ArticleInvalide("Un article déjà sorti ne se supprime pas : on le retire du site.")
-        self._depot.supprime(identifiant, version)
+        maintenant = self._horloge()
+        if not article.supprimable(maintenant):
+            raise ArticleInvalide(REFUS_SUPPRESSION)
+        # Le dépôt refuse à son tour si la date passe entre ce contrôle et l'effacement.
+        self._depot.supprime(identifiant, version, maintenant)
 
     # --- fichiers --------------------------------------------------------------
 

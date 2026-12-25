@@ -20,7 +20,9 @@ from .domaine import (
     PAR_PAGE,
     AdresseDejaPrise,
     Article,
+    REFUS_SUPPRESSION,
     ArticleIntrouvable,
+    ArticleInvalide,
     ConflitDeVersion,
     Contenu,
     Fichier,
@@ -132,11 +134,23 @@ class DepotArticlesPostgres:
                 raise self._echec_d_ecriture(cnx, cle)
             return self._relis(cnx, cle)
 
-    def supprime(self, identifiant: str, version: int) -> None:
+    def supprime(self, identifiant: str, version: int, maintenant: datetime) -> None:
         cle = _cle(identifiant)
         with self._base.connexion() as cnx:
-            if cnx.execute("DELETE FROM articles WHERE id = %s AND version = %s", (cle, version)).rowcount != 1:
-                raise self._echec_d_ecriture(cnx, cle)
+            # La date est testée dans le DELETE lui-même : un article dont la date vient
+            # de passer n'est plus effaçable, même si l'appelant l'a vu programmé.
+            effaces = cnx.execute(
+                "DELETE FROM articles WHERE id = %s AND version = %s "
+                "AND (publie_le IS NULL OR publie_le > %s)", (cle, version, maintenant)
+            ).rowcount
+            if effaces == 1:
+                return
+            ligne = cnx.execute("SELECT publie_le FROM articles WHERE id = %s", (cle,)).fetchone()
+            if ligne is None:
+                raise ArticleIntrouvable(identifiant)
+            if ligne[0] is not None and ligne[0] <= maintenant:
+                raise ArticleInvalide(REFUS_SUPPRESSION)
+            raise ConflitDeVersion(identifiant)
 
     # --- fichiers --------------------------------------------------------------
 
