@@ -12,7 +12,9 @@ dans son nom pour qu'il s'exécute chez l'administrateur.
 
 from __future__ import annotations
 
+import functools
 import html
+import inspect
 import logging
 import urllib.parse
 from datetime import datetime
@@ -27,7 +29,7 @@ from ..devis.application import ServiceDevis, filtre_depuis
 from ..devis.domaine import ALERTES, OFFRES, STATUTS, Filtre, IssueAlerte, TransitionInvalide
 from ..erreurs import DepotIndisponible
 from .application import Issue, ServiceConnexion, Sessions
-from .domaine import Session
+from .domaine import Role, Session
 
 journal = logging.getLogger("site-contact.admin")
 
@@ -71,11 +73,15 @@ def _page(titre: str, contenu: str, session: Session | None = None, stats: str =
           code: int = 200) -> Response:
     navigation = ""
     if session is not None:
-        lien_stats = (f'<a href="{e(stats)}" rel="noopener noreferrer" target="_blank">'
-                      "Audience du site (Umami)</a>") if stats else ""
+        if session.role is Role.REDACTION:
+            liens = f'<a href="{PREFIXE}/articles">Articles</a>'
+        else:
+            lien_stats = (f'<a href="{e(stats)}" rel="noopener noreferrer" target="_blank">'
+                          "Audience du site (Umami)</a>") if stats else ""
+            liens = (f'<a href="{PREFIXE}/">Demandes de devis</a>'
+                     f'<a href="{PREFIXE}/journal">Journal</a>{lien_stats}')
         navigation = (
-            f'<nav aria-label="Administration"><a href="{PREFIXE}/">Demandes de devis</a>'
-            f'<a href="{PREFIXE}/journal">Journal</a>{lien_stats}'
+            f'<nav aria-label="Administration">{liens}'
             f'<form method="post" action="{PREFIXE}/deconnexion">'
             f'<input type="hidden" name="csrf" value="{e(session.csrf)}">'
             '<button type="submit">Se déconnecter</button></form></nav>'
@@ -131,6 +137,10 @@ async def _formulaire(requete: Request) -> dict[str, str] | None:
     return {cle: valeurs[0] for cle, valeurs in champs.items()}
 
 
+def _accueil(role: Role | None) -> str:
+    return f"{PREFIXE}/articles" if role is Role.REDACTION else f"{PREFIXE}/"
+
+
 def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: ServiceDevis,
                  adresse: Callable[[Request], str], stats: str) -> APIRouter:
     routes = APIRouter()
@@ -143,6 +153,37 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
             return _entoure(RedirectResponse(f"{PREFIXE}/connexion", status_code=status.HTTP_303_SEE_OTHER))
         return _page("Session expirée", '<p>Votre session a expiré. '
                      f'<a href="{PREFIXE}/connexion">Se reconnecter</a>.</p>', code=401)
+
+    def reserve_aux_devis(gestionnaire):
+        """Réserve une route au rôle qui voit les devis, AVANT tout le reste.
+
+        Un seul endroit décide : le gestionnaire n'est pas appelé, donc ni la
+        base ni le jeton CSRF ne sont touchés pour un compte qui n'a pas ce
+        droit, et sa réponse ne dit rien d'une demande qui existerait ou non.
+        Sans session, le refus reste celui d'avant (303 en lecture, 401 en écriture).
+        """
+        def barrage(requete: Request) -> Response | None:
+            session = session_de(requete)
+            if session is None:
+                return refus_non_connecte(requete)
+            if session.role is None or not session.role.voit_les_devis:
+                return _page("Accès refusé", "<p>Ce compte n’a pas accès à cette page.</p>",
+                             session, stats, code=status.HTTP_403_FORBIDDEN)
+            # Transmise au gestionnaire : une seule lecture de la session, donc
+            # pas de fenêtre où elle expirerait entre le contrôle et l'usage.
+            requete.state.session = session
+            return None
+
+        if inspect.iscoroutinefunction(gestionnaire):
+            @functools.wraps(gestionnaire)
+            async def garde_async(*args, **kwargs):
+                return barrage(kwargs["requete"]) or await gestionnaire(*args, **kwargs)
+            return garde_async
+
+        @functools.wraps(gestionnaire)
+        def garde(*args, **kwargs):
+            return barrage(kwargs["requete"]) or gestionnaire(*args, **kwargs)
+        return garde
 
     def refus_csrf() -> Response:
         return _page("Requête refusée", "<p>La page a expiré. Rechargez-la et recommencez.</p>", code=403)
@@ -174,8 +215,9 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
 
     @routes.get(f"{PREFIXE}/connexion")
     def connexion_affichee(requete: Request) -> Response:
-        if session_de(requete):
-            return _entoure(RedirectResponse(f"{PREFIXE}/", status_code=status.HTTP_303_SEE_OTHER))
+        deja = session_de(requete)
+        if deja:
+            return _entoure(RedirectResponse(_accueil(deja.role), status_code=status.HTTP_303_SEE_OTHER))
         return page_connexion(sessions.anonyme())
 
     @routes.post(f"{PREFIXE}/connexion")
@@ -195,7 +237,7 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
         if issue is Issue.REFUSEE:
             return page_connexion(sessions.anonyme(), "Identifiant, mot de passe ou code incorrect.", 401)
         session = sessions.ouvre(anonyme.identifiant, role)
-        reponse = _entoure(RedirectResponse(f"{PREFIXE}/", status_code=status.HTTP_303_SEE_OTHER))
+        reponse = _entoure(RedirectResponse(_accueil(role), status_code=status.HTTP_303_SEE_OTHER))
         _pose_cookie(reponse, session)
         return reponse
 
@@ -229,10 +271,9 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
         return filtre_depuis(q.get("statut", ""), q.get("offre", ""), q.get("du", ""), q.get("au", ""))
 
     @routes.get(f"{PREFIXE}/")
+    @reserve_aux_devis
     def liste(requete: Request) -> Response:
-        session = session_de(requete)
-        if session is None:
-            return refus_non_connecte(requete)
+        session: Session = requete.state.session
         filtre = lire_filtre(requete)
         try:
             dossiers = devis.liste(filtre)
@@ -266,11 +307,17 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
         )
         return _page("Demandes de devis", contenu, session, stats)
 
-    @routes.get(f"{PREFIXE}/demandes/{{identifiant}}")
-    def detail(identifiant: str, requete: Request) -> Response:
+    @routes.get(f"{PREFIXE}/articles")
+    def articles(requete: Request) -> Response:
         session = session_de(requete)
         if session is None:
             return refus_non_connecte(requete)
+        return _page("Articles", "", session, stats)
+
+    @routes.get(f"{PREFIXE}/demandes/{{identifiant}}")
+    @reserve_aux_devis
+    def detail(identifiant: str, requete: Request) -> Response:
+        session: Session = requete.state.session
         try:
             dossier = devis.lis(identifiant)
         except DepotIndisponible:
@@ -299,10 +346,9 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
         return _page(dossier.demande.organisation, contenu, session, stats)
 
     @routes.post(f"{PREFIXE}/demandes/{{identifiant}}")
+    @reserve_aux_devis
     async def suivi(identifiant: str, requete: Request) -> Response:
-        session = session_de(requete)
-        if session is None:
-            return refus_non_connecte(requete)
+        session: Session = requete.state.session
         champs = await _formulaire(requete)
         if champs is None or not session.jeton_valide(champs.get("csrf", "")):
             return refus_csrf()
@@ -323,10 +369,9 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
                                          status_code=status.HTTP_303_SEE_OTHER))
 
     @routes.get(f"{PREFIXE}/export.csv")
+    @reserve_aux_devis
     def export(requete: Request) -> Response:
-        session = session_de(requete)
-        if session is None:
-            return refus_non_connecte(requete)
+        session: Session = requete.state.session
         try:
             texte, nombre = devis.export_csv(lire_filtre(requete))
             connexion.trace("export CSV", f"{nombre} demande(s)", adresse(requete),
@@ -338,23 +383,22 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
         return _entoure(reponse)
 
     @routes.get(f"{PREFIXE}/journal")
+    @reserve_aux_devis
     def journal_admin(requete: Request) -> Response:
-        session = session_de(requete)
-        if session is None:
-            return refus_non_connecte(requete)
+        session: Session = requete.state.session
         try:
             entrees = connexion.journal()
         except DepotIndisponible:
             return indisponible()
         lignes = "".join(
             f"<tr><td>{e(_date(x.instant))}</td><td>{e(x.evenement)}</td><td>{e(x.resultat)}</td>"
-            f"<td>{e(x.adresse)}</td><td>{e(x.objet)}</td></tr>" for x in entrees
-        ) or '<tr><td colspan="5">Journal vide.</td></tr>'
+            f"<td>{e(x.adresse)}</td><td>{e(x.objet)}</td><td>{e(x.compte)}</td></tr>" for x in entrees
+        ) or '<tr><td colspan="6">Journal vide.</td></tr>'
         contenu = (
             "<p>Les 200 derniers événements : connexions réussies et refusées, modifications, exports. "
             "L’adresse est tronquée au réseau.</p>"
             '<table><thead><tr><th scope="col">Quand</th><th scope="col">Événement</th>'
-            '<th scope="col">Résultat</th><th scope="col">Réseau</th><th scope="col">Objet</th></tr></thead>'
+            '<th scope="col">Résultat</th><th scope="col">Réseau</th><th scope="col">Objet</th><th scope="col">Compte</th></tr></thead>'
             f"<tbody>{lignes}</tbody></table>"
         )
         return _page("Journal de l’administration", contenu, session, stats)

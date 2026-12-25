@@ -397,6 +397,21 @@ La page est à `https://qualitos.fr/api/contact/admin/connexion`. Elle n'est li�
 depuis aucune page du site. Pour changer de mot de passe ou de téléphone, relancer
 le script : il remplace le secret.
 
+Un **second compte**, de rédaction, existe en option. Il n'accède pas aux demandes
+de devis, ni à l'export, ni au journal (« Accès refusé ») ; après connexion il arrive
+sur la page « Articles ». Son titulaire le crée lui-même, avec son propre mot de passe
+et son propre téléphone, de la même manière :
+
+```bash
+python apps/site-contact/outils/compte_admin.py --identifiant <identifiant du rédacteur> --role redaction --creer
+kubectl -n qualitos-site rollout restart deployment/site-contact
+```
+
+Le script crée le secret `site-redaction` (`SITE_REDACTION_IDENTIFIANT`, `_HACHE`,
+`_TOTP`). Son identifiant doit différer de celui du compte d'administration ; sinon,
+ou si le secret est incomplet, ce compte reste fermé, le service l'indique au
+démarrage et le compte d'administration fonctionne normalement.
+
 ### 9.4 Durée de conservation des demandes de devis
 
 **À fixer par le responsable du traitement** : `DEVIS_CONSERVATION_JOURS` dans
