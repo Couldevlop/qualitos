@@ -134,6 +134,131 @@ spec:
   selector: { app: site-postgres }
   ports: [{ name: postgres, port: 5432, targetPort: postgres }]
 ---
+# Sauvegarde nocturne de la base du site. Même méthode que
+# infra/k8s/deps/60-backup.yaml (vidage logique -Fc, refus d'un fichier vide),
+# réduite à ce que porte cette instance : la seule base `site_contact`.
+#
+# Les rôles ne sont PAS vidés : init.sh recrée `site_contact` et `umami` sur un
+# volume vide. La base `umami` n'est pas couverte (mesure d'audience, perdue
+# sans conséquence pour les demandes de devis).
+#
+# SEPT NUITS et non quatorze : la base portera les fichiers d'articles, et
+# quatorze vidages approcheraient 3 Go sur un disque de nœud déjà presque plein.
+#
+# LIMITE RECONNUE, comme pour la plateforme : ces vidages vivent sur le disque
+# du nœud. Ils couvrent l'erreur humaine et la corruption logique, pas la perte
+# de la machine.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: site-postgres-backups
+  namespace: qualitos-site
+  labels: { app: site-postgres-backup }
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: site-postgres-backup
+  namespace: qualitos-site
+  labels: { app: site-postgres-backup }
+spec:
+  # 02h30 UTC : après la sauvegarde de la plateforme (02h00), pour ne pas
+  # charger le disque du nœud deux fois au même instant.
+  schedule: "30 2 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  # Un nœud arrêté une nuit ne lance pas la sauvegarde en pleine journée.
+  startingDeadlineSeconds: 3600
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels: { app: site-postgres-backup }
+        spec:
+          restartPolicy: OnFailure
+          # UID 70 : celui du serveur, propriétaire du volume de vidages grâce à
+          # fsGroup.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 70
+            runAsGroup: 70
+            fsGroup: 70
+            seccompProfile: { type: RuntimeDefault }
+          containers:
+            - name: dump
+              # MÊME image, même empreinte que le serveur : un pg_dump plus
+              # ancien que le serveur refuse de s'exécuter.
+              image: postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
+              imagePullPolicy: IfNotPresent
+              env:
+                - { name: PGHOST, value: site-postgres }
+                - { name: PGUSER, value: site_contact }
+                # Seul le mot de passe du compte `site_contact` est donné au
+                # pod, pas tout le secret (celui d'Umami y figure aussi).
+                - name: PGPASSWORD
+                  valueFrom: { secretKeyRef: { name: site-postgres, key: SITE_CONTACT_PG_MOT_DE_PASSE } }
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu
+
+                  # Le réseau d'un pod n'est pas joignable à l'instant où son
+                  # conteneur démarre : sans cette attente, la sauvegarde ne
+                  # tiendrait que par sa reprise.
+                  essai=0
+                  until pg_isready -h "$PGHOST" -U "$PGUSER" -d site_contact -q; do
+                    essai=$((essai + 1))
+                    if [ "$essai" -ge 30 ]; then
+                      echo "ECHEC : PostgreSQL injoignable apres 60 secondes"
+                      exit 1
+                    fi
+                    sleep 2
+                  done
+
+                  JOUR="$(date -u +%Y-%m-%d)"
+                  DEST="/backups/$JOUR"
+                  mkdir -p "$DEST"
+
+                  # Écriture dans un fichier partiel, renommé seulement une fois
+                  # le contrôle passé : un vidage interrompu ne prend jamais le
+                  # nom d'une sauvegarde valable.
+                  pg_dump -d site_contact -Fc -f "$DEST/site_contact.dump.partiel"
+                  # Un fichier vide est un ÉCHEC : pg_dump écrit toujours un
+                  # en-tête, une panne d'authentification n'en laisserait pas.
+                  taille=$(wc -c < "$DEST/site_contact.dump.partiel")
+                  if [ "$taille" -le 1024 ]; then
+                    echo "ECHEC : sauvegarde vide pour site_contact ($taille octets)"
+                    exit 1
+                  fi
+                  mv "$DEST/site_contact.dump.partiel" "$DEST/site_contact.dump"
+                  echo "site_contact : $taille octets"
+
+                  # Sept nuits conservées : voir l'en-tête de ce document.
+                  find /backups -mindepth 1 -maxdepth 1 -type d -mtime +6 -exec rm -rf {} \;
+                  echo "sauvegarde $JOUR terminee"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: ["ALL"] }
+              volumeMounts:
+                - { name: backups, mountPath: /backups }
+                - { name: tmp, mountPath: /tmp }
+              resources:
+                requests: { cpu: 20m, memory: 64Mi }
+                limits: { cpu: 500m, memory: 256Mi }
+          volumes:
+            - name: backups
+              persistentVolumeClaim: { claimName: site-postgres-backups }
+            - { name: tmp, emptyDir: {} }
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:

@@ -445,3 +445,85 @@ curl -sI https://qualitos.fr/script.js | head -1
 | Une demande marquée **« En échec »** dans la colonne « Courriel d'alerte » | le relais SMTP a refusé l'alerte : la demande est en base mais l'équipe n'a reçu aucun courriel. La raison affichée est le nom de l'erreur et, s'il y en a un, le code SMTP (`SMTPAuthenticationError (535)` : identifiants du secret SMTP). Traiter la demande depuis sa fiche |
 | « Courriel d'alerte : Inconnue » | demande reçue avant que l'issue de l'envoi ne soit enregistrée, ou base tombée entre l'enregistrement et la note de l'issue (le journal du pod le dit) : vérifier la boîte `contact@qualitos.fr` |
 
+
+---
+
+## 10. Sauvegarde de la base du site
+
+Un CronJob `site-postgres-backup` vide chaque nuit à 02h30 UTC la base
+`site_contact` (demandes de devis, administration) dans le volume
+`site-postgres-backups`, au format `pg_dump -Fc`. **Sept nuits** sont gardées :
+les fichiers d'articles pourraient porter quatorze vidages à près de 3 Go.
+
+Ce qui n'est PAS couvert :
+
+- la base `umami` (mesure d'audience) ;
+- les rôles : `init.sh` recrée `site_contact` et `umami` sur un volume vide ;
+- la perte du nœud : les vidages vivent sur son disque, comme ceux de la
+  plateforme.
+
+### 10.1 Vérifier
+
+```bash
+kubectl -n qualitos-site get cronjob site-postgres-backup
+kubectl -n qualitos-site get jobs -l app=site-postgres-backup
+# Lancer un vidage tout de suite, sans attendre la nuit.
+kubectl -n qualitos-site create job --from=cronjob/site-postgres-backup sauvegarde-manuelle
+kubectl -n qualitos-site logs job/sauvegarde-manuelle
+# Attendu : « site_contact : <taille> octets » puis « sauvegarde <date> terminee ».
+kubectl -n qualitos-site delete job sauvegarde-manuelle
+```
+
+Un fichier `site_contact.dump.partiel` resté dans un dossier du jour est un
+vidage interrompu : il ne doit jamais être restauré.
+
+### 10.2 Restaurer
+
+Un pod jetable monte le volume de vidages en lecture seule et rejoue le fichier
+avec le compte `site_contact`, dont le mot de passe vient du secret.
+`--clean --if-exists` remplace les objets existants : arrêter d'abord le service
+qui écrit si l'on restaure sur une base vivante.
+
+```bash
+JOUR=2026-12-25   # le dossier du vidage choisi
+kubectl -n qualitos-site scale deployment/site-contact --replicas=0
+kubectl -n qualitos-site run restauration-site --restart=Never --rm -i \
+  --image=postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67 \
+  --overrides='{"spec":{"securityContext":{"runAsUser":70,"runAsGroup":70,"runAsNonRoot":true},
+    "volumes":[{"name":"b","persistentVolumeClaim":{"claimName":"site-postgres-backups","readOnly":true}}],
+    "containers":[{"name":"restauration-site","image":"postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67",
+      "command":["pg_restore","-h","site-postgres","-U","site_contact","-d","site_contact","--clean","--if-exists","--no-owner","/backups/'$JOUR'/site_contact.dump"],
+      "env":[{"name":"PGPASSWORD","valueFrom":{"secretKeyRef":{"name":"site-postgres","key":"SITE_CONTACT_PG_MOT_DE_PASSE"}}}],
+      "volumeMounts":[{"name":"b","mountPath":"/backups","readOnly":true}]}]}}'
+kubectl -n qualitos-site scale deployment/site-contact --replicas=1
+```
+
+### 10.3 Répétition locale (sans cluster)
+
+Le script du CronJob se rejoue avec deux PostgreSQL 17 jetables ; c'est ce qui a
+éprouvé la sauvegarde avant sa mise en ligne :
+
+```bash
+IMG=postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
+docker network create essai-sauv
+docker run -d --name essai-sauv-a --network essai-sauv --network-alias site-postgres -e POSTGRES_PASSWORD=admin-jetable $IMG
+docker run -d --name essai-sauv-b --network essai-sauv -e POSTGRES_PASSWORD=admin-jetable $IMG
+# Compte, base et une demande fictive dans la source.
+docker exec essai-sauv-a psql -U postgres -c "CREATE ROLE site_contact LOGIN PASSWORD 'mdp-jetable'" -c "CREATE DATABASE site_contact OWNER site_contact"
+docker exec -e PGPASSWORD=mdp-jetable essai-sauv-a psql -h localhost -U site_contact -d site_contact \
+  -c "CREATE TABLE devis(id serial primary key, societe text)" -c "INSERT INTO devis(societe) VALUES ('Société Fictive')"
+# Le script du CronJob, extrait du manifeste, dans les conditions du pod.
+docker volume create essai-sauv-vol
+docker run --rm --user 0 -v essai-sauv-vol:/backups --entrypoint chown $IMG 70:70 /backups
+python infra/onprem/compose/extract-script.py infra/k8s/site/audience-et-donnees.yaml '^kind: CronJob' '^\s+- \|' > site-backup.sh
+docker run --rm --network essai-sauv --user 70:70 --read-only --tmpfs /tmp --cap-drop ALL \
+  -e PGHOST=site-postgres -e PGUSER=site_contact -e PGPASSWORD=mdp-jetable \
+  -v essai-sauv-vol:/backups --entrypoint /bin/sh $IMG -c "$(cat site-backup.sh)"
+# Restauration dans la seconde base, puis relecture de la ligne.
+docker exec essai-sauv-b psql -U postgres -c "CREATE ROLE site_contact LOGIN PASSWORD 'autre'" -c "CREATE DATABASE site_contact OWNER site_contact"
+docker run --rm --network essai-sauv --user 70:70 -e PGPASSWORD=admin-jetable -v essai-sauv-vol:/backups:ro $IMG \
+  pg_restore -h essai-sauv-b -U postgres -d site_contact --no-owner --role=site_contact /backups/$(date -u +%Y-%m-%d)/site_contact.dump
+docker exec essai-sauv-b psql -U postgres -d site_contact -c "SELECT * FROM devis"
+# Nettoyage.
+docker rm -f essai-sauv-a essai-sauv-b; docker volume rm essai-sauv-vol; docker network rm essai-sauv
+```
