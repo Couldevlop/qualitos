@@ -172,8 +172,8 @@ class Article:
         return replace(self, contenu=contenu)
 
     def publie(self, quand: datetime, maintenant: datetime) -> Article:
-        if self.etat(maintenant) is not Etat.BROUILLON:
-            raise ArticleInvalide("Seul un brouillon peut être publié ou programmé.")
+        if self.etat(maintenant) not in (Etat.BROUILLON, Etat.PROGRAMME):
+            raise ArticleInvalide("Seul un brouillon ou un article programmé peut être publié ou reprogrammé.")
         date: dict[str, str] = {}
         if quand < maintenant:
             date["publie_le"] = "La date de publication ne peut pas être dans le passé."
@@ -225,8 +225,13 @@ def instant_paris(saisie: str) -> datetime:
         local = datetime.strptime(saisie, "%Y-%m-%dT%H:%M")
     except ValueError:
         raise invalide from None
-    instant = local.replace(tzinfo=PARIS).astimezone(timezone.utc)
-    if instant.astimezone(PARIS).replace(tzinfo=None) != local:
+    try:
+        instant = local.replace(tzinfo=PARIS).astimezone(timezone.utc)
+        retour = instant.astimezone(PARIS).replace(tzinfo=None)
+    except OverflowError:
+        # Une année aux confins du calendrier ne tient plus en UTC.
+        raise invalide from None
+    if retour != local:
         raise ArticleInvalide({"publie_le": "Cette heure n'existe pas à Paris (changement d'heure)."})
     return instant
 

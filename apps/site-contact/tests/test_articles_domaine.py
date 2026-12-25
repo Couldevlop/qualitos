@@ -130,9 +130,19 @@ def test_publier_maintenant_et_date_passee():
     assert "publie_le" in refuse(lambda: brouillon().publie(T0 - timedelta(seconds=1), T0)).erreurs
 
 
-def test_publier_seulement_depuis_un_brouillon():
-    for article in (programme(), programme(T0 - timedelta(days=1)), replace(programme(), retire=True)):
+def test_publier_refuse_un_article_deja_sorti_ou_retire():
+    for article in (programme(T0 - timedelta(days=1)), replace(programme(), retire=True)):
         assert "etat" in refuse(lambda: article.publie(T0 + timedelta(days=2), T0)).erreurs
+
+
+def test_un_article_programme_change_de_date_ou_sort_tout_de_suite():
+    futur = programme(T0 + timedelta(days=1))
+    plus_tard = futur.publie(T0 + timedelta(days=3), T0)
+    assert plus_tard.publie_le == T0 + timedelta(days=3) and plus_tard.etat(T0) is Etat.PROGRAMME
+    assert futur.publie(T0, T0).etat(T0) is Etat.PUBLIE
+    assert "publie_le" in refuse(lambda: futur.publie(T0 - timedelta(seconds=1), T0)).erreurs
+    incomplet = replace(futur, contenu=contenu(resume=""))
+    assert "resume" in refuse(lambda: incomplet.publie(T0, T0)).erreurs
 
 
 def test_un_article_programme_ou_publie_reste_complet():
@@ -237,3 +247,7 @@ def test_affichage_et_saisie_paris():
     ete = datetime(2027, 7, 13, 6, 30, tzinfo=UTC)
     assert saisie_paris(ete) == "2027-07-13T08:30"
     assert instant_paris(saisie_paris(ete)) == ete
+
+
+def test_instant_paris_refuse_une_date_hors_des_bornes_representables():
+    assert "publie_le" in refuse(lambda: instant_paris("0001-01-01T00:00")).erreurs
