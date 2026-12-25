@@ -80,6 +80,13 @@ class ServiceConnexion:
                  horloge: Callable[[], datetime],
                  politique: PolitiqueVerrou = PolitiqueVerrou()) -> None:
         self._comptes = tuple(comptes)
+        # Sans compte, « le premier compte » du chemin d'un identifiant inconnu
+        # n'existe pas ; avec deux comptes au même identifiant, le second serait
+        # inatteignable. Les deux se détectent au montage, jamais à la connexion.
+        if not self._comptes:
+            raise ValueError("au moins un compte est nécessaire")
+        if len({c.identifiant for c in self._comptes}) != len(self._comptes):
+            raise ValueError("deux comptes ne peuvent pas porter le même identifiant")
         self._depot = depot
         self._horloge = horloge
         self._politique = politique

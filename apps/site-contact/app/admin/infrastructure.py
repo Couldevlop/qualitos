@@ -14,6 +14,7 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 
 from ..base import Base
+from ..erreurs import DepotIndisponible
 from .domaine import EntreeJournal, Role
 
 # 160 bits : la longueur de secret que recommande la RFC 4226 (§4, R6).
@@ -58,20 +59,33 @@ class VerificateurArgon2:
     seule est le choix sûr. Le verrou fait la queue au lieu de la mémoire, et
     il est commun à tous les comptes : un verrou par instance en autoriserait
     une par compte.
+
+    La file elle-même est bornée : chaque fil en attente tient un fil du service
+    et la requête qu'il porte. Au-delà de `ATTENTE_MAX` vérifications en cours
+    ou en attente, toutes instances confondues, la suivante est refusée tout de
+    suite par `DepotIndisponible` (la page de connexion répond déjà 503) plutôt
+    que de grossir la file sans fin sous un afflux de tentatives.
     """
 
+    ATTENTE_MAX = 4
     _verrou = threading.Lock()
+    _admission = threading.BoundedSemaphore(ATTENTE_MAX)
 
     def __init__(self, hache: str) -> None:
         self._hache = hache
         self._hacheur = PasswordHasher()
 
     def verifie(self, mot_de_passe: str) -> bool:
-        with self._verrou:
-            try:
-                return self._hacheur.verify(self._hache, mot_de_passe)
-            except (VerifyMismatchError, VerificationError, InvalidHashError):
-                return False
+        if not self._admission.acquire(blocking=False):
+            raise DepotIndisponible("trop de vérifications de mot de passe en attente")
+        try:
+            with self._verrou:
+                try:
+                    return self._hacheur.verify(self._hache, mot_de_passe)
+                except (VerifyMismatchError, VerificationError, InvalidHashError):
+                    return False
+        finally:
+            self._admission.release()
 
 
 class OtpPyotp:

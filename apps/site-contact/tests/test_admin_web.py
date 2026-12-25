@@ -186,7 +186,7 @@ def test_la_deconnexion_invalide_la_session_cote_serveur(banc):
     # Le cookie rejoué après déconnexion n'ouvre plus rien.
     banc.client.cookies.set(COOKIE, cookie)
     assert banc.client.get(f"{PREFIXE}/").status_code == 303
-    assert banc.securite.entrees[-1].evenement == "déconnexion"
+    assert (banc.securite.entrees[-1].evenement, banc.securite.entrees[-1].compte) == ("déconnexion", "admin")
 
 
 def test_la_deconnexion_tient_meme_si_le_journal_tombe(banc):
@@ -257,6 +257,7 @@ def test_le_suivi_modifie_et_se_journalise(banc):
     assert (dossier.statut, dossier.note) == ("proforma", "envoyée\nle 15")
     derniere = banc.securite.entrees[-1]
     assert (derniere.evenement, derniere.resultat, derniere.objet) == ("suivi de demande", "proforma", identifiant)
+    assert derniere.compte == "admin"
 
 
 def test_un_statut_inconnu_ou_une_demande_absente_sont_refuses(banc):
@@ -278,6 +279,7 @@ def test_l_export_csv_est_un_fichier_neutralise_et_journalise(banc):
     assert r.headers["cache-control"] == "no-store"
     assert ";'=1+1;" in r.text
     assert banc.securite.entrees[-1].resultat == "1 demande(s)"
+    assert banc.securite.entrees[-1].compte == "admin"
 
 
 def test_le_journal_s_affiche(banc):
@@ -306,6 +308,17 @@ def test_une_base_en_panne_donne_une_page_503(banc):
 def test_une_base_en_panne_a_la_connexion_donne_une_page_503(banc):
     banc.securite.panne = True
     assert banc.tente().status_code == 503
+
+
+def test_une_file_d_argon2_pleine_donne_la_page_503_de_la_connexion(banc):
+    from app.admin.infrastructure import VerificateurArgon2
+    prises = [VerificateurArgon2._admission.acquire(blocking=False) for _ in range(4)]
+    try:
+        assert banc.tente().status_code == 503
+    finally:
+        for _ in range(sum(prises)):
+            VerificateurArgon2._admission.release()
+    assert banc.tente().status_code == 303
 
 
 def test_une_base_en_panne_au_suivi_donne_une_page_503(banc):

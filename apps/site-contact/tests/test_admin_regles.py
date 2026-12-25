@@ -15,6 +15,7 @@ from app.admin.infrastructure import (
     VerificateurArgon2,
     secret_otp_valide,
 )
+from app.erreurs import DepotIndisponible
 from tests.faux import DepotSecuriteMemoire, HorlogeUtc
 
 SECRET = pyotp.random_base32(32)
@@ -265,6 +266,18 @@ def test_deux_verificateurs_argon2_partagent_le_meme_verrou():
     assert VerificateurArgon2(HACHE)._verrou is VerificateurArgon2(HACHE2)._verrou
 
 
+def test_une_liste_de_comptes_vide_est_refusee(horloge, depot):
+    with pytest.raises(ValueError):
+        ServiceConnexion([], depot, horloge)
+
+
+def test_deux_comptes_de_meme_identifiant_sont_refuses(horloge, depot):
+    with pytest.raises(ValueError):
+        ServiceConnexion([Compte(Role.ADMIN, "meme", VerificateurArgon2(HACHE), OtpPyotp(SECRET)),
+                          Compte(Role.REDACTION, "meme", VerificateurArgon2(HACHE2), OtpPyotp(SECRET2))],
+                         depot, horloge)
+
+
 def test_une_session_porte_le_role_du_compte(horloge):
     s = sessions(horloge)
     assert s.ouvre(None, Role.REDACTION).role is Role.REDACTION
@@ -341,6 +354,46 @@ def test_argon2_accepte_le_bon_mot_de_passe_et_rien_d_autre():
     assert v.verifie("phrase de passe longue")
     assert not v.verifie("phrase de passe longuE")
     assert not VerificateurArgon2("pas une empreinte").verifie("x")
+
+
+def _places_libres():
+    """Combien de vérifications le plafond admettrait encore : on prend les places, on les rend."""
+    prises = 0
+    while VerificateurArgon2._admission.acquire(blocking=False):
+        prises += 1
+    for _ in range(prises):
+        VerificateurArgon2._admission.release()
+    return prises
+
+
+def test_au_dela_de_quatre_verifications_en_attente_le_depot_est_dit_indisponible():
+    assert _places_libres() == 4
+    prises = [VerificateurArgon2._admission.acquire(blocking=False) for _ in range(4)]
+    try:
+        assert all(prises)
+        with pytest.raises(DepotIndisponible):
+            VerificateurArgon2(HACHE).verifie("phrase de passe longue")
+    finally:
+        for _ in range(4):
+            VerificateurArgon2._admission.release()
+    assert _places_libres() == 4
+
+
+def test_la_place_est_rendue_apres_un_succes_un_refus_et_une_exception(monkeypatch):
+    v = VerificateurArgon2(HACHE)
+    assert v.verifie("phrase de passe longue")
+    assert _places_libres() == 4
+    assert not v.verifie("mauvais")
+    assert _places_libres() == 4
+
+    class Hacheur:
+        def verify(self, *_):
+            raise RuntimeError("panne imprévue")
+
+    monkeypatch.setattr(v, "_hacheur", Hacheur())
+    with pytest.raises(RuntimeError):
+        v.verifie("x")
+    assert _places_libres() == 4
 
 
 def test_le_totp_suit_la_rfc_6238():

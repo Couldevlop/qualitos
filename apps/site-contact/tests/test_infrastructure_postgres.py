@@ -192,6 +192,18 @@ def test_le_journal_rend_les_derniers_evenements_d_abord(base):
     assert len(depot.journal(1)) == 1
 
 
+def test_un_premier_acces_qui_echoue_laisse_le_schema_en_place(base):
+    # Le schéma est validé avant que l'indicateur ne tombe : si l'opération
+    # qui l'a posé échoue ensuite, la transaction annulée ne doit pas emporter
+    # les tables avec elle, sous peine de ne plus jamais les recréer.
+    with pytest.raises(RuntimeError):
+        with base.connexion():
+            raise RuntimeError("l'opération échoue après la pose du schéma")
+    with base.connexion() as cnx:
+        assert cnx.execute("SELECT count(*) FROM demandes_devis").fetchone()[0] == 0
+        assert cnx.execute("SELECT count(*) FROM admin_otp_comptes").fetchone()[0] == 2
+
+
 def test_une_base_injoignable_devient_depot_indisponible():
     base = Base(ReglagesBase(hote="127.0.0.1", base="x", utilisateur="x", mot_de_passe="x", port=1))
     with pytest.raises(DepotIndisponible):
