@@ -19,6 +19,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
+from typing import Callable, Iterator, Protocol
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
@@ -245,3 +246,62 @@ def affiche_paris(instant: datetime) -> str:
     """L'instant à l'heure de Paris, pour l'affichage : « 12 janvier 2027 à 08:30 »."""
     local = instant.astimezone(PARIS)
     return f"{local.day} {_MOIS[local.month - 1]} {local.year} à {local:%H:%M}"
+
+
+# --- ce que le dépôt promet ------------------------------------------------------
+
+PAR_PAGE = 12
+
+_EXTENSIONS = {"application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg"}
+
+
+class ConflitDeVersion(RuntimeError):
+    """L'article a changé depuis que l'appelant l'a lu."""
+
+
+class ArticleIntrouvable(LookupError):
+    """Aucun article ne porte cet identifiant."""
+
+
+class AdresseDejaPrise(ValueError):
+    """Un autre article a déjà cette adresse."""
+
+
+class PlaceEpuisee(RuntimeError):
+    """Le total des fichiers conservés dépasserait la limite."""
+
+
+@dataclass(frozen=True)
+class Fichier:
+    identifiant: str
+    type_mime: str
+    taille: int
+    nom: str
+    # Chaque appel rend un nouvel itérateur sur les octets, par tranches de 256 Kio.
+    morceaux: Callable[[], Iterator[bytes]]
+
+
+def nom_du_fichier(adresse: str, type_mime: str) -> str:
+    """Le nom proposé au téléchargement : l'adresse de l'article, ou « article » pour un brouillon."""
+    return f"{adresse or 'article'}.{_EXTENSIONS[type_mime]}"
+
+
+class DepotArticles(Protocol):
+    """Conservation des articles et de leurs fichiers.
+
+    Toute écriture sur un article vérifie sa version et l'incrémente. Les lectures
+    publiques reçoivent l'instant : le dépôt filtre lui-même ce qui est sorti.
+    """
+
+    def cree(self, contenu: Contenu) -> Article: ...
+    def lis(self, identifiant: str) -> Article | None: ...
+    def liste(self) -> list[Article]: ...
+    def ecrit(self, article: Article, version: int) -> Article: ...
+    def supprime(self, identifiant: str, version: int) -> None: ...
+    def depose(self, identifiant: str, version: int, genre: str, type_mime: str, octets: bytes) -> Article: ...
+    def enleve(self, identifiant: str, genre: str) -> Article: ...
+    def public(self, adresse: str, maintenant: datetime) -> Article | None: ...
+    def publics(self, maintenant: datetime, page: int) -> tuple[list[Article], int]: ...
+    def tous_publics(self, maintenant: datetime) -> list[Article]: ...
+    def fichier_public(self, identifiant: str, maintenant: datetime) -> Fichier | None: ...
+    def fichier_admin(self, identifiant: str, genre: str) -> Fichier | None: ...

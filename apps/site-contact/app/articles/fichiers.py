@@ -11,6 +11,12 @@ MIO = 1024 * 1024
 
 TAILLE_MAX = {"image": 2 * MIO, "pdf": 10 * MIO}
 
+# Le total de tous les fichiers conservés : la base du site est petite et sauvegardée en entier.
+TOTAL_MAX = 200 * MIO
+
+# Une lecture rend le fichier par tranches de cette taille, pour ne jamais le charger d'un bloc.
+MORCEAU = 256 * 1024
+
 # (signature au premier octet, type renvoyé), par genre.
 _SIGNATURES = {
     "image": (

@@ -68,6 +68,37 @@ CREATE TABLE IF NOT EXISTS admin_journal (
     objet       text NOT NULL DEFAULT ''
 );
 ALTER TABLE admin_journal ADD COLUMN IF NOT EXISTS compte text NOT NULL DEFAULT '';
+
+-- Les articles du site. `adresse` vaut NULL tant qu'elle n'est pas saisie : UNIQUE
+-- accepte alors plusieurs brouillons sans adresse. `version` sert au verrou optimiste.
+CREATE TABLE IF NOT EXISTS articles (
+    id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    adresse     text UNIQUE,
+    titre       text NOT NULL DEFAULT '',
+    resume      text NOT NULL DEFAULT '',
+    auteur      text NOT NULL DEFAULT '',
+    texte       text NOT NULL DEFAULT '',
+    alt         text NOT NULL DEFAULT '',
+    video       text NOT NULL DEFAULT '',
+    publie_le   timestamptz,
+    retire      boolean NOT NULL DEFAULT false,
+    version     int NOT NULL DEFAULT 1
+);
+CREATE INDEX IF NOT EXISTS articles_publie_le ON articles (publie_le DESC, id);
+
+-- Un fichier par genre et par article. L'identifiant change à chaque dépôt : une
+-- adresse de fichier ne désigne jamais deux contenus.
+CREATE TABLE IF NOT EXISTS articles_fichiers (
+    id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    article_id  uuid NOT NULL REFERENCES articles (id) ON DELETE CASCADE,
+    genre       text NOT NULL CHECK (genre IN ('image', 'pdf')),
+    type_mime   text NOT NULL,
+    octets      bytea NOT NULL,
+    taille      int NOT NULL,
+    UNIQUE (article_id, genre)
+);
+-- Hors ligne et non compressé : substring() lit une tranche sans relire tout le fichier.
+ALTER TABLE articles_fichiers ALTER COLUMN octets SET STORAGE EXTERNAL;
 """
 
 
