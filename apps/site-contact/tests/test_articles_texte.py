@@ -15,7 +15,7 @@ def test_script_echappe():
 
 @pytest.mark.parametrize("texte", [
     "[x](javascript:alert(1))", "[x](javascript:alert)", "[x](//mal.fr)", "[x](/\\mal.fr)",
-    'x [x](https://a" onclick="b)', "[x](data:text/html,a)", "[x](http://a.fr)", "[x]()", "[x](/a\x01b)", "[x](https://)",
+    'x [x](https://a" onclick="b)', "[x](data:text/html,a)", "[x](http://a.fr)", "[x]()", "[x](/a\x01b)", "[x](https://)", "[x](https://a.fr\t/b)", "[x](https://a.fr\n/b)",
 ])
 def test_liens_dangereux_sans_balise_ni_attribut_actif(texte):
     html = rendu(texte)

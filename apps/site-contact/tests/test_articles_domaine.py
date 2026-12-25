@@ -100,6 +100,8 @@ def test_videos_admises(lien):
     "http://youtube.com/x", "https://evilyoutube.com/x", "https://youtube.com.evil.fr/x",
     "https://youtube.com@evil.fr/x", "https://evil.fr/youtube.com", "javascript:alert(1)",
     "//youtube.com/x", "https://youtube.com/a b", "https://youtube.com:8443/x", "youtube.com", "https://youtube.com:port/x",
+    "https://evil.fr\\.youtube.com/x", "https://evil.fr\t.youtube.com/x", "https://youtube.com@evil.fr/",
+    "https://evil.fr#.youtube.com", "https://evilyoutube.com/", "https://evil.fr?.youtube.com",
 ])
 def test_videos_refusees(lien):
     assert "video" in refuse(lambda: brouillon().modifie(contenu(video=lien), T0)).erreurs

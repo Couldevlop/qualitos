@@ -32,6 +32,7 @@ LIMITES = {"titre": 120, "adresse": 80, "resume": 200, "texte": 30_000, "alt": 2
 HOTES_VIDEO = ("linkedin.com", "facebook.com", "instagram.com", "tiktok.com", "youtube.com", "youtu.be")
 
 _ADRESSE = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+_HOTE = re.compile(r"[a-z0-9-]+(\.[a-z0-9-]+)+")
 _SAISIE = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}")
 
 _MOIS = (
@@ -75,7 +76,9 @@ class Contenu:
 
 
 def _video_admise(lien: str) -> bool:
-    if any(c.isspace() or ord(c) < 32 for c in lien):
+    # Un navigateur lit « \\ » comme « / » : urlsplit, non. Sans ce refus,
+    # https://autre.fr\\.youtube.com passerait pour un hôte youtube.
+    if any(c.isspace() or c == "\\" or ord(c) < 32 or ord(c) == 127 for c in lien):
         return False
     try:
         parties = urlsplit(lien)
@@ -83,6 +86,8 @@ def _video_admise(lien: str) -> bool:
     except ValueError:
         return False
     hote = parties.hostname or ""
+    if not _HOTE.fullmatch(hote):
+        return False
     return (
         parties.scheme == "https"
         and parties.username is None and parties.password is None
