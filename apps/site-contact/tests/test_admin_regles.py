@@ -1,5 +1,6 @@
 """Les règles de sécurité de l'administration : domaine, application, adaptateurs."""
 
+import hashlib
 from datetime import timedelta
 
 import pyotp
@@ -223,7 +224,35 @@ def test_un_identifiant_inconnu_fait_verifier_une_fois_le_mot_de_passe_et_se_jou
     assert Espion.appels == 1
     assert depot.entrees[-1].compte == "inconnu"
     assert depot.pas_par_compte == {}
-    assert depot.echecs(cle_compte(None), horloge() - timedelta(hours=1)) == 1
+    assert depot.echecs(cle_compte(None, "quelquun"), horloge() - timedelta(hours=1)) == 1
+
+
+def _issues_apres_echecs(service, identifiant, nombre=25):
+    return [service.connecte(identifiant, "mauvais", "000000", f"10.{i}.0.1")[0] for i in range(nombre)]
+
+
+def test_un_identifiant_reel_et_un_inconnu_repondent_pareil_a_chaque_echec(horloge):
+    reel = ServiceConnexion([Compte(Role.ADMIN, "fondateur", VerificateurArgon2(HACHE), OtpPyotp(SECRET))],
+                            DepotSecuriteMemoire(), horloge)
+    inconnu = ServiceConnexion([Compte(Role.ADMIN, "fondateur", VerificateurArgon2(HACHE), OtpPyotp(SECRET))],
+                               DepotSecuriteMemoire(), horloge)
+    suite = _issues_apres_echecs(reel, "fondateur")
+    assert suite == _issues_apres_echecs(inconnu, "inexistant")
+    assert suite[19] is Issue.REFUSEE and suite[20] is Issue.VERROUILLEE
+
+
+def test_des_echecs_sur_d_autres_inconnus_ne_distinguent_ni_un_reel_ni_un_nouvel_inconnu(deux, horloge):
+    for i in range(20):
+        deux.connecte(f"autre{i}", "mauvais", "000000", f"10.{i}.0.1")
+    assert deux.connecte("fondateur", "mauvais", "000000", "99.0.0.1")[0] is Issue.REFUSEE
+    assert deux.connecte("nouveau", "mauvais", "000000", "99.0.0.2")[0] is Issue.REFUSEE
+
+
+def test_l_identifiant_soumis_n_apparait_jamais_en_clair_dans_les_cles(deux, depot):
+    deux.connecte("secret-identifiant", "mauvais", "000000", "1.2.3.4")
+    cles = [c for c, _ in depot.echecs_notes]
+    assert not any("secret-identifiant" in c for c in cles)
+    assert cle_compte(None, "x") == "compte:" + hashlib.sha256(b"x").hexdigest()
 
 
 def test_le_verrou_par_reseau_reste_commun_aux_deux_comptes(deux, horloge):

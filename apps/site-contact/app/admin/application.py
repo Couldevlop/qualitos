@@ -11,6 +11,7 @@ facteurs n'ont pas été prouvés ensemble.
 from __future__ import annotations
 
 import enum
+import hashlib
 import hmac
 import secrets
 import threading
@@ -34,9 +35,18 @@ PERIODE_OTP_S = 30
 INCONNU = "inconnu"
 
 
-def cle_compte(role: Role | None) -> str:
-    """La clé du verrou d'un compte entier ; `None` : un identifiant qui n'existe pas."""
-    return f"compte:{role.value if role else INCONNU}"
+def cle_compte(role: Role | None, identifiant: str = "") -> str:
+    """La clé du verrou d'un compte entier.
+
+    Un identifiant inexistant a SA clé, dérivée de son empreinte : avec un
+    compteur commun aux inconnus, vingt essais sur des identifiants au hasard
+    le rempliraient et un identifiant inexistant répondrait « verrouillé »
+    quand un vrai répondrait « refusé ». L'identifiant lui-même n'est jamais
+    stocké en clair.
+    """
+    if role is not None:
+        return f"compte:{role.value}"
+    return "compte:" + hashlib.sha256(identifiant.encode()).hexdigest()
 
 
 def _nom(role: Role | None) -> str:
@@ -86,7 +96,7 @@ class ServiceConnexion:
             if hmac.compare_digest(identifiant.encode(), c.identifiant.encode()):
                 trouve = c
         role = trouve.role if trouve else None
-        cle = cle_compte(role)
+        cle = cle_compte(role, identifiant)
 
         # Le verrou AVANT toute vérification : un réseau verrouillé ne fait plus
         # travailler Argon2, qui est précisément coûteux en mémoire et en temps.
