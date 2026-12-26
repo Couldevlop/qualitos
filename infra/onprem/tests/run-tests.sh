@@ -292,6 +292,14 @@ check "init MinIO extrait"                 contains "$MINIO_INIT" "qualitos-evid
 check "init MinIO : syntaxe"               bash -n <(printf '%s\n' "$MINIO_INIT")
 BACKUP="$($EXTRACT "$ROOT/infra/k8s/deps/60-backup.yaml" '^kind: CronJob' '^\s+- \|')"
 check "sauvegarde extraite"                contains "$BACKUP" "pg_dump"
+SITE_BACKUP="$($EXTRACT "$ROOT/infra/k8s/site/audience-et-donnees.yaml" '^kind: CronJob' '^\s+- \|')"
+check "sauvegarde du site extraite"        contains "$SITE_BACKUP" "pg_dump"
+check "sauvegarde du site : seule base"    contains "$SITE_BACKUP" "site_contact"
+check "sauvegarde du site : 7 nuits"       contains "$SITE_BACKUP" "-mtime +6"
+check "sauvegarde du site : refus d'un vidage vide" contains "$SITE_BACKUP" "-le 1024"
+check "sauvegarde du site : écriture partielle puis renommage" contains "$SITE_BACKUP" "site_contact.dump.partiel"
+check "sauvegarde du site : renommage"     contains "$SITE_BACKUP" "mv "
+check "sauvegarde du site : syntaxe"       sh -n <(printf '%s\n' "$SITE_BACKUP")
 check "manifeste sans le script : refus"   bash -c "! $EXTRACT '$ROOT/infra/k8s/deps/30-qdrant.yaml' '^kind: Job' 'rien' >/dev/null 2>&1"
 
 # ---------------------------------------------------------------------------
