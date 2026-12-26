@@ -65,7 +65,7 @@ class EvidenceAnalysisServiceTest {
         analyses = new InMemoryAnalyses();
         suggestions = mock(EvidenceSuggestionService.class);
         sources = new LinkedHashMap<>();
-        sources.put(EVIDENCE, new SourceEvidence(EVIDENCE, ADOPTION, new ClauseKey("iso-9001", "5.2"),
+        sources.put(EVIDENCE, new SourceEvidence(EVIDENCE, ADOPTION, new ClauseKey("iso-9001", "5.2"), new ClauseKey("iso-9001", "5.2"),
                 UUID.randomUUID()));
         admission = Admission.ACCEPTED;
         submitted = new ArrayList<>();
@@ -187,7 +187,7 @@ class EvidenceAnalysisServiceTest {
 
         admission = Admission.TENANT_BUSY;
         UUID other = UUID.randomUUID();
-        sources.put(other, new SourceEvidence(other, ADOPTION, new ClauseKey("iso-9001", "7.5"), null));
+        sources.put(other, new SourceEvidence(other, ADOPTION, new ClauseKey("iso-9001", "7.5"), new ClauseKey("iso-9001", "7.5"), null));
         SuggestionDto.AnalysisView busy = service.start(ADOPTION, other);
         assertThat(busy.failure()).isEqualTo(AnalysisFailure.TENANT_BUSY);
         assertThat(submitted).isEmpty();
@@ -222,7 +222,7 @@ class EvidenceAnalysisServiceTest {
     @Test
     void les_analyses_en_cours_d_une_adoption_se_relisent_sans_les_orphelines() {
         UUID other = UUID.randomUUID();
-        sources.put(other, new SourceEvidence(other, ADOPTION, new ClauseKey("iso-9001", "7.5"), null));
+        sources.put(other, new SourceEvidence(other, ADOPTION, new ClauseKey("iso-9001", "7.5"), new ClauseKey("iso-9001", "7.5"), null));
         SuggestionDto.AnalysisView older = service.start(ADOPTION, EVIDENCE);
         clock.now = T0.plus(Duration.ofMinutes(10));
         SuggestionDto.AnalysisView newer = service.start(ADOPTION, other);

@@ -119,7 +119,7 @@ public class EvidenceSuggestionService {
         for (Adoption a : standards.activeAdoptions()) {
             adoptionByCode.putIfAbsent(a.standardCode(), a);
         }
-        CandidateSelection.Result selection = CandidateSelection.select(source.clause(),
+        CandidateSelection.Result selection = CandidateSelection.select(source.clause(), source.requirement(),
                 catalogue.linksAmong(adoptionByCode.keySet()), adoptionByCode.keySet());
         List<Candidate> proposable = fresh(tenantId, evidenceId, selection.proposable());
         List<Candidate> tooWeak = fresh(tenantId, evidenceId, selection.tooWeak());
@@ -133,12 +133,12 @@ public class EvidenceSuggestionService {
         }
         DocumentContent content = read.get();
         UUID versionId = content.ref().versionId();
-        SuggestionOrigin origin = new SuggestionOrigin(evidenceId, adoptionId, source.clause(), content.ref());
         Instant now = clock.instant();
 
         for (Candidate weak : tooWeak) {
             Adoption target = adoptionByCode.get(weak.target().standardCode());
-            repository.save(EvidenceSuggestion.tooWeak(UUID.randomUUID(), tenantId, origin,
+            repository.save(EvidenceSuggestion.tooWeak(UUID.randomUUID(), tenantId,
+                    new SuggestionOrigin(evidenceId, adoptionId, weak.source(), content.ref()),
                     new SuggestionTarget(target.adoptionId(), weak.target(), weak.type(), weak.confidence()), now));
         }
 
@@ -165,8 +165,8 @@ public class EvidenceSuggestionService {
         int proposed = 0;
         Map<String, CandidateClause> byKey = candidates.stream()
                 .collect(Collectors.toMap(CandidateClause::key, Function.identity()));
-        Map<ClauseKey, Integer> linkConfidence = proposable.stream()
-                .collect(Collectors.toMap(Candidate::target, Candidate::confidence));
+        Map<ClauseKey, Candidate> byTarget = proposable.stream()
+                .collect(Collectors.toMap(Candidate::target, Function.identity()));
         Set<String> answered = new HashSet<>();
         Set<String> saved = new HashSet<>();
         for (RawAssessment raw : outcome.assessments()) {
@@ -180,9 +180,11 @@ public class EvidenceSuggestionService {
                 continue;
             }
             Adoption target = adoptionByCode.get(candidate.clause().standardCode());
-            repository.save(EvidenceSuggestion.propose(UUID.randomUUID(), tenantId, origin,
+            Candidate link = byTarget.get(candidate.clause());
+            repository.save(EvidenceSuggestion.propose(UUID.randomUUID(), tenantId,
+                    new SuggestionOrigin(evidenceId, adoptionId, link.source(), content.ref()),
                     new SuggestionTarget(target.adoptionId(), candidate.clause(), candidate.linkType(),
-                            linkConfidence.get(candidate.clause())),
+                            link.confidence()),
                     assessment.get(), now));
             saved.add(raw.candidateKey());
             proposed++;
@@ -284,7 +286,7 @@ public class EvidenceSuggestionService {
      * La conformité d'une norme au sens du calcul existant — une exigence est prouvée dès
      * qu'une preuve lui est rattachée —, et ce que les suggestions en attente qui la
      * visent lui ajouteraient. Une exigence encore non prouvée n'est comptée qu'une fois,
-     * quel que soit le nombre de suggestions qui visent sa clause.
+     * quel que soit le nombre de suggestions qui la visent, par sa clause ou par son code.
      */
     private SuggestionDto.AdoptionCompliance complianceOf(Adoption adoption, List<EvidenceSuggestion> all) {
         SuggestionPorts.StandardsCatalog.Compliance c = standards.compliance(adoption.adoptionId());
@@ -292,11 +294,7 @@ public class EvidenceSuggestionService {
                 .filter(EvidenceSuggestion::isPending)
                 .filter(s -> s.getTarget().adoptionId().equals(adoption.adoptionId()))
                 .toList();
-        int gain = pendingHere.stream()
-                .map(s -> s.getTarget().clause().clauseCode())
-                .distinct()
-                .mapToInt(clause -> c.uncoveredByClause().getOrDefault(clause, 0))
-                .sum();
+        int gain = uncoveredTargets(pendingHere, c);
         if (c.totalRequirements() == 0) {
             return new SuggestionDto.AdoptionCompliance(adoption.adoptionId(), adoption.standardCode(), null, 0,
                     pendingHere.size());
@@ -304,6 +302,15 @@ public class EvidenceSuggestionService {
         return new SuggestionDto.AdoptionCompliance(adoption.adoptionId(), adoption.standardCode(),
                 (int) Math.round(c.coveredRequirements() * 100d / c.totalRequirements()),
                 (int) Math.round(gain * 100d / c.totalRequirements()), pendingHere.size());
+    }
+
+    /** Les exigences encore non prouvées que ces suggestions visent, chacune comptée une fois. */
+    private static int uncoveredTargets(List<EvidenceSuggestion> pending,
+                                        SuggestionPorts.StandardsCatalog.Compliance c) {
+        return (int) pending.stream()
+                .flatMap(s -> c.uncoveredByCode().getOrDefault(s.getTarget().clause().clauseCode(), Set.of()).stream())
+                .distinct()
+                .count();
     }
 
     private static List<SuggestionView> views(List<EvidenceSuggestion> all, SuggestionStatus... statuses) {
@@ -330,14 +337,10 @@ public class EvidenceSuggestionService {
             SuggestionPorts.StandardsCatalog.Compliance c = standards.compliance(adoption.adoptionId());
             total += c.totalRequirements();
             covered += c.coveredRequirements();
-            Set<String> clauses = scoped.stream()
+            gain += uncoveredTargets(scoped.stream()
                     .filter(EvidenceSuggestion::isPending)
                     .filter(s -> s.getTarget().adoptionId().equals(adoption.adoptionId()))
-                    .map(s -> s.getTarget().clause().clauseCode())
-                    .collect(Collectors.toSet());
-            for (String clause : clauses) {
-                gain += c.uncoveredByClause().getOrDefault(clause, 0);
-            }
+                    .toList(), c);
         }
         if (total == 0) {
             return new SuggestionDto.Compliance(null, 0);
