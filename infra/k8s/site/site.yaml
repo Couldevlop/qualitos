@@ -170,7 +170,7 @@ spec:
             - { name: ADMIN_DUREE_MAX_HEURES, value: "4" }
             # Le lien vers le tableau de bord d'audience, depuis la page
             # d'administration.
-            - { name: SITE_STATS_URL, value: "https://stats.qualitos.openlabconsulting.com" }
+            - { name: SITE_STATS_URL, value: "https://stats.qualitos.openlabconsulting.com/websites?locale=fr-FR" }
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
