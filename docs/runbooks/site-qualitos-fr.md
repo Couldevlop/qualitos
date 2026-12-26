@@ -419,7 +419,8 @@ démarrage et le compte d'administration fonctionne normalement.
 
 ### 9.5 Umami : premier accès
 
-1. Ouvrir `https://stats.qualitos.openlabconsulting.com` et se connecter avec le compte par défaut
+1. Ouvrir `https://stats.qualitos.openlabconsulting.com/websites?locale=fr-FR` (en français ; le choix est
+   retenu par le navigateur) et se connecter avec le compte par défaut
    d'Umami, `admin` / `umami` (créé par sa première migration,
    `prisma/migrations/01_init`) ; **changer son mot de passe immédiatement** :
    il est public.
