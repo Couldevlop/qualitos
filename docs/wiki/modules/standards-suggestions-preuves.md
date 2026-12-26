@@ -64,7 +64,7 @@ Réservé au manager qualité, au directeur qualité et à l'administrateur.
 
 | Geste | Quand | Effet |
 | --- | --- | --- |
-| **Accepter** | verdict « Convient » | le document devient une preuve de chaque exigence de la clause cible |
+| **Accepter** | verdict « Convient » | le document devient une preuve de chaque exigence de la clause cible, ou de la seule exigence que le catalogue désigne |
 | **Accepter comme partielle** | verdict « Convient » ou « Partiel » | même rattachement, avec une note qui dit ce qui manque |
 | **Refuser** | toujours, avec un motif : *Contenu insuffisant*, *Hors périmètre*, *Autre* | rien n'est rattaché |
 
