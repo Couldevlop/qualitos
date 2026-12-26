@@ -279,6 +279,43 @@ spec:
         runAsUser: 1001
         runAsGroup: 1001
         seccompProfile: { type: RuntimeDefault }
+      # Umami lit ses textes dans public/intl/messages à chaque ouverture de page.
+      # On les copie en remplaçant quatre messages d'erreur français ; le reste
+      # est celui de l'image. Même image que le conteneur principal : changer les
+      # deux références ensemble.
+      initContainers:
+        - name: messages
+          image: ghcr.io/umami-software/umami:3.5.1@sha256:3a7d6bc4a873db874c0674fd38cddb2507d416dc7beccacd19e2d196d02222a0
+          imagePullPolicy: IfNotPresent
+          command:
+            - node
+            - -e
+            - |
+              const fs = require('fs');
+              fs.cpSync('/app/public/intl/messages', '/messages', { recursive: true });
+              const fichier = '/messages/fr-FR.json';
+              const textes = JSON.parse(fs.readFileSync(fichier, 'utf8'));
+              Object.assign(textes.message, JSON.parse(process.env.MESSAGES_FR));
+              fs.writeFileSync(fichier, JSON.stringify(textes));
+          env:
+            # `sever-error` : la clé est écrite ainsi dans Umami.
+            - name: MESSAGES_FR
+              value: |
+                {
+                  "incorrect-username-password": "Identifiant ou mot de passe incorrect. Vérifiez votre saisie et réessayez.",
+                  "error": "Une erreur est survenue. Rechargez la page. Si elle persiste, contactez l'administrateur.",
+                  "sever-error": "Le service est momentanément indisponible. Réessayez dans quelques minutes.",
+                  "page-not-found": "Cette page n'existe pas ou a été déplacée."
+                }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: messages, mountPath: /messages }
+          resources:
+            requests: { cpu: 20m, memory: 64Mi }
+            limits:   { cpu: 500m, memory: 256Mi }
       containers:
         - name: umami
           # Image officielle, publiée sur GitHub Packages par le projet Umami
@@ -305,6 +342,7 @@ spec:
             # public/script.js, impossible sur une racine en lecture seule.
             - { name: tmp, mountPath: /tmp }
             - { name: cache, mountPath: /app/.next/cache }
+            - { name: messages, mountPath: /app/public/intl/messages, readOnly: true }
           readinessProbe:
             httpGet: { path: /api/heartbeat, port: http }
             initialDelaySeconds: 10
@@ -321,6 +359,7 @@ spec:
       volumes:
         - { name: tmp, emptyDir: {} }
         - { name: cache, emptyDir: {} }
+        - { name: messages, emptyDir: {} }
 ---
 apiVersion: v1
 kind: Service
@@ -373,6 +412,10 @@ spec:
 # (src/lib/csp.ts, v3.5.1), reprise telle quelle : la politique globale du
 # contrôleur, faite pour d'autres projets, l'écraserait sinon et casserait
 # l'interface. Seul frame-ancestors est resserré.
+#
+# La traduction automatique du navigateur réécrit la page sous React, qui plante
+# (« insertBefore ») : la page est marquée « ne pas traduire ». Le filtre ne lit
+# pas une réponse compressée, d'où l'Accept-Encoding vide vers Umami.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -385,6 +428,10 @@ metadata:
     nginx.ingress.kubernetes.io/configuration-snippet: |
       more_set_headers "Content-Security-Policy: default-src 'self'; img-src 'self' https: data: blob:; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https:; frame-src 'self' http: https:; frame-ancestors 'none'";
       more_set_headers "X-Robots-Tag: noindex, nofollow";
+      proxy_set_header Accept-Encoding "";
+      sub_filter '<html ' '<html translate="no" ';
+      sub_filter '<head>' '<head><meta name="google" content="notranslate"/>';
+      sub_filter_once on;
 spec:
   ingressClassName: nginx
   tls:
