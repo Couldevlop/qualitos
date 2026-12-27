@@ -757,6 +757,28 @@ fieldset[aria-invalid="true"] { border-left: 3px solid #a40e26; padding-left: 0.
 @media (max-width: 1040px) { .devis__condition { grid-template-columns: 1fr; } }
 
 /* ---------- pied ---------- */
+/* ---------- les articles (pages rendues par apps/site-contact) ---------- */
+.article { max-width: 46rem; margin-inline: auto; overflow-wrap: anywhere; }
+.article h1, .articles h1 { font-size: var(--t-xl); font-weight: 700; margin-bottom: 0.6rem; }
+.article__date { font-size: var(--t-s); color: var(--encre-douce); margin-bottom: 0.5rem; }
+.article__resume { font-size: var(--t-m); color: var(--encre-douce); margin-bottom: 1.5rem; }
+.article__image { display: block; width: 100%; border: 1px solid var(--filet); margin-bottom: 1.5rem; }
+.article__texte h2 { font-size: var(--t-l); font-weight: 600; margin: 1.75rem 0 0.6rem; }
+.article__texte ul { margin: 0 0 1em; padding-left: 1.3rem; }
+.article__texte li { margin-bottom: 0.35rem; }
+.article__liens, .article__suite { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.75rem; }
+.article__suite { padding-top: 1.75rem; border-top: 1px solid var(--filet); }
+
+.articles__liste { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; gap: 1.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+.articles__carte { border-top: 2px solid var(--filet-fort); padding-top: 1rem; overflow-wrap: anywhere; min-width: 0; }
+/* Le format conseillé au dépôt : la place est tenue avant que l'image n'arrive. */
+.articles__image { display: block; width: 100%; aspect-ratio: 1200 / 630; object-fit: cover;
+  border: 1px solid var(--filet); margin-bottom: 0.9rem; }
+.articles__carte h2 { font-size: var(--t-m); font-weight: 600; margin-bottom: 0.4rem; line-height: 1.25; }
+.articles__pages { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; margin-top: 2rem; }
+.articles__pages a { min-height: 44px; display: inline-flex; align-items: center; }
+
 .pied {
   border-top: 1px solid var(--filet);
   padding-block: 2rem;

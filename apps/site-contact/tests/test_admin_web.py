@@ -351,13 +351,14 @@ def test_l_environnement_assemble_le_devis_et_l_administration(monkeypatch):
                         "SITE_ADMIN_HACHE": HACHE, "SITE_ADMIN_TOTP": SECRET,
                         "SITE_STATS_URL": "http://non-chiffre", "DEVIS_CONSERVATION_JOURS": "90"}.items():
         monkeypatch.setenv(nom, valeur)
-    devis, admin = depuis_environnement(Espion())
-    assert devis is not None and admin is not None
+    devis, admin, articles = depuis_environnement(Espion())
+    assert devis is not None and admin is not None and articles is not None
     assert admin.stats == ""
     monkeypatch.delenv("SITE_ADMIN_TOTP")
     monkeypatch.setenv("DEVIS_CONSERVATION_JOURS", "")
-    devis, admin = depuis_environnement(Espion())
-    assert devis is not None and admin is None
+    devis, admin, articles = depuis_environnement(Espion())
+    # Les pages publiques des articles ne dépendent que de la base.
+    assert devis is not None and admin is None and articles is not None
 
 
 # --- l'issue du courriel d'alerte ---------------------------------------------
@@ -514,7 +515,7 @@ def _assemble(monkeypatch, extra):
     for nom, valeur in {**BASE_ENV, **extra}.items():
         monkeypatch.setenv(nom, valeur)
     monkeypatch.setattr("app.api.DepotSecuritePostgres", lambda base: DepotSecuriteMemoire())
-    _, admin = depuis_environnement(Espion())
+    _, admin, _ = depuis_environnement(Espion())
     assert admin is not None
     return admin
 

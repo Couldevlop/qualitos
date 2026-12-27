@@ -1,4 +1,4 @@
-"""La surface HTTP du site : demande de démonstration, demande de devis, administration.
+"""La surface HTTP du site : démonstration, devis, articles, administration.
 
 La demande de démonstration ne stocke rien : elle reçoit, en fait un courriel,
 et l'oublie. Elle ne dépend d'aucune base et doit continuer de fonctionner si
@@ -9,6 +9,9 @@ proposition chiffrée ; elle n'est ouverte que si la base est configurée. La pa
 d'administration qui la consulte n'est ouverte que si la base ET le compte
 (identifiant, empreinte Argon2id, secret TOTP) le sont. Sans configuration, ces
 routes n'existent pas : le service reste celui d'avant.
+
+Les articles (ADR 0178) sont publics dès que la base est configurée, même sans
+compte d'administration.
 """
 
 from __future__ import annotations
@@ -26,6 +29,9 @@ from .admin.application import Compte, ServiceConnexion, Sessions
 from .admin.domaine import Role
 from .admin.infrastructure import DepotSecuritePostgres, OtpPyotp, ReglagesAdmin, VerificateurArgon2
 from .admin.web import routes_admin
+from .articles.application import ServiceArticles
+from .articles.infrastructure import DepotArticlesPostgres
+from .articles.web_public import routes_publiques
 from .base import Base, ReglagesBase
 from .courriel import EnvoiImpossible, Expediteur, ExpediteurSmtp, ReglagesSmtp
 from .debit import Debit, DebitGlobal
@@ -119,12 +125,13 @@ def _compte_redaction(admin: ReglagesAdmin) -> ReglagesAdmin | None:
     return redaction
 
 
-def depuis_environnement(envoi: Expediteur) -> tuple[ServiceDevis | None, Administration | None]:
-    """Le devis et l'administration, s'ils sont configurés ; sinon (None, None)."""
+def depuis_environnement(
+        envoi: Expediteur) -> tuple[ServiceDevis | None, Administration | None, ServiceArticles | None]:
+    """Le devis, l'administration et les articles, s'ils sont configurés ; None sinon."""
     reglages = ReglagesBase.depuis_environnement()
     if reglages is None:
-        journal.warning("base non configurée : questionnaire de devis et administration fermés")
-        return None, None
+        journal.warning("base non configurée : questionnaire de devis, articles et administration fermés")
+        return None, None, None
     base = Base(reglages)
     conservation = _entier_positif("DEVIS_CONSERVATION_JOURS")
     if conservation is None:
@@ -132,11 +139,12 @@ def depuis_environnement(envoi: Expediteur) -> tuple[ServiceDevis | None, Admini
         # traitement (ADR 0164). Tant qu'elle manque, rien n'est effacé.
         journal.warning("DEVIS_CONSERVATION_JOURS non fixée : aucune demande de devis n'est effacée")
     devis = ServiceDevis(DepotDevisPostgres(base), envoi, maintenant, conservation)
+    articles = ServiceArticles(DepotArticlesPostgres(base), maintenant)
 
     compte = ReglagesAdmin.depuis_environnement()
     if compte is None:
         journal.warning("compte d'administration non configuré : administration fermée")
-        return devis, None
+        return devis, None, articles
     comptes = [Compte(Role.ADMIN, compte.identifiant, VerificateurArgon2(compte.hache),
                       OtpPyotp(compte.secret_otp))]
     redaction = _compte_redaction(compte)
@@ -148,19 +156,20 @@ def depuis_environnement(envoi: Expediteur) -> tuple[ServiceDevis | None, Admini
                         inactivite=timedelta(minutes=_entier_positif("ADMIN_INACTIVITE_MINUTES") or 15),
                         duree_max=timedelta(hours=_entier_positif("ADMIN_DUREE_MAX_HEURES") or 4))
     stats = os.environ.get("SITE_STATS_URL", "")
-    return devis, Administration(connexion, sessions, stats if stats.startswith("https://") else "")
+    return devis, Administration(connexion, sessions, stats if stats.startswith("https://") else ""), articles
 
 
 def construis(expediteur: Expediteur | None = None, debit: Debit | None = None,
                global_: DebitGlobal | None = None, jetons: Jetons | None = None,
-               devis: ServiceDevis | None = None, admin: Administration | None = None) -> FastAPI:
+               devis: ServiceDevis | None = None, admin: Administration | None = None,
+               articles: ServiceArticles | None = None) -> FastAPI:
     """Assemble l'application. L'injection sert d'abord aux tests."""
     envoi = expediteur if expediteur is not None else ExpediteurSmtp(ReglagesSmtp.depuis_environnement())
     compteur = debit if debit is not None else Debit(DEBIT_MAX, DEBIT_PERIODE_S)
     plafond = global_ if global_ is not None else DebitGlobal(DEBIT_GLOBAL_MAX, DEBIT_PERIODE_S)
     sceau = jetons if jetons is not None else Jetons()
-    if devis is None and admin is None:
-        devis, admin = depuis_environnement(envoi)
+    if devis is None and admin is None and articles is None:
+        devis, admin, articles = depuis_environnement(envoi)
 
     app = FastAPI(title="QualitOS — formulaire de contact", docs_url=None, redoc_url=None, openapi_url=None)
     routes = APIRouter()
@@ -291,6 +300,8 @@ def construis(expediteur: Expediteur | None = None, debit: Debit | None = None,
 
     app.include_router(routes)
     app.include_router(routes_devis(devis, compteur, plafond, sceau, adresse_appelante))
+    if articles is not None:
+        app.include_router(routes_publiques(articles))
     if devis is not None and admin is not None:
         app.include_router(routes_admin(admin.connexion, admin.sessions, devis,
                                         adresse_appelante, admin.stats))

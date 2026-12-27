@@ -7,7 +7,7 @@ import pytest
 
 from app.articles.domaine import (
     AUTEURS, Article, ArticleInvalide, Contenu, Etat, adresse_depuis, affiche_paris,
-    instant_paris, saisie_paris,
+    instant_paris, jour_paris, saisie_paris,
 )
 
 UTC = timezone.utc
@@ -244,6 +244,8 @@ def test_instant_paris_refuse(saisie):
 def test_affichage_et_saisie_paris():
     assert saisie_paris(T0) == "2027-01-12T08:30"
     assert affiche_paris(T0) == "12 janvier 2027 à 08:30"
+    # Le jour est celui de Paris, pas celui d'UTC, et le premier du mois s'écrit « 1er ».
+    assert jour_paris(datetime(2027, 2, 28, 23, 30, tzinfo=UTC)) == "1er mars 2027"
     ete = datetime(2027, 7, 13, 6, 30, tzinfo=UTC)
     assert saisie_paris(ete) == "2027-07-13T08:30"
     assert instant_paris(saisie_paris(ete)) == ete

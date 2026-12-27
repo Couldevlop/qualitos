@@ -242,10 +242,16 @@ def saisie_paris(instant: datetime) -> str:
     return instant.astimezone(PARIS).strftime("%Y-%m-%dT%H:%M")
 
 
+def jour_paris(instant: datetime) -> str:
+    """Le jour à Paris, pour la page publique : « 12 janvier 2027 », « 1er mars 2027 »."""
+    local = instant.astimezone(PARIS)
+    jour = "1er" if local.day == 1 else str(local.day)
+    return f"{jour} {_MOIS[local.month - 1]} {local.year}"
+
+
 def affiche_paris(instant: datetime) -> str:
     """L'instant à l'heure de Paris, pour l'affichage : « 12 janvier 2027 à 08:30 »."""
-    local = instant.astimezone(PARIS)
-    return f"{local.day} {_MOIS[local.month - 1]} {local.year} à {local:%H:%M}"
+    return f"{jour_paris(instant)} à {instant.astimezone(PARIS):%H:%M}"
 
 
 # --- ce que le dépôt promet ------------------------------------------------------
