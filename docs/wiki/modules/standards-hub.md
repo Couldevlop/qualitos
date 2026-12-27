@@ -154,7 +154,10 @@ Décision : [ADR 0171](../../adr/0171-preuves-deposees-et-analysees-depuis-l-esp
    ([ADR 0175](../../adr/0175-une-preuve-porte-une-piece.md)). Dans la liste, le code et le
    titre du document l'ouvrent.
 3. **Analyser avec l'IA** (preuve **DOCUMENT**, cochée par défaut) : après le rattachement, l'IA cherche les
-   clauses d'autres normes adoptées que ce document pourrait couvrir. La ligne
+   clauses d'autres normes adoptées que ce document pourrait couvrir. Quand le catalogue
+   désigne une exigence précise (ISO 9001 §8.5.2, par exemple), seule cette exigence est
+   visée, puis prouvée si vous acceptez
+   ([ADR 0177](../../adr/0177-un-lien-du-catalogue-designe-une-clause-ou-une-exigence.md)). La ligne
    « Analyse IA en cours » se met à jour seule ; le résultat reste affiché.
    Une image ne produit aucune suggestion, le formulaire le signale avant l'envoi.
 4. **Suggestions à valider** : elles s'affichent sous le formulaire, avec la clause visée,

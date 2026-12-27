@@ -37,10 +37,14 @@ public final class SuggestionPorts {
     public interface SourceEvidenceLookup {
 
         /**
-         * @param documentId le document de la GED que la preuve désigne, ou
-         *                   {@code null} si ce n'est pas une preuve de type document
+         * @param clause      la clause qui contient l'exigence prouvée
+         * @param requirement l'exigence prouvée, telle que le catalogue la désigne ; égale à
+         *                    {@code clause} quand son code est aussi celui d'une clause
+         * @param documentId  le document de la GED que la preuve désigne, ou
+         *                    {@code null} si ce n'est pas une preuve de type document
          */
-        record SourceEvidence(UUID evidenceId, UUID adoptionId, ClauseKey clause, UUID documentId) {
+        record SourceEvidence(UUID evidenceId, UUID adoptionId, ClauseKey clause, ClauseKey requirement,
+                              UUID documentId) {
         }
 
         /** Vide si la preuve n'existe pas, ou pas dans cette adoption du client courant. */
@@ -53,22 +57,25 @@ public final class SuggestionPorts {
         record Adoption(UUID adoptionId, String standardCode, String standardName) {
         }
 
-        /** Le texte d'une clause : ce que l'IA compare au document. */
+        /** Le texte d'une clause, ou d'une seule exigence : ce que l'IA compare au document. */
         record ClauseText(String code, String title, String description, List<String> requirements) {
         }
 
         /**
          * La couverture d'une adoption au sens du calcul de conformité existant :
          * une exigence est prouvée dès qu'une preuve lui est rattachée.
+         *
+         * @param uncoveredByCode les exigences encore non prouvées que désigne chaque code de
+         *                        clause ou d'exigence
          */
-        record Compliance(int totalRequirements, int coveredRequirements, Map<String, Integer> uncoveredByClause) {
+        record Compliance(int totalRequirements, int coveredRequirements, Map<String, Set<UUID>> uncoveredByCode) {
         }
 
         /** Les adoptions en cours ou certifiées : une adoption retirée ne reçoit plus de preuve. */
         List<Adoption> activeAdoptions();
 
-        /** La clause de ce code dans la norme de l'adoption, si elle existe. */
-        Optional<ClauseText> findClause(UUID adoptionId, String clauseCode);
+        /** La clause de ce code dans la norme de l'adoption, à défaut l'exigence de ce code. */
+        Optional<ClauseText> findClause(UUID adoptionId, String code);
 
         Compliance compliance(UUID adoptionId);
     }
@@ -128,11 +135,12 @@ public final class SuggestionPorts {
     public interface EvidenceAttacher {
 
         /**
-         * Rattache le document à chaque exigence de la clause, dans l'adoption visée.
+         * Rattache le document à chaque exigence de la clause de ce code, à défaut à la
+         * seule exigence de ce code, dans l'adoption visée.
          *
          * @return le nombre de preuves créées (une exigence déjà prouvée par ce document est sautée)
          */
-        int attach(UUID adoptionId, String clauseCode, UUID documentId, String note, UUID actorId);
+        int attach(UUID adoptionId, String code, UUID documentId, String note, UUID actorId);
     }
 
     /**

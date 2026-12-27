@@ -19,6 +19,7 @@ import org.springframework.data.domain.Pageable;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -49,8 +50,8 @@ class StandardsHubAdapterTest {
                 "ISO 14001:2015", status, null, null, null, null, null, null, Instant.now(), Instant.now());
     }
 
-    static StandardsDto.RequirementDetail req(UUID id, String text) {
-        return new StandardsDto.RequirementDetail(id, "r", text, ObligationLevel.MUST, null, null, null, 1);
+    static StandardsDto.RequirementDetail req(UUID id, String code, String text) {
+        return new StandardsDto.RequirementDetail(id, code, text, ObligationLevel.MUST, null, null, null, 1);
     }
 
     static StandardsDto.StandardDetail standard() {
@@ -58,9 +59,9 @@ class StandardsHubAdapterTest {
                 null, null, true, 36, null, StandardStatus.PUBLISHED, List.of(
                 new StandardsDto.SectionDetail(UUID.randomUUID(), "5", "Leadership", null, 1, List.of(
                         new StandardsDto.ClauseDetail(UUID.randomUUID(), "5.2", "Politique environnementale",
-                                "La direction établit", 1, List.of(req(REQ_A, "Engagement"), req(REQ_B, "Pollution"))),
+                                "La direction établit", 1, List.of(req(REQ_A, "5.2.1", "Engagement"), req(REQ_B, "5.2.2", "Pollution"))),
                         new StandardsDto.ClauseDetail(UUID.randomUUID(), "5.3", "Rôles", null, 2,
-                                List.of(req(REQ_OTHER, "Rôles")))))), false);
+                                List.of(req(REQ_OTHER, "5.3", "Rôles")))))), false);
     }
 
     static StandardsDto.EvidenceResponse evidence(UUID id, UUID requirement, EvidenceType type, UUID ref) {
@@ -86,6 +87,9 @@ class StandardsHubAdapterTest {
 
         SuggestionPorts.SourceEvidenceLookup.SourceEvidence found = adapter.find(ADOPTION, ev).orElseThrow();
         assertThat(found.clause()).isEqualTo(new ClauseKey("iso-14001", "5.2"));
+        assertThat(found.requirement()).isEqualTo(new ClauseKey("iso-14001", "5.2.2"));
+        assertThat(adapter.find(ADOPTION, other).orElseThrow().requirement())
+                .isEqualTo(new ClauseKey("iso-14001", "5.3"));
         assertThat(found.documentId()).isEqualTo(DOCUMENT);
         assertThat(adapter.find(ADOPTION, other).orElseThrow().documentId()).isNull();
         assertThat(adapter.find(ADOPTION, UUID.randomUUID())).isEmpty();
@@ -127,16 +131,55 @@ class StandardsHubAdapterTest {
     }
 
     @Test
-    void la_couverture_reprend_le_calcul_d_alignement() {
+    void un_code_qui_ne_designe_aucune_clause_designe_une_exigence_seule() {
+        SuggestionPorts.StandardsCatalog.ClauseText text = adapter.findClause(ADOPTION, "5.2.2").orElseThrow();
+        assertThat(text).isEqualTo(new SuggestionPorts.StandardsCatalog.ClauseText("5.2.2",
+                "Politique environnementale", null, List.of("Pollution")));
+
+        when(service.listEvidence(ADOPTION)).thenReturn(List.of());
+        assertThat(adapter.attach(ADOPTION, "5.2.2", DOCUMENT, "Note", ACTOR)).isEqualTo(1);
+        verify(service, times(1)).linkEvidence(ADOPTION, new StandardsDto.LinkEvidenceRequest(
+                REQ_B, EvidenceType.DOCUMENT, DOCUMENT, null, "Note", ACTOR));
+    }
+
+    @Test
+    void un_code_de_clause_et_d_exigence_designe_la_clause() {
+        UUID ev = UUID.randomUUID();
+        when(service.getStandard(STANDARD)).thenReturn(new StandardsDto.StandardDetail(STANDARD, "iso-14001",
+                "ISO 14001", "ISO", "2015", null, "env", null, null, true, 36, null, StandardStatus.PUBLISHED,
+                List.of(new StandardsDto.SectionDetail(UUID.randomUUID(), "5", "Leadership", null, 1, List.of(
+                        new StandardsDto.ClauseDetail(UUID.randomUUID(), "5.1", "Leadership", null, 1,
+                                List.of(req(REQ_OTHER, "5.2", "Homonyme"))),
+                        new StandardsDto.ClauseDetail(UUID.randomUUID(), "5.2", "Politique", null, 2,
+                                List.of(req(REQ_A, "5.2", "Engagement"), req(REQ_B, "5.2.2", "Pollution")))))),
+                false));
+        when(service.listEvidence(ADOPTION)).thenReturn(List.of(evidence(ev, REQ_OTHER, EvidenceType.DOCUMENT,
+                DOCUMENT)));
         when(service.computeAlignment(ADOPTION)).thenReturn(new StandardsDto.AlignmentReport(ADOPTION, STANDARD,
-                "iso-14001", 33.3, 3, 1, 3, 1, List.of(new StandardsDto.SectionAlignment(UUID.randomUUID(), "5",
-                "Leadership", 33.3, 3, 1, List.of(
-                new StandardsDto.ClauseAlignment(UUID.randomUUID(), "5.2", "Politique", 0, 2, 0),
+                "iso-14001", 33.3, 3, 1, 3, 1, List.of()));
+
+        assertThat(adapter.findClause(ADOPTION, "5.2").orElseThrow().requirements())
+                .containsExactly("Engagement", "Pollution");
+        assertThat(adapter.find(ADOPTION, ev).orElseThrow().requirement())
+                .isEqualTo(new ClauseKey("iso-14001", "5.1"));
+        assertThat(adapter.compliance(ADOPTION).uncoveredByCode()).containsEntry("5.2", Set.of(REQ_A, REQ_B));
+    }
+
+    @Test
+    void la_couverture_reprend_le_calcul_d_alignement() {
+        when(service.listEvidence(ADOPTION)).thenReturn(List.of(
+                evidence(UUID.randomUUID(), REQ_OTHER, EvidenceType.DOCUMENT, DOCUMENT),
+                evidence(UUID.randomUUID(), REQ_A, EvidenceType.DOCUMENT, DOCUMENT)));
+        when(service.computeAlignment(ADOPTION)).thenReturn(new StandardsDto.AlignmentReport(ADOPTION, STANDARD,
+                "iso-14001", 66.7, 3, 2, 3, 2, List.of(new StandardsDto.SectionAlignment(UUID.randomUUID(), "5",
+                "Leadership", 66.7, 3, 2, List.of(
+                new StandardsDto.ClauseAlignment(UUID.randomUUID(), "5.2", "Politique", 50, 2, 1),
                 new StandardsDto.ClauseAlignment(UUID.randomUUID(), "5.3", "Rôles", 100, 1, 1))))));
         SuggestionPorts.StandardsCatalog.Compliance c = adapter.compliance(ADOPTION);
         assertThat(c.totalRequirements()).isEqualTo(3);
-        assertThat(c.coveredRequirements()).isEqualTo(1);
-        assertThat(c.uncoveredByClause()).containsEntry("5.2", 2).containsEntry("5.3", 0);
+        assertThat(c.coveredRequirements()).isEqualTo(2);
+        assertThat(c.uncoveredByCode()).containsEntry("5.2", Set.of(REQ_B)).containsEntry("5.3", Set.of())
+                .containsEntry("5.2.1", Set.of()).containsEntry("5.2.2", Set.of(REQ_B));
     }
 
     @Test
