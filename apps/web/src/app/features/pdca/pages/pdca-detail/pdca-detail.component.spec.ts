@@ -265,7 +265,7 @@ describe('PdcaDetailComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/pdca']);
   });
 
-  // --- preuves d'étape (§3.1, ADR 0061 et 0178) ------------------------------------
+  // --- preuves d'étape (§3.1, ADR 0061 et 0179) ------------------------------------
 
   const EVIDENCE: PdcaStepEvidence = {
     id: 'evd-1', cycleId: ID, stepId: 's1', contentType: 'application/pdf',
@@ -343,7 +343,7 @@ describe('PdcaDetailComponent', () => {
     expect(entetes[4]).toBe('Preuve');
   });
 
-  // --- panneau d'étape (ADR 0178) --------------------------------------------------
+  // --- panneau d'étape (ADR 0179) --------------------------------------------------
 
   describe('panneau d\'étape', () => {
     const OTHER: PdcaStepResponse = { ...STEP, id: 's2', phase: 'CHECK', title: 'Mesurer les rebuts' };

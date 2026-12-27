@@ -42,7 +42,7 @@ avoir eu l'occasion de faire travailler le service.
 qualité, avec un jeton de service, et il n'accepte que ce porteur (ADR 0014, 0021, 0048).
 Ses sondes sont `/healthz` et `/readyz` — pas `/health`, qui rend 404.
 
-**Étape PDCA : `PUT` remplace, `PATCH` complète (ADR 0178).**
+**Étape PDCA : `PUT` remplace, `PATCH` complète (ADR 0179).**
 `PUT /api/v1/pdca/cycles/{id}/steps/{stepId}` porte la saisie complète du panneau : un
 champ absent ou nul est effacé. Le corps ne porte que les champs de la phase de l'étape ;
 un champ d'une autre phase rend 400, un cycle terminé ou annulé rend 409. Le champ

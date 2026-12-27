@@ -1,6 +1,6 @@
 import { safeErrorMessage } from '../../core/http/error-message';
 
-/** Nombre de documents qu'une étape peut porter (ADR 0178). */
+/** Nombre de documents qu'une étape peut porter (ADR 0179). */
 export const MAX_STEP_EVIDENCES = 5;
 
 /** Icône par famille de document : on reconnaît un PDF d'un tableur d'un coup d'œil. */

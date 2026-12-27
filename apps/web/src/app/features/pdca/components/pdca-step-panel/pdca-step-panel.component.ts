@@ -27,7 +27,7 @@ function measureValidator(control: AbstractControl<string>): ValidationErrors | 
 }
 
 /**
- * Le panneau d'une étape PDCA (ADR 0178) : les champs communs, ceux de sa phase,
+ * Le panneau d'une étape PDCA (ADR 0179) : les champs communs, ceux de sa phase,
  * ses documents, un seul bouton d'enregistrement.
  *
  * <p>Il ne ferme rien lui-même : il demande à l'être (`closed`), et la fiche

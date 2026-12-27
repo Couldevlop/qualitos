@@ -19,7 +19,7 @@ export interface CreatePdcaStepRequest {
   dueDate?: string;
 }
 
-/** Ce qu'une étape consigne, selon sa phase (ADR 0178). */
+/** Ce qu'une étape consigne, selon sa phase (ADR 0179). */
 export interface PdcaStepContent {
   /** PLAN */
   mainCause?: string | null;

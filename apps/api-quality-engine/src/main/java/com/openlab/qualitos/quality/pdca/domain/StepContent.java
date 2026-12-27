@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Ce que l'on consigne dans une étape, selon sa phase (ADR 0178) : la cause en
+ * Ce que l'on consigne dans une étape, selon sa phase (ADR 0179) : la cause en
  * PLAN, l'action en DO, la mesure en CHECK, la décision en ACT. Un champ non
  * renseigné est nul ; un texte vide vaut non renseigné.
  */

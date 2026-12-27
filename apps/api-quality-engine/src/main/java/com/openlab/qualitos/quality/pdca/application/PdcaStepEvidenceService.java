@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Preuves jointes aux étapes d'un cycle PDCA (§3.1, ADR 0061 et 0178).
+ * Preuves jointes aux étapes d'un cycle PDCA (§3.1, ADR 0061 et 0179).
  *
  * <p>Une étape déclarée faite sans document ne prouve rien : elle affirme. Les
  * bornes sont dans le domaine ({@link EvidenceFile}, {@link EvidenceQuota}), le

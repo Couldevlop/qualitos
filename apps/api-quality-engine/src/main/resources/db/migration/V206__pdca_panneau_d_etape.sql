@@ -1,4 +1,4 @@
--- Panneau d'étape PDCA (ADR 0178) : chaque phase consigne ce qui lui est propre.
+-- Panneau d'étape PDCA (ADR 0179) : chaque phase consigne ce qui lui est propre.
 -- Tout est facultatif : les étapes déjà ouvertes restent lisibles sans reprise.
 ALTER TABLE pdca_steps
     ADD COLUMN main_cause     TEXT,

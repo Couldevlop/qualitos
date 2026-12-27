@@ -179,6 +179,38 @@ describe('PdcaStepPanelComponent', () => {
     });
   });
 
+  it('efface aussi l\'action, la date et la décision qu\'on a vidées', () => {
+    pdca.updateStep.and.returnValue(of(STEP));
+    show({ phase: 'DO', actionTaken: 'Posé', implementedOn: '2027-01-20' });
+    type('#pdca-step-action', '');
+    type('#pdca-step-implemented', '');
+    submit();
+    expect(pdca.updateStep.calls.mostRecent().args[2]).toEqual({
+      status: 'PENDING', assigneeId: null, dueDate: null, actionTaken: null, implementedOn: null
+    });
+    fixture.destroy();
+
+    show({ phase: 'ACT', actDecision: 'ADJUST', followUp: 'Former' });
+    type('#pdca-step-decision', '');
+    type('#pdca-step-follow-up', '');
+    submit();
+    expect(pdca.updateStep.calls.mostRecent().args[2]).toEqual({
+      status: 'PENDING', assigneeId: null, dueDate: null, actDecision: null, followUp: null
+    });
+  });
+
+  it('efface les mesures qu\'on a vidées', () => {
+    show({ phase: 'CHECK', baselineValue: 1.4, targetValue: 1, measuredValue: 1, measureUnit: '%', comments: 'Note' });
+    pdca.updateStep.and.returnValue(of({ ...STEP, phase: 'CHECK' as const }));
+    for (const field of ['[data-test=baseline]', '[data-test=target]', '[data-test=unit]',
+      '#pdca-step-measured', '#pdca-step-comments']) { type(field, ''); }
+    submit();
+    expect(pdca.updateStep.calls.mostRecent().args[2]).toEqual({
+      status: 'PENDING', assigneeId: null, dueDate: null,
+      baselineValue: null, targetValue: null, measuredValue: null, measureUnit: null, comments: null
+    });
+  });
+
   it('garde la saisie et dit pourquoi quand l\'enregistrement échoue', () => {
     show();
     pdca.updateStep.and.returnValue(throwError(() => new HttpErrorResponse({
@@ -366,6 +398,7 @@ describe('PdcaStepPanelComponent', () => {
     panel.pickFiles(input);
     expect(click).not.toHaveBeenCalled();
     panel.onFilesSelected(files());
+    panel.onFilesSelected(document.createElement('input'));
     expect(pdca.uploadStepEvidence).not.toHaveBeenCalled();
   });
 

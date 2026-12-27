@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Table i18n - panneau d'une etape PDCA selon sa phase (SS3.1, ADR 0178).
+"""Table i18n - panneau d'une etape PDCA selon sa phase (SS3.1, ADR 0179).
 
 Libelles repris de la maquette docs/PDCA. id: (fr, en, es, ar, ja, zh).
 """

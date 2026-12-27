@@ -46,7 +46,7 @@ export class PdcaDetailComponent implements OnInit {
   // --- preuves d'étape (§3.1, ADR 0061) ---------------------------------------
   // Une étape déclarée faite sans document ne prouve rien : elle affirme.
 
-  /** Documents de chaque étape, indexés par identifiant d'étape (cinq au plus, ADR 0178). */
+  /** Documents de chaque étape, indexés par identifiant d'étape (cinq au plus, ADR 0179). */
   readonly stepEvidences$ = new BehaviorSubject<Map<string, PdcaStepEvidence[]>>(new Map());
 
   /**
@@ -132,7 +132,7 @@ export class PdcaDetailComponent implements OnInit {
     return this.stepEvidences$.value.get(stepId) ?? NO_EVIDENCE;
   }
 
-  // --- panneau d'étape (ADR 0178) ----------------------------------------------
+  // --- panneau d'étape (ADR 0179) ----------------------------------------------
 
   openStep(cycle: PdcaCycleResponse): PdcaStepResponse | undefined {
     return cycle.steps.find(s => s.id === this.openStepId);
