@@ -1,6 +1,8 @@
 export type PdcaStatus = 'PLAN' | 'DO' | 'CHECK' | 'ACT' | 'COMPLETED' | 'CANCELLED';
 export type PdcaPhase = 'PLAN' | 'DO' | 'CHECK' | 'ACT';
 export type StepStatus = 'PENDING' | 'IN_PROGRESS' | 'DONE';
+export type ActDecision = 'STANDARDIZE' | 'ADJUST' | 'ABANDON';
+export type MeasureResult = 'PENDING' | 'REACHED' | 'NOT_REACHED';
 
 export interface CreatePdcaCycleRequest {
   title: string;
@@ -17,15 +19,46 @@ export interface CreatePdcaStepRequest {
   dueDate?: string;
 }
 
-export interface PdcaStepResponse {
+/** Ce qu'une étape consigne, selon sa phase (ADR 0178). */
+export interface PdcaStepContent {
+  /** PLAN */
+  mainCause?: string | null;
+  /** PLAN et CHECK */
+  comments?: string | null;
+  /** DO */
+  actionTaken?: string | null;
+  implementedOn?: string | null;
+  /** CHECK */
+  baselineValue?: number | null;
+  targetValue?: number | null;
+  measuredValue?: number | null;
+  measureUnit?: string | null;
+  /** ACT */
+  actDecision?: ActDecision | null;
+  followUp?: string | null;
+}
+
+/**
+ * Saisie complète du panneau d'étape : elle REMPLACE l'état enregistré. Un champ
+ * à `null` ou absent s'efface.
+ */
+export interface UpdatePdcaStepRequest extends PdcaStepContent {
+  status: StepStatus;
+  assigneeId: string | null;
+  dueDate: string | null;
+}
+
+export interface PdcaStepResponse extends PdcaStepContent {
   id: string;
   cycleId: string;
   phase: PdcaPhase;
   title: string;
   description?: string;
   status: StepStatus;
-  assigneeId?: string;
-  dueDate?: string;
+  assigneeId?: string | null;
+  dueDate?: string | null;
+  /** Calculé par le moteur, jamais saisi. */
+  result?: MeasureResult | null;
   createdAt: string;
   updatedAt: string;
 }

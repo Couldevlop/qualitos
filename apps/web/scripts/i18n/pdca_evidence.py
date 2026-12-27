@@ -7,16 +7,10 @@ Une etape declaree faite sans document ne prouve rien : elle affirme. La colonne
 
 TRANSLATIONS = {
     'pdca.detail.col-evidence': ('Preuve', 'Evidence', 'Prueba', 'الدليل', '証拠', '证据'),
-    'pdca.evidence.attach': (
-        'Joindre', 'Attach', 'Adjuntar', 'إرفاق', '添付', '附加'),
     'pdca.evidence.added': (
         "Preuve jointe à l'étape.", 'Evidence attached to the step.',
         'Prueba adjuntada a la etapa.', 'تم إرفاق الدليل بالخطوة.',
         'ステップに証拠を添付しました。', '已为该步骤附加证据。'),
-    'pdca.evidence.remove-tooltip': (
-        'Retirer la preuve de cette étape', "Remove this step's evidence",
-        'Quitar la prueba de esta etapa', 'إزالة دليل هذه الخطوة',
-        'このステップの証拠を削除', '移除此步骤的证据'),
     'pdca.evidence.remove-title': (
         'Retirer la preuve de cette étape ?', "Remove this step's evidence?",
         '¿Quitar la prueba de esta etapa?', 'إزالة دليل هذه الخطوة؟',
@@ -58,12 +52,12 @@ TRANSLATIONS = {
         '一致する必要があります。',
         '格式被拒 — 仅限 PDF、图片、Word 或 Excel，且内容须与所声明的格式一致。'),
     'pdca.evidence.limit': (
-        'Cette étape porte déjà sa preuve, ou le cycle est clos.',
-        'This step already carries its evidence, or the cycle is closed.',
-        'Esta etapa ya lleva su prueba, o el ciclo está cerrado.',
-        'هذه الخطوة تحمل دليلها بالفعل، أو أن الدورة مغلقة.',
-        'このステップには既に証拠があるか、サイクルが終了しています。',
-        '此步骤已有证据，或该循环已结束。'),
+        'Dépôt refusé — 5 documents par étape et 25 Mo par cycle au maximum, sur un cycle en cours.',
+        'Upload refused — at most 5 documents per step and 25 MB per cycle, on an ongoing cycle.',
+        'Depósito rechazado: 5 documentos por etapa y 25 MB por ciclo como máximo, en un ciclo en curso.',
+        'رُفض الإيداع — 5 مستندات لكل خطوة و25 ميغابايت لكل دورة كحد أقصى، في دورة جارية.',
+        'アップロードが拒否されました — 進行中のサイクルで、1ステップあたり最大5件、1サイクルあたり最大25 MBです。',
+        '上传被拒 — 仅限进行中的循环，每个步骤最多 5 个文件，每个循环最多 25 MB。'),
     'pdca.evidence.gone': (
         "Cette étape n'existe plus — recharge la fiche.",
         'This step no longer exists — reload the page.',
@@ -81,20 +75,13 @@ TRANSLATIONS = {
         'تخزين المرفقات معطّل في هذه البيئة: لا يمكن إيداع أي دليل ولا الاطّلاع عليه.',
         'この環境では添付ファイルの保管が無効です。証拠の追加も閲覧もできません。',
         '本环境的附件存储已停用：无法在此上传或查阅任何证据。'),
-    # Etiquettes d'accessibilite : une icone seule ou un mot isole ne dit pas SUR
-    # QUOI il agit — dix lignes rendraient dix boutons indiscernables.
-    'pdca.evidence.attach-aria': (
-        "Joindre une preuve à l'étape : {$title}",
-        'Attach evidence to the step: {$title}',
-        'Adjuntar una prueba a la etapa: {$title}',
-        'إرفاق دليل بالخطوة: {$title}',
-        'ステップに証拠を添付：{$title}',
-        '为步骤附加证据：{$title}'),
+    # Etiquette d'accessibilite : cinq croix sans nom de document seraient
+    # indiscernables au lecteur d'ecran.
     'pdca.evidence.remove-aria': (
-        "Retirer la preuve de l'étape : {$title}",
-        "Remove the step's evidence: {$title}",
-        'Quitar la prueba de la etapa: {$title}',
-        'إزالة دليل الخطوة: {$title}',
-        'ステップの証拠を削除：{$title}',
-        '移除步骤的证据：{$title}'),
+        'Retirer le document : {$name}',
+        'Remove the document: {$name}',
+        'Quitar el documento: {$name}',
+        'إزالة المستند: {$name}',
+        '文書を削除：{$name}',
+        '移除文件：{$name}'),
 }

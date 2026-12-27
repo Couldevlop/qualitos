@@ -4,13 +4,15 @@ import { Observable, of } from 'rxjs';
 import { delay } from 'rxjs/operators';
 
 import { environment } from '../../../environments/environment';
+import { measureResult } from './measure';
 import {
   CreatePdcaCycleRequest,
   CreatePdcaStepRequest,
   PdcaCycleResponse,
   PdcaStepEvidence,
   PdcaStepResponse,
-  SpringPage
+  SpringPage,
+  UpdatePdcaStepRequest
 } from './pdca.types';
 
 @Injectable({ providedIn: 'root' })
@@ -79,6 +81,31 @@ export class PdcaService {
       return of(step).pipe(delay(150));
     }
     return this.http.post<PdcaStepResponse>(`${this.endpoint}/${cycleId}/steps`, input);
+  }
+
+  /** Enregistre la saisie complète d'une étape : ce qui manque s'efface. */
+  updateStep(cycleId: string, stepId: string, input: UpdatePdcaStepRequest): Observable<PdcaStepResponse> {
+    if (environment.useMockApi) {
+      return of(this.mockUpdateStep(cycleId, stepId, input)).pipe(delay(150));
+    }
+    return this.http.put<PdcaStepResponse>(`${this.endpoint}/${cycleId}/steps/${stepId}`, input);
+  }
+
+  private mockUpdateStep(cycleId: string, stepId: string, input: UpdatePdcaStepRequest): PdcaStepResponse {
+    const cycle = this.mockStore.find(c => c.id === cycleId) ?? this.mockStore[0];
+    const before = cycle.steps.find(s => s.id === stepId) ?? cycle.steps[0];
+    const { id, phase, title, description, createdAt } = before;
+    const updatedAt = new Date().toISOString();
+    const step: PdcaStepResponse = {
+      id, cycleId: cycle.id, phase, title, description, createdAt, updatedAt,
+      ...input,
+      result: phase === 'CHECK'
+        ? measureResult(input.baselineValue, input.targetValue, input.measuredValue)
+        : undefined
+    };
+    cycle.steps = cycle.steps.map(s => s.id === id ? step : s);
+    cycle.updatedAt = updatedAt;
+    return { ...step };
   }
 
   advanceCycle(cycleId: string): Observable<PdcaCycleResponse> {

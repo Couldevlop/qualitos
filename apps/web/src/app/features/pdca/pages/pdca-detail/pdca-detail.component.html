@@ -72,6 +72,7 @@
         </mat-card-content>
       </mat-card>
 
+      <div class="steps-layout" [class.steps-layout--open]="openStep(c)">
       <mat-card class="steps-card">
         <mat-card-header class="steps-header">
           <mat-card-title><span i18n="@@pdca.detail.steps-title">Étapes</span> ({{ c.steps.length }})</mat-card-title>
@@ -86,22 +87,14 @@
         </mat-card-header>
 
         <mat-card-content>
-          <!-- Un sélecteur de fichier UNIQUE pour toutes les lignes : un par
-               étape multiplierait les nœuds sans rien apporter. L'étape visée
-               est mémorisée au clic. -->
-          <input type="file" class="hidden-file" #stepEvidenceInput
-                 accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,.docx,.xlsx"
-                 (change)="onStepEvidenceSelected($event)"
-                 aria-hidden="true" tabindex="-1">
-
           <p class="storage-off" *ngIf="evidenceStorageDisabled$ | async"
              i18n="@@pdca.evidence.storage-disabled">
             Le stockage des pièces jointes est désactivé sur cet environnement : aucune preuve
             ne peut y être déposée ni relue.
           </p>
 
-          <table mat-table [dataSource]="c.steps" class="steps-table"
-                 *ngIf="c.steps.length > 0">
+          <div class="steps-scroll" *ngIf="c.steps.length > 0">
+          <table mat-table [dataSource]="c.steps" class="steps-table">
             <ng-container matColumnDef="phase">
               <th mat-header-cell *matHeaderCellDef i18n="@@pdca.detail.col-phase">Phase</th>
               <td mat-cell *matCellDef="let s"><span [class]="phaseColor(s.phase)">{{ s.phase }}</span></td>
@@ -110,7 +103,9 @@
               <th mat-header-cell *matHeaderCellDef i18n="@@pdca.detail.col-step">Étape</th>
               <td mat-cell *matCellDef="let s">
                 <div class="cell-title">
-                  <strong>{{ s.title }}</strong>
+                  <button type="button" class="step-open" [id]="'pdca-step-' + s.id"
+                          [attr.aria-expanded]="openStepId === s.id"
+                          [attr.aria-controls]="openStepId === s.id ? 'pdca-step-panel' : null">{{ s.title }}</button>
                   <small *ngIf="s.description">{{ s.description }}</small>
                 </div>
               </td>
@@ -124,15 +119,15 @@
               <td mat-cell *matCellDef="let s">{{ s.dueDate ? (s.dueDate | date) : '—' }}</td>
             </ng-container>
             <!-- La preuve de la mise en place d'une action est toujours un
-                 document : la colonne montre ce document, ou le bouton qui
-                 permet de le verser (§3.1, ADR 0061). -->
+                 document : la colonne montre ceux de l'étape ; on les joint et on
+                 les retire dans son panneau (§3.1, ADR 0061 et 0178). -->
             <ng-container matColumnDef="evidence">
               <th mat-header-cell *matHeaderCellDef i18n="@@pdca.detail.col-evidence">Preuve</th>
-              <td mat-cell *matCellDef="let s"
-                  [class.evidence-busy]="(busyEvidenceStepId$ | async) === s.id">
-                <ng-container *ngIf="stepEvidence(s.id) as e; else noStepEvidence">
+              <td mat-cell *matCellDef="let s">
+                <ng-container *ngFor="let e of stepEvidences(s.id)">
                   <a class="step-evidence" *ngIf="e.url; else noEvidenceLink"
                      [href]="e.url" target="_blank" rel="noopener noreferrer"
+                     (click)="$event.stopPropagation()"
                      [matTooltip]="e.originalFilename || e.id">
                     <mat-icon aria-hidden="true">{{ evidenceIcon(e.contentType) }}</mat-icon>
                     <span class="step-evidence__name">{{ e.originalFilename || e.id }}</span>
@@ -143,26 +138,8 @@
                       <span class="step-evidence__name">{{ e.originalFilename || e.id }}</span>
                     </span>
                   </ng-template>
-                  <button mat-icon-button color="warn" type="button" class="evidence-remove"
-                          *ngIf="!isTerminal(c.status)"
-                          [disabled]="(busyEvidenceStepId$ | async) === s.id"
-                          (click)="removeStepEvidence(s.id, e)"
-                          i18n-matTooltip="@@pdca.evidence.remove-tooltip"
-                          matTooltip="Retirer la preuve de cette étape"
-                          [attr.aria-label]="removeEvidenceAria(s.title)">
-                    <mat-icon>close</mat-icon>
-                  </button>
                 </ng-container>
-                <ng-template #noStepEvidence>
-                  <button mat-stroked-button type="button" class="attach-btn"
-                          *ngIf="canAttachStepEvidence(s.id, c.status); else noEvidenceMark"
-                          (click)="triggerStepEvidencePicker(stepEvidenceInput, s.id)"
-                          [attr.aria-label]="attachEvidenceAria(s.title)">
-                    <mat-icon aria-hidden="true">attach_file</mat-icon>
-                    <span i18n="@@pdca.evidence.attach">Joindre</span>
-                  </button>
-                  <ng-template #noEvidenceMark><span class="muted">—</span></ng-template>
-                </ng-template>
+                <span class="muted" *ngIf="!stepEvidences(s.id).length">—</span>
               </td>
             </ng-container>
 
@@ -171,8 +148,12 @@
               <td mat-cell *matCellDef="let s">{{ s.updatedAt | date:'short' }}</td>
             </ng-container>
             <tr mat-header-row *matHeaderRowDef="stepColumns"></tr>
-            <tr mat-row *matRowDef="let row; columns: stepColumns;"></tr>
+            <!-- Le clic du bouton de titre remonte jusqu'ici : un seul geste, à la
+                 souris sur toute la ligne comme au clavier sur le titre. -->
+            <tr mat-row *matRowDef="let row; columns: stepColumns;" class="step-row"
+                [class.step-row--open]="openStepId === row.id" (click)="toggleStep(row.id)"></tr>
           </table>
+          </div>
 
           <p class="empty" *ngIf="c.steps.length === 0" i18n="@@pdca.detail.steps-empty">
             Aucune étape pour l'instant. Cliquez sur <strong>Ajouter une étape</strong>
@@ -180,6 +161,15 @@
           </p>
         </mat-card-content>
       </mat-card>
+
+      <qos-pdca-step-panel *ngIf="openStep(c) as step"
+                           [cycleId]="c.id" [step]="step" [evidences]="stepEvidences(step.id)"
+                           [readOnly]="isTerminal(c.status)"
+                           [storageDisabled]="(evidenceStorageDisabled$ | async) ?? false"
+                           (saved)="onStepSaved()" (closed)="closeStep()"
+                           (evidencesChanged)="loadStepEvidences()">
+      </qos-pdca-step-panel>
+      </div>
 
     </ng-container>
   </ng-container>

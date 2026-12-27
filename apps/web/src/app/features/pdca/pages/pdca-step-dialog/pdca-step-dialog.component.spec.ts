@@ -78,33 +78,25 @@ describe('PdcaStepDialogComponent', () => {
     expect(component.form.controls.title.touched).toBeTrue();
   });
 
-  it('poste l\'étape sur le cycle, sans champs optionnels vides', async () => {
+  it('poste le titre et la phase, rien d\'autre', async () => {
     await setup({ cycleId: 'c1', defaultPhase: 'DO' });
-    component.form.patchValue({ title: '  Poka-Yoke  ', description: '  ', dueDate: '' });
+    component.form.patchValue({ title: '  Poka-Yoke  ' });
     component.submit();
 
     const req = http.expectOne(stepsUrl);
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({
-      title: 'Poka-Yoke', description: undefined, phase: 'DO', dueDate: undefined
-    });
+    expect(req.request.body).toEqual({ title: 'Poka-Yoke', phase: 'DO' });
 
     req.flush(created);
     expect(dialogRef.close).toHaveBeenCalledWith(created);
     expect(component.submitting).toBeFalse();
   });
 
-  it('transmet l\'échéance et la description quand elles sont renseignées', async () => {
+  it('ne demande que le titre et la phase', async () => {
     await setup({ cycleId: 'c1' });
-    component.form.patchValue({
-      title: 'Audit interne', description: '  Vérifier le mode opératoire  ', dueDate: '2026-09-30'
-    });
-    component.submit();
-
-    const req = http.expectOne(stepsUrl);
-    expect(req.request.body.dueDate).toBe('2026-09-30');
-    expect(req.request.body.description).toBe('Vérifier le mode opératoire');
-    req.flush(created);
+    const labels = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('mat-label'))
+      .map(l => l.textContent?.trim());
+    expect(labels).toEqual(['Titre de l\'étape', 'Phase']);
   });
 
   it('ignore un second envoi tant que le premier est en vol', async () => {

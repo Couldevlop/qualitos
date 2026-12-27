@@ -93,6 +93,35 @@
   width: 100%;
 }
 
+.steps-scroll { overflow-x: auto; }
+
+/* Le panneau de l'étape : à droite de la liste quand la place le permet, dessous sinon. */
+@media (min-width: 1280px) {
+  .steps-layout--open {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    align-items: start;
+    gap: 16px;
+  }
+}
+
+.step-row { cursor: pointer; }
+.step-row:hover { background: var(--qos-bg-hover); }
+.step-row--open { background: var(--qos-accent-bg-soft); }
+
+.step-open {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+.step-open:focus-visible { outline: 2px solid var(--qos-border-focus); outline-offset: 2px; }
+
 .cell-title {
   display: flex;
   flex-direction: column;
@@ -129,11 +158,10 @@
    document, son nom tronqué proprement, et rien de plus. Un nom de fichier
    laissé libre pousserait la colonne « MAJ » hors de l'écran. */
 .step-evidence {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
   max-width: 180px;
-  vertical-align: middle;
 }
 
 .step-evidence mat-icon {
@@ -151,24 +179,7 @@
   font-size: 13px;
 }
 
-.evidence-remove { vertical-align: middle; }
-
-/* Cellule dont la pièce arrive ou s'en va : l'action est engagée, pas acquise. */
-.evidence-busy { opacity: 0.5; pointer-events: none; }
-
-.attach-btn { font-size: 13px; }
-
 .muted { color: var(--mat-sys-on-surface-variant, rgba(0, 0, 0, 0.55)); }
-
-/* Le sélecteur de fichier reste dans le flux pour rester activable au clavier,
-   mais invisible : c'est le bouton « Joindre » qui porte l'intitulé. */
-.hidden-file {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
 
 .storage-off {
   margin: 0 0 12px;

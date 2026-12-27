@@ -1,15 +1,17 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router } from '@angular/router';
-import { BehaviorSubject, Observable, of, Subject } from 'rxjs';
+import { BehaviorSubject, Observable, of } from 'rxjs';
 import { catchError, finalize, shareReplay, switchMap, tap } from 'rxjs/operators';
 
 import { deferredView } from '../../../../core/rx/deferred-view';
 import { safeErrorMessage } from '../../../../core/http/error-message';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../../../shared/ui/confirm-dialog/confirm-dialog.component';
+import { PdcaStepPanelComponent } from '../../components/pdca-step-panel/pdca-step-panel.component';
 import { PdcaService } from '../../pdca.service';
 import { PdcaCycleResponse, PdcaPhase, PdcaStatus, PdcaStepEvidence, PdcaStepResponse } from '../../pdca.types';
+import { evidenceIcon, isStorageDisabled } from '../../step-evidence';
 import { PdcaStepDialogComponent, PdcaStepDialogData } from '../pdca-step-dialog/pdca-step-dialog.component';
 
 // OWASP A03 — defense-in-depth: the backend re-validates the UUID, but we
@@ -17,6 +19,9 @@ import { PdcaStepDialogComponent, PdcaStepDialogData } from '../pdca-step-dialog
 // open-redirect / path-traversal-style abuse if the value ever lands in
 // URLs we construct from it later.
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Une seule liste vide : le panneau ne se croit pas modifié à chaque passe. */
+const NO_EVIDENCE: readonly PdcaStepEvidence[] = [];
 
 @Component({
   selector: 'qos-pdca-detail',
@@ -41,20 +46,21 @@ export class PdcaDetailComponent implements OnInit {
   // --- preuves d'étape (§3.1, ADR 0061) ---------------------------------------
   // Une étape déclarée faite sans document ne prouve rien : elle affirme.
 
-  /** Pièce de chaque étape, indexée par identifiant d'étape — une par étape. */
-  readonly stepEvidences$ = new BehaviorSubject<Map<string, PdcaStepEvidence>>(new Map());
-
-  /** Étape dont la pièce arrive ou s'en va : la ligne est engagée, pas acquise. */
-  readonly busyEvidenceStepId$ = new BehaviorSubject<string | null>(null);
+  /** Documents de chaque étape, indexés par identifiant d'étape (cinq au plus, ADR 0178). */
+  readonly stepEvidences$ = new BehaviorSubject<Map<string, PdcaStepEvidence[]>>(new Map());
 
   /**
-   * Vrai quand le stockage objet est coupé sur l'environnement. La colonne
-   * affiche alors son état plutôt qu'un bouton qui ne peut rien faire.
+   * Vrai quand le stockage objet est coupé sur l'environnement : la fiche
+   * l'annonce plutôt que d'offrir un bouton qui ne peut rien faire.
    */
   readonly evidenceStorageDisabled$ = new BehaviorSubject<boolean>(false);
 
-  /** Étape visée par le sélecteur de fichier partagé entre toutes les lignes. */
-  private pendingEvidenceStepId: string | null = null;
+  readonly evidenceIcon = evidenceIcon;
+
+  /** L'étape dont le panneau est ouvert — une seule à la fois. */
+  openStepId: string | null = null;
+
+  @ViewChild(PdcaStepPanelComponent) private panel?: PdcaStepPanelComponent;
 
   private cycleId = '';
   private readonly reload$ = new BehaviorSubject<void>(undefined);
@@ -105,9 +111,9 @@ export class PdcaDetailComponent implements OnInit {
   loadStepEvidences(): void {
     this.pdca.listStepEvidences(this.cycleId).subscribe({
       next: list => {
-        const byStep = new Map<string, PdcaStepEvidence>();
+        const byStep = new Map<string, PdcaStepEvidence[]>();
         for (const e of list) {
-          byStep.set(e.stepId, e);
+          byStep.set(e.stepId, [...(byStep.get(e.stepId) ?? []), e]);
         }
         this.stepEvidences$.next(byStep);
         this.evidenceStorageDisabled$.next(false);
@@ -116,156 +122,68 @@ export class PdcaDetailComponent implements OnInit {
         // OWASP A09 — le détail technique va en console, jamais à l'écran.
         // eslint-disable-next-line no-console
         console.warn('[pdca-detail] listStepEvidences failed', err?.status, err?.error?.type);
-        if (this.isStorageDisabled(err)) { this.evidenceStorageDisabled$.next(true); }
+        if (isStorageDisabled(err)) { this.evidenceStorageDisabled$.next(true); }
       }
     });
   }
 
-  /** Pièce d'une étape, ou {@code undefined} quand la ligne n'en porte pas encore. */
-  stepEvidence(stepId: string): PdcaStepEvidence | undefined {
-    return this.stepEvidences$.value.get(stepId);
+  /** Documents d'une étape ; liste vide quand la ligne n'en porte pas encore. */
+  stepEvidences(stepId: string): readonly PdcaStepEvidence[] {
+    return this.stepEvidences$.value.get(stepId) ?? NO_EVIDENCE;
   }
 
-  /**
-   * Une pièce se joint tant que le cycle vit, que le stockage répond, que
-   * l'étape n'en porte pas déjà une et qu'aucun échange n'est en cours sur
-   * cette ligne.
-   */
-  canAttachStepEvidence(stepId: string, cycleStatus: PdcaStatus): boolean {
-    return !this.isTerminal(cycleStatus)
-        && !this.evidenceStorageDisabled$.value
-        && !this.stepEvidence(stepId)
-        && this.busyEvidenceStepId$.value !== stepId;
+  // --- panneau d'étape (ADR 0178) ----------------------------------------------
+
+  openStep(cycle: PdcaCycleResponse): PdcaStepResponse | undefined {
+    return cycle.steps.find(s => s.id === this.openStepId);
   }
 
-  /**
-   * Ouvre le sélecteur de fichier, unique pour toutes les lignes, en mémorisant
-   * l'étape visée. Le champ est remis à zéro avant ouverture : sans cela,
-   * rechoisir le même fichier après un échec ne déclencherait aucun événement.
-   */
-  triggerStepEvidencePicker(input: HTMLInputElement, stepId: string): void {
-    if (this.busyEvidenceStepId$.value) { return; }
-    input.value = '';
-    this.pendingEvidenceStepId = stepId;
-    input.click();
+  /** Ouvre l'étape, à la place de celle qui l'était ; un second geste la referme. */
+  toggleStep(stepId: string): void {
+    if (stepId === this.openStepId) {
+      this.closeStep();
+    } else {
+      this.whenInputSafe(() => { this.openStepId = stepId; });
+    }
   }
 
-  onStepEvidenceSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files && input.files.length ? input.files[0] : null;
-    const stepId = this.pendingEvidenceStepId;
-    this.pendingEvidenceStepId = null;
-    input.value = '';
-    if (!file || !stepId) { return; }
-
-    this.busyEvidenceStepId$.next(stepId);
-    this.pdca.uploadStepEvidence(this.cycleId, stepId, file)
-      .pipe(finalize(() => this.busyEvidenceStepId$.next(null)))
-      .subscribe({
-        next: evidence => {
-          const next = new Map(this.stepEvidences$.value);
-          next.set(stepId, evidence);
-          this.stepEvidences$.next(next);
-          this.snack.open(
-            $localize`:@@pdca.evidence.added:Preuve jointe à l'étape.`,
-            $localize`:@@common.ok:OK`, { duration: 2500 });
-        },
-        error: err => {
-          // eslint-disable-next-line no-console
-          console.warn('[pdca-detail] uploadStepEvidence failed', err?.status, err?.error?.type);
-          if (this.isStorageDisabled(err)) { this.evidenceStorageDisabled$.next(true); return; }
-          this.snack.open(this.evidenceRefusal(err), $localize`:@@common.ok:OK`, { duration: 5000 });
-        }
-      });
+  /** Referme le panneau et rend le focus à la ligne d'où il s'était ouvert. */
+  closeStep(): void {
+    this.whenInputSafe(() => {
+      const row = document.getElementById('pdca-step-' + this.openStepId);
+      this.openStepId = null;
+      row?.focus();
+    });
   }
 
-  /**
-   * Le retrait passe par une confirmation : c'est le seul geste qui fait
-   * disparaître une preuve d'un dossier d'audit, et il est traçable.
-   */
-  removeStepEvidence(stepId: string, evidence: PdcaStepEvidence): void {
-    if (this.busyEvidenceStepId$.value) { return; }
+  onStepSaved(): void {
+    this.reload$.next();
+  }
+
+  /** Une saisie non enregistrée ne se perd jamais sans qu'on l'ait accepté. */
+  private whenInputSafe(proceed: () => void): void {
+    if (!this.panel?.dirty) {
+      proceed();
+      return;
+    }
     this.dialog.open(ConfirmDialogComponent, {
       data: <ConfirmDialogData>{
-        title: $localize`:@@pdca.evidence.remove-title:Retirer la preuve de cette étape ?`,
-        message: $localize`:@@pdca.evidence.remove-message:La pièce sera définitivement retirée. Une étape déclarée faite sans preuve s'affirme faite sans le démontrer : ce retrait est traçable.`,
-        confirmLabel: $localize`:@@common.delete:Supprimer`,
+        title: $localize`:@@pdca.panel.leave-title:Abandonner la saisie en cours ?`,
+        message: $localize`:@@pdca.panel.leave-message:Les modifications de cette étape ne sont pas enregistrées. Elles seront perdues.`,
+        confirmLabel: $localize`:@@pdca.panel.leave-confirm:Abandonner la saisie`,
+        cancelLabel: $localize`:@@pdca.panel.leave-cancel:Continuer la saisie`,
         destructive: true
       },
       autoFocus: false,
       restoreFocus: true,
       panelClass: 'qos-dialog-panel'
     }).afterClosed().subscribe(confirmed => {
-      if (!confirmed) { return; }
-      this.busyEvidenceStepId$.next(stepId);
-      this.pdca.deleteStepEvidence(this.cycleId, stepId, evidence.id)
-        .pipe(finalize(() => this.busyEvidenceStepId$.next(null)))
-        .subscribe({
-          next: () => {
-            const next = new Map(this.stepEvidences$.value);
-            next.delete(stepId);
-            this.stepEvidences$.next(next);
-          },
-          error: err => {
-            // eslint-disable-next-line no-console
-            console.warn('[pdca-detail] deleteStepEvidence failed', err?.status, err?.error?.type);
-            this.snack.open(
-              safeErrorMessage(err, $localize`:@@pdca.evidence.remove-error:Échec du retrait de la preuve.`),
-              $localize`:@@common.ok:OK`, { duration: 4000 });
-          }
-        });
+      if (confirmed) { proceed(); }
     });
   }
 
-  /** Icône par famille de document : on reconnaît un PDF d'un tableur d'un coup d'œil. */
-  evidenceIcon(contentType: string): string {
-    if (contentType === 'application/pdf') { return 'picture_as_pdf'; }
-    if (contentType.startsWith('image/')) { return 'image'; }
-    if (contentType.includes('spreadsheet')) { return 'table_chart'; }
-    if (contentType.includes('wordprocessing')) { return 'description'; }
-    return 'attach_file';
-  }
-
-  attachEvidenceAria(title: string): string {
-    return $localize`:@@pdca.evidence.attach-aria:Joindre une preuve à l'étape : ${title}:title:`;
-  }
-
-  removeEvidenceAria(title: string): string {
-    return $localize`:@@pdca.evidence.remove-aria:Retirer la preuve de l'étape : ${title}:title:`;
-  }
-
-  /**
-   * Traduction des refus de téléversement. Chaque refus a sa raison : les
-   * confondre reviendrait à dire « non » sans dire quoi corriger.
-   */
-  private evidenceRefusal(err: unknown): string {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const e = err as any;
-    return e?.status === 413
-      ? $localize`:@@pdca.evidence.too-large:Pièce trop lourde — 10 Mo au maximum.`
-      : e?.status === 400
-      ? $localize`:@@pdca.evidence.rejected:Format refusé — PDF, image, Word ou Excel, et le contenu doit correspondre au format annoncé.`
-      : e?.status === 409
-      ? $localize`:@@pdca.evidence.limit:Cette étape porte déjà sa preuve, ou le cycle est clos.`
-      : e?.status === 404
-      ? $localize`:@@pdca.evidence.gone:Cette étape n'existe plus — recharge la fiche.`
-      : safeErrorMessage(err, $localize`:@@pdca.evidence.error:Échec de l'ajout de la preuve.`);
-  }
-
-  /**
-   * 503 + ProblemDetail de type 'storage-disabled' → le stockage est coupé sur
-   * cet environnement. Message dédié plutôt qu'une erreur brute qui ferait
-   * croire à un bug.
-   */
-  private isStorageDisabled(err: unknown): boolean {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const e = err as any;
-    const type = e?.error?.type;
-    return e?.status === 503 && typeof type === 'string' && type.includes('storage-disabled');
-  }
-
   goBack(): void {
-    this.router.navigate(['/pdca']);
+    this.whenInputSafe(() => this.router.navigate(['/pdca']));
   }
 
   openAddStep(currentPhase: PdcaStatus): void {
@@ -293,6 +211,15 @@ export class PdcaDetailComponent implements OnInit {
   advance(currentStatus: PdcaStatus): void {
     if (this.acting$.value) return;
     if (currentStatus === 'COMPLETED' || currentStatus === 'CANCELLED') return;
+    // Quitter ACT clôt le cycle : la saisie en cours ne pourrait plus s'enregistrer.
+    if (currentStatus === 'ACT') {
+      this.whenInputSafe(() => this.advanceNow());
+    } else {
+      this.advanceNow();
+    }
+  }
+
+  private advanceNow(): void {
     this.acting$.next(true);
     this.pdca
       .advanceCycle(this.cycleId)
@@ -313,6 +240,10 @@ export class PdcaDetailComponent implements OnInit {
 
   cancel(): void {
     if (this.acting$.value) return;
+    this.whenInputSafe(() => this.cancelNow());
+  }
+
+  private cancelNow(): void {
     this.acting$.next(true);
     this.pdca
       .cancelCycle(this.cycleId)

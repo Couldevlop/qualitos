@@ -20542,17 +20542,9 @@ historique 12 mois</source>
         <source>Ex. : Analyse Pareto des défauts soudure</source>
         <target state="translated">مثال: تحليل باريتو لعيوب اللحام</target>
       </trans-unit>
-      <trans-unit id="pdca.step.description-placeholder" datatype="html">
-        <source>Méthode, livrable attendu, parties prenantes…</source>
-        <target state="translated">المنهجية، المُخرَج المتوقع، الأطراف المعنية…</target>
-      </trans-unit>
       <trans-unit id="pdca.step.phase-label" datatype="html">
         <source>Phase</source>
         <target state="translated">المرحلة</target>
-      </trans-unit>
-      <trans-unit id="pdca.step.due-date-label" datatype="html">
-        <source>Échéance (optionnel)</source>
-        <target state="translated">تاريخ الاستحقاق (اختياري)</target>
       </trans-unit>
       <trans-unit id="pdca.step.success" datatype="html">
         <source>Étape ajoutée.</source>
@@ -25914,17 +25906,9 @@ historique 12 mois</source>
         <source>Preuve</source>
         <target state="translated">الدليل</target>
       </trans-unit>
-      <trans-unit id="pdca.evidence.attach" datatype="html">
-        <source>Joindre</source>
-        <target state="translated">إرفاق</target>
-      </trans-unit>
       <trans-unit id="pdca.evidence.added" datatype="html">
         <source>Preuve jointe à l'étape.</source>
         <target state="translated">تم إرفاق الدليل بالخطوة.</target>
-      </trans-unit>
-      <trans-unit id="pdca.evidence.remove-tooltip" datatype="html">
-        <source>Retirer la preuve de cette étape</source>
-        <target state="translated">إزالة دليل هذه الخطوة</target>
       </trans-unit>
       <trans-unit id="pdca.evidence.remove-title" datatype="html">
         <source>Retirer la preuve de cette étape ?</source>
@@ -25951,8 +25935,8 @@ historique 12 mois</source>
         <target state="translated">صيغة مرفوضة — PDF أو صورة أو Word أو Excel، ويجب أن يطابق المحتوى الصيغة المعلنة.</target>
       </trans-unit>
       <trans-unit id="pdca.evidence.limit" datatype="html">
-        <source>Cette étape porte déjà sa preuve, ou le cycle est clos.</source>
-        <target state="translated">هذه الخطوة تحمل دليلها بالفعل، أو أن الدورة مغلقة.</target>
+        <source>Dépôt refusé — 5 documents par étape et 25 Mo par cycle au maximum, sur un cycle en cours.</source>
+        <target state="translated">رُفض الإيداع — 5 مستندات لكل خطوة و25 ميغابايت لكل دورة كحد أقصى، في دورة جارية.</target>
       </trans-unit>
       <trans-unit id="pdca.evidence.gone" datatype="html">
         <source>Cette étape n'existe plus — recharge la fiche.</source>
@@ -25962,13 +25946,145 @@ historique 12 mois</source>
         <source>Le stockage des pièces jointes est désactivé sur cet environnement : aucune preuve ne peut y être déposée ni relue.</source>
         <target state="translated">تخزين المرفقات معطّل في هذه البيئة: لا يمكن إيداع أي دليل ولا الاطّلاع عليه.</target>
       </trans-unit>
-      <trans-unit id="pdca.evidence.attach-aria" datatype="html">
-        <source>Joindre une preuve à l'étape : <x id="title"/></source>
-        <target state="translated">إرفاق دليل بالخطوة: <x id="title"/></target>
-      </trans-unit>
       <trans-unit id="pdca.evidence.remove-aria" datatype="html">
-        <source>Retirer la preuve de l'étape : <x id="title"/></source>
-        <target state="translated">إزالة دليل الخطوة: <x id="title"/></target>
+        <source>Retirer le document : <x id="name"/></source>
+        <target state="translated">إزالة المستند: <x id="name"/></target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.assignee" datatype="html">
+        <source>Responsable</source>
+        <target state="translated">المسؤول</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.assignee-placeholder" datatype="html">
+        <source>À choisir</source>
+        <target state="translated">يُحدَّد لاحقاً</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.main-cause" datatype="html">
+        <source>Cause principale</source>
+        <target state="translated">السبب الرئيسي</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.comments" datatype="html">
+        <source>Commentaires</source>
+        <target state="translated">التعليقات</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.comments-placeholder" datatype="html">
+        <source>Ajouter un commentaire…</source>
+        <target state="translated">إضافة تعليق…</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.action-taken" datatype="html">
+        <source>Action réalisée</source>
+        <target state="translated">الإجراء المنجز</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.implemented-on" datatype="html">
+        <source>Date de mise en place</source>
+        <target state="translated">تاريخ التنفيذ</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.range" datatype="html">
+        <source>Départ → cible</source>
+        <target state="translated">البداية ← الهدف</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.baseline" datatype="html">
+        <source>Départ</source>
+        <target state="translated">البداية</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.target" datatype="html">
+        <source>Cible</source>
+        <target state="translated">الهدف</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.unit" datatype="html">
+        <source>Unité</source>
+        <target state="translated">الوحدة</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.measured" datatype="html">
+        <source>Valeur mesurée</source>
+        <target state="translated">القيمة المقيسة</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.measured-placeholder" datatype="html">
+        <source>À saisir</source>
+        <target state="translated">يُدخل لاحقاً</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.measured-placeholder-unit" datatype="html">
+        <source>À saisir (<x id="unit"/>)</source>
+        <target state="translated">يُدخل لاحقاً (<x id="unit"/>)</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.measure-invalid" datatype="html">
+        <source>Un nombre est attendu, avec quatre décimales au plus.</source>
+        <target state="translated">يُنتظر رقم بأربع منازل عشرية كحد أقصى.</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.result-reached" datatype="html">
+        <source>Résultat : atteint</source>
+        <target state="translated">النتيجة: تحقق الهدف</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.result-not-reached" datatype="html">
+        <source>Résultat : non atteint</source>
+        <target state="translated">النتيجة: لم يتحقق الهدف</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.result-pending" datatype="html">
+        <source>Résultat : en attente de mesure</source>
+        <target state="translated">النتيجة: في انتظار القياس</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.decision" datatype="html">
+        <source>Décision</source>
+        <target state="translated">القرار</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.decision-empty" datatype="html">
+        <source>Standardiser / Ajuster / Abandonner</source>
+        <target state="translated">توحيد / تعديل / تخلٍّ</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.decision-standardize" datatype="html">
+        <source>Standardiser</source>
+        <target state="translated">توحيد</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.decision-adjust" datatype="html">
+        <source>Ajuster</source>
+        <target state="translated">تعديل</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.decision-abandon" datatype="html">
+        <source>Abandonner</source>
+        <target state="translated">تخلٍّ</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.follow-up" datatype="html">
+        <source>Suite à donner</source>
+        <target state="translated">المتابعة</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.attach" datatype="html">
+        <source>Joindre documents</source>
+        <target state="translated">إرفاق مستندات</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.read-only" datatype="html">
+        <source>Cycle terminé ou annulé : cette étape se consulte, elle ne se modifie plus.</source>
+        <target state="translated">الدورة منتهية أو ملغاة: يمكن الاطلاع على هذه الخطوة ولا يمكن تعديلها.</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.invalid" datatype="html">
+        <source>Une valeur saisie n'est pas valide : corrigez-la avant d'enregistrer.</source>
+        <target state="translated">إحدى القيم المدخلة غير صالحة: صحّحها قبل الحفظ.</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.saved" datatype="html">
+        <source>Étape enregistrée.</source>
+        <target state="translated">تم حفظ الخطوة.</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.save-error" datatype="html">
+        <source>Échec de l'enregistrement.</source>
+        <target state="translated">تعذّر الحفظ.</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.save-kept" datatype="html">
+        <source><x id="reason"/> Votre saisie est conservée.</source>
+        <target state="translated"><x id="reason"/> تم الاحتفاظ بما أدخلته.</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.leave-title" datatype="html">
+        <source>Abandonner la saisie en cours ?</source>
+        <target state="translated">هل تريد التخلي عن الإدخال الحالي؟</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.leave-message" datatype="html">
+        <source>Les modifications de cette étape ne sont pas enregistrées. Elles seront perdues.</source>
+        <target state="translated">لم تُحفظ تعديلات هذه الخطوة. ستُفقد.</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.leave-confirm" datatype="html">
+        <source>Abandonner la saisie</source>
+        <target state="translated">التخلي عن الإدخال</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.leave-cancel" datatype="html">
+        <source>Continuer la saisie</source>
+        <target state="translated">متابعة الإدخال</target>
       </trans-unit>
       <trans-unit id="dashboard.exec.alignment-subtitle" datatype="html">
         <source>Couverture des exigences obligatoires par norme</source>
