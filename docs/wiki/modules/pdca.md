@@ -18,33 +18,55 @@ avec une trace de chaque transition.
 
 1. **Ouvrir** le module via `/pdca` : la liste affiche les cycles existants et leur statut.
 2. **Créer un cycle** (bouton de création) : titre, description, objectif.
-3. **Ajouter des étapes** au cycle pour détailler les actions de chaque phase.
+3. **Ajouter des étapes** au cycle : un titre et une phase suffisent, le reste se
+   remplit dans le panneau de l'étape.
 4. **Faire avancer** le cycle (action *advance*) lorsque la phase courante est terminée :
    le cycle passe à l'étape suivante (Plan → Do → Check → Act).
-5. **Joindre la preuve** de chaque étape réalisée : colonne *Preuve* du tableau
-   (voir ci-dessous).
+5. **Ouvrir une étape** en cliquant sur sa ligne pour la renseigner et y joindre ses
+   documents (voir ci-dessous).
 6. **Suivre** l'avancement depuis la fiche du cycle ; chaque transition est historisée.
 7. Si un cycle n'a plus lieu d'être, il peut être **annulé**.
 
-## La colonne *Preuve* — le document qui atteste l'étape
+## Le panneau d'une étape
 
-Une étape marquée *Terminée* sans document ne prouve rien : elle **affirme**. Ce
-qu'un auditeur demande en face d'une ligne cochée, c'est la pièce — un relevé, une
-procédure signée, une photo du dispositif en place.
+Un clic sur une ligne (ou *Entrée* sur son titre) ouvre le panneau de l'étape, à droite
+de la liste, ou dessous sur un petit écran. Un seul panneau s'ouvre à la fois.
 
-La colonne *Preuve*, située juste après l'échéance, porte **un document par
-étape** :
+Toutes les phases portent le **statut**, le **responsable** choisi dans l'annuaire,
+l'**échéance** et les **documents**. Le reste dépend de la phase :
 
-- **Joindre** : le bouton *Joindre* ouvre le sélecteur de fichier. Formats
-  acceptés : PDF, image (JPEG, PNG, WEBP, HEIC), Word (`.docx`), Excel (`.xlsx`).
-  **10 Mo au maximum par pièce**, 25 Mo cumulés sur l'ensemble du cycle.
-- **Consulter** : une fois versé, le document s'affiche avec son icône et son nom,
-  cliquable pour l'ouvrir dans un nouvel onglet.
-- **Remplacer** : retirez la pièce en place, puis versez la nouvelle. Il n'y a pas
-  de remplacement en un geste, et c'est voulu — les deux opérations sont
-  journalisées, un remplacement silencieux ne le serait pas.
-- **Retirer** : la croix rouge, après confirmation. C'est le seul geste qui fait
-  disparaître une preuve d'un dossier ; il est tracé au journal d'audit du tenant
+| Phase | Ce qu'on y consigne |
+| --- | --- |
+| **PLAN** | Cause principale, commentaires |
+| **DO** | Action réalisée, date de mise en place |
+| **CHECK** | Départ → cible et leur unité, valeur mesurée, résultat calculé, commentaires |
+| **ACT** | Décision (standardiser, ajuster ou abandonner), suite à donner |
+
+- Le **résultat** de CHECK ne se saisit pas : il se déduit du sens départ → cible. Si la
+  cible est sous le départ, il faut mesurer la cible ou moins ; si elle est au-dessus, la
+  cible ou plus. Tant qu'une des trois valeurs manque, il reste *en attente de mesure*.
+  La virgule et le point décimaux sont acceptés, avec quatre décimales au plus.
+- **Enregistrer** retient l'ensemble du panneau : un champ vidé est effacé.
+- Changer d'étape ou fermer le panneau avec une saisie non enregistrée demande
+  confirmation. Si l'enregistrement échoue, la saisie reste à l'écran.
+- Sur un **cycle terminé ou annulé**, le panneau s'ouvre en lecture seule.
+
+## Les documents d'une étape
+
+Une étape marquée *Fait* sans document ne prouve rien : elle **affirme**. Ce qu'un
+auditeur demande en face d'une ligne cochée, c'est la pièce — un relevé, une procédure
+signée, une photo du dispositif en place.
+
+Une étape porte **jusqu'à cinq documents**. La colonne *Preuve* de la liste les montre ;
+on les ajoute et on les retire dans le panneau :
+
+- **Joindre documents** ouvre le sélecteur de fichiers ; on peut en choisir plusieurs.
+  Formats acceptés : PDF, image (JPEG, PNG, WEBP, HEIC), Word (`.docx`), Excel (`.xlsx`).
+  **10 Mo au maximum par pièce**, 25 Mo cumulés sur l'ensemble du cycle. Un document
+  joint est versé aussitôt, sans attendre *Enregistrer*.
+- **Consulter** : le nom du document l'ouvre dans un nouvel onglet.
+- **Retirer** : la croix en face du document, après confirmation. C'est le seul geste qui
+  fait disparaître une preuve d'un dossier ; il est tracé au journal d'audit du tenant
   avec son auteur.
 
 Quelques comportements attendus :
@@ -58,7 +80,7 @@ Quelques comportements attendus :
 - Le **retrait** d'une preuve est réservé au *Manager Qualité* et au-dessus. Tout
   utilisateur authentifié peut en revanche en verser une.
 - Si l'environnement n'a pas de stockage de pièces jointes configuré, un bandeau
-  le dit et la colonne n'affiche aucun bouton, plutôt qu'un bouton sans effet.
+  le dit et le panneau n'affiche aucun bouton, plutôt qu'un bouton sans effet.
 
 ## Liens avec les autres modules
 

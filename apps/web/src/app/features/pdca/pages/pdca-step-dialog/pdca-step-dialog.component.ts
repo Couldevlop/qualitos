@@ -28,9 +28,7 @@ export class PdcaStepDialogComponent {
 
   readonly form = this.fb.nonNullable.group({
     title: ['', [Validators.required, Validators.maxLength(255)]],
-    description: [''],
-    phase: ['PLAN' as PdcaPhase, [Validators.required]],
-    dueDate: ['']
+    phase: ['PLAN' as PdcaPhase, [Validators.required]]
   });
 
   constructor(
@@ -51,14 +49,9 @@ export class PdcaStepDialogComponent {
       return;
     }
     this.submitting = true;
-    const { title, description, phase, dueDate } = this.form.getRawValue();
+    const { title, phase } = this.form.getRawValue();
     this.pdca
-      .addStep(this.data.cycleId, {
-        title: title.trim(),
-        description: description?.trim() || undefined,
-        phase,
-        dueDate: dueDate || undefined
-      })
+      .addStep(this.data.cycleId, { title: title.trim(), phase })
       .pipe(finalize(() => (this.submitting = false)))
       .subscribe({
         next: step => {

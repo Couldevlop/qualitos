@@ -20,24 +20,10 @@
   </mat-form-field>
 
   <mat-form-field appearance="outline" class="full">
-    <mat-label i18n="@@common.description-optional">Description (optionnel)</mat-label>
-    <textarea matInput formControlName="description" rows="3"
-              i18n-placeholder="@@pdca.step.description-placeholder"
-              placeholder="Méthode, livrable attendu, parties prenantes…"></textarea>
+    <mat-label i18n="@@pdca.step.phase-label">Phase</mat-label>
+    <mat-select formControlName="phase">
+      <mat-option *ngFor="let p of phases" [value]="p">{{ p }}</mat-option>
+    </mat-select>
   </mat-form-field>
-
-  <div class="row">
-    <mat-form-field appearance="outline" class="col">
-      <mat-label i18n="@@pdca.step.phase-label">Phase</mat-label>
-      <mat-select formControlName="phase">
-        <mat-option *ngFor="let p of phases" [value]="p">{{ p }}</mat-option>
-      </mat-select>
-    </mat-form-field>
-
-    <mat-form-field appearance="outline" class="col">
-      <mat-label i18n="@@pdca.step.due-date-label">Échéance (optionnel)</mat-label>
-      <input matInput formControlName="dueDate" type="date">
-    </mat-form-field>
-  </div>
 
 </qos-form-dialog>

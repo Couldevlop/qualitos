@@ -1,0 +1,157 @@
+<section class="panel" id="pdca-step-panel" aria-labelledby="pdca-step-panel-title">
+  <form class="panel__form" [formGroup]="form" (ngSubmit)="save()">
+    <fieldset class="panel__fields" [disabled]="saving">
+
+      <div class="panel__head">
+        <span [class]="'pill pill--' + step.phase.toLowerCase()">{{ step.phase }}</span>
+        <span class="panel__head-end">
+          <label class="cdk-visually-hidden" for="pdca-step-status" i18n="@@common.status">Statut</label>
+          <select id="pdca-step-status" class="status" formControlName="status">
+            <option *ngFor="let s of statuses" [value]="s">{{ s | statusLabel }}</option>
+          </select>
+          <button type="button" class="icon-btn" (click)="closed.emit()" [disabled]="attaching"
+                  aria-label="Fermer" i18n-aria-label="@@common.close">
+            <mat-icon aria-hidden="true">close</mat-icon>
+          </button>
+        </span>
+      </div>
+
+      <h2 class="panel__title" id="pdca-step-panel-title" #heading tabindex="-1">{{ step.title }}</h2>
+
+      <div class="pair">
+        <div class="field">
+          <qos-user-picker *ngIf="!readOnly; else assigneeName" formControlName="assigneeId"
+                           label="Responsable" i18n-label="@@pdca.panel.assignee"
+                           placeholder="À choisir" i18n-placeholder="@@pdca.panel.assignee-placeholder">
+          </qos-user-picker>
+          <ng-template #assigneeName>
+            <span class="field__label" i18n="@@pdca.panel.assignee">Responsable</span>
+            <span class="field__value">
+              <qos-person-name *ngIf="step.assigneeId; else nobody" [accountId]="step.assigneeId"></qos-person-name>
+              <ng-template #nobody>—</ng-template>
+            </span>
+          </ng-template>
+        </div>
+        <div class="field">
+          <label class="field__label" for="pdca-step-due" i18n="@@pdca.detail.col-due-date">Échéance</label>
+          <input id="pdca-step-due" class="input" type="date" formControlName="dueDate">
+        </div>
+      </div>
+
+      <ng-container [ngSwitch]="step.phase">
+        <ng-container *ngSwitchCase="'PLAN'">
+          <div class="field">
+            <label class="field__label" for="pdca-step-cause" i18n="@@pdca.panel.main-cause">Cause principale</label>
+            <textarea id="pdca-step-cause" class="input input--line" rows="1" [attr.maxlength]="maxText"
+                      formControlName="mainCause"></textarea>
+          </div>
+          <ng-container *ngTemplateOutlet="commentsField"></ng-container>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'DO'">
+          <div class="field">
+            <label class="field__label" for="pdca-step-action" i18n="@@pdca.panel.action-taken">Action réalisée</label>
+            <textarea id="pdca-step-action" class="input input--text" [attr.maxlength]="maxText"
+                      formControlName="actionTaken"></textarea>
+          </div>
+          <div class="field">
+            <label class="field__label" for="pdca-step-implemented" i18n="@@pdca.panel.implemented-on">Date de mise en place</label>
+            <input id="pdca-step-implemented" class="input" type="date" formControlName="implementedOn">
+          </div>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'CHECK'">
+          <div class="field" role="group" aria-labelledby="pdca-step-range">
+            <span class="field__label" id="pdca-step-range" i18n="@@pdca.panel.range">Départ → cible</span>
+            <span class="range">
+              <input class="input" type="text" inputmode="decimal" formControlName="baseline" data-test="baseline"
+                     placeholder="Départ" i18n-placeholder="@@pdca.panel.baseline"
+                     aria-label="Départ" i18n-aria-label="@@pdca.panel.baseline"
+                     [attr.aria-invalid]="form.controls.baseline.invalid" aria-describedby="pdca-step-measure-error">
+              <span class="range__arrow" aria-hidden="true">→</span>
+              <input class="input" type="text" inputmode="decimal" formControlName="target" data-test="target"
+                     placeholder="Cible" i18n-placeholder="@@pdca.panel.target"
+                     aria-label="Cible" i18n-aria-label="@@pdca.panel.target"
+                     [attr.aria-invalid]="form.controls.target.invalid" aria-describedby="pdca-step-measure-error">
+              <input class="input" type="text" formControlName="unit" data-test="unit" [attr.maxlength]="maxUnit"
+                     placeholder="Unité" i18n-placeholder="@@pdca.panel.unit"
+                     aria-label="Unité" i18n-aria-label="@@pdca.panel.unit">
+            </span>
+          </div>
+          <div class="field">
+            <label class="field__label" for="pdca-step-measured" i18n="@@pdca.panel.measured">Valeur mesurée</label>
+            <input id="pdca-step-measured" class="input" type="text" inputmode="decimal" formControlName="measured"
+                   [placeholder]="measuredPlaceholder"
+                   [attr.aria-invalid]="form.controls.measured.invalid" aria-describedby="pdca-step-measure-error">
+          </div>
+          <p class="field__error" id="pdca-step-measure-error"
+             *ngIf="form.controls.baseline.invalid || form.controls.target.invalid || form.controls.measured.invalid"
+             i18n="@@pdca.panel.measure-invalid">Un nombre est attendu, avec quatre décimales au plus.</p>
+          <p class="result" role="status" [ngSwitch]="result">
+            <span *ngSwitchCase="'REACHED'" i18n="@@pdca.panel.result-reached">Résultat : atteint</span>
+            <span *ngSwitchCase="'NOT_REACHED'" i18n="@@pdca.panel.result-not-reached">Résultat : non atteint</span>
+            <span *ngSwitchDefault i18n="@@pdca.panel.result-pending">Résultat : en attente de mesure</span>
+          </p>
+          <ng-container *ngTemplateOutlet="commentsField"></ng-container>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'ACT'">
+          <div class="field">
+            <label class="field__label" for="pdca-step-decision" i18n="@@pdca.panel.decision">Décision</label>
+            <select id="pdca-step-decision" class="input" formControlName="actDecision">
+              <option value="" i18n="@@pdca.panel.decision-empty">Standardiser / Ajuster / Abandonner</option>
+              <option value="STANDARDIZE" i18n="@@pdca.panel.decision-standardize">Standardiser</option>
+              <option value="ADJUST" i18n="@@pdca.panel.decision-adjust">Ajuster</option>
+              <option value="ABANDON" i18n="@@pdca.panel.decision-abandon">Abandonner</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="pdca-step-follow-up" i18n="@@pdca.panel.follow-up">Suite à donner</label>
+            <textarea id="pdca-step-follow-up" class="input input--text" [attr.maxlength]="maxText"
+                      formControlName="followUp"></textarea>
+          </div>
+        </ng-container>
+      </ng-container>
+
+      <ng-template #commentsField>
+        <div class="field">
+          <label class="field__label" for="pdca-step-comments" i18n="@@pdca.panel.comments">Commentaires</label>
+          <textarea id="pdca-step-comments" class="input input--text" [attr.maxlength]="maxText"
+                    formControlName="comments"
+                    placeholder="Ajouter un commentaire…" i18n-placeholder="@@pdca.panel.comments-placeholder"></textarea>
+        </div>
+      </ng-template>
+
+      <ul class="docs" *ngIf="evidences.length">
+        <li *ngFor="let e of evidences" class="docs__item">
+          <mat-icon aria-hidden="true">{{ icon(e.contentType) }}</mat-icon>
+          <a *ngIf="e.url; else noLink" class="docs__name" [href]="e.url" target="_blank" rel="noopener noreferrer">{{ e.originalFilename || e.id }}</a>
+          <ng-template #noLink><span class="docs__name">{{ e.originalFilename || e.id }}</span></ng-template>
+          <button type="button" class="icon-btn" *ngIf="!readOnly" [disabled]="attaching"
+                  (click)="removeEvidence(e)" [attr.aria-label]="removeAria(e)">
+            <mat-icon aria-hidden="true">close</mat-icon>
+          </button>
+        </li>
+      </ul>
+
+      <p class="panel__note" *ngIf="storageOff; else attach" i18n="@@pdca.evidence.storage-disabled">Le stockage des pièces jointes est désactivé sur cet environnement : aucune preuve ne peut y être déposée ni relue.</p>
+      <ng-template #attach>
+        <ng-container *ngIf="!readOnly">
+          <input type="file" class="cdk-visually-hidden" #fileInput multiple tabindex="-1" aria-hidden="true"
+                 accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,.docx,.xlsx"
+                 (change)="onFilesSelected(fileInput)">
+          <button type="button" class="attach" [disabled]="attaching" (click)="pickFiles(fileInput)">
+            <span i18n="@@pdca.panel.attach">Joindre documents</span>
+          </button>
+        </ng-container>
+      </ng-template>
+    </fieldset>
+
+    <p class="panel__error" role="alert" *ngIf="error">{{ error }}</p>
+
+    <button *ngIf="!readOnly" type="submit" class="submit" [attr.aria-disabled]="saving">
+      <span i18n="@@common.save">Enregistrer</span>
+    </button>
+    <p class="panel__note" *ngIf="readOnly" i18n="@@pdca.panel.read-only">Cycle terminé ou annulé : cette étape se consulte, elle ne se modifie plus.</p>
+  </form>
+</section>

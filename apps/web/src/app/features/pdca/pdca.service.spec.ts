@@ -108,6 +108,30 @@ describe('PdcaService (mock mode)', () => {
     expect(after.updatedAt).toBe(step.createdAt);
   });
 
+  it('remplace la saisie d\'une étape et calcule son résultat, comme le moteur', async () => {
+    const check = await firstValueFrom(service.addStep('demo-1', { title: 'Mesurer', phase: 'CHECK' }));
+    const edit = { status: 'DONE' as const, assigneeId: null, dueDate: null };
+
+    const saved = await firstValueFrom(service.updateStep('demo-1', check.id,
+      { ...edit, baselineValue: 80, targetValue: 90, measuredValue: 91, comments: 'Six semaines' }));
+    expect(saved.result).toBe('REACHED');
+    expect(saved.title).toBe('Mesurer');
+
+    await firstValueFrom(service.updateStep('demo-1', check.id, edit));
+    const cycle = await firstValueFrom(service.getCycle('demo-1'));
+    const reread = cycle.steps.find(s => s.id === check.id)!;
+    expect(reread.comments).toBeUndefined();
+    expect(reread.result).toBe('PENDING');
+    expect(cycle.steps.length).toBe(3);
+  });
+
+  it('retombe sur la première étape de démonstration quand l\'identifiant est inconnu', async () => {
+    const saved = await firstValueFrom(service.updateStep('inexistant', 'inexistante',
+      { status: 'DONE', assigneeId: null, dueDate: null }));
+    expect(saved.id).toBe('s1');
+    expect(saved.result).toBeUndefined();
+  });
+
   it('respecte le statut d\'étape explicitement fourni', async () => {
     const step = await firstValueFrom(
       service.addStep('demo-1', { title: 'Poka-Yoke', phase: 'DO', status: 'IN_PROGRESS' }));
@@ -209,6 +233,18 @@ describe('PdcaService (API réelle)', () => {
     req.flush(step);
   });
 
+  it('enregistre la saisie complète d\'une étape par PUT', (done) => {
+    const input = { status: 'DONE' as const, assigneeId: null, dueDate: null, mainCause: null };
+    service.updateStep('c1', 's1', input).subscribe(s => {
+      expect(s.id).toBe('s1');
+      done();
+    });
+    const req = http.expectOne(`${base}/c1/steps/s1`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual(input);
+    req.flush(step);
+  });
+
   it('avance et annule le cycle par PATCH (transitions serveur, corps vide)', (done) => {
     service.advanceCycle('c1').subscribe(c => expect(c.status).toBe('DO'));
     const adv = http.expectOne(`${base}/c1/advance`);
@@ -284,7 +320,7 @@ describe('PdcaService (API réelle)', () => {
     req.flush(null, { status: 204, statusText: 'No Content' });
   });
 
-  it('propage le 409 quand l\'étape porte déjà sa preuve', (done) => {
+  it('propage le 409 quand l\'étape porte déjà ses cinq documents', (done) => {
     const file = new File(['%PDF-1.7'], 'x.pdf', { type: 'application/pdf' });
     service.uploadStepEvidence('c1', 's1', file).subscribe({
       next: () => done.fail('le dépôt ne devrait pas aboutir'),

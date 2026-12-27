@@ -20542,17 +20542,9 @@ historique 12 mois</source>
         <source>Ex. : Analyse Pareto des défauts soudure</source>
         <target state="translated">例：焊接缺陷帕累托分析</target>
       </trans-unit>
-      <trans-unit id="pdca.step.description-placeholder" datatype="html">
-        <source>Méthode, livrable attendu, parties prenantes…</source>
-        <target state="translated">方法、预期交付物、相关方…</target>
-      </trans-unit>
       <trans-unit id="pdca.step.phase-label" datatype="html">
         <source>Phase</source>
         <target state="translated">阶段</target>
-      </trans-unit>
-      <trans-unit id="pdca.step.due-date-label" datatype="html">
-        <source>Échéance (optionnel)</source>
-        <target state="translated">截止日期（可选）</target>
       </trans-unit>
       <trans-unit id="pdca.step.success" datatype="html">
         <source>Étape ajoutée.</source>
@@ -25914,17 +25906,9 @@ historique 12 mois</source>
         <source>Preuve</source>
         <target state="translated">证据</target>
       </trans-unit>
-      <trans-unit id="pdca.evidence.attach" datatype="html">
-        <source>Joindre</source>
-        <target state="translated">附加</target>
-      </trans-unit>
       <trans-unit id="pdca.evidence.added" datatype="html">
         <source>Preuve jointe à l'étape.</source>
         <target state="translated">已为该步骤附加证据。</target>
-      </trans-unit>
-      <trans-unit id="pdca.evidence.remove-tooltip" datatype="html">
-        <source>Retirer la preuve de cette étape</source>
-        <target state="translated">移除此步骤的证据</target>
       </trans-unit>
       <trans-unit id="pdca.evidence.remove-title" datatype="html">
         <source>Retirer la preuve de cette étape ?</source>
@@ -25951,8 +25935,8 @@ historique 12 mois</source>
         <target state="translated">格式被拒 — 仅限 PDF、图片、Word 或 Excel，且内容须与所声明的格式一致。</target>
       </trans-unit>
       <trans-unit id="pdca.evidence.limit" datatype="html">
-        <source>Cette étape porte déjà sa preuve, ou le cycle est clos.</source>
-        <target state="translated">此步骤已有证据，或该循环已结束。</target>
+        <source>Dépôt refusé — 5 documents par étape et 25 Mo par cycle au maximum, sur un cycle en cours.</source>
+        <target state="translated">上传被拒 — 仅限进行中的循环，每个步骤最多 5 个文件，每个循环最多 25 MB。</target>
       </trans-unit>
       <trans-unit id="pdca.evidence.gone" datatype="html">
         <source>Cette étape n'existe plus — recharge la fiche.</source>
@@ -25962,13 +25946,145 @@ historique 12 mois</source>
         <source>Le stockage des pièces jointes est désactivé sur cet environnement : aucune preuve ne peut y être déposée ni relue.</source>
         <target state="translated">本环境的附件存储已停用：无法在此上传或查阅任何证据。</target>
       </trans-unit>
-      <trans-unit id="pdca.evidence.attach-aria" datatype="html">
-        <source>Joindre une preuve à l'étape : <x id="title"/></source>
-        <target state="translated">为步骤附加证据：<x id="title"/></target>
-      </trans-unit>
       <trans-unit id="pdca.evidence.remove-aria" datatype="html">
-        <source>Retirer la preuve de l'étape : <x id="title"/></source>
-        <target state="translated">移除步骤的证据：<x id="title"/></target>
+        <source>Retirer le document : <x id="name"/></source>
+        <target state="translated">移除文件：<x id="name"/></target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.assignee" datatype="html">
+        <source>Responsable</source>
+        <target state="translated">负责人</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.assignee-placeholder" datatype="html">
+        <source>À choisir</source>
+        <target state="translated">待选择</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.main-cause" datatype="html">
+        <source>Cause principale</source>
+        <target state="translated">主要原因</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.comments" datatype="html">
+        <source>Commentaires</source>
+        <target state="translated">备注</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.comments-placeholder" datatype="html">
+        <source>Ajouter un commentaire…</source>
+        <target state="translated">添加备注…</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.action-taken" datatype="html">
+        <source>Action réalisée</source>
+        <target state="translated">已执行的措施</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.implemented-on" datatype="html">
+        <source>Date de mise en place</source>
+        <target state="translated">实施日期</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.range" datatype="html">
+        <source>Départ → cible</source>
+        <target state="translated">起始值 → 目标值</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.baseline" datatype="html">
+        <source>Départ</source>
+        <target state="translated">起始值</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.target" datatype="html">
+        <source>Cible</source>
+        <target state="translated">目标值</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.unit" datatype="html">
+        <source>Unité</source>
+        <target state="translated">单位</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.measured" datatype="html">
+        <source>Valeur mesurée</source>
+        <target state="translated">测量值</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.measured-placeholder" datatype="html">
+        <source>À saisir</source>
+        <target state="translated">待填写</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.measured-placeholder-unit" datatype="html">
+        <source>À saisir (<x id="unit"/>)</source>
+        <target state="translated">待填写（<x id="unit"/>）</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.measure-invalid" datatype="html">
+        <source>Un nombre est attendu, avec quatre décimales au plus.</source>
+        <target state="translated">请输入数字，最多四位小数。</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.result-reached" datatype="html">
+        <source>Résultat : atteint</source>
+        <target state="translated">结果：已达成</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.result-not-reached" datatype="html">
+        <source>Résultat : non atteint</source>
+        <target state="translated">结果：未达成</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.result-pending" datatype="html">
+        <source>Résultat : en attente de mesure</source>
+        <target state="translated">结果：等待测量</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.decision" datatype="html">
+        <source>Décision</source>
+        <target state="translated">决定</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.decision-empty" datatype="html">
+        <source>Standardiser / Ajuster / Abandonner</source>
+        <target state="translated">标准化 / 调整 / 放弃</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.decision-standardize" datatype="html">
+        <source>Standardiser</source>
+        <target state="translated">标准化</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.decision-adjust" datatype="html">
+        <source>Ajuster</source>
+        <target state="translated">调整</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.decision-abandon" datatype="html">
+        <source>Abandonner</source>
+        <target state="translated">放弃</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.follow-up" datatype="html">
+        <source>Suite à donner</source>
+        <target state="translated">后续措施</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.attach" datatype="html">
+        <source>Joindre documents</source>
+        <target state="translated">附加文件</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.read-only" datatype="html">
+        <source>Cycle terminé ou annulé : cette étape se consulte, elle ne se modifie plus.</source>
+        <target state="translated">循环已完成或已取消：此步骤只能查看，不能再修改。</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.invalid" datatype="html">
+        <source>Une valeur saisie n'est pas valide : corrigez-la avant d'enregistrer.</source>
+        <target state="translated">输入的某个值无效：请更正后再保存。</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.saved" datatype="html">
+        <source>Étape enregistrée.</source>
+        <target state="translated">步骤已保存。</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.save-error" datatype="html">
+        <source>Échec de l'enregistrement.</source>
+        <target state="translated">保存失败。</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.save-kept" datatype="html">
+        <source><x id="reason"/> Votre saisie est conservée.</source>
+        <target state="translated"><x id="reason"/> 您的输入已保留。</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.leave-title" datatype="html">
+        <source>Abandonner la saisie en cours ?</source>
+        <target state="translated">放弃当前输入？</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.leave-message" datatype="html">
+        <source>Les modifications de cette étape ne sont pas enregistrées. Elles seront perdues.</source>
+        <target state="translated">此步骤的修改尚未保存，将会丢失。</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.leave-confirm" datatype="html">
+        <source>Abandonner la saisie</source>
+        <target state="translated">放弃输入</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.leave-cancel" datatype="html">
+        <source>Continuer la saisie</source>
+        <target state="translated">继续输入</target>
       </trans-unit>
       <trans-unit id="dashboard.exec.alignment-subtitle" datatype="html">
         <source>Couverture des exigences obligatoires par norme</source>

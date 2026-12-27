@@ -86,7 +86,7 @@ class TenantColumnCoverageTest {
             "DocumentVersion",
             "FiveSAuditItem",
             "IshikawaCause",
-            "PdcaStep",
+            "PdcaStepJpaEntity",
             "ProcessMeasure");
 
     @Test

@@ -20541,17 +20541,9 @@ historique 12 mois</source>
         <source>Ex. : Analyse Pareto des défauts soudure</source>
         <target state="translated">例：溶接欠陥のパレート分析</target>
       </trans-unit>
-      <trans-unit id="pdca.step.description-placeholder" datatype="html">
-        <source>Méthode, livrable attendu, parties prenantes…</source>
-        <target state="translated">手法、想定成果物、関係者…</target>
-      </trans-unit>
       <trans-unit id="pdca.step.phase-label" datatype="html">
         <source>Phase</source>
         <target state="translated">フェーズ</target>
-      </trans-unit>
-      <trans-unit id="pdca.step.due-date-label" datatype="html">
-        <source>Échéance (optionnel)</source>
-        <target state="translated">期限（任意）</target>
       </trans-unit>
       <trans-unit id="pdca.step.success" datatype="html">
         <source>Étape ajoutée.</source>
@@ -25913,17 +25905,9 @@ historique 12 mois</source>
         <source>Preuve</source>
         <target state="translated">証拠</target>
       </trans-unit>
-      <trans-unit id="pdca.evidence.attach" datatype="html">
-        <source>Joindre</source>
-        <target state="translated">添付</target>
-      </trans-unit>
       <trans-unit id="pdca.evidence.added" datatype="html">
         <source>Preuve jointe à l'étape.</source>
         <target state="translated">ステップに証拠を添付しました。</target>
-      </trans-unit>
-      <trans-unit id="pdca.evidence.remove-tooltip" datatype="html">
-        <source>Retirer la preuve de cette étape</source>
-        <target state="translated">このステップの証拠を削除</target>
       </trans-unit>
       <trans-unit id="pdca.evidence.remove-title" datatype="html">
         <source>Retirer la preuve de cette étape ?</source>
@@ -25950,8 +25934,8 @@ historique 12 mois</source>
         <target state="translated">形式が拒否されました — PDF・画像・Word・Excel、かつ内容が申告された形式と一致する必要があります。</target>
       </trans-unit>
       <trans-unit id="pdca.evidence.limit" datatype="html">
-        <source>Cette étape porte déjà sa preuve, ou le cycle est clos.</source>
-        <target state="translated">このステップには既に証拠があるか、サイクルが終了しています。</target>
+        <source>Dépôt refusé — 5 documents par étape et 25 Mo par cycle au maximum, sur un cycle en cours.</source>
+        <target state="translated">アップロードが拒否されました — 進行中のサイクルで、1ステップあたり最大5件、1サイクルあたり最大25 MBです。</target>
       </trans-unit>
       <trans-unit id="pdca.evidence.gone" datatype="html">
         <source>Cette étape n'existe plus — recharge la fiche.</source>
@@ -25961,13 +25945,145 @@ historique 12 mois</source>
         <source>Le stockage des pièces jointes est désactivé sur cet environnement : aucune preuve ne peut y être déposée ni relue.</source>
         <target state="translated">この環境では添付ファイルの保管が無効です。証拠の追加も閲覧もできません。</target>
       </trans-unit>
-      <trans-unit id="pdca.evidence.attach-aria" datatype="html">
-        <source>Joindre une preuve à l'étape : <x id="title"/></source>
-        <target state="translated">ステップに証拠を添付：<x id="title"/></target>
-      </trans-unit>
       <trans-unit id="pdca.evidence.remove-aria" datatype="html">
-        <source>Retirer la preuve de l'étape : <x id="title"/></source>
-        <target state="translated">ステップの証拠を削除：<x id="title"/></target>
+        <source>Retirer le document : <x id="name"/></source>
+        <target state="translated">文書を削除：<x id="name"/></target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.assignee" datatype="html">
+        <source>Responsable</source>
+        <target state="translated">担当者</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.assignee-placeholder" datatype="html">
+        <source>À choisir</source>
+        <target state="translated">選択してください</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.main-cause" datatype="html">
+        <source>Cause principale</source>
+        <target state="translated">主な原因</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.comments" datatype="html">
+        <source>Commentaires</source>
+        <target state="translated">コメント</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.comments-placeholder" datatype="html">
+        <source>Ajouter un commentaire…</source>
+        <target state="translated">コメントを追加…</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.action-taken" datatype="html">
+        <source>Action réalisée</source>
+        <target state="translated">実施した処置</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.implemented-on" datatype="html">
+        <source>Date de mise en place</source>
+        <target state="translated">実施日</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.range" datatype="html">
+        <source>Départ → cible</source>
+        <target state="translated">開始値 → 目標値</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.baseline" datatype="html">
+        <source>Départ</source>
+        <target state="translated">開始値</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.target" datatype="html">
+        <source>Cible</source>
+        <target state="translated">目標値</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.unit" datatype="html">
+        <source>Unité</source>
+        <target state="translated">単位</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.measured" datatype="html">
+        <source>Valeur mesurée</source>
+        <target state="translated">測定値</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.measured-placeholder" datatype="html">
+        <source>À saisir</source>
+        <target state="translated">入力してください</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.measured-placeholder-unit" datatype="html">
+        <source>À saisir (<x id="unit"/>)</source>
+        <target state="translated">入力してください（<x id="unit"/>）</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.measure-invalid" datatype="html">
+        <source>Un nombre est attendu, avec quatre décimales au plus.</source>
+        <target state="translated">小数点以下4桁までの数値を入力してください。</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.result-reached" datatype="html">
+        <source>Résultat : atteint</source>
+        <target state="translated">結果：達成</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.result-not-reached" datatype="html">
+        <source>Résultat : non atteint</source>
+        <target state="translated">結果：未達成</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.result-pending" datatype="html">
+        <source>Résultat : en attente de mesure</source>
+        <target state="translated">結果：測定待ち</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.decision" datatype="html">
+        <source>Décision</source>
+        <target state="translated">決定</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.decision-empty" datatype="html">
+        <source>Standardiser / Ajuster / Abandonner</source>
+        <target state="translated">標準化 / 調整 / 中止</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.decision-standardize" datatype="html">
+        <source>Standardiser</source>
+        <target state="translated">標準化</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.decision-adjust" datatype="html">
+        <source>Ajuster</source>
+        <target state="translated">調整</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.decision-abandon" datatype="html">
+        <source>Abandonner</source>
+        <target state="translated">中止</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.follow-up" datatype="html">
+        <source>Suite à donner</source>
+        <target state="translated">今後の対応</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.attach" datatype="html">
+        <source>Joindre documents</source>
+        <target state="translated">文書を添付</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.read-only" datatype="html">
+        <source>Cycle terminé ou annulé : cette étape se consulte, elle ne se modifie plus.</source>
+        <target state="translated">サイクルは完了または中止されています。このステップは閲覧のみ可能です。</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.invalid" datatype="html">
+        <source>Une valeur saisie n'est pas valide : corrigez-la avant d'enregistrer.</source>
+        <target state="translated">入力値に誤りがあります。修正してから保存してください。</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.saved" datatype="html">
+        <source>Étape enregistrée.</source>
+        <target state="translated">ステップを保存しました。</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.save-error" datatype="html">
+        <source>Échec de l'enregistrement.</source>
+        <target state="translated">保存できませんでした。</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.save-kept" datatype="html">
+        <source><x id="reason"/> Votre saisie est conservée.</source>
+        <target state="translated"><x id="reason"/> 入力内容は保持されています。</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.leave-title" datatype="html">
+        <source>Abandonner la saisie en cours ?</source>
+        <target state="translated">入力中の内容を破棄しますか？</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.leave-message" datatype="html">
+        <source>Les modifications de cette étape ne sont pas enregistrées. Elles seront perdues.</source>
+        <target state="translated">このステップの変更は保存されていません。変更は失われます。</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.leave-confirm" datatype="html">
+        <source>Abandonner la saisie</source>
+        <target state="translated">入力を破棄</target>
+      </trans-unit>
+      <trans-unit id="pdca.panel.leave-cancel" datatype="html">
+        <source>Continuer la saisie</source>
+        <target state="translated">入力を続ける</target>
       </trans-unit>
       <trans-unit id="dashboard.exec.alignment-subtitle" datatype="html">
         <source>Couverture des exigences obligatoires par norme</source>

@@ -1,6 +1,6 @@
 # ADR 0061 — La preuve documentaire attachée à l'étape PDCA, pas au cycle
 
-- **Statut** : Accepté
+- **Statut** : Accepté ; décision 2 remplacée par l'[ADR 0179](./0179-panneau-d-etape-pdca-selon-la-phase.md)
 - **Date** : 2026-08-27
 - **Owners** : @Couldevlop
 - **Portée** : module PDCA uniquement (`/pdca/:id`), pièce jointe simple

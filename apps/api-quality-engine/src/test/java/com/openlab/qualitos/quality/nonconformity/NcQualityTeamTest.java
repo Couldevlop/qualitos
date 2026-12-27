@@ -46,7 +46,7 @@ class NcQualityTeamTest {
     @Mock NonConformityRepository repo;
     @Mock NcTeamMemberRepository teamMembers;
     @Mock com.openlab.qualitos.quality.capa.CapaService capaService;
-    @Mock com.openlab.qualitos.quality.pdca.PdcaService pdcaService;
+    @Mock com.openlab.qualitos.quality.pdca.application.PdcaService pdcaService;
     @Mock com.openlab.qualitos.quality.dmaic.DmaicService dmaicService;
     @Mock org.springframework.context.ApplicationEventPublisher events;
     @Mock RecordScope scope;

@@ -53,7 +53,7 @@ class NcServiceTest {
     @Mock NonConformityRepository repo;
     @Mock NcTeamMemberRepository teamMembers;
     @Mock CapaService capaService;
-    @Mock com.openlab.qualitos.quality.pdca.PdcaService pdcaService;
+    @Mock com.openlab.qualitos.quality.pdca.application.PdcaService pdcaService;
     @Mock com.openlab.qualitos.quality.dmaic.DmaicService dmaicService;
     @Mock org.springframework.context.ApplicationEventPublisher events;
     /** Sans réglage, Mockito rend Optional.empty() : l'utilisateur voit tout (ADR 0081). */
