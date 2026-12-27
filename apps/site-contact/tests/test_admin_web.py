@@ -12,10 +12,11 @@ from app.admin.domaine import Role
 from app.admin.infrastructure import OtpPyotp, VerificateurArgon2
 from app.admin.web import COOKIE, PREFIXE
 from app.api import Administration, construis, depuis_environnement
+from app.articles.application import ServiceArticles
 from app.debit import Debit, DebitGlobal
 from app.devis.application import ServiceDevis
 from app.devis.domaine import DemandeDevis, IssueAlerte
-from tests.faux import DEVIS, DepotDevisMemoire, DepotSecuriteMemoire, HorlogeUtc
+from tests.faux import DEVIS, DepotArticlesMemoire, DepotDevisMemoire, DepotSecuriteMemoire, HorlogeUtc
 from tests.test_admin_regles import HACHE, HACHE2, SECRET, SECRET2
 
 MOT_DE_PASSE = "phrase de passe longue"
@@ -31,10 +32,13 @@ class Banc:
         if redaction:
             comptes.append(Compte(Role.REDACTION, "plume", VerificateurArgon2(HACHE2), OtpPyotp(SECRET2)))
         connexion = ServiceConnexion(comptes, self.securite, self.horloge)
+        self.depot_articles = DepotArticlesMemoire()
+        self.articles = ServiceArticles(self.depot_articles, self.horloge)
         self.sessions = Sessions(self.horloge, inactivite=timedelta(minutes=15), duree_max=timedelta(hours=4))
-        app = construis(expediteur=Espion(), debit=Debit(100, 3600), global_=DebitGlobal(100, 3600),
-                        devis=self.devis, admin=Administration(connexion, self.sessions, stats))
-        self.client = TestClient(app, base_url="https://testserver", follow_redirects=False)
+        self.app = construis(expediteur=Espion(), debit=Debit(100, 3600), global_=DebitGlobal(100, 3600),
+                             devis=self.devis, admin=Administration(connexion, self.sessions, stats),
+                             articles=self.articles)
+        self.client = TestClient(self.app, base_url="https://testserver", follow_redirects=False)
 
     def code(self, decalage=0):
         return OtpPyotp(SECRET).code_au_pas(int(self.horloge().timestamp()) // 30 + decalage)
@@ -351,13 +355,14 @@ def test_l_environnement_assemble_le_devis_et_l_administration(monkeypatch):
                         "SITE_ADMIN_HACHE": HACHE, "SITE_ADMIN_TOTP": SECRET,
                         "SITE_STATS_URL": "http://non-chiffre", "DEVIS_CONSERVATION_JOURS": "90"}.items():
         monkeypatch.setenv(nom, valeur)
-    devis, admin = depuis_environnement(Espion())
-    assert devis is not None and admin is not None
+    devis, admin, articles = depuis_environnement(Espion())
+    assert devis is not None and admin is not None and articles is not None
     assert admin.stats == ""
     monkeypatch.delenv("SITE_ADMIN_TOTP")
     monkeypatch.setenv("DEVIS_CONSERVATION_JOURS", "")
-    devis, admin = depuis_environnement(Espion())
-    assert devis is not None and admin is None
+    devis, admin, articles = depuis_environnement(Espion())
+    # Les pages publiques des articles ne dépendent que de la base.
+    assert devis is not None and admin is None and articles is not None
 
 
 # --- l'issue du courriel d'alerte ---------------------------------------------
@@ -486,11 +491,39 @@ def test_le_menu_de_la_redaction_ne_montre_que_les_articles_et_la_deconnexion(ba
         assert absent not in nav
 
 
-def test_le_menu_de_l_admin_reste_celui_d_avant(banc2):
+def test_le_menu_de_l_admin_ajoute_les_articles_a_celui_d_avant(banc2):
     banc2.tente()
     nav = re.search(r"<nav.*?</nav>", banc2.client.get(f"{PREFIXE}/").text, flags=re.S).group(0)
     assert "Demandes de devis" in nav and "Journal" in nav and "Umami" in nav
-    assert "Articles" not in nav
+    assert f'<a href="{PREFIXE}/articles">Articles</a>' in nav
+
+
+def _toutes_les_routes(routes):
+    """À plat : un routeur inclus garde les siennes."""
+    for route in routes:
+        interne = getattr(route, "original_router", None)
+        if interne is not None:
+            yield from _toutes_les_routes(interne.routes)
+        else:
+            yield route
+
+
+def test_la_redaction_est_refusee_sur_toute_route_d_administration_hors_de_sa_liste(banc2):
+    """Part des routes réellement montées : une route ajoutée demain sans barrage fait échouer ce test."""
+    siennes = {f"{PREFIXE}/connexion", f"{PREFIXE}/deconnexion", f"{PREFIXE}/admin.css"}
+    fermees = [(methode, route.path) for route in _toutes_les_routes(banc2.app.routes)
+               if route.path.startswith(PREFIXE) and route.path not in siennes
+               and not (route.path == f"{PREFIXE}/articles" or route.path.startswith(f"{PREFIXE}/articles/"))
+               for methode in route.methods]
+    # Le parcours voit bien les routes connues : une liste vide ne prouverait rien.
+    assert {("GET", f"{PREFIXE}/"), ("GET", f"{PREFIXE}/export.csv"), ("GET", f"{PREFIXE}/journal"),
+            ("POST", f"{PREFIXE}/demandes/{{identifiant}}")} <= set(fermees)
+    banc2.connecte_redaction()
+    csrf = banc2.csrf(banc2.client.get(f"{PREFIXE}/articles"))
+    for methode, chemin in fermees:
+        donnees = {"csrf": csrf} if methode == "POST" else None
+        r = banc2.client.request(methode, re.sub(r"\{\w+\}", "x", chemin), data=donnees)
+        assert r.status_code == 403, (methode, chemin)
 
 
 def test_le_journal_montre_le_compte_de_chaque_evenement(banc2):
@@ -514,7 +547,7 @@ def _assemble(monkeypatch, extra):
     for nom, valeur in {**BASE_ENV, **extra}.items():
         monkeypatch.setenv(nom, valeur)
     monkeypatch.setattr("app.api.DepotSecuritePostgres", lambda base: DepotSecuriteMemoire())
-    _, admin = depuis_environnement(Espion())
+    _, admin, _ = depuis_environnement(Espion())
     assert admin is not None
     return admin
 

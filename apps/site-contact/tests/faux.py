@@ -7,6 +7,11 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 from app.admin.domaine import EntreeJournal, Role
+from app.articles.domaine import (
+    PAR_PAGE, REFUS_SUPPRESSION, AdresseDejaPrise, Article, ArticleIntrouvable, ArticleInvalide, ConflitDeVersion, Contenu, Fichier,
+    PlaceEpuisee, nom_du_fichier,
+)
+from app.articles.fichiers import MORCEAU, TOTAL_MAX
 from app.devis.domaine import DemandeDevis, Dossier, Filtre, IssueAlerte
 from app.erreurs import DepotIndisponible
 
@@ -140,3 +145,130 @@ class DepotSecuriteMemoire:
         if self.panne:
             raise DepotIndisponible("panne simulée")
         return list(reversed(self.entrees))[:limite]
+
+
+class DepotArticlesMemoire:
+    """Même contrat que le dépôt PostgreSQL ; les règles de base sont prouvées contre la vraie base."""
+
+    def __init__(self, total_max: int = TOTAL_MAX, panne: bool = False) -> None:
+        self.articles: dict[str, Article] = {}
+        # (article, genre) -> (identifiant du fichier, type, octets)
+        self.fichiers: dict[tuple[str, str], tuple[str, str, bytes]] = {}
+        self.total_max = total_max
+        self.panne = panne
+
+    def _verifie(self) -> None:
+        if self.panne:
+            raise DepotIndisponible("panne simulée")
+
+    def _avec_fichiers(self, a: Article) -> Article:
+        return replace(a, image=self._id(a.identifiant, "image"), pdf=self._id(a.identifiant, "pdf"))
+
+    def _id(self, article: str, genre: str) -> str | None:
+        f = self.fichiers.get((article, genre))
+        return f[0] if f else None
+
+    def _adresse_libre(self, adresse: str, sauf: str | None) -> None:
+        if adresse and any(a.contenu.adresse == adresse and k != sauf for k, a in self.articles.items()):
+            raise AdresseDejaPrise(adresse)
+
+    def _existant(self, identifiant: str, version: int | None = None) -> Article:
+        a = self.articles.get(identifiant)
+        if a is None:
+            raise ArticleIntrouvable(identifiant)
+        if version is not None and a.version != version:
+            raise ConflitDeVersion(identifiant)
+        return a
+
+    def cree(self, contenu: Contenu) -> Article:
+        self._verifie()
+        self._adresse_libre(contenu.adresse, None)
+        a = Article(str(uuid.uuid4()), contenu, None, False, 1, None, None)
+        self.articles[a.identifiant] = a
+        return a
+
+    def lis(self, identifiant: str) -> Article | None:
+        self._verifie()
+        a = self.articles.get(identifiant)
+        return self._avec_fichiers(a) if a else None
+
+    def liste(self) -> list[Article]:
+        self._verifie()
+        return [self._avec_fichiers(a) for a in self.articles.values()]
+
+    def ecrit(self, article: Article, version: int) -> Article:
+        self._verifie()
+        self._existant(article.identifiant, version)
+        self._adresse_libre(article.contenu.adresse, article.identifiant)
+        self.articles[article.identifiant] = replace(article, version=version + 1)
+        return self._avec_fichiers(self.articles[article.identifiant])
+
+    def supprime(self, identifiant: str, version: int, maintenant: datetime) -> None:
+        self._verifie()
+        a = self._existant(identifiant, version)
+        if a.publie_le is not None and a.publie_le <= maintenant:
+            raise ArticleInvalide(REFUS_SUPPRESSION)
+        del self.articles[identifiant]
+        for cle in [k for k in self.fichiers if k[0] == identifiant]:
+            del self.fichiers[cle]
+
+    def depose(self, identifiant: str, version: int, genre: str, type_mime: str, octets: bytes) -> Article:
+        self._verifie()
+        a = self._existant(identifiant, version)
+        autres = sum(len(f[2]) for k, f in self.fichiers.items() if k != (identifiant, genre))
+        if autres + len(octets) > self.total_max:
+            raise PlaceEpuisee()
+        self.fichiers[(identifiant, genre)] = (str(uuid.uuid4()), type_mime, octets)
+        self.articles[identifiant] = replace(a, version=version + 1)
+        return self._avec_fichiers(self.articles[identifiant])
+
+    def enleve(self, identifiant: str, genre: str) -> Article:
+        self._verifie()
+        a = self._existant(identifiant)
+        if self.fichiers.pop((identifiant, genre), None) is not None:
+            self.articles[identifiant] = replace(a, version=a.version + 1)
+        return self._avec_fichiers(self.articles[identifiant])
+
+    def _sortis(self, maintenant: datetime) -> list[Article]:
+        sortis = [a for a in self.articles.values()
+                  if a.publie_le is not None and a.publie_le <= maintenant and not a.retire]
+        return sorted((self._avec_fichiers(a) for a in sortis),
+                      key=lambda a: (-a.publie_le.timestamp(), a.identifiant))
+
+    def public(self, adresse: str, maintenant: datetime) -> Article | None:
+        self._verifie()
+        return next((a for a in self._sortis(maintenant) if a.contenu.adresse == adresse), None)
+
+    def publics(self, maintenant: datetime, page: int) -> tuple[list[Article], int]:
+        self._verifie()
+        sortis = self._sortis(maintenant)
+        pages = max(1, -(-len(sortis) // PAR_PAGE))
+        if page < 1 or page > pages:
+            return [], pages
+        return sortis[(page - 1) * PAR_PAGE: page * PAR_PAGE], pages
+
+    def tous_publics(self, maintenant: datetime) -> list[Article]:
+        self._verifie()
+        return self._sortis(maintenant)
+
+    def _fichier(self, article: str, genre: str) -> Fichier | None:
+        f = self.fichiers.get((article, genre))
+        if f is None:
+            return None
+        identifiant, type_mime, octets = f
+        return Fichier(identifiant, type_mime, len(octets),
+                       nom_du_fichier(self.articles[article].contenu.adresse, type_mime),
+                       lambda: iter([octets[i:i + MORCEAU] for i in range(0, len(octets), MORCEAU)]))
+
+    def fichier_public(self, identifiant: str, maintenant: datetime) -> Fichier | None:
+        self._verifie()
+        for a in self._sortis(maintenant):
+            for genre in ("image", "pdf"):
+                f = self._fichier(a.identifiant, genre)
+                if f and f.identifiant == identifiant:
+                    return f
+        return None
+
+    def fichier_admin(self, identifiant: str, genre: str) -> Fichier | None:
+        self._verifie()
+        return self._fichier(identifiant, genre) if identifiant in self.articles else None

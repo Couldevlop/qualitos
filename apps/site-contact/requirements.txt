@@ -32,3 +32,12 @@ cffi==2.1.1
 pycparser==3.12
 # TOTP (RFC 6238), le second facteur obligatoire. Pur Python, sans dépendance.
 pyotp==2.12.5
+
+# Fuseaux horaires (zoneinfo) : l'étage d'exécution n'a pas de base /usr/share/zoneinfo.
+# Les articles se programment à l'heure de Paris ; sans ce paquet, l'import échoue.
+tzdata==2026.6
+
+# Lecture des formulaires avec fichier (image et PDF des articles), utilisée par
+# starlette. Pur Python, sans dépendance. Toutes les failles hautes publiées sur OSV
+# sont corrigées au plus tard en 0.0.30 ; ne pas redescendre.
+python-multipart==0.0.37

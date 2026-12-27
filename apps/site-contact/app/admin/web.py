@@ -58,7 +58,7 @@ def e(valeur: object) -> str:
     return html.escape("" if valeur is None else str(valeur), quote=True)
 
 
-def _entoure(reponse: Response) -> Response:
+def entoure(reponse: Response) -> Response:
     for cle, valeur in ENTETES.items():
         reponse.headers[cle] = valeur
     return reponse
@@ -69,7 +69,7 @@ def _pose_cookie(reponse: Response, session: Session) -> None:
                        samesite="strict")
 
 
-def _page(titre: str, contenu: str, session: Session | None = None, stats: str = "",
+def page(titre: str, contenu: str, session: Session | None = None, stats: str = "",
           code: int = 200) -> Response:
     navigation = ""
     if session is not None:
@@ -78,7 +78,7 @@ def _page(titre: str, contenu: str, session: Session | None = None, stats: str =
         else:
             lien_stats = (f'<a href="{e(stats)}" rel="noopener noreferrer" target="_blank">'
                           "Audience du site (Umami)</a>") if stats else ""
-            liens = (f'<a href="{PREFIXE}/">Demandes de devis</a>'
+            liens = (f'<a href="{PREFIXE}/">Demandes de devis</a><a href="{PREFIXE}/articles">Articles</a>'
                      f'<a href="{PREFIXE}/journal">Journal</a>{lien_stats}')
         navigation = (
             f'<nav aria-label="Administration">{liens}'
@@ -95,7 +95,7 @@ def _page(titre: str, contenu: str, session: Session | None = None, stats: str =
         f'<header><p class="marque">QualitOS — administration du site</p>{navigation}</header>'
         f"<main><h1>{e(titre)}</h1>{contenu}</main></body></html>"
     )
-    return _entoure(HTMLResponse(corps, status_code=code))
+    return entoure(HTMLResponse(corps, status_code=code))
 
 
 def _options(table: dict[str, str], choisi: str, vide: str) -> str:
@@ -125,16 +125,52 @@ def _alerte_detail(issue: IssueAlerte) -> str:
     return '<p class="issue-ligne">Courriel d’alerte : issue inconnue (non enregistrée).</p>'
 
 
-async def _formulaire(requete: Request) -> dict[str, str] | None:
-    brut = await requete.body()
-    if len(brut) > TAILLE_FORMULAIRE_MAX:
-        return None
+class FormulaireTropGros(ValueError):
+    """Le corps dépasse la borne du formulaire ; la lecture s'est arrêtée là."""
+
+
+async def lis_formulaire(requete: Request, taille_max: int, champs_max: int) -> dict[str, str] | None:
+    """Les champs du formulaire, ou None s'il est illisible.
+
+    La lecture cesse à la borne : un corps énorme n'est jamais gardé en mémoire.
+    """
+    brut = bytearray()
+    async for morceau in requete.stream():
+        brut += morceau
+        if len(brut) > taille_max:
+            raise FormulaireTropGros(taille_max)
     try:
         champs = urllib.parse.parse_qs(brut.decode("utf-8"), keep_blank_values=True,
-                                       max_num_fields=10, strict_parsing=False)
+                                       max_num_fields=champs_max, strict_parsing=False)
     except (UnicodeDecodeError, ValueError):
         return None
     return {cle: valeurs[0] for cle, valeurs in champs.items()}
+
+
+async def _formulaire(requete: Request) -> dict[str, str] | None:
+    try:
+        return await lis_formulaire(requete, TAILLE_FORMULAIRE_MAX, 10)
+    except FormulaireTropGros:
+        return None
+
+
+def session_de(requete: Request, sessions: Sessions) -> Session | None:
+    return sessions.trouve(requete.cookies.get(COOKIE), authentifiee=True)
+
+
+def refus_non_connecte(requete: Request) -> Response:
+    if requete.method == "GET":
+        return entoure(RedirectResponse(f"{PREFIXE}/connexion", status_code=status.HTTP_303_SEE_OTHER))
+    return page("Session expirée", '<p>Votre session a expiré. '
+                f'<a href="{PREFIXE}/connexion">Se reconnecter</a>.</p>', code=401)
+
+
+def refus_csrf() -> Response:
+    return page("Requête refusée", "<p>La page a expiré. Rechargez-la et recommencez.</p>", code=403)
+
+
+def indisponible() -> Response:
+    return page("Service indisponible", "<p>La base ne répond pas. Réessayez dans un instant.</p>", code=503)
 
 
 def _accueil(role: Role | None) -> str:
@@ -145,15 +181,6 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
                  adresse: Callable[[Request], str], stats: str) -> APIRouter:
     routes = APIRouter()
 
-    def session_de(requete: Request) -> Session | None:
-        return sessions.trouve(requete.cookies.get(COOKIE), authentifiee=True)
-
-    def refus_non_connecte(requete: Request) -> Response:
-        if requete.method == "GET":
-            return _entoure(RedirectResponse(f"{PREFIXE}/connexion", status_code=status.HTTP_303_SEE_OTHER))
-        return _page("Session expirée", '<p>Votre session a expiré. '
-                     f'<a href="{PREFIXE}/connexion">Se reconnecter</a>.</p>', code=401)
-
     def reserve_aux_devis(gestionnaire):
         """Réserve une route au rôle qui voit les devis, AVANT tout le reste.
 
@@ -163,11 +190,11 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
         Sans session, le refus reste celui d'avant (303 en lecture, 401 en écriture).
         """
         def barrage(requete: Request) -> Response | None:
-            session = session_de(requete)
+            session = session_de(requete, sessions)
             if session is None:
                 return refus_non_connecte(requete)
             if session.role is None or not session.role.voit_les_devis:
-                return _page("Accès refusé", "<p>Ce compte n’a pas accès à cette page.</p>",
+                return page("Accès refusé", "<p>Ce compte n’a pas accès à cette page.</p>",
                              session, stats, code=status.HTTP_403_FORBIDDEN)
             # Transmise au gestionnaire : une seule lecture de la session, donc
             # pas de fenêtre où elle expirerait entre le contrôle et l'usage.
@@ -184,13 +211,6 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
         def garde(*args, **kwargs):
             return barrage(kwargs["requete"]) or gestionnaire(*args, **kwargs)
         return garde
-
-    def refus_csrf() -> Response:
-        return _page("Requête refusée", "<p>La page a expiré. Rechargez-la et recommencez.</p>", code=403)
-
-    def indisponible() -> Response:
-        return _page("Service indisponible", "<p>La base ne répond pas. Réessayez dans un instant.</p>",
-                     code=503)
 
     # --- connexion -----------------------------------------------------------
 
@@ -209,15 +229,15 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
             'pattern="[0-9]{6}" required maxlength="6">'
             '<button type="submit">Se connecter</button></form>'
         )
-        reponse = _page("Connexion", contenu, code=code)
+        reponse = page("Connexion", contenu, code=code)
         _pose_cookie(reponse, session)
         return reponse
 
     @routes.get(f"{PREFIXE}/connexion")
     def connexion_affichee(requete: Request) -> Response:
-        deja = session_de(requete)
+        deja = session_de(requete, sessions)
         if deja:
-            return _entoure(RedirectResponse(_accueil(deja.role), status_code=status.HTTP_303_SEE_OTHER))
+            return entoure(RedirectResponse(_accueil(deja.role), status_code=status.HTTP_303_SEE_OTHER))
         return page_connexion(sessions.anonyme())
 
     @routes.post(f"{PREFIXE}/connexion")
@@ -237,13 +257,13 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
         if issue is Issue.REFUSEE:
             return page_connexion(sessions.anonyme(), "Identifiant, mot de passe ou code incorrect.", 401)
         session = sessions.ouvre(anonyme.identifiant, role)
-        reponse = _entoure(RedirectResponse(_accueil(role), status_code=status.HTTP_303_SEE_OTHER))
+        reponse = entoure(RedirectResponse(_accueil(role), status_code=status.HTTP_303_SEE_OTHER))
         _pose_cookie(reponse, session)
         return reponse
 
     @routes.post(f"{PREFIXE}/deconnexion")
     async def deconnexion(requete: Request) -> Response:
-        session = session_de(requete)
+        session = session_de(requete, sessions)
         if session is None:
             return refus_non_connecte(requete)
         champs = await _formulaire(requete)
@@ -255,14 +275,14 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
                                      compte=session.role.value)
         except DepotIndisponible:
             journal.error("déconnexion non journalisée : base indisponible")
-        reponse = _entoure(RedirectResponse(f"{PREFIXE}/connexion", status_code=status.HTTP_303_SEE_OTHER))
+        reponse = entoure(RedirectResponse(f"{PREFIXE}/connexion", status_code=status.HTTP_303_SEE_OTHER))
         reponse.delete_cookie(COOKIE, path="/", secure=True, httponly=True, samesite="strict")
         return reponse
 
     @routes.get(f"{PREFIXE}/admin.css")
     def feuille() -> Response:
         reponse = Response(FEUILLE, media_type="text/css")
-        return _entoure(reponse)
+        return entoure(reponse)
 
     # --- demandes ------------------------------------------------------------
 
@@ -305,14 +325,7 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
             '<th scope="col">Courriel d’alerte</th></tr></thead>'
             f"<tbody>{lignes}</tbody></table>"
         )
-        return _page("Demandes de devis", contenu, session, stats)
-
-    @routes.get(f"{PREFIXE}/articles")
-    def articles(requete: Request) -> Response:
-        session = session_de(requete)
-        if session is None:
-            return refus_non_connecte(requete)
-        return _page("Articles", "", session, stats)
+        return page("Demandes de devis", contenu, session, stats)
 
     @routes.get(f"{PREFIXE}/demandes/{{identifiant}}")
     @reserve_aux_devis
@@ -323,7 +336,7 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
         except DepotIndisponible:
             return indisponible()
         if dossier is None:
-            return _page("Demande introuvable", "<p>Cette demande n’existe pas ou a été effacée.</p>",
+            return page("Demande introuvable", "<p>Cette demande n’existe pas ou a été effacée.</p>",
                          session, stats, code=404)
         blocs = []
         for titre, lignes in dossier.demande.sections():
@@ -343,7 +356,7 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
             f'{e(dossier.note)}</textarea><button type="submit">Enregistrer</button></form>'
             + "".join(blocs)
         )
-        return _page(dossier.demande.organisation, contenu, session, stats)
+        return page(dossier.demande.organisation, contenu, session, stats)
 
     @routes.post(f"{PREFIXE}/demandes/{{identifiant}}")
     @reserve_aux_devis
@@ -356,16 +369,16 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
         try:
             trouve = await run_in_threadpool(devis.suis, identifiant, statut, note)
         except TransitionInvalide:
-            return _page("Modification refusée", "<p>Statut inconnu ou note trop longue.</p>",
+            return page("Modification refusée", "<p>Statut inconnu ou note trop longue.</p>",
                          session, stats, code=422)
         except DepotIndisponible:
             return indisponible()
         if not trouve:
-            return _page("Demande introuvable", "<p>Cette demande n’existe pas ou a été effacée.</p>",
+            return page("Demande introuvable", "<p>Cette demande n’existe pas ou a été effacée.</p>",
                          session, stats, code=404)
         await run_in_threadpool(connexion.trace, "suivi de demande", statut, adresse(requete), identifiant,
                                      session.role.value)
-        return _entoure(RedirectResponse(f"{PREFIXE}/demandes/{identifiant}",
+        return entoure(RedirectResponse(f"{PREFIXE}/demandes/{identifiant}",
                                          status_code=status.HTTP_303_SEE_OTHER))
 
     @routes.get(f"{PREFIXE}/export.csv")
@@ -380,7 +393,7 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
             return indisponible()
         reponse = Response(texte, media_type="text/csv; charset=utf-8")
         reponse.headers["Content-Disposition"] = 'attachment; filename="demandes-de-devis.csv"'
-        return _entoure(reponse)
+        return entoure(reponse)
 
     @routes.get(f"{PREFIXE}/journal")
     @reserve_aux_devis
@@ -398,9 +411,10 @@ def routes_admin(connexion: ServiceConnexion, sessions: Sessions, devis: Service
             "<p>Les 200 derniers événements : connexions réussies et refusées, modifications, exports. "
             "L’adresse est tronquée au réseau.</p>"
             '<table><thead><tr><th scope="col">Quand</th><th scope="col">Événement</th>'
-            '<th scope="col">Résultat</th><th scope="col">Réseau</th><th scope="col">Objet</th><th scope="col">Compte</th></tr></thead>'
+            '<th scope="col">Résultat</th><th scope="col">Réseau</th><th scope="col">Objet</th>'
+            '<th scope="col">Compte</th></tr></thead>'
             f"<tbody>{lignes}</tbody></table>"
         )
-        return _page("Journal de l’administration", contenu, session, stats)
+        return page("Journal de l’administration", contenu, session, stats)
 
     return routes
