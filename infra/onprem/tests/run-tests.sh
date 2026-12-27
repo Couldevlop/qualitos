@@ -300,6 +300,19 @@ check "sauvegarde du site : refus d'un vidage vide" contains "$SITE_BACKUP" "-le
 check "sauvegarde du site : écriture partielle puis renommage" contains "$SITE_BACKUP" "site_contact.dump.partiel"
 check "sauvegarde du site : renommage"     contains "$SITE_BACKUP" "mv "
 check "sauvegarde du site : syntaxe"       sh -n <(printf '%s\n' "$SITE_BACKUP")
+# La politique de contenu du site est écrite à quatre endroits, et c'est celle de
+# l'ingress que le navigateur reçoit : un écart casserait une page sans qu'aucun
+# test du service ne le voie.
+echo "site : articles"
+SITE_YAML="$(tr -d '\r' < "$ROOT/infra/k8s/site/site.yaml")"
+CSP_SITE="$(tr -d '\r' < "$ROOT/apps/site/nginx.conf" | sed -n 's/^ *add_header Content-Security-Policy "\(.*\)" always;$/\1/p')"
+check "politique de contenu lue dans nginx.conf" contains "$CSP_SITE" "default-src 'self'"
+check "la même sur les deux ingress du site" eq "$(printf '%s\n' "$SITE_YAML" | grep -cF "\"Content-Security-Policy: $CSP_SITE\"")" 2
+check "la même sur les pages d'articles" eq "$(grep -cF "\"$CSP_SITE\"" "$ROOT/apps/site-contact/app/articles/web_public.py")" 1
+check "politique stricte sur les deux ingress d'administration" eq "$(printf '%s\n' "$SITE_YAML" | grep -cF "\"Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'\"")" 2
+check "corps des envois d'articles : 13 Mo" contains "$SITE_YAML" "proxy-body-size: 13m"
+check "corps du reste de l'administration : 16 ko" contains "$SITE_YAML" "proxy-body-size: 16k"
+check "/tmp éphémère et borné" contains "$SITE_YAML" "emptyDir: { sizeLimit: 64Mi }"
 check "manifeste sans le script : refus"   bash -c "! $EXTRACT '$ROOT/infra/k8s/deps/30-qdrant.yaml' '^kind: Job' 'rien' >/dev/null 2>&1"
 
 # ---------------------------------------------------------------------------

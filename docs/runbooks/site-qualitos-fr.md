@@ -543,3 +543,54 @@ docker exec essai-sauv-b psql -U postgres -d site_contact -c "SELECT * FROM devi
 # Nettoyage.
 docker rm -f essai-sauv-a essai-sauv-b; docker volume rm essai-sauv-vol; docker network rm essai-sauv
 ```
+
+---
+
+## 11. Les articles (ADR 0178)
+
+La rubrique `/articles` existe dès que la base du site est en place (§9.2). Elle ne demande
+aucun secret de plus. La rédaction se fait dans l'administration, menu « Articles », avec le
+compte d'administration ou le compte de rédaction (§9.3).
+
+### 11.1 Mise en service, une fois
+
+1. **Vérifier la place sur le nœud** avant de déployer (`df -h /`) : les fichiers des articles
+   peuvent occuper 200 Mio en base, et chaque nuit gardée en porte une copie (§10).
+2. Déployer (§4). Les tables se créent seules à la première requête.
+3. Faire créer le compte de rédaction **par son titulaire** (§9.3). Facultatif : le compte
+   d'administration rédige aussi.
+4. Contrôler (§11.3), puis publier le premier article et en vérifier l'aperçu en collant son
+   adresse dans un outil d'aperçu de lien, par exemple celui de LinkedIn.
+
+### 11.2 Publier
+
+- **Nouvel article**, puis « Enregistrer » : c'est un brouillon, invisible du public.
+- L'image et le PDF se joignent ensuite, sur la page de l'article. Une image demande son texte
+  de remplacement.
+- « Aperçu » montre le rendu. « Publier maintenant » ou « Programmer » porte sur le texte
+  **enregistré**. L'heure est celle de Paris.
+- Une fois l'article sorti, son adresse et sa date ne changent plus. « Retirer du site » le rend
+  introuvable ; « Republier » le remet à sa place. Seul un article jamais sorti se supprime.
+
+### 11.3 Vérifier
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://qualitos.fr/articles              # 200
+curl -s https://qualitos.fr/articles/sitemap.xml                                   # les seuls publiés
+curl -sI https://qualitos.fr/articles | grep -i content-security                   # la politique du site
+curl -s -o /dev/null -w '%{http_code}\n' https://qualitos.fr/api/contact/admin/articles   # 303 vers la connexion
+curl -s https://qualitos.fr/robots.txt                                             # deux lignes Sitemap
+```
+
+Les visites se lisent dans Umami (§9.5), page par page.
+
+| Symptôme | Cause la plus probable |
+| --- | --- |
+| `404` sur `/articles`, page en JSON | base non configurée : secret `site-postgres` absent |
+| `404` de nginx sur `/articles` | l'ingress `qualitos-site-articles` n'est pas appliqué |
+| « Articles indisponibles » (**503**) | la base du site ne répond pas ; l'accueil et le formulaire de démonstration ne sont pas touchés |
+| « Trop de téléchargements en cours » (**503**) | seize fichiers déjà en cours d'envoi : réessayer |
+| **413** à l'envoi d'un fichier | plus de 13 Mo, enveloppe comprise |
+| **403** de nginx, sans la page de l'administration, à l'enregistrement | le pare-feu applicatif du contrôleur d'ingress a refusé le contenu. Revenir en arrière pour retrouver le texte, et relever la règle dans le journal du contrôleur |
+| « Article modifié entre-temps » (**409**) | quelqu'un l'a enregistré depuis l'ouverture de la page : copier la saisie réaffichée et reprendre sur la version actuelle |
+| « place prévue » atteinte (**422**) | 200 Mio de fichiers : enlever le PDF d'un article ancien |
