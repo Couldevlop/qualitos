@@ -178,6 +178,12 @@ def test_un_conflit_de_version_rend_le_texte_du_second(banc):
     assert banc.article(a).contenu.texte == "Premier"
 
 
+def test_un_geste_sur_une_version_depassee_est_un_conflit(banc):
+    a = banc.cree()
+    assert banc.envoie(f"/{a}/publier", version=7, quand="maintenant").status_code == 409
+    assert banc.etat(a) is Etat.BROUILLON
+
+
 @pytest.mark.parametrize("version", ["", "abc", "-1", "9" * 40])
 def test_une_version_illisible_vaut_un_conflit(banc, version):
     a = banc.cree()

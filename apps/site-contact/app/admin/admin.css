@@ -54,6 +54,8 @@ tr.echec td:first-child { box-shadow: inset 4px 0 0 var(--alerte); }
 .erreur { margin: 0; color: var(--alerte); font-weight: 600; }
 [aria-invalid="true"] { border-color: var(--alerte); }
 .gestes { background: #fff; padding: 0.25rem 1.25rem 1.25rem; margin-top: 1.5rem; }
+.gestes input { max-width: 100%; }
 .gestes form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.75rem; }
+.joint { display: block; max-width: 24rem; width: 100%; height: auto; border: 1px solid var(--filet); }
 .apercu { background: #fff; padding: 1.25rem; max-width: 46rem; overflow-wrap: anywhere; }
 @media (max-width: 700px) { dl, .redaction .texte { grid-template-columns: 1fr; } }

@@ -16,18 +16,23 @@ from typing import Callable
 from fastapi import APIRouter, Request, Response, status
 from fastapi.responses import RedirectResponse
 from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import UploadFile
+from starlette.exceptions import HTTPException
 
 from ..admin.application import ServiceConnexion, Sessions
 from ..admin.domaine import Session
 from ..admin.web import (
-    PREFIXE, FormulaireTropGros, e, entoure, indisponible, lis_formulaire, page, refus_non_connecte, session_de,
+    ENTETES, PREFIXE, FormulaireTropGros, e, entoure, indisponible, lis_formulaire, page, refus_non_connecte,
+    session_de,
 )
 from ..erreurs import DepotIndisponible
-from .application import ServiceArticles
+from .application import GENRES, ServiceArticles
+from .diffusion import Places, ReponseFichier
 from .domaine import (
     AUTEURS, LIMITES, AdresseDejaPrise, Article, ArticleIntrouvable, ArticleInvalide, ConflitDeVersion, Contenu,
-    Etat, adresse_depuis, affiche_paris, instant_paris, saisie_paris,
+    Etat, PlaceEpuisee, adresse_depuis, affiche_paris, instant_paris, saisie_paris,
 )
+from .fichiers import MIO, TAILLE_MAX, TOTAL_MAX, FichierRefuse
 from .texte import rendu
 
 journal = logging.getLogger("site-contact.articles")
@@ -35,6 +40,17 @@ journal = logging.getLogger("site-contact.articles")
 RACINE = f"{PREFIXE}/articles"
 TAILLE_TEXTE_MAX = 256 * 1024
 CHAMPS_MAX = 12
+# Le PDF le plus gros (10 Mio) et l'enveloppe du formulaire ; l'ingress porte la même borne.
+TAILLE_ENVOI_MAX = 13 * MIO
+
+# Par genre : l'intitulé, le type proposé au choix de fichier, la consigne, les événements du journal.
+FICHIERS = {
+    "image": ("Image", "image/png,image/jpeg", f"PNG ou JPEG, {TAILLE_MAX['image'] // MIO} Mio au plus, "
+              "1200 × 630 conseillé. Une image demande son texte de remplacement.",
+              "dépôt d'image", "retrait d'image"),
+    "pdf": ("Document PDF", "application/pdf", f"PDF, {TAILLE_MAX['pdf'] // MIO} Mio au plus.",
+            "dépôt de PDF", "retrait de PDF"),
+}
 
 ETATS = {Etat.BROUILLON: "Brouillon", Etat.PROGRAMME: "Programmé", Etat.PUBLIE: "Publié", Etat.RETIRE: "Retiré"}
 
@@ -141,14 +157,46 @@ def _actions(session: Session, article: Article, etat: Etat, erreurs: dict[str, 
             f"{gestes}</section>")
 
 
+def _joint(article: Article, genre: str) -> str:
+    """Le fichier déjà joint, vu depuis l'administration ; vide s'il n'y en a pas."""
+    chemin = _adresse(article.identifiant, f"/fichiers/{genre}")
+    if genre == "image" and article.image:
+        return f'<img class="joint" src="{chemin}" alt="{e(article.contenu.alt)}">'
+    if genre == "pdf" and article.pdf:
+        return f'<p><a href="{chemin}">Télécharger le PDF</a></p>'
+    return ""
+
+
+def _fichiers(session: Session, article: Article, erreurs: dict[str, str]) -> str:
+    blocs = ""
+    for genre, (intitule, types, consigne, _, _) in FICHIERS.items():
+        joint = _joint(article, genre)
+        suite = f"/fichiers/{genre}"
+        blocs += (
+            f"<h3>{intitule}</h3>{joint}"
+            + (_bouton(session, article, f"{suite}/enlever", "Enlever") if joint else "")
+            # Le jeton avant le fichier : deux champs, un seul fichier.
+            + f'<form method="post" enctype="multipart/form-data" action="{_adresse(article.identifiant, suite)}">'
+            f'{_cache(session)}<label for="{genre}">{"Remplacer par" if joint else "Joindre"}</label>'
+            f'<input id="{genre}" name="fichier" type="file" accept="{types}" required'
+            f'{_liens_aria(genre, erreurs, True)}><button type="submit">Envoyer</button></form>'
+            f'<p class="aide" id="{genre}-aide">{consigne}</p>{_erreur(genre, erreurs)}'
+        )
+    return ('<section class="gestes"><h2>Fichiers</h2>'
+            '<p class="aide">Enregistrez d’abord vos modifications du texte : l’envoi d’un fichier recharge la page.</p>'
+            f"{blocs}</section>")
+
+
 def _situation(article: Article, etat: Etat) -> str:
     date = f", {affiche_paris(article.publie_le)} (heure de Paris)" if article.publie_le else ""
     return f"{ETATS[etat]}{date}"
 
 
 def routes_articles_admin(service: ServiceArticles, connexion: ServiceConnexion, sessions: Sessions,
-                          adresse: Callable[[Request], str], stats: str) -> APIRouter:
+                          adresse: Callable[[Request], str], stats: str,
+                          places: Places | None = None) -> APIRouter:
     routes = APIRouter()
+    envois = places if places is not None else Places()
 
     def vers(chemin: str) -> Response:
         return entoure(RedirectResponse(chemin, status_code=status.HTTP_303_SEE_OTHER))
@@ -219,6 +267,7 @@ def routes_articles_admin(service: ServiceArticles, connexion: ServiceConnexion,
             f'<a href="{RACINE}">Retour à la liste</a></p>{_alerte(erreurs)}'
             + _formulaire_de_texte(session, _adresse(article.identifiant), str(article.version), article.contenu,
                                    erreurs, etat in (Etat.PUBLIE, Etat.RETIRE))
+            + _fichiers(session, article, erreurs)
             + _actions(session, article, etat, erreurs, quand)
         )
         return page(article.contenu.titre or "(sans titre)", contenu, session, stats, code=code)
@@ -250,7 +299,8 @@ def routes_articles_admin(service: ServiceArticles, connexion: ServiceConnexion,
                     f'<p>{e(_situation(article, service.etat(article)))}. '
                     f'<a href="{_adresse(article.identifiant)}">Retour à l’édition</a></p>'
                     f'<article class="apercu"><p class="aide">{e(c.auteur)}</p><p><strong>{e(c.resume)}</strong></p>'
-                    f"{rendu(c.texte)}{video}</article>", session, stats)
+                    f"{_joint(article, 'image')}{rendu(c.texte)}{_joint(article, 'pdf')}{video}</article>",
+                    session, stats)
 
     @routes.get(f"{RACINE}/{{identifiant}}/supprimer")
     def confirmation(identifiant: str, requete: Request) -> Response:
@@ -262,6 +312,21 @@ def routes_articles_admin(service: ServiceArticles, connexion: ServiceConnexion,
                     "seront effacés définitivement.</p>"
                     + _bouton(session, article, "/supprimer", "Supprimer définitivement")
                     + f'<p><a href="{_adresse(article.identifiant)}">Annuler</a></p>', session, stats)
+
+    @routes.get(f"{RACINE}/{{identifiant}}/fichiers/{{genre}}")
+    def fichier_joint(identifiant: str, genre: str, requete: Request) -> Response:
+        session = session_de(requete, sessions)
+        if session is None:
+            return refus_non_connecte(requete)
+        try:
+            fichier = service.fichier_admin(identifiant, genre)
+        except DepotIndisponible:
+            return indisponible()
+        if fichier is None:
+            return introuvable(session)
+        occupe = page("Téléchargement en attente", "<p>Réessayez dans quelques secondes.</p>", session, stats, code=503)
+        occupe.headers["Retry-After"] = "5"
+        return ReponseFichier(fichier, envois, ENTETES, occupe)
 
     # --- écriture --------------------------------------------------------------
 
@@ -347,6 +412,11 @@ def routes_articles_admin(service: ServiceArticles, connexion: ServiceConnexion,
                 session, stats, code=422)
         return ecrit if isinstance(ecrit, Response) else vers(_adresse(identifiant))
 
+    async def refuse(requete: Request, identifiant: str, erreurs: dict[str, str], quand: str = "") -> Response:
+        """L'article enregistré, avec les motifs du refus."""
+        ouvert = await run_in_threadpool(ouvre, requete, identifiant)
+        return ouvert if isinstance(ouvert, Response) else page_d_edition(*ouvert, erreurs, quand, 422)
+
     async def transition(requete: Request, identifiant: str, evenement: str, action: Callable,
                          quand: bool = False) -> Response:
         envoi = await lis_envoi(requete)
@@ -362,8 +432,7 @@ def routes_articles_admin(service: ServiceArticles, connexion: ServiceConnexion,
                 arguments.append(None if immediate else instant_paris(saisie))
             fait = await execute(requete, session, champs, identifiant, evenement, action, *arguments)
         except ArticleInvalide as refus:
-            ouvert = await run_in_threadpool(ouvre, requete, identifiant)
-            return ouvert if isinstance(ouvert, Response) else page_d_edition(*ouvert, refus.erreurs, saisie, 422)
+            return await refuse(requete, identifiant, refus.erreurs, saisie)
         if isinstance(fait, Response):
             return fait
         # Une suppression ne rend pas d'article : il ne reste que la liste.
@@ -388,5 +457,70 @@ def routes_articles_admin(service: ServiceArticles, connexion: ServiceConnexion,
     @routes.post(f"{RACINE}/{{identifiant}}/supprimer")
     async def supprimer(identifiant: str, requete: Request) -> Response:
         return await transition(requete, identifiant, "suppression d'article", service.supprime)
+
+    # --- fichiers --------------------------------------------------------------
+
+    async def lis_fichier(requete: Request, session: Session) -> bytes | Response:
+        """Le fichier envoyé. La taille annoncée est contrôlée avant de lire un seul octet."""
+        def refus(titre: str, message: str, code: int) -> Response:
+            return non_enregistre(titre, message, {}, session, code)
+
+        longueur = requete.headers.get("content-length", "")
+        if not (longueur.isascii() and longueur.isdigit()):
+            return refus("Envoi refusé", "La taille de l’envoi n’est pas annoncée.", 411)
+        if len(longueur) > 12 or int(longueur) > TAILLE_ENVOI_MAX:
+            return refus("Fichier trop volumineux", f"L’envoi dépasse {TAILLE_ENVOI_MAX // MIO} Mio.", 413)
+        illisible = "L’envoi reçu n’est pas lisible. Choisissez de nouveau le fichier."
+        if not requete.headers.get("content-type", "").lower().startswith("multipart/form-data"):
+            return refus("Envoi illisible", illisible, 400)
+        try:
+            # Le contexte referme le fichier temporaire, même en cas de refus.
+            async with requete.form(max_files=1, max_fields=1, max_part_size=1024) as formulaire:
+                if not session.jeton_valide(str(formulaire.get("csrf", ""))):
+                    return refus("Requête refusée", "La page a expiré. Rechargez-la et recommencez.", 403)
+                fichier = formulaire.get("fichier")
+                if not isinstance(fichier, UploadFile):
+                    return refus("Envoi illisible", illisible, 400)
+                return await fichier.read()
+        except HTTPException:
+            return refus("Envoi illisible", illisible, 400)
+
+    @routes.post(f"{RACINE}/{{identifiant}}/fichiers/{{genre}}")
+    async def depot(identifiant: str, genre: str, requete: Request) -> Response:
+        session = session_de(requete, sessions)
+        if session is None:
+            # Avant toute lecture : un visiteur anonyme ne fait pas traiter un gros envoi.
+            return non_enregistre("Session expirée", "Votre session a expiré. "
+                                  f'<a href="{PREFIXE}/connexion">Se reconnecter</a>, puis choisir de nouveau '
+                                  "le fichier.", {}, None, 401)
+        if genre not in GENRES:
+            return introuvable(session)
+        octets = await lis_fichier(requete, session)
+        if isinstance(octets, Response):
+            return octets
+        try:
+            fait = await execute(requete, session, {}, identifiant, FICHIERS[genre][3],
+                                 service.depose, identifiant, genre, octets)
+        except FichierRefuse as refus:
+            return await refuse(requete, identifiant, {genre: str(refus)})
+        except ArticleInvalide as refus:
+            return await refuse(requete, identifiant, refus.erreurs)
+        except PlaceEpuisee:
+            return await refuse(requete, identifiant, {genre: (
+                f"Les fichiers des articles occupent déjà les {TOTAL_MAX // MIO} Mio prévus : "
+                "enlevez un fichier d’un autre article, puis recommencez.")})
+        return fait if isinstance(fait, Response) else vers(_adresse(identifiant))
+
+    @routes.post(f"{RACINE}/{{identifiant}}/fichiers/{{genre}}/enlever")
+    async def enlevement(identifiant: str, genre: str, requete: Request) -> Response:
+        envoi = await lis_envoi(requete)
+        if isinstance(envoi, Response):
+            return envoi
+        session, _ = envoi
+        if genre not in GENRES:
+            return introuvable(session)
+        fait = await execute(requete, session, {}, identifiant, FICHIERS[genre][4],
+                             service.enleve, identifiant, genre)
+        return fait if isinstance(fait, Response) else vers(_adresse(identifiant))
 
     return routes

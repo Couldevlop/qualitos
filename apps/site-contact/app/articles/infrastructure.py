@@ -208,7 +208,8 @@ class DepotArticlesPostgres:
             with self._base.connexion() as cnx:
                 ligne = cnx.execute(
                     "SELECT substring(octets from %s::int for %s::int) FROM articles_fichiers WHERE id = %s",
-                    (debut, MORCEAU, identifiant),
+                    # En binaire : en texte, la base enverrait chaque octet sur deux caractères à redécoder.
+                    (debut, MORCEAU, identifiant), binary=True,
                 ).fetchone()
             if ligne is None:
                 raise DepotIndisponible("fichier disparu pendant la lecture")

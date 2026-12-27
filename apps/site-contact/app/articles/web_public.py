@@ -21,6 +21,7 @@ from fastapi.responses import HTMLResponse
 from ..admin.web import e
 from ..erreurs import DepotIndisponible
 from .application import ServiceArticles
+from .diffusion import Places, ReponseFichier
 from .domaine import Article, adresse_depuis, jour_paris
 from .texte import rendu
 
@@ -111,6 +112,13 @@ def _indisponible() -> Response:
                  '<p><a href="/">Retour à l’accueil</a></p></div>', retour=ACCUEIL, code=503)
 
 
+def _occupe() -> Response:
+    reponse = _page("Téléchargement en attente", '<div class="article"><h1>Trop de téléchargements en cours</h1>'
+                    "<p>Réessayez dans quelques secondes.</p></div>", code=503)
+    reponse.headers["Retry-After"] = "5"
+    return reponse
+
+
 def _date(article: Article) -> str:
     instant = article.publie_le
     assert instant is not None  # le dépôt ne rend ici que des articles sortis
@@ -173,8 +181,9 @@ def _numero(saisie: str) -> int | None:
     return int(saisie) if saisie.isascii() and saisie.isdigit() and len(saisie) <= 6 else None
 
 
-def routes_publiques(service: ServiceArticles) -> APIRouter:
+def routes_publiques(service: ServiceArticles, places: Places | None = None) -> APIRouter:
     routes = APIRouter()
+    envois = places if places is not None else Places()
     lectures = anyio.CapacityLimiter(LECTURES_SIMULTANEES)
 
     async def lis(fonction: Callable[..., Any], *arguments: Any) -> Any:
@@ -211,6 +220,14 @@ def routes_publiques(service: ServiceArticles) -> APIRouter:
         return _entoure(Response('<?xml version="1.0" encoding="UTF-8"?>'
                                  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
                                  f"{adresses}</urlset>", media_type="application/xml"))
+
+    @page_publique(f"{RACINE}/fichiers/{{identifiant}}")
+    async def fichier(identifiant: str) -> Response:
+        trouve = await lis(service.fichier_public, identifiant)
+        if trouve is None:
+            return _introuvable()
+        # Un fichier remplacé change d'adresse : la copie gardée une heure n'est jamais fausse.
+        return ReponseFichier(trouve, envois, {**ENTETES_SITE, "Cache-Control": "public, max-age=3600"}, _occupe())
 
     @page_publique(f"{RACINE}/{{adresse}}")
     async def article(adresse: str) -> Response:
