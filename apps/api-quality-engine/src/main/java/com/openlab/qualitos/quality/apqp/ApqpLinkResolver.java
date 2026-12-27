@@ -2,7 +2,7 @@ package com.openlab.qualitos.quality.apqp;
 
 import com.openlab.qualitos.quality.capa.CapaCaseRepository;
 import com.openlab.qualitos.quality.controlplan.infrastructure.ControlPlanJpaRepository;
-import com.openlab.qualitos.quality.pdca.PdcaCycleRepository;
+import com.openlab.qualitos.quality.pdca.domain.PdcaCycleRepository;
 import com.openlab.qualitos.quality.risk.FmeaProjectRepository;
 import org.springframework.stereotype.Component;
 
@@ -45,7 +45,7 @@ public class ApqpLinkResolver {
         boolean existe = switch (kind) {
             case FMEA -> fmeas.existsByIdAndTenantId(id, tenantId);
             case CONTROL_PLAN -> controlPlans.findByIdAndTenantId(id, tenantId).isPresent();
-            case PDCA -> pdcaCycles.findByIdAndTenantId(id, tenantId).isPresent();
+            case PDCA -> pdcaCycles.existsByIdAndTenantId(id, tenantId);
             case CAPA -> capaCases.findByIdAndTenantId(id, tenantId).isPresent();
         };
         if (!existe) {

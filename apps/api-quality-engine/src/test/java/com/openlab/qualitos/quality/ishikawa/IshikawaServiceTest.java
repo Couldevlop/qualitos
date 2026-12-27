@@ -4,7 +4,7 @@ import com.openlab.qualitos.quality.aigateway.AiCompletionResult;
 import com.openlab.qualitos.quality.aigateway.AiGatewayClient;
 import com.openlab.qualitos.quality.common.MissingTenantContextException;
 import com.openlab.qualitos.quality.common.TenantContext;
-import com.openlab.qualitos.quality.pdca.PdcaDto;
+import com.openlab.qualitos.quality.pdca.application.PdcaDto;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,7 +40,7 @@ class IshikawaServiceTest {
     private AiGatewayClient ai;
 
     @Mock
-    private com.openlab.qualitos.quality.pdca.PdcaService pdcaService;
+    private com.openlab.qualitos.quality.pdca.application.PdcaService pdcaService;
 
     @InjectMocks
     private IshikawaService ishikawaService;

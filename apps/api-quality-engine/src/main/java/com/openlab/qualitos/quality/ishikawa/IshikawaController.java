@@ -1,6 +1,6 @@
 package com.openlab.qualitos.quality.ishikawa;
 
-import com.openlab.qualitos.quality.pdca.PdcaDto;
+import com.openlab.qualitos.quality.pdca.application.PdcaDto;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
