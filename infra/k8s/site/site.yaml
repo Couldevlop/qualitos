@@ -175,6 +175,10 @@ spec:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities: { drop: ["ALL"] }
+          # L'analyse d'un envoi de fichier (image ou PDF d'un article) écrit sur
+          # disque au-delà de 1 Mio, et la racine est en lecture seule.
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
           readinessProbe:
             httpGet: { path: /healthz, port: http }
             initialDelaySeconds: 3
@@ -186,6 +190,9 @@ spec:
           resources:
             requests: { cpu: 10m, memory: 64Mi }
             limits:   { cpu: 300m, memory: 256Mi }
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi }
 ---
 apiVersion: v1
 kind: Service
@@ -288,6 +295,71 @@ spec:
       http:
         paths:
           - path: /api/contact/admin
+            pathType: Prefix
+            backend:
+              service:
+                name: site-contact
+                port: { name: http }
+---
+# Les pages publiques des articles (ADR 0178), rendues par site-contact. Même
+# politique de contenu que le site, dans son propre objet Ingress : le chemin est
+# plus long que « / », le contrôleur lui donne la priorité. L'accord des
+# politiques est contrôlé par infra/onprem/tests/run-tests.sh.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: qualitos-site-articles
+  namespace: qualitos-site
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    # Le service borne le nombre de fichiers envoyés à la fois : avec le tampon,
+    # c'est l'ingress qui attend un visiteur lent, pas une de ces places.
+    nginx.ingress.kubernetes.io/proxy-buffering: "on"
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      more_set_headers "Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [qualitos.fr]
+      secretName: qualitos-fr-tls
+  rules:
+    - host: qualitos.fr
+      http:
+        paths:
+          - path: /articles
+            pathType: Prefix
+            backend:
+              service:
+                name: site-contact
+                port: { name: http }
+---
+# La rédaction des articles : mêmes protections que le reste de l'administration,
+# seul le corps accepté change. 13 Mo : un PDF de 10 Mo et l'enveloppe du
+# formulaire. Les autres pages d'administration gardent 16 ko.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: qualitos-site-admin-articles
+  namespace: qualitos-site
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: 13m
+    nginx.ingress.kubernetes.io/limit-rpm: "30"
+    nginx.ingress.kubernetes.io/limit-burst-multiplier: "2"
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      more_set_headers "Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
+      more_set_headers "X-Robots-Tag: noindex, nofollow";
+      more_set_headers "Cache-Control: no-store";
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [qualitos.fr]
+      secretName: qualitos-fr-tls
+  rules:
+    - host: qualitos.fr
+      http:
+        paths:
+          - path: /api/contact/admin/articles
             pathType: Prefix
             backend:
               service:

@@ -197,7 +197,7 @@ img { max-width: 100%; height: auto; }
   text-transform: uppercase;
 }
 
-.nav { display: flex; align-items: center; gap: 1.6rem; }
+.nav { display: flex; align-items: center; gap: 1.1rem; }
 .nav a {
   color: var(--encre);
   font-size: var(--t-s);
