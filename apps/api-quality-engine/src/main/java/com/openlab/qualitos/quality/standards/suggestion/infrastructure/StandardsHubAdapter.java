@@ -13,6 +13,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -56,10 +57,26 @@ public class StandardsHubAdapter implements SuggestionPorts.SourceEvidenceLookup
             return Optional.empty();
         }
         StandardsDto.EvidenceResponse ev = found.get();
-        return clauseOfRequirement(standards.getStandard(adoption.standardId()), ev.requirementId())
-                .map(clause -> new SourceEvidence(ev.id(), adoptionId,
-                        new ClauseKey(adoption.standardCode(), clause.code()),
-                        ev.evidenceType() == EvidenceType.DOCUMENT ? ev.evidenceRefId() : null));
+        StandardsDto.StandardDetail standard = standards.getStandard(adoption.standardId());
+        return clauseOfRequirement(standard, ev.requirementId())
+                .map(clause -> {
+                    ClauseKey clauseKey = new ClauseKey(adoption.standardCode(), clause.code());
+                    return new SourceEvidence(ev.id(), adoptionId, clauseKey,
+                            requirementKey(standard, clause, ev.requirementId(), clauseKey),
+                            ev.evidenceType() == EvidenceType.DOCUMENT ? ev.evidenceRefId() : null);
+                });
+    }
+
+    /** Le code de l'exigence, sauf s'il est aussi celui d'une clause : le catalogue désigne alors la clause. */
+    private static ClauseKey requirementKey(StandardsDto.StandardDetail standard, StandardsDto.ClauseDetail clause,
+                                            UUID requirementId, ClauseKey clauseKey) {
+        return clause.requirements().stream()
+                .filter(r -> r.id().equals(requirementId))
+                .map(StandardsDto.RequirementDetail::code)
+                .filter(code -> clauseByCode(standard, code).isEmpty())
+                .findFirst()
+                .map(code -> new ClauseKey(clauseKey.standardCode(), code))
+                .orElse(clauseKey);
     }
 
     // ---------------------------------------------------------------- le référentiel
@@ -73,14 +90,14 @@ public class StandardsHubAdapter implements SuggestionPorts.SourceEvidenceLookup
     }
 
     @Override
-    public Optional<ClauseText> findClause(UUID adoptionId, String clauseCode) {
+    public Optional<ClauseText> findClause(UUID adoptionId, String code) {
         StandardsDto.AdoptionResponse adoption;
         try {
             adoption = standards.getAdoption(adoptionId);
         } catch (TenantStandardNotFoundException unknown) {
             return Optional.empty();
         }
-        return clauseByCode(standards.getStandard(adoption.standardId()), clauseCode)
+        return byCode(standards.getStandard(adoption.standardId()), code)
                 .map(c -> new ClauseText(c.code(), c.title(), c.description(),
                         c.requirements().stream().map(StandardsDto.RequirementDetail::text).toList()));
     }
@@ -88,20 +105,31 @@ public class StandardsHubAdapter implements SuggestionPorts.SourceEvidenceLookup
     @Override
     public Compliance compliance(UUID adoptionId) {
         StandardsDto.AlignmentReport report = standards.computeAlignment(adoptionId);
-        Map<String, Integer> uncovered = new HashMap<>();
-        for (StandardsDto.SectionAlignment section : report.sections()) {
-            for (StandardsDto.ClauseAlignment clause : section.clauses()) {
-                uncovered.merge(clause.clauseCode(), clause.totalRequirements() - clause.coveredRequirements(),
-                        Integer::sum);
+        Set<UUID> covered = standards.listEvidence(adoptionId).stream()
+                .map(StandardsDto.EvidenceResponse::requirementId)
+                .collect(Collectors.toSet());
+        Map<String, Set<UUID>> byClause = new HashMap<>();
+        Map<String, Set<UUID>> byRequirement = new HashMap<>();
+        for (StandardsDto.SectionDetail section : standards.getStandard(report.standardId()).sections()) {
+            for (StandardsDto.ClauseDetail clause : section.clauses()) {
+                Set<UUID> ofClause = byClause.computeIfAbsent(clause.code(), code -> new HashSet<>());
+                for (StandardsDto.RequirementDetail requirement : clause.requirements()) {
+                    Set<UUID> itself = covered.contains(requirement.id()) ? Set.of() : Set.of(requirement.id());
+                    ofClause.addAll(itself);
+                    byRequirement.putIfAbsent(requirement.code(), itself);
+                }
             }
         }
+        // Même priorité que la pose des preuves : la clause d'abord, l'exigence à défaut.
+        Map<String, Set<UUID>> uncovered = new HashMap<>(byRequirement);
+        uncovered.putAll(byClause);
         return new Compliance(report.totalRequirements(), report.coveredRequirements(), Map.copyOf(uncovered));
     }
 
     // ---------------------------------------------------------------- la pose des preuves
 
     @Override
-    public int attach(UUID adoptionId, String clauseCode, UUID documentId, String note, UUID actorId) {
+    public int attach(UUID adoptionId, String code, UUID documentId, String note, UUID actorId) {
         StandardsDto.AdoptionResponse adoption;
         try {
             adoption = standards.getAdoption(adoptionId);
@@ -111,9 +139,9 @@ public class StandardsHubAdapter implements SuggestionPorts.SourceEvidenceLookup
         if (adoption.status() == AdoptionStatus.WITHDRAWN) {
             throw new SuggestionStateException("La norme visée a été abandonnée : aucune preuve ne s'y rattache plus");
         }
-        StandardsDto.ClauseDetail clause = clauseByCode(standards.getStandard(adoption.standardId()), clauseCode)
+        StandardsDto.ClauseDetail clause = byCode(standards.getStandard(adoption.standardId()), code)
                 .orElseThrow(() -> new SuggestionStateException(
-                        "La clause " + clauseCode + " n'existe plus dans la norme visée"));
+                        "La clause " + code + " n'existe plus dans la norme visée"));
         // Une exigence déjà prouvée par ce document est sautée : le Standards Hub
         // refuserait le doublon, et une pose manuelle antérieure ne doit pas faire
         // échouer toute l'acceptation.
@@ -134,6 +162,21 @@ public class StandardsHubAdapter implements SuggestionPorts.SourceEvidenceLookup
     }
 
     // ---------------------------------------------------------------- arbre de la norme
+
+    /** Ce qu'un code du catalogue désigne : une clause, à défaut une exigence, rendue alors seule dans sa clause. */
+    private static Optional<StandardsDto.ClauseDetail> byCode(StandardsDto.StandardDetail standard, String code) {
+        return clauseByCode(standard, code).or(() -> requirementByCode(standard, code));
+    }
+
+    private static Optional<StandardsDto.ClauseDetail> requirementByCode(StandardsDto.StandardDetail standard,
+                                                                         String code) {
+        return standard.sections().stream().flatMap(s -> s.clauses().stream())
+                .flatMap(c -> c.requirements().stream()
+                        .filter(r -> r.code().equals(code))
+                        .map(r -> new StandardsDto.ClauseDetail(c.id(), r.code(), c.title(), null, c.orderIndex(),
+                                List.of(r))))
+                .findFirst();
+    }
 
     private static Optional<StandardsDto.ClauseDetail> clauseByCode(StandardsDto.StandardDetail standard,
                                                                     String code) {

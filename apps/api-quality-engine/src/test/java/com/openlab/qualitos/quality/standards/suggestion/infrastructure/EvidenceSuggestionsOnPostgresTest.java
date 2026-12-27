@@ -1,11 +1,19 @@
 package com.openlab.qualitos.quality.standards.suggestion.infrastructure;
 
+import com.openlab.qualitos.quality.common.TenantContext;
+import com.openlab.qualitos.quality.standards.EvidenceType;
+import com.openlab.qualitos.quality.standards.StandardsDto;
+import com.openlab.qualitos.quality.standards.StandardsService;
+import com.openlab.qualitos.quality.standards.suggestion.application.EvidenceSuggestionService;
+import com.openlab.qualitos.quality.standards.suggestion.application.SuggestionDto;
+import com.openlab.qualitos.quality.standards.suggestion.application.SuggestionPorts;
 import com.openlab.qualitos.quality.standards.suggestion.domain.AnalysisFailure;
 import com.openlab.qualitos.quality.standards.suggestion.domain.AnalysisOutcome;
 import com.openlab.qualitos.quality.standards.suggestion.domain.AnalysisStatus;
 import com.openlab.qualitos.quality.standards.suggestion.domain.Assessment;
 import com.openlab.qualitos.quality.standards.suggestion.domain.CatalogueLinkType;
 import com.openlab.qualitos.quality.standards.suggestion.domain.ClauseKey;
+import com.openlab.qualitos.quality.standards.suggestion.domain.DocumentExcerpt;
 import com.openlab.qualitos.quality.standards.suggestion.domain.DocumentRef;
 import com.openlab.qualitos.quality.standards.suggestion.domain.EvidenceAnalysis;
 import com.openlab.qualitos.quality.standards.suggestion.domain.EvidenceSuggestion;
@@ -17,13 +25,18 @@ import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionTarget
 import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionVerdict;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -32,15 +45,20 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * Le registre des suggestions sur un VRAI PostgreSQL, schéma posé par Flyway (V199).
  *
- * Les analyses en arrière-plan (V202) passent par le même serveur.
+ * Les analyses en arrière-plan (V202) passent par le même serveur, comme le catalogue
+ * livré : seuls l'IA et la lecture du document y sont simulées.
  *
  * <p>Le profil {@code test} bâtit H2 depuis les entités : la migration n'y tourne
  * pas, et ses contrôles ({@code CHECK}, unicité) ne s'y appliquent pas. Ici,
@@ -82,6 +100,10 @@ class EvidenceSuggestionsOnPostgresTest {
     @Autowired UnproposedAnalysisRepositoryAdapter unproposed;
     @Autowired PlatformTransactionManager transactions;
     @Autowired EvidenceAnalysisRepositoryAdapter analyses;
+    @Autowired StandardsService standards;
+    @Autowired EvidenceSuggestionService suggestions;
+    @MockitoBean SuggestionPorts.EvidenceAssessor assessor;
+    @MockitoBean SuggestionPorts.DocumentContentReader documents;
 
     static final Instant NOW = Instant.parse("2026-12-18T09:00:00Z");
 
@@ -323,5 +345,107 @@ class EvidenceSuggestionsOnPostgresTest {
                 a.getEvidenceId(), a.getRequestedBy(), a.getStartedAt(), AnalysisStatus.RUNNING, null, 0, 0, null,
                 null);
         assertThatThrownBy(() -> analyses.save(forged)).isInstanceOf(IllegalStateException.class);
+    }
+
+    // ------------------------------------------------------------------ le vrai catalogue, d'une norme à l'autre
+
+    static final String PASSAGE = "Chaque lot porte un numéro unique, du magasin à l'expédition";
+
+    @Test
+    void une_preuve_iso_9001_8_5_2_couvre_l_as9100_8_5_2_une_fois_acceptee() {
+        suggestionPuisAcceptation("iso-9001", "as9100");
+    }
+
+    @Test
+    void une_preuve_as9100_8_5_2_ne_couvre_que_l_exigence_8_5_2_de_l_iso_9001() {
+        suggestionPuisAcceptation("as9100", "iso-9001");
+    }
+
+    @Test
+    void une_preuve_iso_9001_8_5_1_ne_propose_rien_pour_l_as9100_8_5_2() {
+        enTantQueClient(() -> {
+            StandardsDto.AdoptionResponse source = adopte("iso-9001");
+            adopte("as9100");
+            UUID preuve = deposePreuve(source, "8.5.1");
+
+            assertThat(suggestions.analyze(source.id(), preuve).outcome()).isEqualTo(AnalysisOutcome.NO_CANDIDATE);
+            assertThat(suggestions.overview("as9100").pending()).isEmpty();
+        });
+    }
+
+    /** Les deux normes adoptées, un document posé sur la 8.5.2 de l'une : la 8.5.2 de l'autre, et elle seule. */
+    private void suggestionPuisAcceptation(String origine, String visee) {
+        enTantQueClient(() -> {
+            StandardsDto.AdoptionResponse source = adopte(origine);
+            StandardsDto.AdoptionResponse cible = adopte(visee);
+            UUID preuve = deposePreuve(source, "8.5.2");
+            int exigences = standards.computeAlignment(cible.id()).totalRequirements();
+
+            assertThat(suggestions.analyze(source.id(), preuve).outcome()).isEqualTo(AnalysisOutcome.PROPOSED);
+
+            StandardsDto.RequirementDetail exigence = exigence(visee, "8.5.2");
+            ArgumentCaptor<SuggestionPorts.EvidenceAssessor.Request> demande =
+                    ArgumentCaptor.forClass(SuggestionPorts.EvidenceAssessor.Request.class);
+            verify(assessor).assess(demande.capture());
+            assertThat(demande.getValue().candidates()).singleElement()
+                    .satisfies(c -> assertThat(c.text().requirements()).containsExactly(exigence.text()));
+
+            SuggestionDto.Overview ecran = suggestions.overview(visee);
+            assertThat(ecran.pending()).singleElement().satisfies(s -> {
+                assertThat(s.sourceClauseCode()).isEqualTo("8.5.2");
+                assertThat(s.targetClauseCode()).isEqualTo("8.5.2");
+                assertThat(s.linkType()).isEqualTo(CatalogueLinkType.EQUIVALENT);
+                assertThat(s.linkConfidence()).isEqualTo(100);
+            });
+            int uneExigence = (int) Math.round(100d / exigences);
+            assertThat(ecran.compliance()).isEqualTo(new SuggestionDto.Compliance(0, uneExigence));
+
+            suggestions.accept(ecran.pending().getFirst().id());
+
+            assertThat(standards.listEvidence(cible.id())).extracting(StandardsDto.EvidenceResponse::requirementId)
+                    .containsExactly(exigence.id());
+            assertThat(standards.computeAlignment(cible.id()).coveredRequirements()).isEqualTo(1);
+            assertThat(suggestions.overview(visee).compliance())
+                    .isEqualTo(new SuggestionDto.Compliance(uneExigence, 0));
+        });
+    }
+
+    private void enTantQueClient(Runnable scenario) {
+        when(documents.read(any())).thenAnswer(call -> Optional.of(
+                new SuggestionPorts.DocumentContentReader.DocumentContent(new DocumentRef(call.getArgument(0),
+                        "Procédure de traçabilité", UUID.randomUUID(), 1, "PUBLISHED", true, "a".repeat(64)),
+                        List.of(PASSAGE + "."), true)));
+        when(assessor.assess(any())).thenAnswer(call -> {
+            SuggestionPorts.EvidenceAssessor.Request demande = call.getArgument(0);
+            return new SuggestionPorts.EvidenceAssessor.Outcome(new DocumentExcerpt(demande.pages(), false),
+                    demande.candidates().stream().map(c -> new SuggestionPorts.EvidenceAssessor.RawAssessment(
+                            c.key(), SuggestionVerdict.FITS, 90, "La traçabilité est décrite", PASSAGE,
+                            List.of())).toList(), true);
+        });
+        Jwt jeton = Jwt.withTokenValue("jeton").header("alg", "none").subject(UUID.randomUUID().toString()).build();
+        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jeton, List.of()));
+        TenantContext.setTenantId(UUID.randomUUID().toString());
+        try {
+            new TransactionTemplate(transactions).executeWithoutResult(status -> scenario.run());
+        } finally {
+            TenantContext.clear();
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    private StandardsDto.AdoptionResponse adopte(String norme) {
+        return standards.adopt(new StandardsDto.AdoptRequest(standards.getStandardByCode(norme).id(),
+                null, null, null, null));
+    }
+
+    private UUID deposePreuve(StandardsDto.AdoptionResponse adoption, String code) {
+        return standards.linkEvidence(adoption.id(), new StandardsDto.LinkEvidenceRequest(
+                exigence(adoption.standardCode(), code).id(), EvidenceType.DOCUMENT, UUID.randomUUID(), null, null,
+                UUID.randomUUID())).id();
+    }
+
+    private StandardsDto.RequirementDetail exigence(String norme, String code) {
+        return standards.getStandardByCode(norme).sections().stream().flatMap(s -> s.clauses().stream())
+                .flatMap(c -> c.requirements().stream()).filter(r -> r.code().equals(code)).findFirst().orElseThrow();
     }
 }

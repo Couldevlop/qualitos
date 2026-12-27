@@ -52,6 +52,8 @@ class EvidenceSuggestionServiceTest {
     static final UUID EVIDENCE = UUID.randomUUID();
     static final UUID DOCUMENT = UUID.randomUUID();
     static final ClauseKey Q52 = new ClauseKey("iso-9001", "5.2");
+    static final ClauseKey Q521 = new ClauseKey("iso-9001", "5.2.1");
+    static final ClauseKey E521 = new ClauseKey("iso-14001", "5.2.1");
     static final ClauseKey E52 = new ClauseKey("iso-14001", "5.2");
     static final ClauseKey S52 = new ClauseKey("iso-45001", "5.2");
     static final ClauseKey S61 = new ClauseKey("iso-45001", "6.1");
@@ -81,7 +83,7 @@ class EvidenceSuggestionServiceTest {
         outage = null;
         conclusive = true;
         evidence = new HashMap<>();
-        evidence.put(EVIDENCE, new SourceEvidence(EVIDENCE, QMS, Q52, DOCUMENT));
+        evidence.put(EVIDENCE, new SourceEvidence(EVIDENCE, QMS, Q52, Q521, DOCUMENT));
         standards = new FakeCatalog();
         links = new ArrayList<>(List.of(
                 new CatalogueLink(Q52, E52, CatalogueLinkType.EQUIVALENT, 95),
@@ -272,7 +274,7 @@ class EvidenceSuggestionServiceTest {
 
     @Test
     void une_preuve_qui_n_est_pas_un_document_ne_produit_rien() {
-        evidence.put(EVIDENCE, new SourceEvidence(EVIDENCE, QMS, Q52, null));
+        evidence.put(EVIDENCE, new SourceEvidence(EVIDENCE, QMS, Q52, Q521, null));
         assertThat(service.analyze(QMS, EVIDENCE).outcome()).isEqualTo(AnalysisOutcome.NOT_A_DOCUMENT);
         assertThat(repository.store).isEmpty();
     }
@@ -296,6 +298,29 @@ class EvidenceSuggestionServiceTest {
         content = Optional.empty();
         assertThat(service.analyze(QMS, EVIDENCE).outcome()).isEqualTo(AnalysisOutcome.DOCUMENT_UNREADABLE);
         assertThat(repository.store).isEmpty();
+    }
+
+    @Test
+    void l_origine_est_le_code_que_le_lien_nomme_et_une_exigence_ne_compte_qu_une_fois() {
+        standards.clauses.put(EMS + "5.2.1", new StandardsCatalog.ClauseText("5.2.1", "Politique", null,
+                List.of("Établir")));
+        links.clear();
+        links.add(new CatalogueLink(Q521, E521, CatalogueLinkType.EQUIVALENT, 100));
+        links.add(new CatalogueLink(Q521, S61, CatalogueLinkType.RELATED, 60));
+        answers.add(answer("C1", SuggestionVerdict.FITS, "Nous nous engageons à améliorer en continu"));
+        answers.add(answer("C2", SuggestionVerdict.FITS, "Nous nous engageons à améliorer en continu"));
+
+        service.analyze(QMS, EVIDENCE);
+        assertThat(repository.byTarget(E521).getOrigin().clause()).isEqualTo(Q521);
+        assertThat(repository.byTarget(S61).getOrigin().clause()).isEqualTo(Q521);
+        assertThat(service.forAdoption(EMS).compliance().pendingPoints()).isEqualTo(10);
+
+        // La clause entière est visée à son tour : son exigence 5.2.1 l'était déjà.
+        links.add(new CatalogueLink(Q52, E52, CatalogueLinkType.EQUIVALENT, 95));
+        service.analyze(QMS, EVIDENCE);
+        assertThat(repository.byTarget(E52).getOrigin().clause()).isEqualTo(Q52);
+        assertThat(service.forAdoption(EMS).compliance().pendingPoints()).isEqualTo(20);
+        assertThat(service.overview("iso-14001").compliance().pendingPoints()).isEqualTo(20);
     }
 
     @Test
@@ -509,6 +534,11 @@ class EvidenceSuggestionServiceTest {
     /** Trois adoptions ; chacune 10 exigences, dont 4 prouvées ; la 5.2 en a 3 dont 1 prouvée. */
     static final class FakeCatalog implements StandardsCatalog {
 
+        static final UUID R521 = UUID.randomUUID();
+        static final UUID R522 = UUID.randomUUID();
+        static final UUID R523 = UUID.randomUUID();
+        static final UUID R61 = UUID.randomUUID();
+
         final Map<String, ClauseText> clauses = new HashMap<>();
 
         FakeCatalog() {
@@ -535,7 +565,9 @@ class EvidenceSuggestionServiceTest {
             if (!Set.of(QMS, EMS, OHS).contains(adoptionId)) {
                 return new Compliance(0, 0, Map.of());
             }
-            return new Compliance(10, 4, Map.of("5.2", adoptionId.equals(EMS) ? 2 : 3, "6.1", 1));
+            return new Compliance(10, 4, Map.of(
+                    "5.2", adoptionId.equals(EMS) ? Set.of(R521, R522) : Set.of(R521, R522, R523),
+                    "5.2.1", Set.of(R521), "6.1", Set.of(R61)));
         }
     }
 
