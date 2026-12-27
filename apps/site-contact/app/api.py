@@ -31,6 +31,7 @@ from .admin.infrastructure import DepotSecuritePostgres, OtpPyotp, ReglagesAdmin
 from .admin.web import routes_admin
 from .articles.application import ServiceArticles
 from .articles.infrastructure import DepotArticlesPostgres
+from .articles.web_admin import routes_articles_admin
 from .articles.web_public import routes_publiques
 from .base import Base, ReglagesBase
 from .courriel import EnvoiImpossible, Expediteur, ExpediteurSmtp, ReglagesSmtp
@@ -302,6 +303,9 @@ def construis(expediteur: Expediteur | None = None, debit: Debit | None = None,
     app.include_router(routes_devis(devis, compteur, plafond, sceau, adresse_appelante))
     if articles is not None:
         app.include_router(routes_publiques(articles))
+        if admin is not None:
+            app.include_router(routes_articles_admin(articles, admin.connexion, admin.sessions,
+                                                     adresse_appelante, admin.stats))
     if devis is not None and admin is not None:
         app.include_router(routes_admin(admin.connexion, admin.sessions, devis,
                                         adresse_appelante, admin.stats))

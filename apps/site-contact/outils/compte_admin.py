@@ -1,4 +1,4 @@
-"""Prépare le compte d'administration du site : empreinte Argon2id et secret TOTP.
+"""Prépare un compte de l'administration du site : empreinte Argon2id et secret TOTP.
 
 À lancer par le titulaire du compte, sur son poste ou sur le nœud, jamais en CI :
 
@@ -14,7 +14,7 @@ tiré ici, montré UNE fois (adresse otpauth:// et, si le paquet `qrcode` est
 présent, QR code dans le terminal) pour être enregistré dans une application
 d'authentification, puis transmis au secret Kubernetes.
 
-Avec --creer, le secret `site-admin` du namespace qualitos-site est créé ou
+Avec --creer, le secret du compte, dans le namespace qualitos-site, est créé ou
 remplacé par `kubectl apply`, les valeurs passant par l'entrée standard : rien
 ne reste dans l'historique du shell. Sans --creer, le script s'arrête après
 avoir montré le QR et ne transmet rien.
@@ -41,7 +41,7 @@ COMPTES = {
 
 def demande_mot_de_passe() -> str:
     while True:
-        premier = getpass.getpass(f"Mot de passe d'administration ({LONGUEUR_MIN} caractères au moins) : ")
+        premier = getpass.getpass(f"Mot de passe du compte ({LONGUEUR_MIN} caractères au moins) : ")
         if len(premier) < LONGUEUR_MIN:
             print(f"Trop court : {LONGUEUR_MIN} caractères au moins.", file=sys.stderr)
             continue

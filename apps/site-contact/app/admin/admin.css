@@ -39,4 +39,21 @@ nav button { background: transparent; border-color: #fff; }
 tr.echec td { background: #fbeaec; }
 tr.echec td:first-child { box-shadow: inset 4px 0 0 var(--alerte); }
 .issue-ligne { color: var(--encre-douce); }
-@media (max-width: 700px) { dl { grid-template-columns: 1fr; } }
+/* Rédaction des articles. */
+.redaction { display: grid; gap: 0.5rem; background: #fff; padding: 1.25rem; }
+.redaction input, .redaction textarea { width: 100%; }
+.redaction select, .redaction button { justify-self: start; }
+.redaction input[readonly], .redaction textarea[readonly] { background: var(--fond); }
+.redaction .texte { display: grid; grid-template-columns: 3fr 1fr; gap: 1rem; align-items: start; }
+.redaction .texte textarea, .redaction textarea.long { min-height: 28rem; }
+.syntaxe { background: var(--fond); padding: 0.75rem 1rem; font-size: 0.9em; }
+.syntaxe h3 { margin: 0; color: var(--marine); font-size: 1em; }
+.syntaxe ul { margin: 0.5rem 0 0; padding-left: 1.1rem; }
+.syntaxe code { overflow-wrap: anywhere; }
+.aide { margin: 0; color: var(--encre-douce); font-size: 0.9em; }
+.erreur { margin: 0; color: var(--alerte); font-weight: 600; }
+[aria-invalid="true"] { border-color: var(--alerte); }
+.gestes { background: #fff; padding: 0.25rem 1.25rem 1.25rem; margin-top: 1.5rem; }
+.gestes form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.75rem; }
+.apercu { background: #fff; padding: 1.25rem; max-width: 46rem; overflow-wrap: anywhere; }
+@media (max-width: 700px) { dl, .redaction .texte { grid-template-columns: 1fr; } }

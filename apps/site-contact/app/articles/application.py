@@ -48,6 +48,9 @@ class ServiceArticles:
     def liste(self) -> list[Article]:
         return self._depot.liste()
 
+    def etat(self, article: Article) -> Etat:
+        return article.etat(self._horloge())
+
     def _article(self, identifiant: str, version: int) -> Article:
         article = self._depot.lis(identifiant)
         if article is None:

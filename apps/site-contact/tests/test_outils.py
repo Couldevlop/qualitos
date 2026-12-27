@@ -44,3 +44,12 @@ def test_le_role_par_defaut_est_admin_et_un_autre_role_est_refuse():
     assert outil.parseur().parse_args(["--identifiant", "x", "--role", "redaction"]).role == "redaction"
     with pytest.raises(SystemExit):
         outil.parseur().parse_args(["--identifiant", "x", "--role", "autre"])
+
+
+def test_l_invite_du_mot_de_passe_convient_aux_deux_comptes(monkeypatch):
+    outil = charge()
+    invites = []
+    monkeypatch.setattr(outil.getpass, "getpass", lambda invite: invites.append(invite) or "x" * outil.LONGUEUR_MIN)
+    assert outil.demande_mot_de_passe() == "x" * outil.LONGUEUR_MIN
+    assert invites[0].startswith("Mot de passe du compte (")
+    assert "administration" not in " ".join(invites)
