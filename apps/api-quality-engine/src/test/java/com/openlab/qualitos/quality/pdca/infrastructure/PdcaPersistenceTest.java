@@ -127,6 +127,8 @@ class PdcaPersistenceTest {
         assertThat(cycles.existsByIdAndTenantId(id, tenant)).isTrue();
         assertThat(cycles.existsByIdAndTenantId(id, other)).isFalse();
         assertThat(cycles.findByIdAndTenantId(id, other)).isEmpty();
+        assertThat(cycles.findForUpdate(id, other)).isEmpty();
+        assertThat(cycles.findForUpdate(id, tenant)).isPresent();
         assertThat(cycles.list(other, null, new CycleQuery(0, 10, List.of())).totalElements()).isZero();
         PdcaCycle stolen = PdcaCycle.rehydrate(id, other, "Volé", null, PdcaStatus.PLAN, person, NOW, NOW, null,
                 List.of());
@@ -159,7 +161,6 @@ class PdcaPersistenceTest {
         PdcaStep step = c.addStep(new PdcaStep.Draft(PdcaPhase.DO, "Détrompeur", null, null, null, null), NOW);
         cycles.save(c);
         String key = "tenants/" + tenant + "/" + UUID.randomUUID() + ".pdf";
-        evidences.lockStep(tenant, step.getId());
         PdcaStepEvidence saved = evidences.add(new PdcaStepEvidence(null, tenant, c.getId(), step.getId(), key,
                 "application/pdf", 42, "constat.pdf", person, NOW));
         em.flush();

@@ -12,6 +12,13 @@ public interface PdcaCycleRepository {
 
     Optional<PdcaCycle> findByIdAndTenantId(UUID id, UUID tenantId);
 
+    /**
+     * Le cycle à modifier, retenu jusqu'à la fin de la transaction : deux
+     * écritures simultanées passent l'une après l'autre, et la seconde juge
+     * l'état laissé par la première.
+     */
+    Optional<PdcaCycle> findForUpdate(UUID id, UUID tenantId);
+
     boolean existsByIdAndTenantId(UUID id, UUID tenantId);
 
     /** Les cycles du client ; {@code status} nul = tous. */

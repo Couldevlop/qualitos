@@ -113,7 +113,6 @@ class PdcaStepEvidenceServiceTest {
         assertThat(res.uploadedBy()).isEqualTo(ACTOR);
         assertThat(res.createdAt()).isEqualTo(NOW);
         InOrder order = inOrder(evidences, storage);
-        order.verify(evidences).lockStep(TENANT, STEP);
         order.verify(evidences).countOnStep(TENANT, STEP);
         order.verify(evidences).add(any());
         order.verify(storage).put(anyString(), eq("application/pdf"), eq(PDF));

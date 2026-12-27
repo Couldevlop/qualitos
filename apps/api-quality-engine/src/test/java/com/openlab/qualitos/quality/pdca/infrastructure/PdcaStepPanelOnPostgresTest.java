@@ -218,6 +218,51 @@ class PdcaStepPanelOnPostgresTest {
                 Integer.class, id)).isEqualTo(5);
     }
 
+    /** Avancer pendant qu'un autre rouvre l'étape : l'avancée attend, puis juge l'étape rouverte. */
+    @Test
+    void avancer_attend_la_saisie_en_cours_et_voit_l_etape_rouverte() throws Exception {
+        UUID id = step(PdcaPhase.PLAN);
+        edit(id, StepStatus.DONE);
+        CountDownLatch reopened = new CountDownLatch(1);
+
+        try (ExecutorService pool = Executors.newSingleThreadExecutor()) {
+            Future<?> editing = pool.submit(() -> {
+                TenantContext.setTenantId(tenant.toString());
+                try {
+                    return tx(() -> {
+                        service.editStep(cycle, id,
+                                new PdcaDto.StepEdit(null, StepStatus.PENDING, null, null, StepContent.EMPTY));
+                        reopened.countDown();
+                        pause(1500);
+                        return null;
+                    });
+                } finally {
+                    TenantContext.clear();
+                }
+            });
+            reopened.await();
+            assertThatThrownBy(() -> tx(() -> service.advanceCycle(cycle)))
+                    .isInstanceOf(PdcaStateException.class);
+            editing.get();
+        }
+
+        assertThat(jdbc.queryForObject("SELECT status FROM pdca_cycles WHERE id = ?", String.class, cycle))
+                .isEqualTo("PLAN");
+    }
+
+    private void edit(UUID stepId, StepStatus status) {
+        tx(() -> service.editStep(cycle, stepId,
+                new PdcaDto.StepEdit(null, status, null, null, StepContent.EMPTY)));
+    }
+
+    private static void pause(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     private Object upload(UUID stepId) {
         return tx(() -> evidences.upload(cycle, stepId, "application/pdf", "constat.pdf", PDF, person));
     }

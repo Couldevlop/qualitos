@@ -12,11 +12,9 @@ import java.util.UUID;
 public class PdcaStepEvidenceRepositoryAdapter implements PdcaStepEvidenceRepository {
 
     private final PdcaStepEvidenceJpaRepository jpa;
-    private final PdcaStepJpaRepository steps;
 
-    public PdcaStepEvidenceRepositoryAdapter(PdcaStepEvidenceJpaRepository jpa, PdcaStepJpaRepository steps) {
+    public PdcaStepEvidenceRepositoryAdapter(PdcaStepEvidenceJpaRepository jpa) {
         this.jpa = jpa;
-        this.steps = steps;
     }
 
     @Override
@@ -27,11 +25,6 @@ public class PdcaStepEvidenceRepositoryAdapter implements PdcaStepEvidenceReposi
     @Override
     public Optional<PdcaStepEvidence> findOnStep(UUID id, UUID tenantId, UUID stepId) {
         return jpa.findByIdAndTenantIdAndStepId(id, tenantId, stepId).map(PdcaMapper::toDomain);
-    }
-
-    @Override
-    public void lockStep(UUID tenantId, UUID stepId) {
-        steps.findForUpdate(stepId, tenantId);
     }
 
     @Override

@@ -69,6 +69,11 @@ public class PdcaCycleRepositoryAdapter implements PdcaCycleRepository {
     }
 
     @Override
+    public Optional<PdcaCycle> findForUpdate(UUID id, UUID tenantId) {
+        return cycles.findForUpdate(id, tenantId).map(PdcaMapper::toDomain);
+    }
+
+    @Override
     public boolean existsByIdAndTenantId(UUID id, UUID tenantId) {
         return cycles.existsByIdAndTenantId(id, tenantId);
     }

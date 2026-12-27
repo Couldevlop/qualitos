@@ -37,6 +37,11 @@ class InMemoryCycles implements PdcaCycleRepository {
     }
 
     @Override
+    public Optional<PdcaCycle> findForUpdate(UUID id, UUID tenantId) {
+        return findByIdAndTenantId(id, tenantId);
+    }
+
+    @Override
     public boolean existsByIdAndTenantId(UUID id, UUID tenantId) {
         return findByIdAndTenantId(id, tenantId).isPresent();
     }

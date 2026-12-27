@@ -45,19 +45,19 @@ public class PdcaService {
     }
 
     public PdcaDto.CycleResponse advanceCycle(UUID id) {
-        PdcaCycle cycle = load(id);
+        PdcaCycle cycle = loadForUpdate(id);
         cycle.advance(clock.instant());
         return toCycleResponse(cycles.save(cycle));
     }
 
     public PdcaDto.CycleResponse cancelCycle(UUID id) {
-        PdcaCycle cycle = load(id);
+        PdcaCycle cycle = loadForUpdate(id);
         cycle.cancel(clock.instant());
         return toCycleResponse(cycles.save(cycle));
     }
 
     public PdcaDto.StepResponse addStep(UUID cycleId, PdcaDto.StepRequest request) {
-        PdcaCycle cycle = load(cycleId);
+        PdcaCycle cycle = loadForUpdate(cycleId);
         PdcaStep step = cycle.addStep(new PdcaStep.Draft(request.phase(), request.title(),
                 request.description(), request.status(), request.assigneeId(), request.dueDate()),
                 clock.instant());
@@ -66,7 +66,7 @@ public class PdcaService {
     }
 
     public PdcaDto.StepResponse updateStep(UUID cycleId, UUID stepId, PdcaDto.StepRequest request) {
-        PdcaCycle cycle = load(cycleId);
+        PdcaCycle cycle = loadForUpdate(cycleId);
         PdcaStep step = cycle.requireStep(stepId);
         step.patch(new PdcaStep.Patch(request.title(), request.description(), request.status(),
                 request.assigneeId(), request.dueDate()), clock.instant());
@@ -75,7 +75,7 @@ public class PdcaService {
     }
 
     public PdcaDto.StepResponse editStep(UUID cycleId, UUID stepId, PdcaDto.StepEdit edit) {
-        PdcaCycle cycle = load(cycleId);
+        PdcaCycle cycle = loadForUpdate(cycleId);
         PdcaStep step = cycle.editStep(stepId, new PdcaStep.Edit(edit.phase(), edit.status(),
                 edit.assigneeId(), edit.dueDate(), edit.content()), clock.instant());
         cycles.save(cycle);
@@ -83,13 +83,18 @@ public class PdcaService {
     }
 
     public void deleteStep(UUID cycleId, UUID stepId) {
-        PdcaCycle cycle = load(cycleId);
+        PdcaCycle cycle = loadForUpdate(cycleId);
         cycle.removeStep(stepId);
         cycles.save(cycle);
     }
 
     private PdcaCycle load(UUID id) {
         return cycles.findByIdAndTenantId(id, tenants.requireTenantId())
+                .orElseThrow(() -> new PdcaCycleNotFoundException(id));
+    }
+
+    private PdcaCycle loadForUpdate(UUID id) {
+        return cycles.findForUpdate(id, tenants.requireTenantId())
                 .orElseThrow(() -> new PdcaCycleNotFoundException(id));
     }
 

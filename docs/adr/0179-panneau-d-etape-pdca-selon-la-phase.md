@@ -40,11 +40,12 @@ titre et la description ne sont pas saisis dans le panneau : `PUT` les laisse
 intacts, faute de quoi le premier enregistrement effacerait la description des
 étapes existantes. Un cycle terminé ou annulé refuse la saisie (409).
 
-### 4. Cinq documents par étape, comptés sous verrou
+### 4. Cinq documents par étape, et des écritures l'une après l'autre
 
 La contrainte `UNIQUE (step_id)` disparaît. Compter puis insérer ne tient pas
-devant deux dépôts simultanés : la ligne de l'étape est verrouillée en écriture le
-temps des deux. Les plafonds de taille (10 Mo par pièce, 25 Mo par cycle) restent.
+devant deux dépôts simultanés. Toute écriture retient donc la ligne du cycle
+jusqu'à la fin de sa transaction : les plafonds se comptent juste, et un cycle ne
+peut pas avancer pendant qu'on rouvre une de ses étapes. Les plafonds de taille (10 Mo par pièce, 25 Mo par cycle) restent.
 
 ### 5. Le module passe en quatre couches
 
@@ -55,6 +56,8 @@ et l'heure entrent par des ports (CLAUDE.md §18.3).
 
 - Migration `V206__pdca_panneau_d_etape.sql`, sans reprise de données : les étapes
   existantes et leur pièce se relisent telles quelles.
+- Deux personnes qui ouvrent le même panneau : le dernier enregistrement
+  l'emporte, sans avertir. Le détecter demanderait de versionner l'étape.
 - `POST` et `PATCH` acceptent toujours d'écrire sur un cycle clos, comme avant.
 
 ## Alternatives écartées

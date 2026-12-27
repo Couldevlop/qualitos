@@ -65,12 +65,11 @@ public class PdcaStepEvidenceService {
                                                UUID uploadedBy) {
         UUID tenantId = tenants.requireTenantId();
         storage.requireAvailable();
-        PdcaCycle cycle = loadCycle(cycleId, tenantId);
+        PdcaCycle cycle = loadForUpdate(cycleId, tenantId);
         cycle.requireOpenForEvidence();
         cycle.requireStep(stepId);
 
         EvidenceFile file = EvidenceFile.accept(contentType, originalFilename, content);
-        evidences.lockStep(tenantId, stepId);
         EvidenceQuota.requireRoomOnStep(evidences.countOnStep(tenantId, stepId));
         EvidenceQuota.requireRoomOnCycle(evidences.sumSizeBytes(tenantId, cycleId), content.length);
 
@@ -98,7 +97,7 @@ public class PdcaStepEvidenceService {
     public void delete(UUID cycleId, UUID stepId, UUID evidenceId, UUID removedBy) {
         UUID tenantId = tenants.requireTenantId();
         storage.requireAvailable();
-        PdcaCycle cycle = loadCycle(cycleId, tenantId);
+        PdcaCycle cycle = loadForUpdate(cycleId, tenantId);
         cycle.requireOpenForEvidence();
         cycle.requireStep(stepId);
 
@@ -117,6 +116,12 @@ public class PdcaStepEvidenceService {
 
     private PdcaCycle loadCycle(UUID cycleId, UUID tenantId) {
         return cycles.findByIdAndTenantId(cycleId, tenantId)
+                .orElseThrow(() -> new PdcaCycleNotFoundException(cycleId));
+    }
+
+    /** Les plafonds se comptent sur le cycle entier : c'est lui qu'on retient, pas l'étape. */
+    private PdcaCycle loadForUpdate(UUID cycleId, UUID tenantId) {
+        return cycles.findForUpdate(cycleId, tenantId)
                 .orElseThrow(() -> new PdcaCycleNotFoundException(cycleId));
     }
 
