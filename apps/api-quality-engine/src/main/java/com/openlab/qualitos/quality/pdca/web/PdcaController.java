@@ -78,6 +78,15 @@ public class PdcaController {
         return pdcaService.updateStep(id, stepId, request.toCommand());
     }
 
+    @PutMapping("/cycles/{id}/steps/{stepId}")
+    @Transactional
+    public PdcaDto.StepResponse editStep(
+            @PathVariable UUID id,
+            @PathVariable UUID stepId,
+            @Valid @RequestBody PdcaWebDto.StepEditRequest request) {
+        return pdcaService.editStep(id, stepId, request.toCommand());
+    }
+
     @DeleteMapping("/cycles/{id}/steps/{stepId}")
     @Transactional
     @ResponseStatus(HttpStatus.NO_CONTENT)

@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Preuves jointes aux étapes d'un cycle PDCA (§3.1, ADR 0061).
+ * Preuves jointes aux étapes d'un cycle PDCA (§3.1, ADR 0061 et 0178).
  *
  * <p>Une étape déclarée faite sans document ne prouve rien : elle affirme. Les
  * bornes sont dans le domaine ({@link EvidenceFile}, {@link EvidenceQuota}), le
@@ -70,6 +70,7 @@ public class PdcaStepEvidenceService {
         cycle.requireStep(stepId);
 
         EvidenceFile file = EvidenceFile.accept(contentType, originalFilename, content);
+        evidences.lockStep(tenantId, stepId);
         EvidenceQuota.requireRoomOnStep(evidences.countOnStep(tenantId, stepId));
         EvidenceQuota.requireRoomOnCycle(evidences.sumSizeBytes(tenantId, cycleId), content.length);
 

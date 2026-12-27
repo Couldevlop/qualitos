@@ -4,7 +4,7 @@ package com.openlab.qualitos.quality.pdca.domain;
 public final class EvidenceQuota {
 
     /** Nombre de pièces par étape. */
-    public static final int MAX_PER_STEP = 1;
+    public static final int MAX_PER_STEP = 5;
 
     /** Poids cumulé par cycle : un cycle bien fourni ne doit pas peser un disque. */
     public static final long MAX_TOTAL_BYTES = 25L * 1024 * 1024;
@@ -14,7 +14,7 @@ public final class EvidenceQuota {
     public static void requireRoomOnStep(long alreadyOnStep) {
         if (alreadyOnStep >= MAX_PER_STEP) {
             throw new PdcaStateException(
-                    "This step already carries its evidence file: remove it before adding another");
+                    "This step already carries " + MAX_PER_STEP + " documents: remove one before adding another");
         }
     }
 

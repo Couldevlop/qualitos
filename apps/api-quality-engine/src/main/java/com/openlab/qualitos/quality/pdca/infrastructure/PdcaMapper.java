@@ -3,6 +3,7 @@ package com.openlab.qualitos.quality.pdca.infrastructure;
 import com.openlab.qualitos.quality.pdca.domain.PdcaCycle;
 import com.openlab.qualitos.quality.pdca.domain.PdcaStep;
 import com.openlab.qualitos.quality.pdca.domain.PdcaStepEvidence;
+import com.openlab.qualitos.quality.pdca.domain.StepContent;
 
 /** Traduction explicite entre le domaine et la persistance. */
 final class PdcaMapper {
@@ -33,6 +34,17 @@ final class PdcaMapper {
         to.setStatus(from.getStatus());
         to.setAssigneeId(from.getAssigneeId());
         to.setDueDate(from.getDueDate());
+        StepContent content = from.getContent();
+        to.setMainCause(content.mainCause());
+        to.setComments(content.comments());
+        to.setActionTaken(content.actionTaken());
+        to.setImplementedOn(content.implementedOn());
+        to.setBaselineValue(content.baselineValue());
+        to.setTargetValue(content.targetValue());
+        to.setMeasuredValue(content.measuredValue());
+        to.setMeasureUnit(content.measureUnit());
+        to.setActDecision(content.actDecision());
+        to.setFollowUp(content.followUp());
         to.setCreatedAt(from.getCreatedAt());
         to.setUpdatedAt(from.getUpdatedAt());
     }
@@ -40,6 +52,9 @@ final class PdcaMapper {
     static PdcaStep toDomain(PdcaStepJpaEntity e) {
         return PdcaStep.rehydrate(e.getId(), new PdcaStep.Draft(e.getPhase(), e.getTitle(),
                 e.getDescription(), e.getStatus(), e.getAssigneeId(), e.getDueDate()),
+                new StepContent(e.getMainCause(), e.getComments(), e.getActionTaken(), e.getImplementedOn(),
+                        e.getBaselineValue(), e.getTargetValue(), e.getMeasuredValue(), e.getMeasureUnit(),
+                        e.getActDecision(), e.getFollowUp()),
                 e.getCreatedAt(), e.getUpdatedAt());
     }
 

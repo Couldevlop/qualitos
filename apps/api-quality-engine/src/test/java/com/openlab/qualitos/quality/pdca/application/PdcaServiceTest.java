@@ -1,6 +1,7 @@
 package com.openlab.qualitos.quality.pdca.application;
 
 import com.openlab.qualitos.quality.common.MissingTenantContextException;
+import com.openlab.qualitos.quality.pdca.domain.MeasureResult;
 import com.openlab.qualitos.quality.pdca.domain.PdcaCycle;
 import com.openlab.qualitos.quality.pdca.domain.PdcaCycleNotFoundException;
 import com.openlab.qualitos.quality.pdca.domain.PdcaCycleRepository.CycleQuery;
@@ -9,9 +10,11 @@ import com.openlab.qualitos.quality.pdca.domain.PdcaStateException;
 import com.openlab.qualitos.quality.pdca.domain.PdcaStatus;
 import com.openlab.qualitos.quality.pdca.domain.PdcaStep;
 import com.openlab.qualitos.quality.pdca.domain.PdcaStepNotFoundException;
+import com.openlab.qualitos.quality.pdca.domain.StepContent;
 import com.openlab.qualitos.quality.pdca.domain.StepStatus;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -44,7 +47,7 @@ class PdcaServiceTest {
 
     private static PdcaStep step(PdcaPhase phase, StepStatus status) {
         return PdcaStep.rehydrate(UUID.randomUUID(),
-                new PdcaStep.Draft(phase, "Étape", null, status, null, null), BEFORE, BEFORE);
+                new PdcaStep.Draft(phase, "Étape", null, status, null, null), StepContent.EMPTY, BEFORE, BEFORE);
     }
 
     @Test
@@ -149,6 +152,25 @@ class PdcaServiceTest {
     }
 
     @Test
+    void enregistre_la_saisie_du_panneau_et_rend_le_resultat() {
+        PdcaStep s = step(PdcaPhase.CHECK, StepStatus.PENDING);
+        PdcaCycle c = stored(TENANT, PdcaStatus.CHECK, s);
+        StepContent content = new StepContent(null, "Six semaines", null, null, new BigDecimal("80"),
+                new BigDecimal("90"), new BigDecimal("89"), "%", null, null);
+
+        PdcaDto.StepResponse r = service.editStep(c.getId(), s.getId(),
+                new PdcaDto.StepEdit(PdcaPhase.CHECK, StepStatus.DONE, OWNER, LocalDate.of(2027, 1, 10), content));
+
+        assertThat(r.status()).isEqualTo(StepStatus.DONE);
+        assertThat(r.assigneeId()).isEqualTo(OWNER);
+        assertThat(r.comments()).isEqualTo("Six semaines");
+        assertThat(r.measuredValue()).isEqualByComparingTo("89");
+        assertThat(r.result()).isEqualTo(MeasureResult.NOT_REACHED);
+        assertThat(r.updatedAt()).isEqualTo(NOW);
+        assertThat(service.findById(c.getId()).steps()).containsExactly(r);
+    }
+
+    @Test
     void supprime_une_etape_hors_phase_active_seulement() {
         PdcaStep past = step(PdcaPhase.PLAN, StepStatus.DONE);
         PdcaStep active = step(PdcaPhase.DO, StepStatus.PENDING);
@@ -169,6 +191,9 @@ class PdcaServiceTest {
 
         assertThatThrownBy(() -> service.addStep(other, request)).isInstanceOf(PdcaCycleNotFoundException.class);
         assertThatThrownBy(() -> service.updateStep(other, s.getId(), request))
+                .isInstanceOf(PdcaCycleNotFoundException.class);
+        assertThatThrownBy(() -> service.editStep(other, s.getId(),
+                new PdcaDto.StepEdit(null, StepStatus.DONE, null, null, StepContent.EMPTY)))
                 .isInstanceOf(PdcaCycleNotFoundException.class);
         assertThatThrownBy(() -> service.deleteStep(other, s.getId())).isInstanceOf(PdcaCycleNotFoundException.class);
         assertThatThrownBy(() -> service.advanceCycle(other)).isInstanceOf(PdcaCycleNotFoundException.class);

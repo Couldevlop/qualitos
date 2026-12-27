@@ -91,6 +91,16 @@ public final class PdcaCycle {
                 .orElseThrow(() -> new PdcaStepNotFoundException(stepId));
     }
 
+    /** Enregistre la saisie du panneau d'étape ; un cycle clos se relit, il ne se réécrit pas. */
+    public PdcaStep editStep(UUID stepId, PdcaStep.Edit edit, Instant now) {
+        PdcaStep step = requireStep(stepId);
+        if (isClosed()) {
+            throw new PdcaStateException("Cannot edit a step on a " + status + " cycle");
+        }
+        step.edit(edit, now);
+        return step;
+    }
+
     public void removeStep(UUID stepId) {
         PdcaStep step = requireStep(stepId);
         PdcaPhase currentPhase = status.toPhase();

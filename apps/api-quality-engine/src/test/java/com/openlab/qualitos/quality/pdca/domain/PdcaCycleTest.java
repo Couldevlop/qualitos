@@ -28,7 +28,7 @@ class PdcaCycleTest {
 
     private static PdcaStep step(PdcaPhase phase, StepStatus status) {
         return PdcaStep.rehydrate(UUID.randomUUID(),
-                new PdcaStep.Draft(phase, "Étape", "Description", status, null, null), OPENED, OPENED);
+                new PdcaStep.Draft(phase, "Étape", "Description", status, null, null), StepContent.EMPTY, OPENED, OPENED);
     }
 
     @Test

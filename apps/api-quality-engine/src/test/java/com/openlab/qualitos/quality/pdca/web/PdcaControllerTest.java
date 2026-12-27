@@ -7,6 +7,7 @@ import com.openlab.qualitos.quality.common.GlobalExceptionHandler;
 import com.openlab.qualitos.quality.common.MissingTenantContextException;
 import com.openlab.qualitos.quality.pdca.application.PdcaDto;
 import com.openlab.qualitos.quality.pdca.application.PdcaService;
+import com.openlab.qualitos.quality.pdca.domain.MeasureResult;
 import com.openlab.qualitos.quality.pdca.domain.PdcaCycleNotFoundException;
 import com.openlab.qualitos.quality.pdca.domain.PdcaCycleRepository.CycleQuery;
 import com.openlab.qualitos.quality.pdca.domain.PdcaCycleRepository.CycleSort;
@@ -14,6 +15,7 @@ import com.openlab.qualitos.quality.pdca.domain.PdcaPhase;
 import com.openlab.qualitos.quality.pdca.domain.PdcaStateException;
 import com.openlab.qualitos.quality.pdca.domain.PdcaStatus;
 import com.openlab.qualitos.quality.pdca.domain.PdcaStepNotFoundException;
+import com.openlab.qualitos.quality.pdca.domain.StepContent;
 import com.openlab.qualitos.quality.pdca.domain.StepStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,7 +26,9 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -320,6 +324,50 @@ class PdcaControllerTest {
                 .andExpect(status().isNotFound());
     }
 
+    // --- PUT /cycles/{id}/steps/{stepId} ---
+
+    private org.springframework.test.web.servlet.ResultActions putStep(String json) throws Exception {
+        return mockMvc.perform(put("/api/v1/pdca/cycles/{id}/steps/{stepId}", CYCLE_ID, STEP_ID)
+                .with(csrf()).contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    @Test
+    @WithMockUser
+    void editStep_transmetLaSaisieEtRendLeResultat() throws Exception {
+        when(pdcaService.editStep(CYCLE_ID, STEP_ID, new PdcaDto.StepEdit(null, StepStatus.DONE, OWNER_ID,
+                LocalDate.of(2027, 1, 15), new StepContent(null, "Vu", null, null, new BigDecimal("1.4"),
+                new BigDecimal("1.0"), null, "%", null, null))))
+                .thenReturn(buildStepResponse(STEP_ID, CYCLE_ID, PdcaPhase.CHECK));
+
+        putStep("""
+                {"status":"DONE","assigneeId":"%s","dueDate":"2027-01-15","comments":"Vu",
+                 "baselineValue":1.4,"targetValue":1.0,"measuredValue":null,"measureUnit":"%%"}
+                """.formatted(OWNER_ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result").value("PENDING"));
+    }
+
+    @Test
+    @WithMockUser
+    void editStep_refusDeSaisie_returns400() throws Exception {
+        putStep("{}").andExpect(status().isBadRequest());
+        putStep("{\"status\":\"DONE\",\"actDecision\":\"AUTRE\"}").andExpect(status().isBadRequest());
+        putStep("{\"status\":\"DONE\",\"mainCause\":\"" + "a".repeat(4001) + "\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Invalid PDCA Step Content"));
+    }
+
+    @Test
+    @WithMockUser
+    void editStep_cycleClos_returns409_etAutreClient_returns404() throws Exception {
+        when(pdcaService.editStep(any(), any(), any()))
+                .thenThrow(new PdcaStateException("Cannot edit a step on a COMPLETED cycle"))
+                .thenThrow(new PdcaCycleNotFoundException(CYCLE_ID));
+
+        putStep("{\"status\":\"DONE\"}").andExpect(status().isConflict());
+        putStep("{\"status\":\"DONE\"}").andExpect(status().isNotFound());
+    }
+
     // --- DELETE /cycles/{id}/steps/{stepId} ---
 
     @Test
@@ -371,6 +419,7 @@ class PdcaControllerTest {
     private PdcaDto.StepResponse buildStepResponse(UUID id, UUID cycleId, PdcaPhase phase) {
         return new PdcaDto.StepResponse(
                 id, cycleId, phase, "Test Step", "Description",
-                StepStatus.PENDING, null, null, Instant.now(), Instant.now());
+                StepStatus.PENDING, null, null, null, null, null, null, null, null, null, null, null, null,
+                phase == PdcaPhase.CHECK ? MeasureResult.PENDING : null, Instant.now(), Instant.now());
     }
 }

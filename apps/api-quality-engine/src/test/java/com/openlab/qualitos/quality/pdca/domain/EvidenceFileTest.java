@@ -115,8 +115,8 @@ class EvidenceFileTest {
     @Test
     void les_plafonds_se_refusent_a_la_borne_exacte() {
         long max = 25L * 1024 * 1024;
-        assertThatCode(() -> EvidenceQuota.requireRoomOnStep(0)).doesNotThrowAnyException();
-        assertThatThrownBy(() -> EvidenceQuota.requireRoomOnStep(EvidenceQuota.MAX_PER_STEP))
+        assertThatCode(() -> EvidenceQuota.requireRoomOnStep(4)).doesNotThrowAnyException();
+        assertThatThrownBy(() -> EvidenceQuota.requireRoomOnStep(5))
                 .isInstanceOf(PdcaStateException.class);
         assertThatCode(() -> EvidenceQuota.requireRoomOnCycle(max - 10, 10)).doesNotThrowAnyException();
         assertThatThrownBy(() -> EvidenceQuota.requireRoomOnCycle(max - 10, 11))

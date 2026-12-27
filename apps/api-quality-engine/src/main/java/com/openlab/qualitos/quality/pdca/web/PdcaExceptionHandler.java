@@ -3,6 +3,7 @@ package com.openlab.qualitos.quality.pdca.web;
 import com.openlab.qualitos.quality.common.ProblemDetails;
 import com.openlab.qualitos.quality.pdca.domain.PdcaCycleNotFoundException;
 import com.openlab.qualitos.quality.pdca.domain.PdcaStateException;
+import com.openlab.qualitos.quality.pdca.domain.PdcaStepContentException;
 import com.openlab.qualitos.quality.pdca.domain.PdcaStepEvidenceNotFoundException;
 import com.openlab.qualitos.quality.pdca.domain.PdcaStepEvidenceTooLargeException;
 import com.openlab.qualitos.quality.pdca.domain.PdcaStepEvidenceValidationException;
@@ -46,6 +47,12 @@ public class PdcaExceptionHandler {
     public ProblemDetail handleStepNotFound(PdcaStepNotFoundException ex) {
         return ProblemDetails.of(HttpStatus.NOT_FOUND, ex.getMessage(),
                 "pdca-step-not-found", "PDCA Step Not Found");
+    }
+
+    @ExceptionHandler(PdcaStepContentException.class)
+    public ProblemDetail handleStepContent(PdcaStepContentException ex) {
+        return ProblemDetails.of(HttpStatus.BAD_REQUEST, ex.getMessage(),
+                "pdca-step-content-invalid", "Invalid PDCA Step Content");
     }
 
     @ExceptionHandler(PdcaStateException.class)

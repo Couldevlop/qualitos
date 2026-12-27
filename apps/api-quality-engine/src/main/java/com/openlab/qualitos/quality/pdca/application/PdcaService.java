@@ -5,6 +5,7 @@ import com.openlab.qualitos.quality.pdca.domain.PdcaCycleNotFoundException;
 import com.openlab.qualitos.quality.pdca.domain.PdcaCycleRepository;
 import com.openlab.qualitos.quality.pdca.domain.PdcaStatus;
 import com.openlab.qualitos.quality.pdca.domain.PdcaStep;
+import com.openlab.qualitos.quality.pdca.domain.StepContent;
 
 import java.time.Clock;
 import java.util.UUID;
@@ -73,6 +74,14 @@ public class PdcaService {
         return toStepResponse(cycleId, step);
     }
 
+    public PdcaDto.StepResponse editStep(UUID cycleId, UUID stepId, PdcaDto.StepEdit edit) {
+        PdcaCycle cycle = load(cycleId);
+        PdcaStep step = cycle.editStep(stepId, new PdcaStep.Edit(edit.phase(), edit.status(),
+                edit.assigneeId(), edit.dueDate(), edit.content()), clock.instant());
+        cycles.save(cycle);
+        return toStepResponse(cycleId, step);
+    }
+
     public void deleteStep(UUID cycleId, UUID stepId) {
         PdcaCycle cycle = load(cycleId);
         cycle.removeStep(stepId);
@@ -99,6 +108,7 @@ public class PdcaService {
     }
 
     private static PdcaDto.StepResponse toStepResponse(UUID cycleId, PdcaStep step) {
+        StepContent content = step.getContent();
         return new PdcaDto.StepResponse(
                 step.getId(),
                 cycleId,
@@ -108,6 +118,17 @@ public class PdcaService {
                 step.getStatus(),
                 step.getAssigneeId(),
                 step.getDueDate(),
+                content.mainCause(),
+                content.comments(),
+                content.actionTaken(),
+                content.implementedOn(),
+                content.baselineValue(),
+                content.targetValue(),
+                content.measuredValue(),
+                content.measureUnit(),
+                content.actDecision(),
+                content.followUp(),
+                step.getResult(),
                 step.getCreatedAt(),
                 step.getUpdatedAt());
     }

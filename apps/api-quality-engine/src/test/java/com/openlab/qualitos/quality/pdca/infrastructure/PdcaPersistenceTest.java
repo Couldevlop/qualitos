@@ -1,5 +1,6 @@
 package com.openlab.qualitos.quality.pdca.infrastructure;
 
+import com.openlab.qualitos.quality.pdca.domain.ActDecision;
 import com.openlab.qualitos.quality.pdca.domain.PdcaCycle;
 import com.openlab.qualitos.quality.pdca.domain.PdcaCycleRepository;
 import com.openlab.qualitos.quality.pdca.domain.PdcaCycleRepository.CycleQuery;
@@ -9,6 +10,7 @@ import com.openlab.qualitos.quality.pdca.domain.PdcaStatus;
 import com.openlab.qualitos.quality.pdca.domain.PdcaStep;
 import com.openlab.qualitos.quality.pdca.domain.PdcaStepEvidence;
 import com.openlab.qualitos.quality.pdca.domain.PdcaStepEvidenceRepository;
+import com.openlab.qualitos.quality.pdca.domain.StepContent;
 import com.openlab.qualitos.quality.pdca.domain.StepStatus;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -17,9 +19,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -95,6 +99,27 @@ class PdcaPersistenceTest {
     }
 
     @Test
+    void la_saisie_de_chaque_phase_se_relit() {
+        LocalDate day = LocalDate.of(2027, 1, 15);
+        Map<PdcaPhase, StepContent> contents = Map.of(
+                PdcaPhase.PLAN, new StepContent("Pièce bridée", "À confirmer", null, null, null, null, null, null, null, null),
+                PdcaPhase.DO, new StepContent(null, null, "Détrompeur posé", day, null, null, null, null, null, null),
+                PdcaPhase.CHECK, new StepContent(null, "Six semaines", null, null, new BigDecimal("1.4000"),
+                        new BigDecimal("1.0000"), new BigDecimal("1.1000"), "%", null, null),
+                PdcaPhase.ACT, new StepContent(null, null, null, null, null, null, null, null,
+                        ActDecision.ADJUST, "Former les régleurs"));
+        PdcaCycle c = open("Rebuts");
+        contents.keySet().forEach(p -> c.addStep(new PdcaStep.Draft(p, "Étape", null, null, null, null), NOW));
+        cycles.save(c);
+        c.getSteps().forEach(s -> c.editStep(s.getId(),
+                new PdcaStep.Edit(null, StepStatus.DONE, person, day, contents.get(s.getPhase())), LATER));
+        cycles.save(c);
+
+        assertThat(reload(c.getId()).getSteps()).hasSize(4)
+                .allSatisfy(s -> assertThat(s.getContent()).isEqualTo(contents.get(s.getPhase())));
+    }
+
+    @Test
     void un_autre_client_ne_voit_ni_n_ecrit_le_cycle() {
         UUID id = open("Rebuts").getId();
         UUID other = UUID.randomUUID();
@@ -134,6 +159,7 @@ class PdcaPersistenceTest {
         PdcaStep step = c.addStep(new PdcaStep.Draft(PdcaPhase.DO, "Détrompeur", null, null, null, null), NOW);
         cycles.save(c);
         String key = "tenants/" + tenant + "/" + UUID.randomUUID() + ".pdf";
+        evidences.lockStep(tenant, step.getId());
         PdcaStepEvidence saved = evidences.add(new PdcaStepEvidence(null, tenant, c.getId(), step.getId(), key,
                 "application/pdf", 42, "constat.pdf", person, NOW));
         em.flush();

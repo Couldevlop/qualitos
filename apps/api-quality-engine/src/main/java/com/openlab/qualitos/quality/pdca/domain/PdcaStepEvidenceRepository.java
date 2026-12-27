@@ -12,6 +12,12 @@ public interface PdcaStepEvidenceRepository {
 
     Optional<PdcaStepEvidence> findOnStep(UUID id, UUID tenantId, UUID stepId);
 
+    /**
+     * Retient la ligne de l'étape jusqu'à la fin de la transaction : le compte et
+     * l'ajout de deux dépôts simultanés passent l'un après l'autre.
+     */
+    void lockStep(UUID tenantId, UUID stepId);
+
     long countOnStep(UUID tenantId, UUID stepId);
 
     /** Poids déjà versé au cycle. */

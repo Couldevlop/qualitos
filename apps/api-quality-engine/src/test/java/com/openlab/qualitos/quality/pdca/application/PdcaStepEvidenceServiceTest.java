@@ -14,6 +14,7 @@ import com.openlab.qualitos.quality.pdca.domain.PdcaStepEvidenceNotFoundExceptio
 import com.openlab.qualitos.quality.pdca.domain.PdcaStepEvidenceRepository;
 import com.openlab.qualitos.quality.pdca.domain.PdcaStepEvidenceValidationException;
 import com.openlab.qualitos.quality.pdca.domain.PdcaStepNotFoundException;
+import com.openlab.qualitos.quality.pdca.domain.StepContent;
 import com.openlab.qualitos.quality.pdca.domain.StepStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -80,7 +81,7 @@ class PdcaStepEvidenceServiceTest {
 
     private void cycle(UUID tenant, PdcaStatus status) {
         PdcaStep step = PdcaStep.rehydrate(STEP, new PdcaStep.Draft(PdcaPhase.DO, "Déployer le détrompeur",
-                null, StepStatus.DONE, null, null), NOW, NOW);
+                null, StepStatus.DONE, null, null), StepContent.EMPTY, NOW, NOW);
         cycles.rows.put(CYCLE, PdcaCycle.rehydrate(CYCLE, tenant, "Cycle", null, status, ACTOR,
                 NOW, NOW, null, List.of(step)));
     }
@@ -112,6 +113,8 @@ class PdcaStepEvidenceServiceTest {
         assertThat(res.uploadedBy()).isEqualTo(ACTOR);
         assertThat(res.createdAt()).isEqualTo(NOW);
         InOrder order = inOrder(evidences, storage);
+        order.verify(evidences).lockStep(TENANT, STEP);
+        order.verify(evidences).countOnStep(TENANT, STEP);
         order.verify(evidences).add(any());
         order.verify(storage).put(anyString(), eq("application/pdf"), eq(PDF));
     }
@@ -148,7 +151,7 @@ class PdcaStepEvidenceServiceTest {
 
     @Test
     void refuse_au_dela_du_nombre_de_pieces_par_etape() {
-        when(evidences.countOnStep(TENANT, STEP)).thenReturn((long) EvidenceQuota.MAX_PER_STEP);
+        when(evidences.countOnStep(TENANT, STEP)).thenReturn(5L);
 
         assertThatThrownBy(this::upload).isInstanceOf(PdcaStateException.class);
         verify(evidences, never()).add(any());
