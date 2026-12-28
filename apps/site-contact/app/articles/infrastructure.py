@@ -16,10 +16,13 @@ from psycopg.errors import UniqueViolation
 
 from ..base import Base
 from ..erreurs import DepotIndisponible
+from .conversion import convertis
 from .domaine import (
+    IMAGES_DEPOSEES_MAX,
     PAR_PAGE,
     AdresseDejaPrise,
     Article,
+    REFUS_IMAGES,
     REFUS_SUPPRESSION,
     ArticleIntrouvable,
     ArticleInvalide,
@@ -36,24 +39,26 @@ from .fichiers import MORCEAU, TOTAL_MAX
 CLE_VERROU = 0x5152_4152_5449  # « QRARTI »
 
 _COLONNES = (
-    "a.id, a.adresse, a.titre, a.resume, a.auteur, a.texte, a.alt, a.video, a.publie_le, a.retire, "
+    "a.id, a.adresse, a.titre, a.resume, a.auteur, a.texte, a.texte_html, a.alt, a.video, a.publie_le, a.retire, "
     "a.version, "
     "(SELECT f.id FROM articles_fichiers f WHERE f.article_id = a.id AND f.genre = 'image'), "
-    "(SELECT f.id FROM articles_fichiers f WHERE f.article_id = a.id AND f.genre = 'pdf')"
+    "(SELECT f.id FROM articles_fichiers f WHERE f.article_id = a.id AND f.genre = 'pdf'), "
+    "ARRAY(SELECT i.id::text FROM articles_images i WHERE i.article_id = a.id)"
 )
 _SORTIS = "a.publie_le IS NOT NULL AND a.publie_le <= %s AND NOT a.retire"
 _ORDRE_PUBLIC = "ORDER BY a.publie_le DESC, a.id"
 
 
 def _article(ligne: tuple) -> Article:
-    (identifiant, adresse, titre, resume, auteur, texte, alt, video, publie_le, retire, version,
-     image, pdf) = ligne
+    (identifiant, adresse, titre, resume, auteur, ancien, texte, alt, video, publie_le, retire, version,
+     image, pdf, images) = ligne
     return Article(
         identifiant=str(identifiant),
         contenu=Contenu(titre=titre, adresse=adresse or "", resume=resume, auteur=auteur,
-                        texte=texte, alt=alt, video=video),
+                        # NULL : écrit par l'ancienne version du service depuis le démarrage de celle-ci.
+                        texte=convertis(ancien) if texte is None else texte, alt=alt, video=video),
         publie_le=publie_le, retire=retire, version=version,
-        image=str(image) if image else None, pdf=str(pdf) if pdf else None,
+        image=str(image) if image else None, pdf=str(pdf) if pdf else None, images=frozenset(images),
     )
 
 
@@ -88,7 +93,7 @@ class DepotArticlesPostgres:
             try:
                 with cnx.transaction():
                     ligne = cnx.execute(
-                        "INSERT INTO articles (adresse, titre, resume, auteur, texte, alt, video) "
+                        "INSERT INTO articles (adresse, titre, resume, auteur, texte_html, alt, video) "
                         "VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id",
                         (contenu.adresse or None, contenu.titre, contenu.resume, contenu.auteur,
                          contenu.texte, contenu.alt, contenu.video),
@@ -121,9 +126,10 @@ class DepotArticlesPostgres:
         with self._base.connexion() as cnx:
             try:
                 with cnx.transaction():
+                    self._note_les_images_citees(cnx, cle, c.texte)
                     touchees = cnx.execute(
                         "UPDATE articles SET adresse = %s, titre = %s, resume = %s, auteur = %s, "
-                        "texte = %s, alt = %s, video = %s, publie_le = %s, retire = %s, "
+                        "texte_html = %s, alt = %s, video = %s, publie_le = %s, retire = %s, "
                         "version = version + 1 WHERE id = %s AND version = %s",
                         (c.adresse or None, c.titre, c.resume, c.auteur, c.texte, c.alt, c.video,
                          article.publie_le, article.retire, cle, version),
@@ -132,6 +138,7 @@ class DepotArticlesPostgres:
                 raise AdresseDejaPrise(c.adresse) from None
             if touchees != 1:
                 raise self._echec_d_ecriture(cnx, cle)
+            self._efface_les_images_oubliees(cnx, cle)
             return self._relis(cnx, cle)
 
     def supprime(self, identifiant: str, version: int, maintenant: datetime) -> None:
@@ -154,6 +161,47 @@ class DepotArticlesPostgres:
 
     # --- fichiers --------------------------------------------------------------
 
+    @staticmethod
+    def _note_les_images_citees(cnx: psycopg.Connection, cle: uuid.UUID, texte: str) -> None:
+        """Date les images que citait le texte remplacé ou que cite le nouveau : leur délai repart."""
+        cnx.execute("SELECT 1 FROM articles WHERE id = %s FOR UPDATE", (cle,))
+        cnx.execute(
+            "UPDATE articles_images i SET citee_le = now() FROM articles a WHERE a.id = i.article_id AND a.id = %s "
+            "AND (position(i.id::text in a.texte_html) > 0 OR position(i.id::text in %s) > 0)", (cle, texte))
+
+    @staticmethod
+    def _efface_les_images_oubliees(cnx: psycopg.Connection, cle: uuid.UUID) -> None:
+        """Un jour de délai : une saisie refusée, rendue à copier, retrouve encore ses images."""
+        cnx.execute(
+            "DELETE FROM articles_images i USING articles a WHERE a.id = i.article_id AND a.id = %s "
+            "AND position(i.id::text in a.texte_html) = 0 AND i.citee_le < now() - interval '1 day'", (cle,))
+
+    @staticmethod
+    def _place_prise(cnx: psycopg.Connection) -> int:
+        ligne = cnx.execute("SELECT (SELECT COALESCE(SUM(taille), 0) FROM articles_fichiers) "
+                            "+ (SELECT COALESCE(SUM(taille), 0) FROM articles_images)").fetchone()
+        assert ligne is not None
+        return int(ligne[0])
+
+    def depose_image(self, identifiant: str, type_mime: str, octets: bytes) -> str:
+        cle = _cle(identifiant)
+        with self._base.connexion() as cnx:
+            cnx.execute("SELECT pg_advisory_xact_lock(%s)", (CLE_VERROU,))
+            if cnx.execute("SELECT 1 FROM articles WHERE id = %s FOR UPDATE", (cle,)).fetchone() is None:
+                raise ArticleIntrouvable(identifiant)
+            self._efface_les_images_oubliees(cnx, cle)
+            deposees = cnx.execute("SELECT count(*) FROM articles_images WHERE article_id = %s", (cle,)).fetchone()
+            assert deposees is not None
+            if deposees[0] >= IMAGES_DEPOSEES_MAX:
+                raise ArticleInvalide(REFUS_IMAGES)
+            if self._place_prise(cnx) + len(octets) > self._total_max:
+                raise PlaceEpuisee()
+            ligne = cnx.execute("INSERT INTO articles_images (article_id, type_mime, octets, taille) "
+                                "VALUES (%s, %s, %s, %s) RETURNING id",
+                                (cle, type_mime, octets, len(octets))).fetchone()
+            assert ligne is not None
+            return str(ligne[0])
+
     def depose(self, identifiant: str, version: int, genre: str, type_mime: str, octets: bytes) -> Article:
         cle = _cle(identifiant)
         with self._base.connexion() as cnx:
@@ -166,15 +214,10 @@ class DepotArticlesPostgres:
             ).rowcount
             if touchees != 1:
                 raise self._echec_d_ecriture(cnx, cle)
-            # L'ancien fichier du même genre va être remplacé : il ne compte pas.
-            autres = cnx.execute(
-                "SELECT COALESCE(SUM(taille), 0) FROM articles_fichiers "
-                "WHERE NOT (article_id = %s AND genre = %s)", (cle, genre)
-            ).fetchone()
-            assert autres is not None
-            if int(autres[0]) + len(octets) > self._total_max:
-                raise PlaceEpuisee()  # la transaction est annulée : l'ancien fichier reste
+            # L'ancien fichier du même genre est remplacé : il ne compte pas.
             cnx.execute("DELETE FROM articles_fichiers WHERE article_id = %s AND genre = %s", (cle, genre))
+            if self._place_prise(cnx) + len(octets) > self._total_max:
+                raise PlaceEpuisee()  # la transaction est annulée : l'ancien fichier reste
             cnx.execute(
                 "INSERT INTO articles_fichiers (article_id, genre, type_mime, octets, taille) "
                 "VALUES (%s, %s, %s, %s, %s)", (cle, genre, type_mime, octets, len(octets))
@@ -193,21 +236,21 @@ class DepotArticlesPostgres:
                 cnx.execute("UPDATE articles SET version = version + 1 WHERE id = %s", (cle,))
             return self._relis(cnx, cle)
 
-    def _fichier(self, ligne: tuple | None) -> Fichier | None:
+    def _fichier(self, ligne: tuple | None, table: str = "articles_fichiers") -> Fichier | None:
         if ligne is None:
             return None
         identifiant, type_mime, taille, adresse = ligne
         return Fichier(identifiant=str(identifiant), type_mime=type_mime, taille=taille,
                        nom=nom_du_fichier(adresse or "", type_mime),
-                       morceaux=lambda: self._morceaux(identifiant, taille))
+                       morceaux=lambda: self._morceaux(table, identifiant, taille))
 
-    def _morceaux(self, identifiant: uuid.UUID, taille: int) -> Iterator[bytes]:
+    def _morceaux(self, table: str, identifiant: uuid.UUID, taille: int) -> Iterator[bytes]:
         debut = 1  # substring() compte depuis 1
         while debut <= taille:
             # Une connexion par tranche : entre deux lectures du client, aucune transaction ne reste ouverte.
             with self._base.connexion() as cnx:
                 ligne = cnx.execute(
-                    "SELECT substring(octets from %s::int for %s::int) FROM articles_fichiers WHERE id = %s",
+                    f"SELECT substring(octets from %s::int for %s::int) FROM {table} WHERE id = %s",
                     # En binaire : en texte, la base enverrait chaque octet sur deux caractères à redécoder.
                     (debut, MORCEAU, identifiant), binary=True,
                 ).fetchone()
@@ -238,7 +281,27 @@ class DepotArticlesPostgres:
                 "SELECT f.id, f.type_mime, f.taille, a.adresse FROM articles_fichiers f "
                 f"JOIN articles a ON a.id = f.article_id WHERE f.id = %s AND {_SORTIS}", (cle, maintenant)
             ).fetchone()
-        return self._fichier(ligne)
+            if ligne is not None:
+                return self._fichier(ligne)
+            # Envoyée sans être enregistrée, ou retirée du texte : le public ne la voit pas.
+            image = cnx.execute(
+                "SELECT i.id, i.type_mime, i.taille, a.adresse FROM articles_images i "
+                f"JOIN articles a ON a.id = i.article_id WHERE i.id = %s AND {_SORTIS} "
+                "AND position(i.id::text in a.texte_html) > 0", (cle, maintenant)
+            ).fetchone()
+        return self._fichier(image, "articles_images")
+
+    def image_admin(self, identifiant: str, image: str) -> Fichier | None:
+        try:
+            cles = (uuid.UUID(identifiant), uuid.UUID(image))
+        except ValueError:
+            return None
+        with self._base.connexion() as cnx:
+            ligne = cnx.execute(
+                "SELECT i.id, i.type_mime, i.taille, a.adresse FROM articles_images i "
+                "JOIN articles a ON a.id = i.article_id WHERE a.id = %s AND i.id = %s", cles
+            ).fetchone()
+        return self._fichier(ligne, "articles_images")
 
     # --- le public -------------------------------------------------------------
 
@@ -270,3 +333,10 @@ class DepotArticlesPostgres:
                 f"SELECT {_COLONNES} FROM articles a WHERE {_SORTIS} {_ORDRE_PUBLIC}", (maintenant,)
             ).fetchall()
         return [_article(ligne) for ligne in lignes]
+
+    def dernier_public(self, maintenant: datetime) -> Article | None:
+        with self._base.connexion() as cnx:
+            ligne = cnx.execute(
+                f"SELECT {_COLONNES} FROM articles a WHERE {_SORTIS} {_ORDRE_PUBLIC} LIMIT 1", (maintenant,)
+            ).fetchone()
+        return _article(ligne) if ligne else None

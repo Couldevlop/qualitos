@@ -30,6 +30,7 @@ from .admin.domaine import Role
 from .admin.infrastructure import DepotSecuritePostgres, OtpPyotp, ReglagesAdmin, VerificateurArgon2
 from .admin.web import routes_admin
 from .articles.application import ServiceArticles
+from .articles.assainissement import assainis
 from .articles.infrastructure import DepotArticlesPostgres
 from .articles.web_admin import routes_articles_admin
 from .articles.web_public import routes_publiques
@@ -140,7 +141,7 @@ def depuis_environnement(
         # traitement (ADR 0164). Tant qu'elle manque, rien n'est effacé.
         journal.warning("DEVIS_CONSERVATION_JOURS non fixée : aucune demande de devis n'est effacée")
     devis = ServiceDevis(DepotDevisPostgres(base), envoi, maintenant, conservation)
-    articles = ServiceArticles(DepotArticlesPostgres(base), maintenant)
+    articles = ServiceArticles(DepotArticlesPostgres(base), maintenant, assainis)
 
     compte = ReglagesAdmin.depuis_environnement()
     if compte is None:

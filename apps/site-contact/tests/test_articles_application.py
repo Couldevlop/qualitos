@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app.articles.application import ServiceArticles
+from app.articles.assainissement import assainis
 from app.articles.domaine import (
     PAR_PAGE, AdresseDejaPrise, ArticleIntrouvable, ArticleInvalide, ConflitDeVersion, Contenu, Etat,
     PlaceEpuisee,
@@ -37,12 +38,12 @@ def depot():
 
 @pytest.fixture
 def service(depot, horloge):
-    return ServiceArticles(depot, horloge)
+    return ServiceArticles(depot, horloge, assainis)
 
 
 def sorti(service, **modifs):
     a = service.cree(contenu(**modifs))
-    return service.publie(a.identifiant, a.version, None)
+    return service.programme(a.identifiant, a.version, service._horloge())
 
 
 def test_un_article_cree_est_un_brouillon_a_la_version_1(service, horloge):
@@ -94,23 +95,23 @@ def test_adresse_deja_prise_a_la_creation_et_a_la_modification(service):
 
 def test_publier_maintenant_ou_programmer(service, horloge):
     a = service.cree(contenu())
-    publie = service.publie(a.identifiant, a.version, None)
+    publie = service.programme(a.identifiant, a.version, service._horloge())
     assert publie.publie_le == T0 and publie.etat(horloge()) is Etat.PUBLIE and publie.version == 2
     b = service.cree(contenu(adresse="b"))
-    prog = service.publie(b.identifiant, b.version, T0 + timedelta(days=1))
+    prog = service.programme(b.identifiant, b.version, T0 + timedelta(days=1))
     assert prog.etat(horloge()) is Etat.PROGRAMME
 
 
 def test_un_programme_change_de_date(service):
     a = service.cree(contenu())
-    p = service.publie(a.identifiant, a.version, T0 + timedelta(days=1))
-    q = service.publie(p.identifiant, p.version, T0 + timedelta(days=2))
+    p = service.programme(a.identifiant, a.version, T0 + timedelta(days=1))
+    q = service.programme(p.identifiant, p.version, T0 + timedelta(days=2))
     assert q.publie_le == T0 + timedelta(days=2)
 
 
 def test_deprogramme_retire_republie(service, horloge):
     a = service.cree(contenu())
-    p = service.publie(a.identifiant, a.version, T0 + timedelta(days=1))
+    p = service.programme(a.identifiant, a.version, T0 + timedelta(days=1))
     assert service.deprogramme(p.identifiant, p.version).etat(horloge()) is Etat.BROUILLON
     s = sorti(service, adresse="b")
     r = service.retire(s.identifiant, s.version)
@@ -127,13 +128,13 @@ def test_une_transition_refusee_laisse_l_article_intact(service):
 
 def test_une_transition_sur_une_version_perimee(service):
     a = service.cree(contenu())
-    service.publie(a.identifiant, a.version, None)
+    service.programme(a.identifiant, a.version, service._horloge())
     with pytest.raises(ConflitDeVersion):
-        service.publie(a.identifiant, a.version, None)
+        service.programme(a.identifiant, a.version, service._horloge())
 
 
 def test_transitions_sur_un_inconnu(service):
-    for appel in (lambda: service.publie("x", 1, None), lambda: service.deprogramme("x", 1),
+    for appel in (lambda: service.programme("x", 1, service._horloge()), lambda: service.deprogramme("x", 1),
                   lambda: service.retire("x", 1), lambda: service.republie("x", 1),
                   lambda: service.supprime("x", 1), lambda: service.depose("x", "pdf", PDF),
                   lambda: service.enleve("x", "pdf")):
@@ -143,7 +144,7 @@ def test_transitions_sur_un_inconnu(service):
 
 def test_un_programme_devient_visible_quand_l_horloge_avance(service, horloge):
     a = service.cree(contenu())
-    service.publie(a.identifiant, a.version, T0 + timedelta(hours=1))
+    service.programme(a.identifiant, a.version, T0 + timedelta(hours=1))
     assert service.public("cinq-etapes") is None
     assert service.tous_publics() == []
     horloge.avance(hours=1)
@@ -162,7 +163,7 @@ def test_supprimer_seulement_un_article_jamais_sorti(service):
     service.supprime(brouillon.identifiant, brouillon.version)
     assert service.lis(brouillon.identifiant) is None
     p = service.cree(contenu(adresse="b"))
-    p = service.publie(p.identifiant, p.version, T0 + timedelta(days=1))
+    p = service.programme(p.identifiant, p.version, T0 + timedelta(days=1))
     service.supprime(p.identifiant, p.version)
     s = sorti(service, adresse="c")
     with pytest.raises(ArticleInvalide):
@@ -243,7 +244,7 @@ def test_une_image_sur_un_brouillon_sans_alt_est_permise(service):
 def test_enlever_un_fichier_garde_un_article_sorti_valide(service):
     a = service.cree(contenu(alt="Un schéma"))
     a = service.depose(a.identifiant, "image", PNG)
-    a = service.publie(a.identifiant, a.version, None)
+    a = service.programme(a.identifiant, a.version, service._horloge())
     b = service.enleve(a.identifiant, "image")
     assert b.image is None and b.version == a.version + 1
     assert service.fichier_admin(a.identifiant, "image") is None
@@ -285,7 +286,7 @@ def test_deposer_renonce_apres_trois_conflits(service, depot):
 
 
 def test_la_place_epuisee_remonte(horloge):
-    petit = ServiceArticles(DepotArticlesMemoire(total_max=len(PDF)), horloge)
+    petit = ServiceArticles(DepotArticlesMemoire(total_max=len(PDF)), horloge, assainis)
     a = petit.cree(contenu())
     petit.depose(a.identifiant, "pdf", PDF)
     with pytest.raises(PlaceEpuisee):
@@ -296,7 +297,7 @@ def test_un_fichier_public_seulement_si_son_article_est_sorti(service, horloge):
     a = service.cree(contenu(alt="Un schéma"))
     a = service.depose(a.identifiant, "image", PNG)
     assert service.fichier_public(a.image) is None  # brouillon
-    p = service.publie(a.identifiant, a.version, T0 + timedelta(hours=1))
+    p = service.programme(a.identifiant, a.version, T0 + timedelta(hours=1))
     assert service.fichier_public(p.image) is None  # programmé
     horloge.avance(hours=1)
     assert b"".join(service.fichier_public(p.image).morceaux()) == PNG
@@ -306,7 +307,7 @@ def test_un_fichier_public_seulement_si_son_article_est_sorti(service, horloge):
 
 
 def test_une_panne_remonte_telle_quelle(horloge):
-    s = ServiceArticles(DepotArticlesMemoire(panne=True), horloge)
+    s = ServiceArticles(DepotArticlesMemoire(panne=True), horloge, assainis)
     with pytest.raises(DepotIndisponible):
         s.liste()
 

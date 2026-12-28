@@ -41,3 +41,7 @@ tzdata==2026.6
 # starlette. Pur Python, sans dépendance. Toutes les failles hautes publiées sur OSV
 # sont corrigées au plus tard en 0.0.30 ; ne pas redescendre.
 python-multipart==0.0.37
+
+# Assainit le HTML des articles par liste blanche avant enregistrement (ADR 0180) : la
+# bibliothèque ammonia (Rust), livrée en roue binaire, sans dépendance Python.
+nh3==0.3.8

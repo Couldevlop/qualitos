@@ -1,8 +1,8 @@
 """Les pages publiques des articles : HTML rendu au serveur, comme les robots d'aperçu l'exigent.
 
 L'en-tête et le pied sont ceux de `apps/site/devis.html` ; la feuille de style est
-celle du site, demandée depuis la racine. Toute valeur affichée est échappée, et
-le texte passe par `rendu`, qui n'écrit que ses propres balises.
+celle du site, demandée depuis la racine. Toute valeur affichée est échappée, sauf
+le texte : il n'entre en base qu'assaini (`assainissement`).
 
 Un article qui n'est pas public n'existe pas : brouillon, programmé, retiré ou
 inconnu, la réponse est la même.
@@ -16,14 +16,13 @@ from typing import Any, Callable
 
 import anyio
 from fastapi import APIRouter, Request, Response
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 
 from ..admin.web import e
 from ..erreurs import DepotIndisponible
 from .application import ServiceArticles
 from .diffusion import Places, ReponseFichier
-from .domaine import Article, adresse_depuis, jour_paris
-from .texte import rendu
+from .domaine import Article, Contenu, adresse_depuis, jour_paris
 
 journal = logging.getLogger("site-contact.articles")
 
@@ -125,27 +124,38 @@ def _date(article: Article) -> str:
     return f'<time datetime="{instant.isoformat()}">{e(jour_paris(instant))}</time>'
 
 
-def _article(article: Article) -> Response:
-    c = article.contenu
-    image, alt, figure = IMAGE_PAR_DEFAUT, ALT_PAR_DEFAUT, ""
-    if article.image:
-        chemin = f"{RACINE}/fichiers/{article.image}"
-        image, alt = f"{SITE}{chemin}", c.alt
-        figure = f'<img class="article__image" src="{e(chemin)}" alt="{e(c.alt)}">'
+def corps_d_article(c: Contenu, texte: str, date: str, image: str | None, pdf: str | None) -> str:
+    """L'article tel que le public le voit ; l'aperçu de l'administration rend le même.
+
+    `texte` et `date` sont du HTML sûr, `image` et `pdf` des adresses.
+    """
+    figure = f'<img class="article__image" src="{e(image)}" alt="{e(c.alt)}">' if image else ""
     liens = ""
-    if article.pdf:
-        liens += f'<a class="bouton bouton--trait" href="{RACINE}/fichiers/{e(article.pdf)}">Télécharger le PDF</a>'
+    if pdf:
+        liens += f'<a class="bouton bouton--trait" href="{e(pdf)}">Télécharger le PDF</a>'
     if c.video:
         liens += f'<a class="bouton bouton--trait" href="{e(c.video)}" rel="noopener noreferrer">Voir la vidéo</a>'
-    contenu = (
-        f'<article class="article"><p class="article__date">{_date(article)} · {e(c.auteur)}</p>'
+    # Un tableau large défile dans son cadre, que le clavier peut atteindre. Le texte est
+    # réécrit par l'assainisseur : `<table>` n'y a ni attribut ni autre graphie.
+    texte = texte.replace("<table>", '<div class="tableau" role="region" aria-label="Tableau" tabindex="0"><table>')
+    texte = texte.replace("</table>", "</table></div>")
+    return (
+        f'<article class="article"><p class="article__date">{date} · {e(c.auteur)}</p>'
         f'<h1>{e(c.titre)}</h1><p class="article__resume">{e(c.resume)}</p>{figure}'
-        f'<div class="article__texte">{rendu(c.texte)}</div>'
+        f'<div class="article__texte">{texte}</div>'
         + (f'<div class="article__liens">{liens}</div>' if liens else "")
         + '<div class="article__suite">'
         '<a class="bouton bouton--signal" href="/#contact">Demander une démonstration</a>'
         '<a class="bouton bouton--trait" href="/devis.html">Demander un devis</a></div></article>'
     )
+
+
+def _article(article: Article) -> Response:
+    c = article.contenu
+    fichier = f"{RACINE}/fichiers/{article.image}" if article.image else None
+    contenu = corps_d_article(c, c.texte, _date(article), fichier,
+                              f"{RACINE}/fichiers/{article.pdf}" if article.pdf else None)
+    image, alt = (f"{SITE}{fichier}", c.alt) if fichier else (IMAGE_PAR_DEFAUT, ALT_PAR_DEFAUT)
     return _page(c.titre, contenu, _balises(c.titre, c.resume, adresse_absolue(article), "article", image, alt))
 
 
@@ -220,6 +230,20 @@ def routes_publiques(service: ServiceArticles, places: Places | None = None) -> 
         return _entoure(Response('<?xml version="1.0" encoding="UTF-8"?>'
                                  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
                                  f"{adresses}</urlset>", media_type="application/xml"))
+
+    # Un point dans le nom : aucune adresse d'article ne peut lui ressembler.
+    @routes.api_route(f"{RACINE}/dernier.json", methods=["GET", "HEAD"])
+    async def dernier() -> Response:
+        """Le titre et l'adresse du dernier article sorti, pour la ligne « Flash info » de l'accueil."""
+        try:
+            article = await lis(service.dernier)
+        except DepotIndisponible as echec:
+            journal.error("dernier article indisponible : %s", echec)
+            return _entoure(JSONResponse({"article": None}, status_code=503))
+        reponse = _entoure(JSONResponse({"article": {
+            "titre": article.contenu.titre, "adresse": f"{RACINE}/{article.contenu.adresse}"} if article else None}))
+        reponse.headers["Cache-Control"] = "public, max-age=60"
+        return reponse
 
     @page_publique(f"{RACINE}/fichiers/{{identifiant}}")
     async def fichier(identifiant: str) -> Response:

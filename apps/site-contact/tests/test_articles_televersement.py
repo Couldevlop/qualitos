@@ -11,7 +11,7 @@ from app.articles.diffusion import Places
 from app.articles.domaine import Etat
 from app.articles.fichiers import MIO, MORCEAU
 from app.articles.web_public import routes_publiques
-from tests.test_articles_admin import RACINE, SAISIE, Redaction
+from tests.test_articles_admin import REDACTION, SAISIE, Redaction
 from tests.test_articles_application import PDF, PNG
 from tests.test_articles_public import CSP_DU_SITE, Vitrine
 
@@ -24,13 +24,13 @@ def banc():
 
 
 def joint(banc, article, genre, octets, jeton=None, nom="x.bin"):
-    return banc.client.post(f"{RACINE}/{article}/fichiers/{genre}", data={"csrf": jeton or banc.jeton},
+    return banc.client.post(f"{REDACTION}/{article}/fichiers/{genre}", data={"csrf": jeton or banc.jeton},
                             files={"fichier": (nom, octets, "text/html")})
 
 
 def test_depot_remplacement_et_retrait_d_une_image(banc):
     a = banc.cree(adresse="un", alt="Un relevé")
-    banc.geste(a, "publier", quand="maintenant")
+    banc.publie(a)
     assert joint(banc, a, "image", PNG).status_code == 303
     premiere = re.search(r'src="(/articles/fichiers/[^"]+)"', banc.client.get("/articles/un").text).group(1)
     r = banc.client.get(premiere)
@@ -55,7 +55,7 @@ def test_depot_remplacement_et_retrait_d_une_image(banc):
 def test_le_pdf_se_telecharge_sous_l_adresse_de_l_article(banc):
     a = banc.cree(adresse="un")
     assert joint(banc, a, "pdf", PDF, nom='"><x.exe').status_code == 303
-    banc.geste(a, "publier", quand="maintenant")
+    banc.publie(a)
     chemin = re.search(r'href="(/articles/fichiers/[^"]+)"', banc.client.get("/articles/un").text).group(1)
     r = banc.client.get(chemin)
     assert r.content == PDF and r.headers["content-type"] == "application/pdf"
@@ -71,17 +71,17 @@ def test_un_fichier_d_article_non_public_reste_dans_l_administration(banc):
     identifiants = [f[0] for f in banc.depot_articles.fichiers.values()]
     for i in [*identifiants, "pas-un-identifiant"]:
         assert banc.client.get(f"/articles/fichiers/{i}").status_code == 404
-    page = banc.client.get(f"{RACINE}/{a}").text
-    assert f'src="{RACINE}/{a}/fichiers/image" alt="Un relevé"' in page and "Enlever" in page
-    assert f'href="{RACINE}/{a}/fichiers/pdf"' in banc.client.get(f"{RACINE}/{a}/apercu").text
-    r = banc.client.get(f"{RACINE}/{a}/fichiers/image")
+    page = banc.client.get(f"{REDACTION}/{a}").text
+    assert f'src="{REDACTION}/{a}/fichiers/image" alt="Un relevé"' in page and "Enlever" in page
+    assert f'href="{REDACTION}/{a}/fichiers/pdf"' in banc.geste(a, "apercu", **SAISIE).text
+    r = banc.client.get(f"{REDACTION}/{a}/fichiers/image")
     assert r.content == PNG and r.headers["cache-control"] == "no-store"
     assert "default-src 'none'" in r.headers["content-security-policy"]
-    assert banc.client.get(f"{RACINE}/{a}/fichiers/autre").status_code == 404
+    assert banc.client.get(f"{REDACTION}/{a}/fichiers/autre").status_code == 404
     banc.depot_articles.panne = True
-    assert banc.client.get(f"{RACINE}/{a}/fichiers/image").status_code == 503
+    assert banc.client.get(f"{REDACTION}/{a}/fichiers/image").status_code == 503
     banc.client.cookies.clear()
-    assert banc.client.get(f"{RACINE}/{a}/fichiers/image").status_code == 303
+    assert banc.client.get(f"{REDACTION}/{a}/fichiers/image").status_code == 303
 
 
 @pytest.mark.parametrize("genre, octets, message", [
@@ -97,7 +97,7 @@ def test_un_faux_type_ou_un_fichier_trop_gros_est_refuse_sur_son_champ(banc, gen
 
 def test_une_image_sans_texte_de_remplacement_est_refusee_sur_un_article_publie(banc):
     a = banc.cree()
-    banc.geste(a, "publier", quand="maintenant")
+    banc.publie(a)
     r = joint(banc, a, "image", PNG)
     assert r.status_code == 422 and 'id="alt-erreur"' in r.text
     assert banc.etat(a) is Etat.PUBLIE and not banc.depot_articles.fichiers
@@ -115,7 +115,7 @@ def test_un_depot_sans_bon_jeton_sur_un_genre_ou_un_article_inconnu(banc):
     assert joint(banc, a, "pdf", PDF, jeton="faux").status_code == 403
     assert joint(banc, a, "autre", PDF).status_code == 404
     assert banc.envoie(f"/{a}/fichiers/autre/enlever").status_code == 404
-    assert banc.client.post(f"{RACINE}/{a}/fichiers/pdf/enlever", data={"csrf": "faux"}).status_code == 403
+    assert banc.client.post(f"{REDACTION}/{a}/fichiers/pdf/enlever", data={"csrf": "faux"}).status_code == 403
     assert joint(banc, "inconnu", "pdf", PDF).status_code == 404
     banc.depot_articles.panne = True
     assert joint(banc, a, "pdf", PDF).status_code == 503
@@ -124,7 +124,7 @@ def test_un_depot_sans_bon_jeton_sur_un_genre_ou_un_article_inconnu(banc):
 
 
 def test_la_taille_annoncee_est_exigee_et_bornee(banc):
-    chemin = f"{RACINE}/{banc.cree()}/fichiers/pdf"
+    chemin = f"{REDACTION}/{banc.cree()}/fichiers/pdf"
     multipart = {"content-type": "multipart/form-data; boundary=b"}
     # Un corps en flux n'annonce pas sa taille.
     assert banc.client.post(chemin, content=iter([b"x"]), headers=multipart).status_code == 411
@@ -134,7 +134,7 @@ def test_la_taille_annoncee_est_exigee_et_bornee(banc):
 
 
 def test_un_envoi_qui_n_est_pas_un_formulaire_de_fichier_est_illisible(banc):
-    chemin = f"{RACINE}/{banc.cree()}/fichiers/pdf"
+    chemin = f"{REDACTION}/{banc.cree()}/fichiers/pdf"
     assert banc.client.post(chemin, data={"csrf": banc.jeton}).status_code == 400
     assert banc.client.post(chemin, content=b"n'importe quoi",
                             headers={"content-type": "multipart/form-data; boundary=b"}).status_code == 400
@@ -165,7 +165,7 @@ def test_sans_session_le_corps_n_est_pas_lu(banc):
         recu.append(message)
 
     entetes = [(b"content-type", b"multipart/form-data; boundary=b"), (b"content-length", b"10000000")]
-    asyncio.run(banc.app(portee(f"{RACINE}/{a}/fichiers/pdf", "POST", entetes), receive, send))
+    asyncio.run(banc.app(portee(f"{REDACTION}/{a}/fichiers/pdf", "POST", entetes), receive, send))
     assert recu[0]["status"] == 401
     assert "choisir de nouveau" in recu[1]["body"].decode()
 
@@ -279,6 +279,6 @@ def test_une_place_est_rendue_quand_le_visiteur_coupe(version):
 def test_l_administration_borne_aussi_ses_envois(banc):
     a = banc.cree()
     joint(banc, a, "pdf", PDF)
-    r = banc.client.get(f"{RACINE}/{a}/fichiers/pdf")
+    r = banc.client.get(f"{REDACTION}/{a}/fichiers/pdf")
     assert r.status_code == 200 and r.headers["content-disposition"].endswith(f'"{banc.article(a).contenu.adresse}.pdf"')
     assert SAISIE["texte"] not in r.text

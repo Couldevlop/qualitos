@@ -349,3 +349,97 @@ def test_supprimer_refuse_un_article_dont_la_date_est_passee(depot):
         depot.supprime(retire.identifiant, retire.version, T0 + timedelta(hours=2))
     depot.supprime(retire.identifiant, retire.version, T0)  # encore programmé à cet instant
     assert depot.lis(a.identifiant) is None
+
+
+# --- images du texte (ADR 0180) ------------------------------------------------------
+
+def image(identifiant):
+    return f'<p>x</p><figure><img src="/articles/fichiers/{identifiant}" alt="a"></figure>'
+
+
+def vieillit(base, jours=2):
+    with base.connexion() as cnx:
+        cnx.execute("UPDATE articles_images SET citee_le = citee_le - make_interval(days => %s)", (jours,))
+
+
+def test_une_image_du_texte_n_est_publique_que_citee_par_un_article_sorti(depot):
+    a, b = depot.cree(contenu()), depot.cree(contenu(adresse="autre"))
+    i = depot.depose_image(a.identifiant, "image/png", PNG)
+    assert depot.lis(a.identifiant).images == frozenset({i}) and depot.lis(a.identifiant).version == 1
+    assert b"".join(depot.image_admin(a.identifiant, i).morceaux()) == PNG
+    assert depot.image_admin(b.identifiant, i) is None and depot.image_admin(a.identifiant, "x") is None
+    a = depot.ecrit(replace(a, contenu=contenu(texte=image(i))), 1)
+    assert depot.fichier_public(i, T0) is None
+    a = depot.ecrit(replace(a, publie_le=T0), a.version)
+    assert depot.fichier_public(i, T0 - timedelta(seconds=1)) is None
+    f = depot.fichier_public(i, T0)
+    assert (f.nom, f.type_mime, b"".join(f.morceaux())) == ("cinq-etapes.png", "image/png", PNG)
+    a = depot.ecrit(replace(a, contenu=contenu()), a.version)
+    assert depot.fichier_public(i, T0) is None
+    depot.ecrit(replace(a, contenu=contenu(texte=image(i)), retire=True), a.version)
+    assert depot.fichier_public(i, T0) is None
+
+
+def test_une_image_oubliee_s_efface_un_jour_apres_sa_derniere_citation(depot, base):
+    a = depot.cree(contenu())
+    citee, oubliee = (depot.depose_image(a.identifiant, "image/png", PNG) for _ in range(2))
+    a = depot.ecrit(replace(a, contenu=contenu(texte=image(citee))), 1)
+    assert depot.lis(a.identifiant).images == {citee, oubliee}
+    vieillit(base)
+    # `citee` sort du texte : son délai repart de maintenant ; `oubliee` l'a épuisé.
+    a = depot.ecrit(replace(a, contenu=contenu()), a.version)
+    assert a.images == {citee}
+    vieillit(base)
+    neuve = depot.depose_image(a.identifiant, "image/png", PNG)
+    assert depot.lis(a.identifiant).images == {neuve}
+
+
+def test_les_images_du_texte_ont_leur_nombre_et_partagent_la_place_commune(base):
+    depot = DepotArticlesPostgres(base, total_max=len(PNG) * 21)
+    a, b = depot.cree(contenu()), depot.cree(contenu(adresse="autre"))
+    for _ in range(20):
+        depot.depose_image(a.identifiant, "image/png", PNG)
+    with pytest.raises(ArticleInvalide):
+        depot.depose_image(a.identifiant, "image/png", PNG)
+    depot.depose(b.identifiant, 1, "image", "image/png", PNG)
+    with pytest.raises(PlaceEpuisee):
+        depot.depose_image(b.identifiant, "image/png", PNG)
+    with pytest.raises(ArticleIntrouvable):
+        depot.depose_image(str(uuid.uuid4()), "image/png", PNG)
+    depot.supprime(a.identifiant, 1, T0)
+    with base.connexion() as cnx:
+        assert cnx.execute("SELECT count(*) FROM articles_images").fetchone() == (0,)
+
+
+def test_le_dernier_public(depot):
+    assert depot.dernier_public(T0) is None
+    un = sorti(depot, T0 - timedelta(days=1), adresse="un")
+    sorti(depot, T0 + timedelta(days=1), adresse="demain")
+    depot.cree(contenu(adresse="brouillon"))
+    assert depot.dernier_public(T0) == un
+
+
+# --- conversion des anciens articles ---------------------------------------------------
+
+def ancien(base, texte="## Partie\n\nDu **gras**."):
+    """Un article tel que la version précédente du service l'écrivait."""
+    with base.connexion() as cnx:
+        return str(cnx.execute("INSERT INTO articles (adresse, titre, resume, auteur, texte, alt, video) "
+                               "VALUES (%s, 'T', 'R', '', %s, '', '') RETURNING id", (None, texte)).fetchone()[0])
+
+
+def test_la_conversion_garde_l_original_et_ne_se_fait_qu_une_fois(base):
+    depot = DepotArticlesPostgres(base)
+    i = ancien(base)
+    # Écrit par l'ancienne version pendant le déploiement : lisible sans attendre.
+    attendu = "<h2>Partie</h2>"
+    assert depot.lis(i).contenu.texte.startswith(attendu) and depot.lis(i).version == 1
+    relu = Base(base.reglages) if hasattr(base, "reglages") else Base(base._reglages)
+    depot = DepotArticlesPostgres(relu)
+    a = depot.lis(i)
+    assert a.contenu.texte.startswith(attendu) and "<strong>gras</strong>" in a.contenu.texte and a.version == 2
+    a = depot.ecrit(replace(a, contenu=replace(a.contenu, texte="<p>Neuf</p>")), 2)
+    encore = Base(relu.reglages) if hasattr(relu, "reglages") else Base(relu._reglages)
+    assert DepotArticlesPostgres(encore).lis(i) == a
+    with encore.connexion() as cnx:
+        assert cnx.execute("SELECT texte FROM articles WHERE id = %s", (i,)).fetchone() == ("## Partie\n\nDu **gras**.",)

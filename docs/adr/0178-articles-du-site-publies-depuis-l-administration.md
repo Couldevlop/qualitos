@@ -2,6 +2,7 @@
 
 - **Statut** : Proposé
 - **Date** : 2026-12-27
+- **Modifié par** : ADR 0180 (décision 1.4, script des pages de rédaction, images dans le texte)
 - **Portée** : `apps/site-contact` (paquet `articles`, comptes d'administration, `base.py`),
   `apps/site` (menu, pied, `robots.txt`, `styles.css`), `infra/k8s/site`
   (`site.yaml`, `audience-et-donnees.yaml`)

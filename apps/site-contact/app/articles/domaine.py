@@ -23,11 +23,17 @@ from typing import Callable, Iterator, Protocol
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
+from .texte_riche import lis
+
 AUTEURS = ("Dr. Ahmed EL MOUATASSIM", "Waopron COULIBALY")
 
 PARIS = ZoneInfo("Europe/Paris")
 
+# Pour le texte, la limite porte sur les caractères lus, pas sur les balises.
 LIMITES = {"titre": 120, "adresse": 80, "resume": 200, "texte": 30_000, "alt": 200, "video": 500}
+
+HTML_MAX = 200_000
+IMAGES_MAX = 10
 
 # Les réseaux dont un lien vidéo peut être repris ; le domaine lui-même ou l'un de ses sous-domaines.
 HOTES_VIDEO = ("linkedin.com", "facebook.com", "instagram.com", "tiktok.com", "youtube.com", "youtu.be")
@@ -104,9 +110,15 @@ def _erreurs_de_format(c: Contenu) -> dict[str, str]:
         "titre": "Le titre", "adresse": "L'adresse", "resume": "Le résumé",
         "texte": "Le texte", "alt": "Le texte de remplacement de l'image", "video": "Le lien vidéo",
     }
+    texte = lis(c.texte)
     for champ, limite in LIMITES.items():
-        if len(getattr(c, champ)) > limite:
+        valeur = texte.visible if champ == "texte" else getattr(c, champ)
+        if len(valeur) > limite:
             erreurs[champ] = f"{noms[champ]} dépasse {limite:,} caractères.".replace(",", " ")
+    if len(texte.images) > IMAGES_MAX:
+        erreurs["texte"] = f"Le texte contient plus de {IMAGES_MAX} images."
+    if len(c.texte) > HTML_MAX:
+        erreurs["texte"] = "La mise en forme du texte est trop lourde : simplifiez les tableaux et les couleurs."
     if c.adresse and "adresse" not in erreurs and not _ADRESSE.fullmatch(c.adresse):
         erreurs["adresse"] = "L'adresse ne contient que des minuscules, des chiffres et des tirets isolés."
     if c.auteur and c.auteur not in AUTEURS:
@@ -126,7 +138,11 @@ def _erreurs_de_completude(c: Contenu, a_une_image: bool) -> dict[str, str]:
         "resume": "Le résumé est obligatoire.", "auteur": "L'auteur est obligatoire.",
         "texte": "Le texte est obligatoire.",
     }
-    erreurs = {champ: message for champ, message in exigences.items() if not getattr(c, champ).strip()}
+    texte = lis(c.texte)
+    valeurs = {champ: getattr(c, champ) for champ in exigences} | {"texte": texte.visible}
+    erreurs = {champ: message for champ, message in exigences.items() if not valeurs[champ].strip()}
+    if any(not image.alt.strip() for image in texte.images):
+        erreurs.setdefault("texte", "Chaque image du texte demande un texte de remplacement : ce qu'elle montre.")
     if a_une_image and not c.alt.strip():
         erreurs["alt"] = "Le texte de remplacement de l'image est obligatoire."
     return erreurs
@@ -151,6 +167,8 @@ class Article:
     version: int
     image: str | None
     pdf: str | None
+    # Les images déposées pour le texte, citées ou non.
+    images: frozenset[str] = frozenset()
 
     def etat(self, maintenant: datetime) -> Etat:
         if self.publie_le is None:
@@ -163,13 +181,16 @@ class Article:
         return self.publie_le is not None and self.publie_le <= maintenant
 
     def modifie(self, contenu: Contenu, maintenant: datetime) -> Article:
-        figees: dict[str, str] = {}
+        refus: dict[str, str] = {}
         if self._est_sorti(maintenant) and contenu.adresse != self.contenu.adresse:
-            figees["adresse"] = "L'adresse ne change plus une fois l'article sorti."
+            refus["adresse"] = "L'adresse ne change plus une fois l'article sorti."
+        if not {image.identifiant for image in lis(contenu.texte).images} <= self.images:
+            refus["texte"] = ("Une image du texte n'appartient pas à cet article : enlevez-la, "
+                              "puis ajoutez-la avec le bouton Image.")
         complet: dict[str, str] = {}
         if self.etat(maintenant) in (Etat.PROGRAMME, Etat.PUBLIE):
             complet = _erreurs_de_completude(contenu, self.image is not None)
-        _leve(figees, _erreurs_de_format(contenu), complet)
+        _leve(refus, _erreurs_de_format(contenu), complet)
         return replace(self, contenu=contenu)
 
     def publie(self, quand: datetime, maintenant: datetime) -> Article:
@@ -261,6 +282,11 @@ PAR_PAGE = 12
 _EXTENSIONS = {"application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg"}
 
 
+# Dix images dans le texte, et autant d'envoyées sans être encore enregistrées.
+IMAGES_DEPOSEES_MAX = 2 * IMAGES_MAX
+REFUS_IMAGES = ("Trop d'images envoyées pour cet article : enregistrez-le. Celles que le texte ne cite plus "
+                "s'effacent au bout d'un jour.")
+
 REFUS_SUPPRESSION = "Un article déjà sorti ne se supprime pas : on le retire du site."
 
 
@@ -308,9 +334,12 @@ class DepotArticles(Protocol):
     def ecrit(self, article: Article, version: int) -> Article: ...
     def supprime(self, identifiant: str, version: int, maintenant: datetime) -> None: ...
     def depose(self, identifiant: str, version: int, genre: str, type_mime: str, octets: bytes) -> Article: ...
+    def depose_image(self, identifiant: str, type_mime: str, octets: bytes) -> str: ...
     def enleve(self, identifiant: str, genre: str) -> Article: ...
     def public(self, adresse: str, maintenant: datetime) -> Article | None: ...
     def publics(self, maintenant: datetime, page: int) -> tuple[list[Article], int]: ...
     def tous_publics(self, maintenant: datetime) -> list[Article]: ...
+    def dernier_public(self, maintenant: datetime) -> Article | None: ...
     def fichier_public(self, identifiant: str, maintenant: datetime) -> Fichier | None: ...
     def fichier_admin(self, identifiant: str, genre: str) -> Fichier | None: ...
+    def image_admin(self, identifiant: str, image: str) -> Fichier | None: ...

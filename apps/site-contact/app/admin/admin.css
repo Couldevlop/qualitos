@@ -40,16 +40,22 @@ tr.echec td { background: #fbeaec; }
 tr.echec td:first-child { box-shadow: inset 4px 0 0 var(--alerte); }
 .issue-ligne { color: var(--encre-douce); }
 /* Rédaction des articles. */
-.redaction { display: grid; gap: 0.5rem; background: #fff; padding: 1.25rem; }
+.redaction { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; background: #fff; padding: 1.25rem; }
 .redaction input, .redaction textarea { width: 100%; }
 .redaction select, .redaction button { justify-self: start; }
 .redaction input[readonly], .redaction textarea[readonly] { background: var(--fond); }
-.redaction .texte { display: grid; grid-template-columns: 3fr 1fr; gap: 1rem; align-items: start; }
-.redaction .texte textarea, .redaction textarea.long { min-height: 28rem; }
-.syntaxe { background: var(--fond); padding: 0.75rem 1rem; font-size: 0.9em; }
-.syntaxe h3 { margin: 0; color: var(--marine); font-size: 1em; }
-.syntaxe ul { margin: 0.5rem 0 0; padding-left: 1.1rem; }
-.syntaxe code { overflow-wrap: anywhere; }
+.redaction__paire { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 1.25rem; }
+.redaction__paire > div { display: grid; gap: 0.5rem; align-content: start; }
+.redaction .saisie { padding: 1.25rem; border: 1px solid var(--filet); overflow-x: auto; }
+.saisie table { margin-bottom: 1rem; }
+/* La feuille du site, chargée pour le texte, remet les marges des titres à zéro. */
+main > h1 { margin: 1rem 0; }
+main > h2 { margin: 1.5rem 0 0.75rem; }
+button.secondaire { background: #fff; color: var(--marine); }
+.bouton-nouveau { display: inline-block; padding: 0.55rem 1rem; border-radius: 3px; background: var(--marine); color: #fff;
+                  font-weight: 600; text-decoration: none; }
+.bandeau { max-width: none; margin: 0 0 1.5rem; padding: 0.75rem 1rem; border-left: 4px solid var(--signal);
+           background: var(--fond); font-weight: 600; }
 .aide { margin: 0; color: var(--encre-douce); font-size: 0.9em; }
 .erreur { margin: 0; color: var(--alerte); font-weight: 600; }
 [aria-invalid="true"] { border-color: var(--alerte); }
@@ -57,5 +63,9 @@ tr.echec td:first-child { box-shadow: inset 4px 0 0 var(--alerte); }
 .gestes input { max-width: 100%; }
 .gestes form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.75rem; }
 .joint { display: block; max-width: 24rem; width: 100%; height: auto; border: 1px solid var(--filet); }
-.apercu { background: #fff; padding: 1.25rem; max-width: 46rem; overflow-wrap: anywhere; }
-@media (max-width: 700px) { dl, .redaction .texte { grid-template-columns: 1fr; } }
+main:has(> .article) { background: #fff; }
+@media (max-width: 700px) {
+  dl, .redaction__paire { grid-template-columns: 1fr; }
+  main { padding: 1rem 0.75rem; }
+  .redaction { padding: 1rem 0.75rem; }
+}

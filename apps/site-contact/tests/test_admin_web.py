@@ -13,6 +13,7 @@ from app.admin.infrastructure import OtpPyotp, VerificateurArgon2
 from app.admin.web import COOKIE, PREFIXE
 from app.api import Administration, construis, depuis_environnement
 from app.articles.application import ServiceArticles
+from app.articles.assainissement import assainis
 from app.debit import Debit, DebitGlobal
 from app.devis.application import ServiceDevis
 from app.devis.domaine import DemandeDevis, IssueAlerte
@@ -33,7 +34,7 @@ class Banc:
             comptes.append(Compte(Role.REDACTION, "plume", VerificateurArgon2(HACHE2), OtpPyotp(SECRET2)))
         connexion = ServiceConnexion(comptes, self.securite, self.horloge)
         self.depot_articles = DepotArticlesMemoire()
-        self.articles = ServiceArticles(self.depot_articles, self.horloge)
+        self.articles = ServiceArticles(self.depot_articles, self.horloge, assainis)
         self.sessions = Sessions(self.horloge, inactivite=timedelta(minutes=15), duree_max=timedelta(hours=4))
         self.app = construis(expediteur=Espion(), debit=Debit(100, 3600), global_=DebitGlobal(100, 3600),
                              devis=self.devis, admin=Administration(connexion, self.sessions, stats),

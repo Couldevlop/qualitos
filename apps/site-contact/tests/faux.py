@@ -7,7 +7,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 from app.admin.domaine import EntreeJournal, Role
-from app.articles.domaine import (
+from app.articles.domaine import (IMAGES_DEPOSEES_MAX, REFUS_IMAGES, 
     PAR_PAGE, REFUS_SUPPRESSION, AdresseDejaPrise, Article, ArticleIntrouvable, ArticleInvalide, ConflitDeVersion, Contenu, Fichier,
     PlaceEpuisee, nom_du_fichier,
 )
@@ -154,6 +154,8 @@ class DepotArticlesMemoire:
         self.articles: dict[str, Article] = {}
         # (article, genre) -> (identifiant du fichier, type, octets)
         self.fichiers: dict[tuple[str, str], tuple[str, str, bytes]] = {}
+        # identifiant de l'image -> (article, type, octets)
+        self.images: dict[str, tuple[str, str, bytes]] = {}
         self.total_max = total_max
         self.panne = panne
 
@@ -162,7 +164,8 @@ class DepotArticlesMemoire:
             raise DepotIndisponible("panne simulée")
 
     def _avec_fichiers(self, a: Article) -> Article:
-        return replace(a, image=self._id(a.identifiant, "image"), pdf=self._id(a.identifiant, "pdf"))
+        return replace(a, image=self._id(a.identifiant, "image"), pdf=self._id(a.identifiant, "pdf"),
+                       images=frozenset(i for i, f in self.images.items() if f[0] == a.identifiant))
 
     def _id(self, article: str, genre: str) -> str | None:
         f = self.fichiers.get((article, genre))
@@ -229,6 +232,28 @@ class DepotArticlesMemoire:
             self.articles[identifiant] = replace(a, version=a.version + 1)
         return self._avec_fichiers(self.articles[identifiant])
 
+    def depose_image(self, identifiant: str, type_mime: str, octets: bytes) -> str:
+        self._verifie()
+        self._existant(identifiant)
+        if sum(f[0] == identifiant for f in self.images.values()) >= IMAGES_DEPOSEES_MAX:
+            raise ArticleInvalide(REFUS_IMAGES)
+        if sum(len(f[2]) for f in [*self.fichiers.values(), *self.images.values()]) + len(octets) > self.total_max:
+            raise PlaceEpuisee()
+        image = str(uuid.uuid4())
+        self.images[image] = (identifiant, type_mime, octets)
+        return image
+
+    def image_admin(self, identifiant: str, image: str) -> Fichier | None:
+        self._verifie()
+        trouvee = self.images.get(image)
+        if trouvee is None or trouvee[0] != identifiant:
+            return None
+        return self._en_fichier(image, trouvee[1], trouvee[2], identifiant)
+
+    def dernier_public(self, maintenant: datetime) -> Article | None:
+        self._verifie()
+        return next(iter(self._sortis(maintenant)), None)
+
     def _sortis(self, maintenant: datetime) -> list[Article]:
         sortis = [a for a in self.articles.values()
                   if a.publie_le is not None and a.publie_le <= maintenant and not a.retire]
@@ -255,7 +280,9 @@ class DepotArticlesMemoire:
         f = self.fichiers.get((article, genre))
         if f is None:
             return None
-        identifiant, type_mime, octets = f
+        return self._en_fichier(*f, article)
+
+    def _en_fichier(self, identifiant: str, type_mime: str, octets: bytes, article: str) -> Fichier:
         return Fichier(identifiant, type_mime, len(octets),
                        nom_du_fichier(self.articles[article].contenu.adresse, type_mime),
                        lambda: iter([octets[i:i + MORCEAU] for i in range(0, len(octets), MORCEAU)]))
@@ -267,6 +294,8 @@ class DepotArticlesMemoire:
                 f = self._fichier(a.identifiant, genre)
                 if f and f.identifiant == identifiant:
                     return f
+            if identifiant in a.images and identifiant in a.contenu.texte:
+                return self.image_admin(a.identifiant, identifiant)
         return None
 
     def fichier_admin(self, identifiant: str, genre: str) -> Fichier | None:

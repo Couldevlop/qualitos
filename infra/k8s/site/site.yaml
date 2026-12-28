@@ -333,9 +333,15 @@ spec:
                 name: site-contact
                 port: { name: http }
 ---
-# La rédaction des articles : mêmes protections que le reste de l'administration,
-# seul le corps accepté change. 13 Mo : un PDF de 10 Mo et l'enveloppe du
-# formulaire. Les autres pages d'administration gardent 16 ko.
+# Les pages de rédaction des articles, et elles seules (ADR 0180). La liste des
+# articles, les devis et la connexion restent sur l'ingress d'administration,
+# sans aucun script. Trois différences ici :
+#  - le script et les polices de l'éditeur, servis par site-contact et par lui
+#    seul : ni 'unsafe-inline', ni 'unsafe-eval', ni origine tierce ;
+#  - 13 Mo de corps : un PDF de 10 Mo et l'enveloppe du formulaire ;
+#  - Cache-Control vient du service : « no-store » pour les pages, une copie
+#    gardée par le navigateur pour l'éditeur et les images. Sans elle, ouvrir un
+#    article illustré coûterait une vingtaine de requêtes à chaque fois.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -346,10 +352,16 @@ metadata:
     nginx.ingress.kubernetes.io/proxy-body-size: 13m
     nginx.ingress.kubernetes.io/limit-rpm: "30"
     nginx.ingress.kubernetes.io/limit-burst-multiplier: "2"
+    # Le champ `texte` porte du HTML : c'est sa fonction, et le service l'assainit
+    # par liste blanche avant de l'enregistrer. Les règles du pare-feu qui
+    # cherchent du HTML n'ignorent que ce champ, sur ce seul chemin ; elles
+    # restent actives sur tous les autres champs, et toutes les autres règles
+    # restent actives sur celui-ci.
+    nginx.ingress.kubernetes.io/modsecurity-snippet: |
+      SecRule REQUEST_URI "@beginsWith /api/contact/admin/articles/redaction" "id:1000120,phase:1,pass,nolog,ctl:ruleRemoveTargetByTag=attack-xss;ARGS:texte"
     nginx.ingress.kubernetes.io/configuration-snippet: |
-      more_set_headers "Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
+      more_set_headers "Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
       more_set_headers "X-Robots-Tag: noindex, nofollow";
-      more_set_headers "Cache-Control: no-store";
 spec:
   ingressClassName: nginx
   tls:
@@ -359,7 +371,7 @@ spec:
     - host: qualitos.fr
       http:
         paths:
-          - path: /api/contact/admin/articles
+          - path: /api/contact/admin/articles/redaction
             pathType: Prefix
             backend:
               service:

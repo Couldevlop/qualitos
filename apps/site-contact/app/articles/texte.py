@@ -1,4 +1,4 @@
-"""Le rendu du texte d'un article : une syntaxe minimale, sans jamais laisser passer de balise.
+"""L'ancienne syntaxe des articles : ne sert plus qu'à convertir les textes écrits avec elle.
 
 Tout est échappé AVANT d'être analysé : la syntaxe ne produit que les balises
 écrites ici, et ce qui ne la respecte pas reste affiché tel que saisi (échappé).
@@ -17,16 +17,10 @@ from __future__ import annotations
 import html
 import re
 
+from .texte_riche import adresse_admise
+
 _LIEN = re.compile(r"\[([^\[\]\n]{1,200})\]\(([^()\s]{1,2000})\)")
 _GRAS = re.compile(r"\*\*([^*\n]{1,1000})\*\*")
-
-
-def _adresse_admise(adresse: str) -> bool:
-    if any(ord(c) < 32 or ord(c) == 127 for c in adresse):
-        return False
-    if adresse.startswith("https://"):
-        return len(adresse) > len("https://")
-    return adresse.startswith("/") and not adresse.startswith(("//", "/\\"))
 
 
 def _gras(segment: str) -> str:
@@ -40,7 +34,7 @@ def _en_ligne(ligne: str) -> str:
     for lien in _LIEN.finditer(ligne):
         morceaux.append(_gras(ligne[debut:lien.start()]))
         libelle, adresse = lien.group(1), lien.group(2)
-        if _adresse_admise(adresse):
+        if adresse_admise(adresse):
             externe = ' rel="noopener noreferrer"' if adresse.startswith("https://") else ""
             morceaux.append(f'<a href="{adresse}"{externe}>{_gras(libelle)}</a>')
         else:
