@@ -79,7 +79,8 @@ seul.
 ### 6. « Flash info »
 
 1. Une ligne sous l'en-tête de l'accueil : libellé, titre du dernier article publié, lien, croix.
-   Ni image, ni fenêtre, ni défilement.
+   Le titre défile de droite à gauche, comme le bandeau d'une chaîne d'information ; il s'arrête sous la
+   souris ou au clavier, et reste immobile pour qui a demandé moins de mouvement. Ni image, ni fenêtre.
 2. `GET /articles/dernier.json` rend le titre et l'adresse, une minute de cache. Une adresse
    d'article ne contient pas de point : aucun ne peut la prendre.
 3. Le titre est inséré comme du texte. La fermeture est retenue dans le navigateur pour cet article ;
