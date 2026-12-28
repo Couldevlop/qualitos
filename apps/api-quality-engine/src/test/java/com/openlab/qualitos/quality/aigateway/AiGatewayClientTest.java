@@ -453,4 +453,13 @@ class AiGatewayClientTest {
         assertThatThrownBy(() -> c.rankRequirements("T", Map.of("a", "A"), 3))
                 .isInstanceOf(MissingTenantContextException.class);
     }
+
+    @Test
+    void rankRequirements_un_refus_repete_n_ouvre_pas_le_disjoncteur() {
+        AiGatewayClient refusing = clientReturning(422, "{}");
+        for (int i = 0; i < 12; i++) {
+            assertThatThrownBy(() -> refusing.rankRequirements("T", Map.of("a", "A"), 3))
+                    .isInstanceOf(AiRequestRejectedException.class);
+        }
+    }
 }

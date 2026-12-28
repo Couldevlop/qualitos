@@ -333,6 +333,11 @@ public class AiGatewayClient {
             }
             guard.recordSuccess(ctx.tenantId());
             return resp.ranked().stream().map(RankedRequirement::key).toList();
+        } catch (HttpClientErrorException refused) {
+            // Un refus de cette requête n'est pas une panne : le disjoncteur ne la compte pas.
+            guard.recordSuccess(ctx.tenantId());
+            throw new AiRequestRejectedException(
+                    "Requête refusée par la passerelle IA (" + refused.getStatusCode().value() + ")", refused);
         } catch (RestClientException e) {
             guard.recordFailure(ctx.tenantId());
             throw new AiGatewayException("Passerelle IA indisponible (exigences) : " + e.getMessage(), e);

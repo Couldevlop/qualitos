@@ -36,4 +36,16 @@ class RequirementProposalAdaptersTest {
         assertThat(reader.read("text/plain", "  \n ".getBytes(StandardCharsets.UTF_8))).isEmpty();
         assertThat(reader.read("image/png", new byte[]{1, 2})).isEmpty();
     }
+
+    @Test
+    void le_texte_demesure_d_une_exigence_est_coupe() {
+        Requirement longue = new Requirement(UUID.randomUUID(), "1", "C", "x".repeat(5_000));
+        AiGatewayClient gateway = mock(AiGatewayClient.class);
+        String sent = "C. " + "x".repeat(AiGatewayRequirementRanker.MAX_TEXT - 3);
+        when(gateway.rankRequirements("T", Map.of(longue.id().toString(), sent), 3))
+                .thenReturn(List.of(longue.id().toString()));
+
+        assertThat(new AiGatewayRequirementRanker(gateway).closest("T", List.of(longue), 3))
+                .containsExactly(longue.id());
+    }
 }

@@ -28,6 +28,7 @@ import java.util.Optional;
 import java.util.zip.DeflaterOutputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class DocumentTextExtractorTest {
@@ -429,5 +430,34 @@ class DocumentTextExtractorTest {
         assertThat(DocumentTextExtractor.extract(null, new byte[]{1}, 100)).isEmpty();
         assertThat(DocumentTextExtractor.extract("text/plain", null, 100)).isEmpty();
         assertThat(DocumentTextExtractor.extract("text/plain", new byte[0], 100)).isEmpty();
+    }
+
+    @Test
+    void un_docx_qui_grossit_au_dela_de_la_borne_n_est_pas_lu() throws Exception {
+        byte[] bomb = archive(1, 200_000);
+        assertThat(bomb.length).isLessThan(5_000);
+        assertThatThrownBy(() -> DocumentTextExtractor.requireBoundedArchive(bomb, 100_000))
+                .isInstanceOf(java.io.IOException.class);
+        assertThat(DocumentTextExtractor.extract(DocumentTextExtractor.DOCX, bomb, 100, 100_000,
+                DocumentTextExtractor.MAX_EXTRACTION_TIME)).isEmpty();
+    }
+
+    @Test
+    void un_docx_aux_entrees_trop_nombreuses_n_est_pas_lu() throws Exception {
+        byte[] crowded = archive(DocumentTextExtractor.MAX_ARCHIVE_ENTRIES + 1, 1);
+        assertThatThrownBy(() -> DocumentTextExtractor.requireBoundedArchive(crowded, 1_000_000))
+                .isInstanceOf(java.io.IOException.class);
+    }
+
+    private static byte[] archive(int entries, int size) throws java.io.IOException {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(out)) {
+            for (int i = 0; i < entries; i++) {
+                zip.putNextEntry(new java.util.zip.ZipEntry("e" + i));
+                zip.write(new byte[size]);
+                zip.closeEntry();
+            }
+        }
+        return out.toByteArray();
     }
 }
