@@ -94,6 +94,14 @@ l'IA, faute de quoi chacun pourrait épuiser le quota IA du client (ADR 0017). C
 ne porte ni verdict ni justification, ne s'affiche pas et ne compte nulle part ; une
 nouvelle version du document se réanalyse.
 
+**Révision du 2026-12-28 — citations.** Le modèle ajoute parfois une référence entre
+parenthèses après sa citation (« (§1) », « (1. Objet et champ d'application) ») : elle est
+retirée avant la recherche et n'est pas affichée ; le reste doit toujours se trouver mot
+pour mot. Quand l'IA conclut « convient » ou « partiel » sur une citation introuvable, la
+réponse reste écartée, mais la clause n'est plus consignée : c'est la citation qui est en
+défaut, pas le document. Une nouvelle analyse peut donc la resoumettre ; les plafonds de
+débit et de quota de l'ADR 0017 bornent seuls ce cas.
+
 **Décision humaine.** Accepter (verdict « Convient » seulement), accepter comme partielle,
 ou refuser avec un motif obligatoire : contenu insuffisant, hors périmètre, autre. Les
 gestes sont réservés à QUALITY_MANAGER, DIRECTOR_QUALITY, ADMIN_TENANT, SUPER_ADMIN ;

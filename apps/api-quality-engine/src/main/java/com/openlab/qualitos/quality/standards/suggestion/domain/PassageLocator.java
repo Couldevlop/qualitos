@@ -3,6 +3,7 @@ package com.openlab.qualitos.quality.standards.suggestion.domain;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
@@ -16,6 +17,10 @@ import java.util.regex.Pattern;
  * <p>La comparaison ignore la casse, les blancs, les guillemets et les
  * apostrophes typographiques ; une citation abrégée par des points de
  * suspension doit retrouver chacun de ses fragments, dans l'ordre, sur la même page.
+ *
+ * <p>Une référence entre parenthèses que l'IA ajoute après la citation, comme
+ * « (§1) », n'est pas du texte du document : elle est retirée, et le reste doit
+ * toujours se trouver mot pour mot.
  */
 public final class PassageLocator {
 
@@ -23,13 +28,38 @@ public final class PassageLocator {
     static final int MIN_QUOTE_CHARS = 12;
 
     private static final Pattern ELLIPSIS = Pattern.compile("…|\\.\\.\\.");
+    private static final Pattern TRAILING_REFERENCE = Pattern.compile(
+            "\\((?:§|\\d|(?:p|pages?|sections?|articles?|chapitres?|clauses?|annexes?)\\b)[^()]{0,100}\\)[\\s.»”\"]*$",
+            Pattern.CASE_INSENSITIVE);
     private static final Pattern BLANKS = Pattern.compile("\\s+");
 
     private PassageLocator() {
     }
 
+    /** Une citation retrouvée : l'index (à partir de 0) de sa page, et son texte sans référence ajoutée. */
+    public record Located(int page, String quote) {
+    }
+
+    /**
+     * La citation telle qu'écrite, sinon sans la référence que l'IA lui a ajoutée ;
+     * vide si le document ne la porte pas.
+     */
+    public static Optional<Located> locate(List<String> pages, String quote) {
+        if (quote == null) {
+            return Optional.empty();
+        }
+        String bare = TRAILING_REFERENCE.matcher(quote).replaceFirst("");
+        for (String candidate : List.of(quote, bare)) {
+            int page = pageOf(pages, candidate);
+            if (page >= 0) {
+                return Optional.of(new Located(page, candidate.strip()));
+            }
+        }
+        return Optional.empty();
+    }
+
     /** L'index (à partir de 0) de la première page qui porte la citation, ou -1. */
-    public static int pageOf(List<String> pages, String quote) {
+    static int pageOf(List<String> pages, String quote) {
         List<String> fragments = fragments(quote);
         if (fragments.isEmpty()) {
             return -1;

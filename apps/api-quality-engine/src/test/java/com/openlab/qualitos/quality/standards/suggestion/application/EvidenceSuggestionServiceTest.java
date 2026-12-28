@@ -170,7 +170,7 @@ class EvidenceSuggestionServiceTest {
     @Test
     void une_analyse_sans_proposition_ne_resollicite_pas_l_ia_sur_la_meme_version() {
         answers.add(answer("C1", SuggestionVerdict.DOES_NOT_FIT, "Nous nous engageons à améliorer en continu"));
-        answers.add(answer("C2", SuggestionVerdict.FITS, "Une citation qui n'est nulle part dans le document"));
+        answers.add(answer("C2", SuggestionVerdict.DOES_NOT_FIT, "travailleurs sont protégées sur chaque site"));
 
         SuggestionDto.AnalysisResult first = service.analyze(QMS, EVIDENCE);
         SuggestionDto.AnalysisResult again = service.analyze(QMS, EVIDENCE);
@@ -234,6 +234,32 @@ class EvidenceSuggestionServiceTest {
         service.analyze(QMS, EVIDENCE);
         assertThat(requests).hasSize(2);
         assertThat(unproposed.keys).hasSize(2);
+    }
+
+    @Test
+    void une_citation_introuvable_laisse_la_clause_a_analyser() {
+        answers.add(answer("C1", SuggestionVerdict.DOES_NOT_FIT, "Nous nous engageons à améliorer en continu"));
+        answers.add(answer("C2", SuggestionVerdict.FITS, "Une citation qui n'est nulle part dans le document"));
+        assertThat(service.analyze(QMS, EVIDENCE).outcome()).isEqualTo(AnalysisOutcome.NOTHING_TO_PROPOSE);
+        assertThat(unproposed.keys).containsExactly(
+                InMemoryUnproposed.key(TENANT, EVIDENCE, E52, content.get().ref().versionId()));
+
+        answers.clear();
+        answers.add(answer("C1", SuggestionVerdict.FITS, "travailleurs sont protégées sur chaque site"));
+        assertThat(service.analyze(QMS, EVIDENCE).proposed()).isEqualTo(1);
+        assertThat(requests.get(1).candidates()).extracting(EvidenceAssessor.CandidateClause::clause)
+                .containsExactly(S52);
+    }
+
+    @Test
+    void la_reference_ajoutee_par_l_ia_n_ecarte_pas_la_suggestion_et_n_est_pas_montree() {
+        answers.add(answer("C2", SuggestionVerdict.FITS, "travailleurs sont protégées sur chaque site (§1)"));
+
+        assertThat(service.analyze(QMS, EVIDENCE).proposed()).isEqualTo(1);
+
+        assertThat(repository.byTarget(S52).getAssessment().passage())
+                .isEqualTo("travailleurs sont protégées sur chaque site");
+        assertThat(repository.byTarget(S52).getAssessment().passagePage()).isEqualTo(2);
     }
 
     @Test
