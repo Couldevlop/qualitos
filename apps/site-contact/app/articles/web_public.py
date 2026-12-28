@@ -23,6 +23,7 @@ from ..erreurs import DepotIndisponible
 from .application import ServiceArticles
 from .diffusion import Places, ReponseFichier
 from .domaine import Article, Contenu, adresse_depuis, jour_paris
+from .texte_riche import ADRESSE_IMAGES, lis as lis_le_texte
 
 journal = logging.getLogger("site-contact.articles")
 
@@ -159,12 +160,22 @@ def _article(article: Article) -> Response:
     return _page(c.titre, contenu, _balises(c.titre, c.resume, adresse_absolue(article), "article", image, alt))
 
 
+def _illustration(article: Article) -> tuple[str, str] | None:
+    """L'image de la carte et son texte : l'image de tête, sinon la première image du texte."""
+    if article.image:
+        return f"{RACINE}/fichiers/{article.image}", article.contenu.alt
+    images = lis_le_texte(article.contenu.texte).images
+    return (f"{ADRESSE_IMAGES}{images[0].identifiant}", images[0].alt) if images else None
+
+
 def _carte(article: Article) -> str:
     c = article.contenu
-    image = (f'<img class="articles__image" src="{RACINE}/fichiers/{e(article.image)}" alt="{e(c.alt)}" '
-             'loading="lazy">') if article.image else ""
+    illustration = _illustration(article)
+    image = (f'<img class="articles__image" src="{e(illustration[0])}" alt="{e(illustration[1])}" '
+             'loading="lazy">') if illustration else ""
     return (f'<li class="articles__carte">{image}<p class="article__date">{_date(article)}</p>'
-            f'<h2><a href="{RACINE}/{e(c.adresse)}">{e(c.titre)}</a></h2><p>{e(c.resume)}</p></li>')
+            f'<h2><a href="{RACINE}/{e(c.adresse)}">{e(c.titre)}</a></h2><p>{e(c.resume)}</p>'
+            f'<a class="bouton bouton--signal" href="{RACINE}/{e(c.adresse)}" aria-label="Lire : {e(c.titre)}">Lire</a></li>')
 
 
 def _adresse_de_page(page: int) -> str:

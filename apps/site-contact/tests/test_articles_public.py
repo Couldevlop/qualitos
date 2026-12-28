@@ -10,7 +10,8 @@ from fastapi.testclient import TestClient
 from app.api import construis
 from app.articles.application import ServiceArticles
 from app.articles.assainissement import assainis
-from app.articles.web_public import ENTETES_SITE
+from app.articles.domaine import Article, Contenu
+from app.articles.web_public import ENTETES_SITE, _carte
 from app.debit import Debit, DebitGlobal
 from tests.faux import DepotArticlesMemoire, HorlogeUtc
 from tests.test_articles_application import PDF, PNG, contenu
@@ -200,3 +201,27 @@ def test_sans_base_configuree_la_rubrique_n_existe_pas(monkeypatch):
     for nom in ("SITE_PG_HOTE", "SITE_PG_BASE", "SITE_PG_UTILISATEUR", "SITE_PG_MOT_DE_PASSE"):
         monkeypatch.delenv(nom, raising=False)
     assert TestClient(construis(expediteur=Envoi())).get("/articles").status_code == 404
+
+
+# --- la carte d'un article dans la liste ------------------------------------------------
+
+def _article_de_liste(texte: str, image: str | None = None) -> Article:
+    return Article("1", Contenu("Un <titre>", "un-titre", "Deux phrases. Pas plus.", "Waopron COULIBALY", texte,
+                                "Image de tête", ""), datetime(2026, 12, 15, tzinfo=timezone.utc), False, 1, image, None)
+
+
+IMAGE_DU_TEXTE = "0f0e0d0c-1111-4222-8333-444455556666"
+
+
+def test_la_carte_montre_titre_description_et_bouton_lire():
+    carte = _carte(_article_de_liste("<p>x</p>"))
+    assert "Un &lt;titre&gt;" in carte and "Deux phrases. Pas plus." in carte and "<img" not in carte
+    assert ('<a class="bouton bouton--signal" href="/articles/un-titre" '
+            'aria-label="Lire : Un &lt;titre&gt;">Lire</a>') in carte
+
+
+def test_la_carte_prend_l_image_de_tete_sinon_la_premiere_du_texte():
+    texte = f'<figure><img src="/articles/fichiers/{IMAGE_DU_TEXTE}" alt="Une &quot;pièce&quot;"></figure>'
+    sans, avec = _carte(_article_de_liste(texte)), _carte(_article_de_liste(texte, image="tete"))
+    assert f'src="/articles/fichiers/{IMAGE_DU_TEXTE}" alt="Une &quot;pièce&quot;"' in sans
+    assert 'src="/articles/fichiers/tete" alt="Image de tête"' in avec and IMAGE_DU_TEXTE not in avec
