@@ -203,7 +203,7 @@ img { max-width: 100%; height: auto; }
   text-transform: uppercase;
 }
 
-.nav { display: flex; align-items: center; gap: 1.1rem; }
+.nav { display: flex; align-items: center; gap: 0.8rem; }
 .nav a {
   color: var(--encre);
   font-size: var(--t-s);
@@ -212,6 +212,7 @@ img { max-width: 100%; height: auto; }
   padding-block: 0.4rem;
   border-bottom: 2px solid transparent;
 }
+.nav a.bouton { padding-inline: 1rem; }
 .nav a:hover { border-bottom-color: var(--signal); color: var(--marine); }
 /* La section qu'on lit. Le meme filet que le survol, en plus affirme : le
    menu repond ainsi a « ou suis-je ? » sans introduire une troisieme couleur. */
@@ -1047,7 +1048,8 @@ fieldset[aria-invalid="true"] { border-left: 3px solid #a40e26; padding-left: 0.
   .couverture-rapide div { border-bottom: 1px solid var(--filet); padding-bottom: 1rem; }
 }
 
-@media (max-width: 1040px) {
+/* Onze entrées : sous cette largeur, le menu déplié coupait ses libellés en deux. */
+@media (max-width: 1260px) {
   .nav {
     display: none;
     position: absolute;
@@ -1066,6 +1068,9 @@ fieldset[aria-invalid="true"] { border-left: 3px solid #a40e26; padding-left: 0.
   .nav a { min-height: 44px; display: flex; align-items: center; border-bottom: 1px solid var(--filet); }
   .nav .bouton { margin-top: 0.75rem; justify-content: center; }
   .nav__bascule { display: inline-flex; min-height: 44px; }
+}
+
+@media (max-width: 1040px) {
   .champs { grid-template-columns: 1fr; }
   .couverture-rapide { grid-template-columns: 1fr; }
   .couverture-rapide div { border-right: 0; }
@@ -1107,3 +1112,87 @@ fieldset[aria-invalid="true"] { border-left: 3px solid #a40e26; padding-left: 0.
 .tarifs__cartes--une { grid-template-columns: 1fr; }
 .tarif__colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 2rem; margin-bottom: 1.2rem; }
 .tarifs__lead { color: var(--encre-douce); font-size: var(--t-s); max-width: none; margin: 1.5rem 0; }
+
+/* ==========================================================================
+   LES SECTEURS (secteurs.html) — une vue d'accueil, six fiches à onglets
+   ========================================================================== */
+/* Sans script, les vues et les rubriques se suivent sous leur titre. Le script
+   pose .secteurs-js sur la racine, montre une vue et ouvre les onglets. */
+.secteurs-js .secteurs__vue:not(.secteurs__vue--active) { display: none; }
+.secteurs__vue { scroll-margin-top: 6rem; }
+
+.secteurs__heros h1 { font-size: var(--t-xl); font-weight: 700; line-height: 1.14; color: #fff; max-width: 34ch; margin-bottom: 0.9rem; }
+.secteurs__nom { margin: 0 0 0.5rem; font-weight: 600; color: var(--signal); }
+.secteurs__chapo { font-size: var(--t-m); color: #a9bcd8; }
+.secteurs__heros .secteurs__retour { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 0.5rem; font-size: var(--t-s); }
+.secteurs__heros .secteurs__retour:hover { color: #fff; }
+.secteurs__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.5rem 0 0; }
+/* Sur fond marine, un lien est bleu pâle : le bouton orange garde son encre. */
+.secteurs__heros .bouton--signal, .secteurs__appel .bouton--signal { color: #20150a; }
+.secteurs__heros .bouton--signal:hover, .secteurs__appel .bouton--signal:hover { color: #fff; }
+
+.secteurs__grille { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+.secteurs__grille > li { display: flex; }
+.secteurs__carte { display: flex; flex-direction: column; flex: 1; padding: 1.4rem; border: 1px solid var(--filet);
+  border-top: 3px solid var(--marine); background: var(--papier); color: var(--encre); text-decoration: none; }
+.secteurs__carte:hover { border-color: var(--marine); border-top-color: var(--signal); }
+.secteurs__carte-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+  padding-bottom: 0.9rem; margin-bottom: 1rem; border-bottom: 1px solid var(--filet); }
+.secteurs__sigle { font-family: var(--police-titre); font-size: 2rem; font-weight: 700; line-height: 1;
+  letter-spacing: -0.03em; color: var(--marine); }
+.secteurs__offre { font-size: var(--t-xs); font-weight: 600; color: var(--encre-douce); }
+.secteurs__carte h2 { font-size: var(--t-m); font-weight: 700; line-height: 1.2; margin-bottom: 0.45rem; }
+.secteurs__carte p { font-size: var(--t-s); color: var(--encre-douce); margin-bottom: 1.1rem; }
+.secteurs__suite { margin-top: auto; font-size: var(--t-s); font-weight: 600; color: var(--bleu); }
+.secteurs__carte:hover .secteurs__suite { text-decoration: underline; text-underline-offset: 3px; }
+
+.secteurs__familles { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.secteurs__famille { border-top: 2px solid var(--signal); padding-top: 0.8rem; }
+.secteurs__famille h3 { font-size: var(--t-base); font-weight: 700; margin-bottom: 0.8rem; }
+.secteurs__normes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.secteurs__norme { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0.3rem 0.85rem;
+  border-radius: 3px; background: var(--bleu-clair); color: var(--marine); font-size: var(--t-s); font-weight: 600; }
+a.secteurs__norme { border: 1px solid var(--filet-fort); background: var(--papier); color: var(--bleu); text-decoration: none; }
+a.secteurs__norme:hover { border-color: var(--marine); color: var(--marine); }
+
+.secteurs__encart { border: 1px solid var(--filet); border-left: 3px solid var(--signal); padding: 1.4rem; }
+.secteurs__encart h2 { font-size: var(--t-l); font-weight: 700; margin-bottom: 0.6rem; }
+.secteurs__encart p { color: var(--encre-douce); }
+
+.secteurs__onglets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--filet); }
+.secteurs__onglets[hidden] { display: none; }
+.secteurs__onglets button { min-height: 44px; margin-bottom: -1px; padding: 0.7rem 1rem; border: 0;
+  border-bottom: 3px solid transparent; background: none; color: var(--encre-douce); font: inherit;
+  font-size: var(--t-s); font-weight: 600; cursor: pointer; }
+.secteurs__onglets button:hover { color: var(--marine); }
+.secteurs__onglets button[aria-selected="true"] { color: var(--marine); border-bottom-color: var(--signal); }
+.secteurs__panneau { margin-bottom: 2.5rem; }
+.secteurs__intitule { font-size: var(--t-l); font-weight: 700; margin-bottom: 1rem; }
+/* L'onglet dit déjà le titre à l'œil ; il reste pour le lecteur d'écran. */
+.secteurs-js .secteurs__intitule { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0, 0, 0, 0); }
+
+.secteurs__colonnes { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+.secteurs__colonnes h3 { font-size: var(--t-base); font-weight: 700; line-height: 1.25; margin-bottom: 0.45rem; }
+.secteurs__colonnes p { font-size: var(--t-s); }
+.secteurs__bloc { padding: 1.3rem; border: 1px solid var(--filet); background: var(--papier); }
+.secteurs__bloc p { color: var(--encre-douce); }
+.secteurs__colonnes .secteurs__exemple { margin-top: 0.9rem; padding-left: 1rem; border-left: 2px solid var(--signal);
+  color: var(--marine); font-style: italic; }
+/* Le filet dit de quel côté on lit, comme dans le constat de l'accueil : gris
+   pour le problème, orange pour la réponse. */
+.secteurs__enjeu { display: flex; flex-direction: column; border: 1px solid var(--filet); }
+.secteurs__probleme { padding: 1.2rem 1.3rem; border-left: 3px solid var(--filet-fort); border-bottom: 1px solid var(--filet); }
+.secteurs__reponse { flex: 1; padding: 1.2rem 1.3rem; border-left: 3px solid var(--signal); }
+.secteurs__colonnes .secteurs__repere { margin-bottom: 0.35rem; font-size: var(--t-xs); font-weight: 600; color: var(--encre-douce); }
+.secteurs__colonnes .secteurs__reponse .secteurs__repere { color: var(--signal-sombre); }
+.secteurs__panneau .tarif h3 { font-size: var(--t-m); margin-bottom: 0.3rem; }
+.secteurs__panneau .tarif p { font-size: var(--t-s); margin-bottom: 1.2rem; }
+.secteurs__panneau .tarif .tarif__etiquette { font-size: var(--t-xs); margin-bottom: 0.4rem; }
+.secteurs__note { margin: 0 0 1.25rem; color: var(--encre-douce); }
+.secteurs__colonnes + .secteurs__note { margin-top: 1.25rem; }
+.secteurs__voisins { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; max-width: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .secteurs__carte, .secteurs__norme, .secteurs__onglets button { transition: color 140ms ease, border-color 140ms ease; }
+}
