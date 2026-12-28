@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.api import construis
 from app.articles.application import ServiceArticles
+from app.articles.assainissement import assainis
 from app.articles.web_public import ENTETES_SITE
 from app.debit import Debit, DebitGlobal
 from tests.faux import DepotArticlesMemoire, HorlogeUtc
@@ -33,14 +34,14 @@ class Vitrine:
     def __init__(self):
         self.horloge = HorlogeUtc(T0)
         self.depot = DepotArticlesMemoire()
-        self.service = ServiceArticles(self.depot, self.horloge)
+        self.service = ServiceArticles(self.depot, self.horloge, assainis)
         self.app = construis(expediteur=Envoi(), debit=Debit(100, 3600), global_=DebitGlobal(100, 3600),
                              articles=self.service)
         self.client = TestClient(self.app, base_url="https://testserver", follow_redirects=False)
 
     def publie(self, quand=None, **modifs):
         a = self.service.cree(contenu(**modifs))
-        return self.service.publie(a.identifiant, a.version, quand)
+        return self.service.programme(a.identifiant, a.version, quand or self.horloge())
 
 
 @pytest.fixture
@@ -54,7 +55,7 @@ def balise(page, nom):
 
 
 def test_la_page_montre_l_article_et_son_apercu_de_partage(vitrine):
-    vitrine.publie(texte="## Une partie\n\nDu **gras**.")
+    vitrine.publie(texte="<h2>Une partie</h2><p>Du <strong>gras</strong>.</p>")
     r = vitrine.client.get("/articles/cinq-etapes")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
     page = r.text

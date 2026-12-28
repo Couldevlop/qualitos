@@ -1,0 +1,3 @@
+# L'étage node installe et construit : rien de ce qui l'a été sur le poste n'entre dans l'image.
+editeur/node_modules
+app/articles/statique

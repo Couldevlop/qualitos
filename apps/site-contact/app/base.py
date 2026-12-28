@@ -20,6 +20,7 @@ from typing import Iterator
 
 import psycopg
 
+from .articles.conversion import convertis_les_articles
 from .erreurs import DepotIndisponible
 
 SCHEMA = """
@@ -85,6 +86,9 @@ CREATE TABLE IF NOT EXISTS articles (
     version     int NOT NULL DEFAULT 1
 );
 CREATE INDEX IF NOT EXISTS articles_publie_le ON articles (publie_le DESC, id);
+-- Le texte mis en forme (ADR 0180). NULL : l'article date de l'ancienne syntaxe, restée
+-- telle quelle dans `texte`, et sa conversion reste à faire.
+ALTER TABLE articles ADD COLUMN IF NOT EXISTS texte_html text;
 
 -- Un fichier par genre et par article. L'identifiant change à chaque dépôt : une
 -- adresse de fichier ne désigne jamais deux contenus.
@@ -99,6 +103,19 @@ CREATE TABLE IF NOT EXISTS articles_fichiers (
 );
 -- Hors ligne et non compressé : substring() lit une tranche sans relire tout le fichier.
 ALTER TABLE articles_fichiers ALTER COLUMN octets SET STORAGE EXTERNAL;
+
+-- Les images placées dans le texte. `citee_le` : le dernier enregistrement qui citait
+-- l'image, ou son dépôt ; une image que plus aucun texte ne cite s'efface un jour après.
+CREATE TABLE IF NOT EXISTS articles_images (
+    id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    article_id  uuid NOT NULL REFERENCES articles (id) ON DELETE CASCADE,
+    type_mime   text NOT NULL,
+    octets      bytea NOT NULL,
+    taille      int NOT NULL,
+    citee_le    timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS articles_images_article ON articles_images (article_id);
+ALTER TABLE articles_images ALTER COLUMN octets SET STORAGE EXTERNAL;
 """
 
 
@@ -160,6 +177,7 @@ class Base:
                                         "ON CONFLICT (compte) DO NOTHING")
                             cnx.execute("INSERT INTO admin_otp_comptes (compte, dernier_pas) "
                                         "VALUES ('redaction', 0) ON CONFLICT (compte) DO NOTHING")
+                            convertis_les_articles(cnx)
                             cnx.commit()
                             self._schema_pose = True
                 yield cnx

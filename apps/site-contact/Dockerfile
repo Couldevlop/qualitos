@@ -39,6 +39,17 @@
 # base, on n'ajoute pas d'exception (§18.2.1). Les deux images sont relevees
 # ENSEMBLE, comme l'exige la ligne ci-dessus.
 
+# -------- l'éditeur des articles (ADR 0180) --------
+# Node ne sert qu'ici. `npm ci` n'installe que le verrou, empreintes vérifiées, et sans lancer
+# les scripts d'installation des paquets ; l'image livrée ne reçoit que les fichiers construits.
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS editeur
+WORKDIR /editeur
+COPY editeur/package.json editeur/package-lock.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY editeur/construire.mjs ./
+COPY editeur/src ./src
+RUN node construire.mjs /statique
+
 # -------- étage de construction --------
 FROM cgr.dev/chainguard/python:latest-dev@sha256:c0762e152bcd40a4e5320124fc00634cbaf170f9a76b52bde279801f0aad77cd AS builder
 # Les images Chainguard démarrent en nonroot ; cet étage doit écrire dans /deps.
@@ -62,6 +73,7 @@ WORKDIR /app
 COPY --from=builder /deps /deps
 COPY main.py ./
 COPY app ./app
+COPY --from=editeur /statique ./app/articles/statique
 
 # PYTHONDONTWRITEBYTECODE : le conteneur tourne avec un système de fichiers
 # racine en lecture seule (cf. infra/k8s/site/site.yaml). Sans cette variable,

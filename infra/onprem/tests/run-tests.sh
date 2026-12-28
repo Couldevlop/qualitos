@@ -309,7 +309,11 @@ CSP_SITE="$(tr -d '\r' < "$ROOT/apps/site/nginx.conf" | sed -n 's/^ *add_header 
 check "politique de contenu lue dans nginx.conf" contains "$CSP_SITE" "default-src 'self'"
 check "la même sur les deux ingress du site" eq "$(printf '%s\n' "$SITE_YAML" | grep -cF "\"Content-Security-Policy: $CSP_SITE\"")" 2
 check "la même sur les pages d'articles" eq "$(grep -cF "\"$CSP_SITE\"" "$ROOT/apps/site-contact/app/articles/web_public.py")" 1
-check "politique stricte sur les deux ingress d'administration" eq "$(printf '%s\n' "$SITE_YAML" | grep -cF "\"Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'\"")" 2
+check "politique sans script sur l'ingress d'administration" eq "$(printf '%s\n' "$SITE_YAML" | grep -cF "\"Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'\"")" 1
+CSP_REDACTION="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+check "script de l'éditeur : un seul ingress" eq "$(printf '%s\n' "$SITE_YAML" | grep -cF "\"Content-Security-Policy: $CSP_REDACTION\"")" 1
+check "sur les pages de rédaction seulement" eq "$(printf '%s\n' "$SITE_YAML" | awk '/^---/{bloc=""} {bloc=bloc"\n"$0} /- path:/ && bloc ~ /default-src .none.; script-src/ {print $3}')" "/api/contact/admin/articles/redaction"
+check "ni script en ligne ni évaluation"   lacks "$SITE_YAML" "script-src 'self' 'unsafe"
 check "corps des envois d'articles : 13 Mo" contains "$SITE_YAML" "proxy-body-size: 13m"
 check "corps du reste de l'administration : 16 ko" contains "$SITE_YAML" "proxy-body-size: 16k"
 check "/tmp éphémère et borné" contains "$SITE_YAML" "emptyDir: { sizeLimit: 64Mi }"

@@ -261,6 +261,16 @@
      qu'un auditeur réclame. Pas un grand chiffre sur un dégradé.
      ====================================================================== -->
       <section class="heros">
+        <!-- Le dernier article publié, rempli par depeche.js ; caché tant qu'il n'y a rien à annoncer. -->
+        <aside class="depeche" id="depeche" aria-label="Flash info" hidden>
+          <div class="enveloppe depeche__ligne">
+            <span class="depeche__libelle">Flash info</span>
+            <a class="depeche__lien" href="/articles"
+              ><span class="depeche__titre"></span><span class="depeche__appel">Lire l’article</span></a
+            >
+            <button type="button" class="depeche__fermer" aria-label="Fermer le flash info">×</button>
+          </div>
+        </aside>
         <div class="enveloppe heros__contenu">
           <div class="bande">
             <p class="origine">Logiciel 100&nbsp;% français</p>
@@ -2134,6 +2144,7 @@
     </footer>
 
     <script src="site.js"></script>
+    <script src="depeche.js"></script>
     <script src="audience.js"></script>
   </body>
 </html>

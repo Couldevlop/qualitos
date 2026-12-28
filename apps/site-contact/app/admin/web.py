@@ -2,7 +2,8 @@
 
 Pas une ligne de JavaScript, pas un attribut `style` : la politique de contenu
 de ces pages interdit les deux (`default-src 'none'`), et des formulaires HTML
-suffisent à lister, filtrer, annoter et exporter.
+suffisent à lister, filtrer, annoter et exporter. Seules les pages de rédaction
+des articles portent un script, sous leur propre politique (articles/web_editeur.py).
 
 Tout ce qui vient d'une demande a été saisi par un inconnu sur une page
 publique : chaque valeur affichée passe par `html.escape`, sans exception. C'est
@@ -70,7 +71,8 @@ def _pose_cookie(reponse: Response, session: Session) -> None:
 
 
 def page(titre: str, contenu: str, session: Session | None = None, stats: str = "",
-          code: int = 200) -> Response:
+          code: int = 200, tete: str = "", titre_visible: bool = True) -> Response:
+    """Une page d'administration ; `tete` est du HTML écrit ici, placé avant la feuille de l'administration."""
     navigation = ""
     if session is not None:
         if session.role is Role.REDACTION:
@@ -91,9 +93,9 @@ def page(titre: str, contenu: str, session: Session | None = None, stats: str = 
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<meta name="robots" content="noindex, nofollow">'
         f"<title>{e(titre)} — administration qualitos.fr</title>"
-        f'<link rel="stylesheet" href="{PREFIXE}/admin.css"></head><body>'
+        f'{tete}<link rel="stylesheet" href="{PREFIXE}/admin.css"></head><body>'
         f'<header><p class="marque">QualitOS — administration du site</p>{navigation}</header>'
-        f"<main><h1>{e(titre)}</h1>{contenu}</main></body></html>"
+        f'<main>{f"<h1>{e(titre)}</h1>" if titre_visible else ""}{contenu}</main></body></html>'
     )
     return entoure(HTMLResponse(corps, status_code=code))
 
