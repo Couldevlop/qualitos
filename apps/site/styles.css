@@ -546,7 +546,7 @@ a[href^='tel:'] {
    repond en francais a vos questions de donnees » -- et il lui faut 411 px au
    corps du texte. Dans une colonne de 282 px il se brisait en deux ; la
    colonne s'elargit plutot que la phrase ne se raccourcisse. */
-.ia-exemples { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1.1rem 1.5rem; }
+.ia-exemples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 1.1rem 1.5rem; }
 .ia-exemple { border-top: 2px solid var(--bleu); padding-top: 0.75rem; }
 .ia-exemple h3 { font-size: var(--t-base); margin-bottom: 0.5rem; }
 .ia-exemple p { font-size: var(--t-s); color: var(--encre-douce); }
@@ -604,8 +604,8 @@ a[href^='tel:'] {
 .service h3 { font-size: var(--t-m); margin-bottom: 0.6rem; }
 .service p { font-size: var(--t-s); color: #c3d2e8; }
 
-/* LE COMPARATIF : un tableau, lisible en marine ; il defile seul sur
-   telephone plutot que d'ecraser ses colonnes. */
+/* LE COMPARATIF : un tableau, lisible en marine. Sur telephone il se resserre
+   (voir plus bas) : en defilant, il cachait la colonne QualitOS. */
 .comparatif { overflow-x: auto; }
 .comparatif table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: var(--t-s); }
 .comparatif th,
@@ -1072,6 +1072,10 @@ fieldset[aria-invalid="true"] { border-left: 3px solid #a40e26; padding-left: 0.
     background: #fff;
     border-bottom: 1px solid var(--filet);
     padding: 0.5rem 1.25rem 1.25rem;
+    /* Plus haut que l'ecran, sur un telephone couche : le menu defile sous l'en-tete. */
+    max-height: calc(100dvh - 100%);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .nav--ouverte { display: flex; }
   /* 44 px de haut au minimum : c'est la taille d'un doigt, pas celle d'un mot. */
@@ -1099,9 +1103,18 @@ fieldset[aria-invalid="true"] { border-left: 3px solid #a40e26; padding-left: 0.
 @media (max-width: 560px) {
   /* Sans bordure laterale, le retrait interieur n'aligne plus rien : il
      decale juste le texte par rapport au reste de la page. */
-  .metier, .module { padding-inline: 0; }
+  .metier { padding-inline: 0; }
   .metiers, .modules { gap: 1.25rem; }
-  .deploiement { padding: 1.1rem; }
+  .deploiement, .module { padding: 1.1rem; }
+  /* Les trois colonnes tiennent a l'ecran : aucune ne se cache a droite. */
+  .comparatif table { min-width: 0; font-size: var(--t-xs); }
+  .comparatif th, .comparatif td { padding: 0.7rem 0.6rem 0.7rem 0; }
+  .comparatif th:last-child, .comparatif td:last-child { padding-right: 0; }
+  .comparatif thead th { letter-spacing: 0; }
+  .comparatif tbody th { width: 27%; }
+  .tarifs__services th, .tarifs__services td,
+  .tarifs__options th, .tarifs__options td { padding: 0.6rem 0.6rem 0.6rem 0; }
+  .tarifs__services thead th, .tarifs__options thead th { letter-spacing: 0; }
   .formulaire { padding: 1.25rem; }
   .etapes-certif li { gap: 0.6rem; font-size: var(--t-xs); }
   /* Les libelles de limite deviennent illisibles sous 560 px et chevauchent le
@@ -1120,7 +1133,7 @@ fieldset[aria-invalid="true"] { border-left: 3px solid #a40e26; padding-left: 0.
 
 /* Une seule offre par onglet : la carte prend la largeur, ses listes en deux colonnes. */
 .tarifs__cartes--une { grid-template-columns: 1fr; }
-.tarif__colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 2rem; margin-bottom: 1.2rem; }
+.tarif__colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 0 2rem; margin-bottom: 1.2rem; }
 .tarifs__lead { color: var(--encre-douce); font-size: var(--t-s); max-width: none; margin: 1.5rem 0; }
 
 /* ==========================================================================
