@@ -1,0 +1,98 @@
+package com.openlab.qualitos.quality.standards.suggestion.application;
+
+import com.openlab.qualitos.quality.standards.suggestion.application.RequirementProposalPorts.Requirement;
+import com.openlab.qualitos.quality.standards.suggestion.application.RequirementProposalService.Outcome;
+import com.openlab.qualitos.quality.standards.suggestion.application.RequirementProposalService.Proposal;
+import com.openlab.qualitos.quality.standards.suggestion.domain.DocumentRef;
+import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionNotFoundException;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class RequirementProposalServiceTest {
+
+    static final UUID ADOPTION = UUID.randomUUID();
+    static final UUID DOCUMENT = UUID.randomUUID();
+
+    static Requirement requirement(String code) {
+        return new Requirement(UUID.randomUUID(), code, "Clause " + code, "Texte " + code);
+    }
+
+    final Requirement purchase = requirement("8.4.1");
+    final Requirement trace = requirement("8.5.2");
+    final Requirement audit = requirement("9.2.1");
+    final Requirement review = requirement("9.3.1");
+    List<Requirement> requirements = List.of(purchase, trace, audit, review);
+    List<UUID> ranked = List.of(trace.id(), audit.id());
+    final List<String> openings = new ArrayList<>();
+
+    final RequirementProposalService service = new RequirementProposalService(
+            id -> id.equals(ADOPTION) ? Optional.of(requirements) : Optional.empty(),
+            id -> id.equals(DOCUMENT) ? Optional.of(new SuggestionPorts.DocumentContentReader.DocumentContent(
+                    new DocumentRef(DOCUMENT, "Traçabilité (v2)", UUID.randomUUID(), 1, "PUBLISHED", false, "h"),
+                    List.of("Objet"), true)) : Optional.empty(),
+            (type, content) -> "application/pdf".equals(type) ? Optional.of(List.of("Texte")) : Optional.empty(),
+            (opening, all, limit) -> {
+                openings.add(opening);
+                return ranked;
+            });
+
+    @Test
+    void un_document_de_la_GED_recoit_les_exigences_les_plus_proches_dans_l_ordre() {
+        Proposal proposal = service.forDocument(ADOPTION, DOCUMENT);
+
+        assertThat(proposal.outcome()).isEqualTo(Outcome.PROPOSED);
+        assertThat(proposal.documentTitle()).isEqualTo("Traçabilité (v2)");
+        assertThat(proposal.requirements()).containsExactly(trace, audit);
+        assertThat(openings).containsExactly("Traçabilité. Objet");
+    }
+
+    @Test
+    void un_fichier_se_lit_sous_son_nom_sans_etre_depose() {
+        Proposal proposal = service.forFile(ADOPTION, "Audit interne.pdf", "application/pdf", new byte[]{1});
+
+        assertThat(proposal.documentTitle()).isEqualTo("Audit interne");
+        assertThat(openings).containsExactly("Audit interne. Texte");
+    }
+
+    @Test
+    void une_exigence_inconnue_ou_repetee_est_ecartee_et_trois_au_plus_sont_rendues() {
+        ranked = List.of(UUID.randomUUID(), trace.id(), trace.id(), audit.id(), review.id(), purchase.id());
+
+        assertThat(service.forDocument(ADOPTION, DOCUMENT).requirements()).containsExactly(trace, audit, review);
+    }
+
+    @Test
+    void un_document_sans_texte_se_dit_illisible_et_n_appelle_pas_l_IA() {
+        assertThat(service.forDocument(ADOPTION, UUID.randomUUID()).outcome())
+                .isEqualTo(Outcome.DOCUMENT_UNREADABLE);
+        Proposal image = service.forFile(ADOPTION, "photo.png", "image/png", new byte[]{1});
+        assertThat(image.outcome()).isEqualTo(Outcome.DOCUMENT_UNREADABLE);
+        assertThat(image.documentTitle()).isEqualTo("photo");
+        assertThat(image.requirements()).isEmpty();
+        assertThat(openings).isEmpty();
+    }
+
+    @Test
+    void une_norme_sans_exigence_ne_sollicite_pas_l_IA() {
+        requirements = List.of();
+
+        assertThat(service.forDocument(ADOPTION, DOCUMENT).requirements()).isEmpty();
+        assertThat(openings).isEmpty();
+    }
+
+    @Test
+    void une_adoption_etrangere_au_client_n_existe_pas() {
+        UUID unknown = UUID.randomUUID();
+        assertThatThrownBy(() -> service.forDocument(unknown, DOCUMENT))
+                .isInstanceOf(SuggestionNotFoundException.class);
+        assertThatThrownBy(() -> service.forFile(unknown, "a.pdf", "application/pdf", new byte[]{1}))
+                .isInstanceOf(SuggestionNotFoundException.class);
+    }
+}

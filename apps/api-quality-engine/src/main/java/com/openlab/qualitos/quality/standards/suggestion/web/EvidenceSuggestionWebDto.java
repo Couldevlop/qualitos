@@ -14,6 +14,9 @@ public final class EvidenceSuggestionWebDto {
     public record AnalyzeBody(@NotNull UUID adoptionId, @NotNull UUID evidenceId) {
     }
 
+    public record ProposalBody(@NotNull UUID adoptionId, @NotNull UUID documentId) {
+    }
+
     public record RefuseBody(@NotNull RefusalReason reason) {
     }
 }

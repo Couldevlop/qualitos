@@ -153,6 +153,14 @@ Décision : [ADR 0171](../../adr/0171-preuves-deposees-et-analysees-depuis-l-esp
    Sans pièce, la preuve est refusée : elle compterait comme prouvée sans rien prouver
    ([ADR 0175](../../adr/0175-une-preuve-porte-une-piece.md)). Dans la liste, le code et le
    titre du document l'ouvrent.
+
+   Si vous joignez la pièce **avant** de choisir l'exigence, l'écran propose les **trois
+   exigences les plus proches**, d'après le titre du document et ses premières lignes. C'est
+   une ressemblance de texte, pas un verdict : un document sans rapport avec la norme en
+   reçoit aussi trois. Cliquez sur la bonne, ou prenez-en une autre dans la liste ; rien n'est
+   lié avant le bouton *Lier*. Un titre explicite aide, un nom comme `scan_0042.pdf` non.
+   La première recherche peut prendre une quinzaine de secondes
+   ([ADR 0181](../../adr/0181-exigences-proposees-au-depot-d-une-preuve.md)).
 3. **Analyser avec l'IA** (preuve **DOCUMENT**, cochée par défaut) : après le rattachement, l'IA cherche les
    clauses d'autres normes adoptées que ce document pourrait couvrir. Quand le catalogue
    désigne une exigence précise (ISO 9001 §8.5.2, par exemple), seule cette exigence est

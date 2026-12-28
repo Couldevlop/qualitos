@@ -302,6 +302,50 @@ public class AiGatewayClient {
     }
 
     /**
+     * Classe des textes d'exigences par proximité avec un document (ADR 0181), par
+     * embeddings calculés localement : aucun modèle de langage n'est sollicité, donc aucun
+     * fournisseur n'est à choisir. Même garde-fou de débit que les autres appels.
+     *
+     * @param requirements le texte de chaque exigence, sous une clé opaque
+     * @return les clés, de la plus proche à la plus éloignée
+     */
+    public List<String> rankRequirements(String document, Map<String, String> requirements, int limit) {
+        if (!TenantContext.hasTenant()) {
+            throw new MissingTenantContextException();
+        }
+        Consumer<HttpHeaders> auth = authHeaders(UUID.fromString(TenantContext.getTenantId()));
+        Map<String, Object> body = Map.of("document", document, "limit", limit, "requirements",
+                requirements.entrySet().stream()
+                        .map(e -> Map.of("key", e.getKey(), "text", e.getValue())).toList());
+        AiCallContext ctx = new AiCallContext(TenantContext.getTenantId(), "rank-requirements",
+                document.length() + requirements.values().stream().mapToInt(String::length).sum());
+        guard.check(ctx);
+        try {
+            RankedRequirements resp = client.post()
+                    .uri("/v1/ai/standards/rank-requirements")
+                    .headers(auth)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .body(RankedRequirements.class);
+            if (resp == null || resp.ranked() == null) {
+                throw new AiGatewayException("Réponse vide de la passerelle IA (exigences)");
+            }
+            guard.recordSuccess(ctx.tenantId());
+            return resp.ranked().stream().map(RankedRequirement::key).toList();
+        } catch (RestClientException e) {
+            guard.recordFailure(ctx.tenantId());
+            throw new AiGatewayException("Passerelle IA indisponible (exigences) : " + e.getMessage(), e);
+        }
+    }
+
+    record RankedRequirement(String key, double score) {
+    }
+
+    record RankedRequirements(List<RankedRequirement> ranked) {
+    }
+
+    /**
      * Relaie une série de mesures vers la PRÉVISION de sortie des limites SPC
      * (§6.5 : « le processus Y va sortir des limites dans N périodes »).
      *

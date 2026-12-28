@@ -46,6 +46,21 @@ export interface SuggestionOverview {
   targetStandards: string[];
 }
 
+/** Une exigence de la norme ouverte, proposée au dépôt d'une preuve (ADR 0181). */
+export interface ProposedRequirement {
+  id: string;
+  code: string;
+  clauseTitle: string;
+  text: string;
+}
+
+/** Les exigences les plus proches d'un document, dans l'ordre : une ressemblance, pas un verdict. */
+export interface RequirementProposal {
+  outcome: 'PROPOSED' | 'DOCUMENT_UNREADABLE';
+  documentTitle: string;
+  requirements: ProposedRequirement[];
+}
+
 export type AnalysisStatus = 'RUNNING' | 'DONE' | 'FAILED';
 export type AnalysisFailure = 'ERROR' | 'SATURATED' | 'TENANT_BUSY' | 'EXPIRED';
 

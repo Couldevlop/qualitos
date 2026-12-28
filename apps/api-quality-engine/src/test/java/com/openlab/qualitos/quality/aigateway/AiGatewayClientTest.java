@@ -426,4 +426,31 @@ class AiGatewayClientTest {
         assertThatThrownBy(() -> c.mockAudit(Map.of("standard_code", "iso-9001"), 1))
                 .isInstanceOf(MissingTenantContextException.class);
     }
+
+    // ---- exigences proches d'un document (ADR 0181) ----
+
+    @Test
+    void rankRequirements_rend_les_cles_dans_l_ordre_recu() {
+        AiGatewayClient c = clientReturning(200, "{\"ranked\":[{\"key\":\"b\",\"score\":0.7},{\"key\":\"a\",\"score\":0.6}]}");
+        assertThat(c.rankRequirements("Titre. Objet", Map.of("a", "A", "b", "B"), 3)).containsExactly("b", "a");
+    }
+
+    @Test
+    void rankRequirements_reponse_vide_ou_panne_remonte_en_erreur() {
+        AiGatewayClient empty = clientReturning(200, "{}");
+        assertThatThrownBy(() -> empty.rankRequirements("T", Map.of("a", "A"), 3))
+                .isInstanceOf(AiGatewayException.class);
+        server.removeContext("/");
+        AiGatewayClient down = clientReturning(503, "{}");
+        assertThatThrownBy(() -> down.rankRequirements("T", Map.of("a", "A"), 3))
+                .isInstanceOf(AiGatewayException.class);
+    }
+
+    @Test
+    void rankRequirements_exige_un_client() {
+        AiGatewayClient c = clientReturning(200, "{}");
+        TenantContext.clear();
+        assertThatThrownBy(() -> c.rankRequirements("T", Map.of("a", "A"), 3))
+                .isInstanceOf(MissingTenantContextException.class);
+    }
 }

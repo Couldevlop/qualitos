@@ -49,6 +49,13 @@ un champ d'une autre phase rend 400, un cycle terminé ou annulé rend 409. Le c
 `result` de la réponse (`PENDING`, `REACHED`, `NOT_REACHED`) est calculé par le domaine
 et ne s'écrit pas. Le `PATCH` d'avant est inchangé : il ignore ce qui est absent.
 
+**Exigences proches d'une pièce (ADR 0181).**
+`POST /api/v1/standards/requirement-proposals` (`adoptionId`, `documentId`) pour un document
+de la GED, `POST /api/v1/document-files/standards-evidence/{adoptionId}/requirement-proposals`
+(multipart, `file`) pour un fichier lu sans être déposé. La réponse porte `outcome`
+(`PROPOSED`, `DOCUMENT_UNREADABLE`), `documentTitle` et au plus trois `requirements`, la plus
+proche d'abord. Rien n'est enregistré ; passerelle IA indisponible : 502.
+
 ---
 
 ## 2. Webhooks sortants

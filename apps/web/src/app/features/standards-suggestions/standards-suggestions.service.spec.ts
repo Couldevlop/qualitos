@@ -29,6 +29,18 @@ describe('StandardsSuggestionsService', () => {
     expect(http.expectOne(r => r.url === base).request.params.get('targetStandard')).toBe('iso-14001');
   });
 
+  it('demande les exigences proches d\'un document, ou d\'un fichier transmis tel quel', () => {
+    svc.proposeForDocument('ad1', 'doc1').subscribe();
+    const byDocument = http.expectOne(`${environment.apiBaseUrl}/api/v1/standards/requirement-proposals`);
+    expect(byDocument.request.body).toEqual({ adoptionId: 'ad1', documentId: 'doc1' });
+
+    const file = new File(['x'], 'PV.pdf');
+    svc.proposeForFile('ad1', file).subscribe();
+    const byFile = http.expectOne(
+      `${environment.apiBaseUrl}/api/v1/document-files/standards-evidence/ad1/requirement-proposals`);
+    expect((byFile.request.body as FormData).get('file')).toEqual(file);
+  });
+
   it('adresse chaque geste à son point d\'entrée', () => {
     svc.analyze('ad1', 'ev1').subscribe();
     const analyze = http.expectOne(`${base}/analyze`);

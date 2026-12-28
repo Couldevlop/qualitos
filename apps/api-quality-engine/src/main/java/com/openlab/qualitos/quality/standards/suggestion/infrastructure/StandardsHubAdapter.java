@@ -5,6 +5,7 @@ import com.openlab.qualitos.quality.standards.EvidenceType;
 import com.openlab.qualitos.quality.standards.StandardsDto;
 import com.openlab.qualitos.quality.standards.StandardsService;
 import com.openlab.qualitos.quality.standards.TenantStandardNotFoundException;
+import com.openlab.qualitos.quality.standards.suggestion.application.RequirementProposalPorts;
 import com.openlab.qualitos.quality.standards.suggestion.application.SuggestionPorts;
 import com.openlab.qualitos.quality.standards.suggestion.domain.ClauseKey;
 import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionNotFoundException;
@@ -28,7 +29,8 @@ import java.util.stream.Collectors;
  */
 @Component
 public class StandardsHubAdapter implements SuggestionPorts.SourceEvidenceLookup,
-        SuggestionPorts.StandardsCatalog, SuggestionPorts.EvidenceAttacher {
+        SuggestionPorts.StandardsCatalog, SuggestionPorts.EvidenceAttacher,
+        RequirementProposalPorts.RequirementCatalog {
 
     /** Un client adopte quelques normes, pas des centaines : une page suffit. */
     static final int MAX_ADOPTIONS = 500;
@@ -100,6 +102,21 @@ public class StandardsHubAdapter implements SuggestionPorts.SourceEvidenceLookup
         return byCode(standards.getStandard(adoption.standardId()), code)
                 .map(c -> new ClauseText(c.code(), c.title(), c.description(),
                         c.requirements().stream().map(StandardsDto.RequirementDetail::text).toList()));
+    }
+
+    @Override
+    public Optional<List<RequirementProposalPorts.Requirement>> requirementsOf(UUID adoptionId) {
+        StandardsDto.AdoptionResponse adoption;
+        try {
+            adoption = standards.getAdoption(adoptionId);
+        } catch (TenantStandardNotFoundException unknown) {
+            return Optional.empty();
+        }
+        return Optional.of(standards.getStandard(adoption.standardId()).sections().stream()
+                .flatMap(s -> s.clauses().stream())
+                .flatMap(c -> c.requirements().stream().map(r -> new RequirementProposalPorts.Requirement(
+                        r.id(), r.code(), c.title(), r.text())))
+                .toList());
     }
 
     @Override

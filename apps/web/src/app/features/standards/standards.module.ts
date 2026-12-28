@@ -11,6 +11,7 @@ import { UserPickerModule } from '../../shared/user-picker/user-picker.module';
 import { StandardsSuggestionsSharedModule } from '../standards-suggestions/standards-suggestions-shared.module';
 import { ProcedureCreateDialogComponent } from './pages/procedure-create-dialog/procedure-create-dialog.component';
 import { StandardsListComponent } from './pages/standards-list/standards-list.component';
+import { RequirementProposalsComponent } from './components/requirement-proposals/requirement-proposals.component';
 import { StandardsDetailComponent } from './pages/standards-detail/standards-detail.component';
 import { TreeNodeDialogComponent } from './pages/tree-node-dialog/tree-node-dialog.component';
 
@@ -21,7 +22,7 @@ const routes: Routes = [
 
 @NgModule({
   declarations: [
-    StandardsListComponent, StandardsDetailComponent,
+    StandardsListComponent, StandardsDetailComponent, RequirementProposalsComponent,
     ProcedureCreateDialogComponent, TreeNodeDialogComponent
   ],
   // UiModule fournit qos-form-dialog, dont vivent les deux boîtes de saisie.

@@ -38254,6 +38254,26 @@ India (service centre)</target>
         <source>—</source>
         <target state="translated">—</target>
       </trans-unit>
+      <trans-unit id="standards.proposals.loading" datatype="html">
+        <source>Recherche des exigences les plus proches de ce document…</source>
+        <target state="translated">Looking for the requirements closest to this document…</target>
+      </trans-unit>
+      <trans-unit id="standards.proposals.failed" datatype="html">
+        <source>La recherche des exigences proches n'a pas abouti : choisissez l'exigence dans la liste.</source>
+        <target state="translated">The search for close requirements did not complete: choose the requirement from the list.</target>
+      </trans-unit>
+      <trans-unit id="standards.proposals.unreadable" datatype="html">
+        <source>Le texte de ce document n'a pas pu être lu : choisissez l'exigence dans la liste.</source>
+        <target state="translated">The text of this document could not be read: choose the requirement from the list.</target>
+      </trans-unit>
+      <trans-unit id="standards.proposals.title" datatype="html">
+        <source>Exigences les plus proches de ce document</source>
+        <target state="translated">Requirements closest to this document</target>
+      </trans-unit>
+      <trans-unit id="standards.proposals.basis" datatype="html">
+        <source>D'après son titre, « <x id="INTERPOLATION"/> », et ses premières lignes. C'est une ressemblance de texte, pas un verdict : vérifiez avant de lier, ou choisissez une autre exigence dans la liste.</source>
+        <target state="translated">Based on its title, “<x id="INTERPOLATION"/>”, and its first lines. This is a text similarity, not a verdict: check before linking, or choose another requirement from the list.</target>
+      </trans-unit>
       <trans-unit id="nav.standards-suggestions" datatype="html">
         <source>Suggestions de preuves</source>
         <target state="translated">Evidence suggestions</target>
