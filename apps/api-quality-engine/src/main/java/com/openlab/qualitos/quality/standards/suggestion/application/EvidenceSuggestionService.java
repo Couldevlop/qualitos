@@ -169,6 +169,7 @@ public class EvidenceSuggestionService {
                 .collect(Collectors.toMap(Candidate::target, Function.identity()));
         Set<String> answered = new HashSet<>();
         Set<String> saved = new HashSet<>();
+        Set<String> misquoted = new HashSet<>();
         for (RawAssessment raw : outcome.assessments()) {
             CandidateClause candidate = byKey.get(raw.candidateKey());
             // L'IA ne répond que sur les candidats donnés, et une seule fois chacun.
@@ -177,6 +178,9 @@ public class EvidenceSuggestionService {
             }
             Optional<Assessment> assessment = toAssessment(raw, outcome, content.paginated());
             if (assessment.isEmpty()) {
+                if (isMisquoted(raw, outcome)) {
+                    misquoted.add(raw.candidateKey());
+                }
                 continue;
             }
             Adoption target = adoptionByCode.get(candidate.clause().standardCode());
@@ -192,8 +196,10 @@ public class EvidenceSuggestionService {
         // L'IA a lu cette version pour ces clauses : ce qui n'a rien donné ne lui est
         // plus resoumis. Une panne de la passerelle remonte avant d'arriver ici, et un
         // refus qui ne tient pas au document (accès, débit) laisse la version à analyser.
+        // Une citation introuvable dit que l'IA a mal cité, pas que le document ne
+        // convient pas : la clause reste à analyser.
         for (CandidateClause c : candidates) {
-            if (outcome.conclusive() && !saved.contains(c.key())) {
+            if (outcome.conclusive() && !saved.contains(c.key()) && !misquoted.contains(c.key())) {
                 unproposed.record(tenantId, evidenceId, c.clause(), versionId, now);
             }
         }
@@ -216,17 +222,23 @@ public class EvidenceSuggestionService {
         if (raw.verdict() == null || raw.verdict() == SuggestionVerdict.DOES_NOT_FIT) {
             return Optional.empty();
         }
-        int page = PassageLocator.pageOf(outcome.excerpt().pages(), raw.passage());
-        if (page < 0) {
+        Optional<PassageLocator.Located> passage = PassageLocator.locate(outcome.excerpt().pages(), raw.passage());
+        if (passage.isEmpty()) {
             return Optional.empty();
         }
         try {
             return Optional.of(new Assessment(raw.verdict(), raw.confidence(), raw.justification(),
-                    raw.passage().strip(), paginated ? page + 1 : null, raw.missing(),
+                    passage.get().quote(), paginated ? passage.get().page() + 1 : null, raw.missing(),
                     outcome.excerpt().truncated()));
         } catch (IllegalArgumentException incomplete) {
             return Optional.empty();
         }
+    }
+
+    /** L'IA conclut que le document répond à la clause, mais sa citation ne s'y trouve pas. */
+    private static boolean isMisquoted(RawAssessment raw, Outcome outcome) {
+        return raw.verdict() != null && raw.verdict() != SuggestionVerdict.DOES_NOT_FIT
+                && PassageLocator.locate(outcome.excerpt().pages(), raw.passage()).isEmpty();
     }
 
     // ------------------------------------------------------------------ lecture

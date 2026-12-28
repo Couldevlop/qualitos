@@ -36,6 +36,31 @@ class PassageLocatorTest {
     }
 
     @Test
+    void une_reference_ajoutee_apres_la_citation_est_retiree() {
+        for (String reference : List.of("(§1)", "(1. Objet et champ d'application)", "(p. 2)", "(Section 4.2).")) {
+            assertThat(PassageLocator.locate(PAGES, "« la politique est communiquée à tous les niveaux » " + reference))
+                    .as(reference)
+                    .contains(new PassageLocator.Located(1, "« la politique est communiquée à tous les niveaux »"));
+        }
+    }
+
+    @Test
+    void une_parenthese_du_document_reste_dans_la_citation() {
+        List<String> pages = List.of("Les dossiers sont conservés dix ans (article 7) par le service qualité.");
+        assertThat(PassageLocator.locate(pages, "conservés dix ans (article 7)"))
+                .contains(new PassageLocator.Located(0, "conservés dix ans (article 7)"));
+    }
+
+    @Test
+    void retirer_la_reference_ne_sauve_pas_une_citation_inventee() {
+        assertThat(PassageLocator.locate(PAGES, "Nous protégeons l'environnement en toutes circonstances (§1)")).isEmpty();
+        assertThat(PassageLocator.locate(PAGES, "la politique est communiquée à tous les niveaux (et aux clients)"))
+                .isEmpty();
+        assertThat(PassageLocator.locate(PAGES, "Nous (§1)")).isEmpty();
+        assertThat(PassageLocator.locate(PAGES, null)).isEmpty();
+    }
+
+    @Test
     void la_normalisation_ignore_casse_blancs_et_guillemets() {
         assertThat(PassageLocator.normalize(null)).isEmpty();
         assertThat(PassageLocator.normalize(" « L’Équipe »  \n \"dit\" “oui” [x] ‘a’ "))
