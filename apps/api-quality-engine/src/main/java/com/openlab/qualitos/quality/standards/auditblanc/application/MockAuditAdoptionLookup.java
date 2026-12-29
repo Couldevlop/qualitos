@@ -22,7 +22,8 @@ public interface MockAuditAdoptionLookup {
 
     /**
      * Matière d'un audit blanc : la norme + ses clauses (avec décompte de
-     * preuves tenant). {@code industry} sert à contextualiser le prompt IA.
+     * preuves tenant). {@code industry} sert à contextualiser le prompt IA ;
+     * {@code aiTextAllowed} est faux si les intitulés ne doivent pas y entrer (ADR 0182).
      */
     record AdoptionMatter(
             UUID adoptionId,
@@ -30,6 +31,7 @@ public interface MockAuditAdoptionLookup {
             String standardCode,
             String standardName,
             String industry,
-            List<MockAuditClause> clauses) {
+            List<MockAuditClause> clauses,
+            boolean aiTextAllowed) {
     }
 }

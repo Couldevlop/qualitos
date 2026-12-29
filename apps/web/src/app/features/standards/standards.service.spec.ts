@@ -136,7 +136,7 @@ describe('StandardsService', () => {
       service.listCatalog().subscribe();
       const byDefault = http.expectOne(r => r.url === BASE);
       expect(byDefault.request.params.get('page')).toBe('0');
-      expect(byDefault.request.params.get('size')).toBe('50');
+      expect(byDefault.request.params.get('size')).toBe('100');
       byDefault.flush({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 0 });
 
       service.listCatalog(3, 10).subscribe();
@@ -379,6 +379,24 @@ describe('StandardsService', () => {
       // où se trouve le nom du fichier.
       expect(response?.body instanceof Blob).toBeTrue();
       expect(response?.headers.get('Content-Disposition')).toContain('manuel-qualite.docx');
+    });
+
+    it("envoie le classeur d'une norme à l'aperçu, puis à l'import avec les confirmations", () => {
+      const imports = BASE.replace('/standards', '/document-files/standards-imports');
+      const file = new File(['x'], 'norme.xlsx');
+
+      service.previewImport(file).subscribe();
+      const preview = http.expectOne(`${imports}/preview`);
+      expect((preview.request.body as FormData).get('file')).toEqual(jasmine.any(File));
+      preview.flush({});
+
+      service.importNorm(file, true, false).subscribe();
+      const body = http.expectOne(imports).request.body as FormData;
+      expect(body.get('rightsConfirmed')).toBe('true');
+      expect(body.get('aiTextAllowed')).toBe('false');
+
+      service.downloadImportTemplate().subscribe();
+      expect(http.expectOne(`${BASE}/imports/template.xlsx`).request.responseType).toBe('blob');
     });
 
     it('demande un brouillon généré sous le modèle de la norme', () => {

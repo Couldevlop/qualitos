@@ -36467,6 +36467,174 @@ Cordialement,
         <source>Une suggestion en attente de validation ne compte pas dans le prouvé ni dans les cases : elle s'affiche à part, en tête de colonne.</source>
         <target state="translated">承認待ちの提案は、証明済みにもセルにも算入されず、列の見出しに別に表示されます。</target>
       </trans-unit>
+      <trans-unit id="standards.list.scope-imported" datatype="html">
+        <source>Normes importées</source>
+        <target state="translated">インポートした規格</target>
+      </trans-unit>
+      <trans-unit id="standards.list.import-norm" datatype="html">
+        <source>Importer une norme</source>
+        <target state="translated">規格をインポート</target>
+      </trans-unit>
+      <trans-unit id="standards.list.imported-badge" datatype="html">
+        <source>Norme importée</source>
+        <target state="translated">インポートした規格</target>
+      </trans-unit>
+      <trans-unit id="standards.list.imported-empty" datatype="html">
+        <source>Aucune norme importée pour votre organisation.</source>
+        <target state="translated">貴組織でインポートした規格はありません。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.mock-audit-ai-closed" datatype="html">
+        <source>Le texte de cette norme importée n'est pas envoyé à l'IA : l'audit blanc IA n'est pas disponible. L'analyse d'écarts ci-dessous reste calculée sans IA.</source>
+        <target state="translated">このインポートした規格の本文はAIに送信されないため、AI模擬監査は利用できません。以下のギャップ分析は引き続きAIなしで計算されます。</target>
+      </trans-unit>
+      <trans-unit id="standards.proposals.ai-not-allowed" datatype="html">
+        <source>Le texte de cette norme importée n'est pas envoyé à l'IA : choisissez l'exigence dans la liste.</source>
+        <target state="translated">このインポートした規格の本文はAIに送信されません。一覧から要求事項を選択してください。</target>
+      </trans-unit>
+      <trans-unit id="standards.import.title" datatype="html">
+        <source>Importer une norme</source>
+        <target state="translated">規格をインポート</target>
+      </trans-unit>
+      <trans-unit id="standards.import.subtitle" datatype="html">
+        <source>Un classeur Excel par norme. Elle sera réservée à votre organisation et ajoutée à vos adoptions. Rien n'est enregistré avant votre validation.</source>
+        <target state="translated">規格ごとにExcelブック1つ。貴組織専用となり、採用一覧に追加されます。確定するまで何も保存されません。</target>
+      </trans-unit>
+      <trans-unit id="standards.import.submit" datatype="html">
+        <source>Importer</source>
+        <target state="translated">インポート</target>
+      </trans-unit>
+      <trans-unit id="standards.import.template" datatype="html">
+        <source>Télécharger le modèle Excel</source>
+        <target state="translated">Excelテンプレートをダウンロード</target>
+      </trans-unit>
+      <trans-unit id="standards.import.template-failed" datatype="html">
+        <source>Le modèle n'a pas pu être téléchargé.</source>
+        <target state="translated">テンプレートをダウンロードできませんでした。</target>
+      </trans-unit>
+      <trans-unit id="standards.import.choose" datatype="html">
+        <source>Choisir un ou plusieurs classeurs</source>
+        <target state="translated">ブックを選択（複数可）</target>
+      </trans-unit>
+      <trans-unit id="standards.import.remove" datatype="html">
+        <source>Retirer ce classeur</source>
+        <target state="translated">このブックを外す</target>
+      </trans-unit>
+      <trans-unit id="standards.import.state-imported" datatype="html">
+        <source>Importée</source>
+        <target state="translated">インポート済み</target>
+      </trans-unit>
+      <trans-unit id="standards.import.counts" datatype="html">
+        <source><x id="INTERPOLATION"/> section(s), <x id="INTERPOLATION_1"/> clause(s), <x id="INTERPOLATION_2"/> exigence(s) dont <x id="INTERPOLATION_3"/> obligatoire(s)</source>
+        <target state="translated">セクション <x id="INTERPOLATION"/> 件、条項 <x id="INTERPOLATION_1"/> 件、要求事項 <x id="INTERPOLATION_2"/> 件（うち必須 <x id="INTERPOLATION_3"/> 件）</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue-line" datatype="html">
+        <source>Feuille « <x id="INTERPOLATION"/> », ligne <x id="INTERPOLATION_1"/> :</source>
+        <target state="translated">シート「<x id="INTERPOLATION"/>」、<x id="INTERPOLATION_1"/> 行目：</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issues-more" datatype="html">
+        <source><x id="INTERPOLATION"/> premiers points affichés sur <x id="INTERPOLATION_1"/>.</source>
+        <target state="translated">最初の <x id="INTERPOLATION"/> 件を表示（全 <x id="INTERPOLATION_1"/> 件）。</target>
+      </trans-unit>
+      <trans-unit id="standards.import.show-content" datatype="html">
+        <source>Voir le contenu lu</source>
+        <target state="translated">読み取った内容を表示</target>
+      </trans-unit>
+      <trans-unit id="standards.import.hide-content" datatype="html">
+        <source>Masquer le contenu</source>
+        <target state="translated">内容を隠す</target>
+      </trans-unit>
+      <trans-unit id="standards.import.rights" datatype="html">
+        <source>Mon organisation a le droit d'utiliser le texte de ces normes. *</source>
+        <target state="translated">私の組織はこれらの規格の本文を使用する権利を有しています。*</target>
+      </trans-unit>
+      <trans-unit id="standards.import.ai" datatype="html">
+        <source>Ce droit couvre aussi l'envoi du texte au service d'IA configuré pour mon organisation.</source>
+        <target state="translated">この権利には、私の組織に設定されたAIサービスへの本文の送信も含まれます。</target>
+      </trans-unit>
+      <trans-unit id="standards.import.ai-hint" datatype="html">
+        <source>Sans cette seconde confirmation, le texte n'est pas envoyé à l'IA : les exigences proches et l'audit blanc IA ne seront pas disponibles pour ces normes. Ce choix se fait à l'import.</source>
+        <target state="translated">この2つ目の確認がない場合、本文はAIに送信されず、これらの規格では近い要求事項の提案とAI模擬監査を利用できません。この選択はインポート時に行います。</target>
+      </trans-unit>
+      <trans-unit id="standards.import.blocked-reading" datatype="html">
+        <source>Lecture des classeurs en cours…</source>
+        <target state="translated">ブックを読み取り中…</target>
+      </trans-unit>
+      <trans-unit id="standards.import.blocked-rights" datatype="html">
+        <source>Confirmez le droit d'utiliser ces textes.</source>
+        <target state="translated">これらの本文を使用する権利を確認してください。</target>
+      </trans-unit>
+      <trans-unit id="standards.import.blocked-file" datatype="html">
+        <source>Choisissez un classeur sans erreur.</source>
+        <target state="translated">エラーのないブックを選択してください。</target>
+      </trans-unit>
+      <trans-unit id="standards.import.unreadable" datatype="html">
+        <source>Ce fichier n'a pas pu être lu. Partez du modèle Excel (.xlsx, 5 Mo au plus).</source>
+        <target state="translated">このファイルを読み取れませんでした。Excelテンプレート（.xlsx、最大5 MB）を使用してください。</target>
+      </trans-unit>
+      <trans-unit id="standards.import.forbidden" datatype="html">
+        <source>Seul l'administrateur de votre organisation peut importer une norme.</source>
+        <target state="translated">規格をインポートできるのは貴組織の管理者のみです。</target>
+      </trans-unit>
+      <trans-unit id="standards.import.failed" datatype="html">
+        <source>L'opération n'a pas abouti. Réessayez dans un instant.</source>
+        <target state="translated">処理が完了しませんでした。しばらくしてからもう一度お試しください。</target>
+      </trans-unit>
+      <trans-unit id="standards.import.done" datatype="html">
+        <source>Import terminé : <x id="count"/> norme(s) ajoutée(s) à vos adoptions.</source>
+        <target state="translated">インポート完了：<x id="count"/> 件の規格を採用一覧に追加しました。</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.sheet-missing" datatype="html">
+        <source>la feuille « <x id="sheet"/> » est absente ou vide.</source>
+        <target state="translated">シート「<x id="sheet"/>」がないか、空です。</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.column-missing" datatype="html">
+        <source>la colonne « <x id="column"/> » est absente.</source>
+        <target state="translated">列「<x id="column"/>」がありません。</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.value-required" datatype="html">
+        <source>« <x id="column"/> » est à renseigner.</source>
+        <target state="translated">「<x id="column"/>」を入力してください。</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.value-too-long" datatype="html">
+        <source>« <x id="column"/> » est trop long.</source>
+        <target state="translated">「<x id="column"/>」が長すぎます。</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.value-unknown" datatype="html">
+        <source>« <x id="value"/> » n'est pas une valeur admise pour « <x id="column"/> ».</source>
+        <target state="translated">「<x id="value"/>」は「<x id="column"/>」に使用できない値です。</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.cell-in-error" datatype="html">
+        <source>« <x id="column"/> » contient une erreur Excel (<x id="value"/>).</source>
+        <target state="translated">「<x id="column"/>」にExcelエラー（<x id="value"/>）があります。</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.duplicate" datatype="html">
+        <source>l'exigence « <x id="value"/> » figure déjà dans cette clause.</source>
+        <target state="translated">要求事項「<x id="value"/>」はこの条項に既にあります。</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.title-mismatch" datatype="html">
+        <source>« <x id="column"/> » diffère de celui déjà donné pour le même code.</source>
+        <target state="translated">「<x id="column"/>」が同じコードに既に指定されたものと異なります。</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.no-requirement" datatype="html">
+        <source>aucune exigence n'est saisie.</source>
+        <target state="translated">要求事項が入力されていません。</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.too-many" datatype="html">
+        <source>le classeur compte trop d'exigences (2 000 au plus).</source>
+        <target state="translated">ブックの要求事項が多すぎます（最大2,000件）。</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.text-too-large" datatype="html">
+        <source>le texte du classeur est trop volumineux.</source>
+        <target state="translated">ブックの本文が大きすぎます。</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.code-used" datatype="html">
+        <source>le code « <x id="value"/> » existe déjà dans votre catalogue.</source>
+        <target state="translated">コード「<x id="value"/>」はカタログに既に存在します。</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.numeric-code" datatype="html">
+        <source>le code « <x id="value"/> » est saisi en nombre : vérifiez qu'Excel ne l'a pas changé (8.10 devient 8.1).</source>
+        <target state="translated">コード「<x id="value"/>」が数値として入力されています。Excelが変更していないか確認してください（8.10 は 8.1 になります）。</target>
+      </trans-unit>
       <trans-unit id="standards.list.title" datatype="html">
         <source>Standards Hub</source>
         <target state="translated">Standards Hub</target>

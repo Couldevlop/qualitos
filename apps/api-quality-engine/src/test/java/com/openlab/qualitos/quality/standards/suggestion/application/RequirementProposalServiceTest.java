@@ -29,11 +29,13 @@ class RequirementProposalServiceTest {
     final Requirement audit = requirement("9.2.1");
     final Requirement review = requirement("9.3.1");
     List<Requirement> requirements = List.of(purchase, trace, audit, review);
+    boolean aiTextAllowed = true;
     List<UUID> ranked = List.of(trace.id(), audit.id());
     final List<String> openings = new ArrayList<>();
 
     final RequirementProposalService service = new RequirementProposalService(
-            id -> id.equals(ADOPTION) ? Optional.of(requirements) : Optional.empty(),
+            id -> id.equals(ADOPTION) ? Optional.of(new RequirementProposalPorts.NormRequirements(aiTextAllowed, requirements))
+                    : Optional.empty(),
             id -> id.equals(DOCUMENT) ? Optional.of(new SuggestionPorts.DocumentContentReader.DocumentContent(
                     new DocumentRef(DOCUMENT, "Traçabilité (v2)", UUID.randomUUID(), 1, "PUBLISHED", false, "h"),
                     List.of("Objet"), true)) : Optional.empty(),
@@ -76,6 +78,18 @@ class RequirementProposalServiceTest {
         assertThat(image.outcome()).isEqualTo(Outcome.DOCUMENT_UNREADABLE);
         assertThat(image.documentTitle()).isEqualTo("photo");
         assertThat(image.requirements()).isEmpty();
+        assertThat(openings).isEmpty();
+    }
+
+    @Test
+    void une_norme_fermee_a_l_IA_le_dit_et_rien_ne_lui_est_envoye() {
+        aiTextAllowed = false;
+
+        Proposal document = service.forDocument(ADOPTION, DOCUMENT);
+        assertThat(document.outcome()).isEqualTo(Outcome.AI_NOT_ALLOWED);
+        assertThat(document.requirements()).isEmpty();
+        assertThat(service.forFile(ADOPTION, "a.pdf", "application/pdf", new byte[]{1}).outcome())
+                .isEqualTo(Outcome.AI_NOT_ALLOWED);
         assertThat(openings).isEmpty();
     }
 

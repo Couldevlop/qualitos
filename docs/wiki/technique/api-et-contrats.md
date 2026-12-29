@@ -49,11 +49,18 @@ un champ d'une autre phase rend 400, un cycle terminé ou annulé rend 409. Le c
 `result` de la réponse (`PENDING`, `REACHED`, `NOT_REACHED`) est calculé par le domaine
 et ne s'écrit pas. Le `PATCH` d'avant est inchangé : il ignore ce qui est absent.
 
+**Import d'une norme du client (ADR 0182).** Réservé à l'administrateur du client.
+`GET /api/v1/standards/imports/template.xlsx` rend le modèle.
+`POST /api/v1/document-files/standards-imports/preview` (`file`) rend l'aperçu et ses défauts, sans
+rien enregistrer. `POST /api/v1/document-files/standards-imports` (`file`, `rightsConfirmed`,
+`aiTextAllowed`, `false` par défaut) importe et adopte la norme : 201, ou 422 avec la liste
+`issues`.
+
 **Exigences proches d'une pièce (ADR 0181).**
 `POST /api/v1/standards/requirement-proposals` (`adoptionId`, `documentId`) pour un document
 de la GED, `POST /api/v1/document-files/standards-evidence/{adoptionId}/requirement-proposals`
 (multipart, `file`) pour un fichier lu sans être déposé. La réponse porte `outcome`
-(`PROPOSED`, `DOCUMENT_UNREADABLE`), `documentTitle` et au plus trois `requirements`, la plus
+(`PROPOSED`, `DOCUMENT_UNREADABLE`, `AI_NOT_ALLOWED`), `documentTitle` et au plus trois `requirements`, la plus
 proche d'abord. Rien n'est enregistré ; passerelle IA indisponible : 502.
 
 ---

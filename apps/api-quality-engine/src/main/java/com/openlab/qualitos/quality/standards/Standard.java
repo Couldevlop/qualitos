@@ -92,6 +92,22 @@ public class Standard {
     @Column(name = "source_document_version", updatable = false)
     private Integer sourceDocumentVersion;
 
+    /** Qui a importé cette norme, en attestant du droit d'utiliser son texte (ADR 0182). */
+    @Column(name = "imported_by", updatable = false)
+    private UUID importedBy;
+
+    /** Quand ; {@code null} pour tout ce qui n'est pas une norme importée. */
+    @Column(name = "imported_at", updatable = false)
+    private Instant importedAt;
+
+    /**
+     * Le texte de ce référentiel peut-il être envoyé à l'IA ? Faux pour une norme importée
+     * sans attestation (ADR 0182). Tout chemin qui envoie un intitulé de clause ou un texte
+     * d'exigence à l'IA doit le consulter.
+     */
+    @Column(name = "ai_text_allowed", nullable = false, updatable = false)
+    private boolean aiTextAllowed = true;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -101,6 +117,10 @@ public class Standard {
     @OneToMany(mappedBy = "standard", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @OrderBy("orderIndex ASC")
     private List<StandardSection> sections = new ArrayList<>();
+
+    public boolean isImported() {
+        return importedAt != null;
+    }
 
     @PrePersist
     void prePersist() {

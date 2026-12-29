@@ -36468,6 +36468,174 @@ Best regards,
         <source>Une suggestion en attente de validation ne compte pas dans le prouvé ni dans les cases : elle s'affiche à part, en tête de colonne.</source>
         <target state="translated">A suggestion awaiting validation counts neither in proven nor in the cells: it is shown apart, at the top of the column.</target>
       </trans-unit>
+      <trans-unit id="standards.list.scope-imported" datatype="html">
+        <source>Normes importées</source>
+        <target state="translated">Imported standards</target>
+      </trans-unit>
+      <trans-unit id="standards.list.import-norm" datatype="html">
+        <source>Importer une norme</source>
+        <target state="translated">Import a standard</target>
+      </trans-unit>
+      <trans-unit id="standards.list.imported-badge" datatype="html">
+        <source>Norme importée</source>
+        <target state="translated">Imported standard</target>
+      </trans-unit>
+      <trans-unit id="standards.list.imported-empty" datatype="html">
+        <source>Aucune norme importée pour votre organisation.</source>
+        <target state="translated">No standard imported for your organization.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.mock-audit-ai-closed" datatype="html">
+        <source>Le texte de cette norme importée n'est pas envoyé à l'IA : l'audit blanc IA n'est pas disponible. L'analyse d'écarts ci-dessous reste calculée sans IA.</source>
+        <target state="translated">The text of this imported standard is not sent to the AI: the AI mock audit is not available. The gap analysis below is still computed without AI.</target>
+      </trans-unit>
+      <trans-unit id="standards.proposals.ai-not-allowed" datatype="html">
+        <source>Le texte de cette norme importée n'est pas envoyé à l'IA : choisissez l'exigence dans la liste.</source>
+        <target state="translated">The text of this imported standard is not sent to the AI: choose the requirement from the list.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.title" datatype="html">
+        <source>Importer une norme</source>
+        <target state="translated">Import a standard</target>
+      </trans-unit>
+      <trans-unit id="standards.import.subtitle" datatype="html">
+        <source>Un classeur Excel par norme. Elle sera réservée à votre organisation et ajoutée à vos adoptions. Rien n'est enregistré avant votre validation.</source>
+        <target state="translated">One Excel workbook per standard. It will be reserved for your organization and added to your adoptions. Nothing is saved before you confirm.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.submit" datatype="html">
+        <source>Importer</source>
+        <target state="translated">Import</target>
+      </trans-unit>
+      <trans-unit id="standards.import.template" datatype="html">
+        <source>Télécharger le modèle Excel</source>
+        <target state="translated">Download the Excel template</target>
+      </trans-unit>
+      <trans-unit id="standards.import.template-failed" datatype="html">
+        <source>Le modèle n'a pas pu être téléchargé.</source>
+        <target state="translated">The template could not be downloaded.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.choose" datatype="html">
+        <source>Choisir un ou plusieurs classeurs</source>
+        <target state="translated">Choose one or more workbooks</target>
+      </trans-unit>
+      <trans-unit id="standards.import.remove" datatype="html">
+        <source>Retirer ce classeur</source>
+        <target state="translated">Remove this workbook</target>
+      </trans-unit>
+      <trans-unit id="standards.import.state-imported" datatype="html">
+        <source>Importée</source>
+        <target state="translated">Imported</target>
+      </trans-unit>
+      <trans-unit id="standards.import.counts" datatype="html">
+        <source><x id="INTERPOLATION"/> section(s), <x id="INTERPOLATION_1"/> clause(s), <x id="INTERPOLATION_2"/> exigence(s) dont <x id="INTERPOLATION_3"/> obligatoire(s)</source>
+        <target state="translated"><x id="INTERPOLATION"/> section(s), <x id="INTERPOLATION_1"/> clause(s), <x id="INTERPOLATION_2"/> requirement(s) including <x id="INTERPOLATION_3"/> mandatory</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue-line" datatype="html">
+        <source>Feuille « <x id="INTERPOLATION"/> », ligne <x id="INTERPOLATION_1"/> :</source>
+        <target state="translated">Sheet “<x id="INTERPOLATION"/>”, row <x id="INTERPOLATION_1"/>:</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issues-more" datatype="html">
+        <source><x id="INTERPOLATION"/> premiers points affichés sur <x id="INTERPOLATION_1"/>.</source>
+        <target state="translated">First <x id="INTERPOLATION"/> points shown out of <x id="INTERPOLATION_1"/>.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.show-content" datatype="html">
+        <source>Voir le contenu lu</source>
+        <target state="translated">Show the content read</target>
+      </trans-unit>
+      <trans-unit id="standards.import.hide-content" datatype="html">
+        <source>Masquer le contenu</source>
+        <target state="translated">Hide the content</target>
+      </trans-unit>
+      <trans-unit id="standards.import.rights" datatype="html">
+        <source>Mon organisation a le droit d'utiliser le texte de ces normes. *</source>
+        <target state="translated">My organization has the right to use the text of these standards. *</target>
+      </trans-unit>
+      <trans-unit id="standards.import.ai" datatype="html">
+        <source>Ce droit couvre aussi l'envoi du texte au service d'IA configuré pour mon organisation.</source>
+        <target state="translated">This right also covers sending the text to the AI service configured for my organization.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.ai-hint" datatype="html">
+        <source>Sans cette seconde confirmation, le texte n'est pas envoyé à l'IA : les exigences proches et l'audit blanc IA ne seront pas disponibles pour ces normes. Ce choix se fait à l'import.</source>
+        <target state="translated">Without this second confirmation, the text is not sent to the AI: close requirements and the AI mock audit will not be available for these standards. This choice is made at import.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.blocked-reading" datatype="html">
+        <source>Lecture des classeurs en cours…</source>
+        <target state="translated">Reading the workbooks…</target>
+      </trans-unit>
+      <trans-unit id="standards.import.blocked-rights" datatype="html">
+        <source>Confirmez le droit d'utiliser ces textes.</source>
+        <target state="translated">Confirm the right to use these texts.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.blocked-file" datatype="html">
+        <source>Choisissez un classeur sans erreur.</source>
+        <target state="translated">Choose a workbook without errors.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.unreadable" datatype="html">
+        <source>Ce fichier n'a pas pu être lu. Partez du modèle Excel (.xlsx, 5 Mo au plus).</source>
+        <target state="translated">This file could not be read. Start from the Excel template (.xlsx, 5 MB at most).</target>
+      </trans-unit>
+      <trans-unit id="standards.import.forbidden" datatype="html">
+        <source>Seul l'administrateur de votre organisation peut importer une norme.</source>
+        <target state="translated">Only the administrator of your organization can import a standard.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.failed" datatype="html">
+        <source>L'opération n'a pas abouti. Réessayez dans un instant.</source>
+        <target state="translated">The operation did not complete. Try again in a moment.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.done" datatype="html">
+        <source>Import terminé : <x id="count"/> norme(s) ajoutée(s) à vos adoptions.</source>
+        <target state="translated">Import complete: <x id="count"/> standard(s) added to your adoptions.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.sheet-missing" datatype="html">
+        <source>la feuille « <x id="sheet"/> » est absente ou vide.</source>
+        <target state="translated">the sheet “<x id="sheet"/>” is missing or empty.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.column-missing" datatype="html">
+        <source>la colonne « <x id="column"/> » est absente.</source>
+        <target state="translated">the column “<x id="column"/>” is missing.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.value-required" datatype="html">
+        <source>« <x id="column"/> » est à renseigner.</source>
+        <target state="translated">“<x id="column"/>” must be filled in.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.value-too-long" datatype="html">
+        <source>« <x id="column"/> » est trop long.</source>
+        <target state="translated">“<x id="column"/>” is too long.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.value-unknown" datatype="html">
+        <source>« <x id="value"/> » n'est pas une valeur admise pour « <x id="column"/> ».</source>
+        <target state="translated">“<x id="value"/>” is not an accepted value for “<x id="column"/>”.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.cell-in-error" datatype="html">
+        <source>« <x id="column"/> » contient une erreur Excel (<x id="value"/>).</source>
+        <target state="translated">“<x id="column"/>” contains an Excel error (<x id="value"/>).</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.duplicate" datatype="html">
+        <source>l'exigence « <x id="value"/> » figure déjà dans cette clause.</source>
+        <target state="translated">the requirement “<x id="value"/>” is already in this clause.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.title-mismatch" datatype="html">
+        <source>« <x id="column"/> » diffère de celui déjà donné pour le même code.</source>
+        <target state="translated">“<x id="column"/>” differs from the one already given for the same code.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.no-requirement" datatype="html">
+        <source>aucune exigence n'est saisie.</source>
+        <target state="translated">no requirement has been entered.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.too-many" datatype="html">
+        <source>le classeur compte trop d'exigences (2 000 au plus).</source>
+        <target state="translated">the workbook has too many requirements (2,000 at most).</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.text-too-large" datatype="html">
+        <source>le texte du classeur est trop volumineux.</source>
+        <target state="translated">the text of the workbook is too large.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.code-used" datatype="html">
+        <source>le code « <x id="value"/> » existe déjà dans votre catalogue.</source>
+        <target state="translated">the code “<x id="value"/>” already exists in your catalog.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.numeric-code" datatype="html">
+        <source>le code « <x id="value"/> » est saisi en nombre : vérifiez qu'Excel ne l'a pas changé (8.10 devient 8.1).</source>
+        <target state="translated">the code “<x id="value"/>” is entered as a number: check that Excel has not changed it (8.10 becomes 8.1).</target>
+      </trans-unit>
       <trans-unit id="standards.list.title" datatype="html">
         <source>Standards Hub</source>
         <target state="translated">Standards Hub</target>

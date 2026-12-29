@@ -284,13 +284,16 @@
             <p class="muted" i18n="@@standards.detail.mock-audit-intro">Simule l'audit de certification avant le réel : questions ciblées sur les clauses
               à risque, écarts confrontés aux preuves disponibles et plan de remédiation.</p>
           </div>
-          <button mat-flat-button color="primary" type="button" *ngIf="canRunMockAudit"
+          <button mat-flat-button color="primary" type="button" *ngIf="canRunMockAudit && standard?.aiTextAllowed !== false"
                   [disabled]="mockAuditRunning" (click)="runMockAudit()" data-test="lancer-audit-ia">
             <mat-icon aria-hidden="true">play_arrow</mat-icon>
             <span *ngIf="!mockAuditRunning" i18n="@@standards.detail.mock-audit-run">Lancer un audit blanc IA</span>
             <span *ngIf="mockAuditRunning" i18n="@@standards.detail.mock-audit-running">Audit en cours…</span>
           </button>
         </div>
+
+        <p class="muted" *ngIf="standard?.aiTextAllowed === false" data-test="audit-ia-ferme" role="note"
+           i18n="@@standards.detail.mock-audit-ai-closed">Le texte de cette norme importée n'est pas envoyé à l'IA : l'audit blanc IA n'est pas disponible. L'analyse d'écarts ci-dessous reste calculée sans IA.</p>
 
         <p class="audit-ia__erreur" *ngIf="mockAuditError" data-test="audit-ia-erreur">{{ mockAuditError }}</p>
 

@@ -7,7 +7,7 @@ import { environment } from '../../../environments/environment';
 import {
   AdoptionResponse, AdoptionsPage, AdoptRequest, AiDraftResponse, AlignmentReport,
   AuditBlancReport, ClauseRequest, DocumentTemplate, DossierResponse,
-  EvidenceResponse, EvidenceType, LinkEvidenceRequest, ProcessTemplate, RequirementRequest, RoadmapSummary,
+  EvidenceResponse, EvidenceType, LinkEvidenceRequest, NormImported, NormImportPreview, ProcessTemplate, RequirementRequest, RoadmapSummary,
   SectionRequest, StandardDetail, StandardRevision, StandardSummary, StandardsPage,
   StoryboardResponse, UpdateStageRequest, UploadedEvidence
 } from './standards.types';
@@ -16,12 +16,15 @@ import {
 export class StandardsService {
 
   private readonly baseEndpoint = `${environment.apiBaseUrl}/api/v1/standards`;
+  /** Les classeurs passent par le chemin de dépôt, le seul où leur texte n'est pas pris pour une attaque. */
+  private readonly importEndpoint = `${environment.apiBaseUrl}/api/v1/document-files/standards-imports`;
 
   constructor(private readonly http: HttpClient) {}
 
   // ---- Catalogue ----
 
-  listCatalog(page = 0, size = 50): Observable<StandardsPage> {
+  /** Cent au plus : c'est la limite du serveur, et le catalogue livré dépasse déjà cinquante normes. */
+  listCatalog(page = 0, size = 100): Observable<StandardsPage> {
     if (environment.useMockApi) return of(this.mockCatalog()).pipe(delay(120));
     return this.http.get<StandardsPage>(this.baseEndpoint,
       { params: new HttpParams().set('page', page).set('size', size) });
@@ -49,6 +52,28 @@ export class StandardsService {
    */
   deleteProcedureReferential(standardId: string): Observable<void> {
     return this.http.delete<void>(`${this.baseEndpoint}/${standardId}`);
+  }
+
+  // ---- Import d'une norme du client (ADR 0182) ----
+
+  downloadImportTemplate(): Observable<Blob> {
+    return this.http.get(`${this.baseEndpoint}/imports/template.xlsx`, { responseType: 'blob' });
+  }
+
+  /** Ce qui serait importé, et ses défauts. Rien n'est enregistré. */
+  previewImport(file: File): Observable<NormImportPreview> {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    return this.http.post<NormImportPreview>(`${this.importEndpoint}/preview`, body);
+  }
+
+  /** Le classeur repart en entier : le serveur recontrôle tout avant d'enregistrer. */
+  importNorm(file: File, rightsConfirmed: boolean, aiTextAllowed: boolean): Observable<NormImported> {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    body.append('rightsConfirmed', String(rightsConfirmed));
+    body.append('aiTextAllowed', String(aiTextAllowed));
+    return this.http.post<NormImported>(this.importEndpoint, body);
   }
 
   // ---- Arborescence d'un référentiel du tenant (§8) ----
@@ -214,14 +239,14 @@ export class StandardsService {
     const items: StandardSummary[] = [
       { id: 's1', code: 'iso-9001', fullName: 'ISO 9001:2015 — Management de la qualité',
         publisher: 'ISO', currentVersion: '2015', family: 'HLS', applicableIndustries: 'all',
-        status: 'PUBLISHED', recertificationCycleMonths: 36, owned: false },
+        status: 'PUBLISHED', recertificationCycleMonths: 36, owned: false, imported: false },
       { id: 's2', code: 'iso-27001', fullName: 'ISO/IEC 27001:2022 — Sécurité de l\'information',
         publisher: 'ISO/IEC', currentVersion: '2022', family: 'HLS', applicableIndustries: 'all',
-        status: 'PUBLISHED', recertificationCycleMonths: 36, owned: false },
+        status: 'PUBLISHED', recertificationCycleMonths: 36, owned: false, imported: false },
       // Un référentiel du tenant, pour que le mode démonstration montre aussi ce
       // que la fonctionnalité apporte : une procédure interne devenue auditable.
       { id: 's3', code: 'PRO-002', fullName: 'Procédure d\'audit interne',
-        currentVersion: 'v3', family: 'INTERNAL_PROCEDURE', status: 'PUBLISHED', owned: true }
+        currentVersion: 'v3', family: 'INTERNAL_PROCEDURE', status: 'PUBLISHED', owned: true, imported: false }
     ];
     return { content: items, totalElements: items.length, totalPages: 1, number: 0, size: items.length };
   }

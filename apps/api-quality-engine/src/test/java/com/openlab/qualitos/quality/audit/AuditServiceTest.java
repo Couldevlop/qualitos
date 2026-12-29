@@ -675,6 +675,45 @@ class AuditServiceTest {
         verify(ai).complete(any(), any(), anyInt());
     }
 
+    private String contexteEnvoye(com.openlab.qualitos.quality.standards.Standard norme) {
+        AuditPlan p = plan(TENANT, AuditStatus.IN_PROGRESS);
+        p.setStandardId(UUID.randomUUID());
+        AuditChecklistItem question = new AuditChecklistItem();
+        question.setPlan(p);
+        question.setQuestion("Texte recopié de la norme");
+        question.setClauseRef("4.1.1");
+        question.setResponse("Fiche vue");
+        p.getChecklist().add(question);
+        when(planRepo.findByIdAndTenantId(p.getId(), TENANT)).thenReturn(Optional.of(p));
+        when(standardRepo.findVisibleById(p.getStandardId(), TENANT)).thenReturn(Optional.ofNullable(norme));
+        when(ai.complete(any(), any(), anyInt())).thenReturn(new AiCompletionResult("Rapport.", "mistral", 1, 1));
+        when(planRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        service.generateReport(p.getId());
+        org.mockito.ArgumentCaptor<String> sent = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(ai).complete(any(), sent.capture(), anyInt());
+        return sent.getValue();
+    }
+
+    @Test
+    void generateReport_n_envoie_pas_les_questions_tirees_d_une_norme_fermee_a_l_IA() {
+        com.openlab.qualitos.quality.standards.Standard fermee = new com.openlab.qualitos.quality.standards.Standard();
+        fermee.setAiTextAllowed(false);
+
+        assertThat(contexteEnvoye(fermee)).doesNotContain("recopié")
+                .contains("exigence (clause 4.1.1) — Fiche vue");
+    }
+
+    @Test
+    void generateReport_n_envoie_pas_les_questions_d_une_norme_disparue() {
+        assertThat(contexteEnvoye(null)).doesNotContain("recopié").contains("4.1.1");
+    }
+
+    @Test
+    void generateReport_envoie_les_questions_d_une_norme_ouverte_a_l_IA() {
+        assertThat(contexteEnvoye(new com.openlab.qualitos.quality.standards.Standard()))
+                .contains("Texte recopié de la norme");
+    }
+
     @Test
     void generateReport_unknownPlan_throws() {
         UUID id = UUID.randomUUID();

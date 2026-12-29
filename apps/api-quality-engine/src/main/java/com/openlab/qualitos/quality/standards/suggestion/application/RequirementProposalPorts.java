@@ -14,11 +14,19 @@ public final class RequirementProposalPorts {
     public record Requirement(UUID id, String code, String clauseTitle, String text) {
     }
 
+    /**
+     * Les exigences d'une norme.
+     *
+     * @param aiTextAllowed faux si leur texte ne doit pas être envoyé à l'IA (ADR 0182)
+     */
+    public record NormRequirements(boolean aiTextAllowed, List<Requirement> requirements) {
+    }
+
     /** Les exigences de la norme qu'une adoption du client courant désigne. */
     public interface RequirementCatalog {
 
         /** Vide si l'adoption n'existe pas chez le client courant. */
-        Optional<List<Requirement>> requirementsOf(UUID adoptionId);
+        Optional<NormRequirements> requirementsOf(UUID adoptionId);
     }
 
     /** Le texte d'un fichier reçu, lu en mémoire : rien n'est enregistré. */

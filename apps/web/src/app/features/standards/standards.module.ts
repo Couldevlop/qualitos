@@ -10,6 +10,7 @@ import { UiModule } from '../../shared/ui/ui.module';
 import { UserPickerModule } from '../../shared/user-picker/user-picker.module';
 import { StandardsSuggestionsSharedModule } from '../standards-suggestions/standards-suggestions-shared.module';
 import { ProcedureCreateDialogComponent } from './pages/procedure-create-dialog/procedure-create-dialog.component';
+import { NormImportDialogComponent } from './pages/norm-import-dialog/norm-import-dialog.component';
 import { StandardsListComponent } from './pages/standards-list/standards-list.component';
 import { RequirementProposalsComponent } from './components/requirement-proposals/requirement-proposals.component';
 import { StandardsDetailComponent } from './pages/standards-detail/standards-detail.component';
@@ -23,7 +24,7 @@ const routes: Routes = [
 @NgModule({
   declarations: [
     StandardsListComponent, StandardsDetailComponent, RequirementProposalsComponent,
-    ProcedureCreateDialogComponent, TreeNodeDialogComponent
+    ProcedureCreateDialogComponent, NormImportDialogComponent, TreeNodeDialogComponent
   ],
   // UiModule fournit qos-form-dialog, dont vivent les deux boîtes de saisie.
   // Le calendrier porte l'échéance des étapes de la roadmap ; `MatNativeDateModule`

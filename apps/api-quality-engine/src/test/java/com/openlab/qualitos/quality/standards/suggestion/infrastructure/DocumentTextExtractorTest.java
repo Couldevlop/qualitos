@@ -1,5 +1,6 @@
 package com.openlab.qualitos.quality.standards.suggestion.infrastructure;
 
+import com.openlab.qualitos.quality.common.BoundedArchive;
 import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
@@ -436,7 +437,7 @@ class DocumentTextExtractorTest {
     void un_docx_qui_grossit_au_dela_de_la_borne_n_est_pas_lu() throws Exception {
         byte[] bomb = archive(1, 200_000);
         assertThat(bomb.length).isLessThan(5_000);
-        assertThatThrownBy(() -> DocumentTextExtractor.requireBoundedArchive(bomb, 100_000))
+        assertThatThrownBy(() -> BoundedArchive.require(bomb, 100_000))
                 .isInstanceOf(java.io.IOException.class);
         assertThat(DocumentTextExtractor.extract(DocumentTextExtractor.DOCX, bomb, 100, 100_000,
                 DocumentTextExtractor.MAX_EXTRACTION_TIME)).isEmpty();
@@ -444,15 +445,15 @@ class DocumentTextExtractorTest {
 
     @Test
     void un_docx_aux_entrees_trop_nombreuses_n_est_pas_lu() throws Exception {
-        byte[] crowded = archive(DocumentTextExtractor.MAX_ARCHIVE_ENTRIES + 1, 1);
-        assertThatThrownBy(() -> DocumentTextExtractor.requireBoundedArchive(crowded, 1_000_000))
+        byte[] crowded = archive(BoundedArchive.MAX_ENTRIES + 1, 1);
+        assertThatThrownBy(() -> BoundedArchive.require(crowded, 1_000_000))
                 .isInstanceOf(java.io.IOException.class);
     }
 
     @Test
     void un_docx_aux_balises_trop_nombreuses_n_est_pas_lu() throws Exception {
-        byte[] nested = archive(1, DocumentTextExtractor.MAX_MARKUP + 1, (byte) '<');
-        assertThatThrownBy(() -> DocumentTextExtractor.requireBoundedArchive(nested, Long.MAX_VALUE))
+        byte[] nested = archive(1, BoundedArchive.MAX_MARKUP + 1, (byte) '<');
+        assertThatThrownBy(() -> BoundedArchive.require(nested, Long.MAX_VALUE))
                 .isInstanceOf(java.io.IOException.class).hasMessageContaining("balises");
     }
 
@@ -465,9 +466,9 @@ class DocumentTextExtractorTest {
         prefixed[2] = '0';
         prefixed[3] = '0';
         System.arraycopy(bomb, 0, prefixed, 4, bomb.length);
-        assertThatThrownBy(() -> DocumentTextExtractor.requireBoundedArchive(prefixed, 100_000))
+        assertThatThrownBy(() -> BoundedArchive.require(prefixed, 100_000))
                 .isInstanceOf(java.io.IOException.class);
-        assertThatThrownBy(() -> DocumentTextExtractor.requireBoundedArchive(new byte[]{1, 2, 3}, 100_000))
+        assertThatThrownBy(() -> BoundedArchive.require(new byte[]{1, 2, 3}, 100_000))
                 .isInstanceOf(java.io.IOException.class);
     }
 

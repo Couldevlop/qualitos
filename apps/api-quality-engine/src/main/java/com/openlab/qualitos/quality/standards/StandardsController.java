@@ -28,7 +28,7 @@ public class StandardsController {
      * Le pilotage de la certification (démarrer, certifier, surveillance), les
      * preuves et la feuille de route restent ouverts aux authentifiés.
      */
-    static final String TENANT_ADMIN = "hasAnyRole('ADMIN_TENANT','ADMIN','TENANT_ADMIN')";
+    public static final String TENANT_ADMIN = "hasAnyRole('ADMIN_TENANT','ADMIN','TENANT_ADMIN')";
 
     private final StandardsService service;
     private final CertificationDossierService dossierService;

@@ -7,6 +7,7 @@ import com.openlab.qualitos.quality.standards.StandardStatus;
 import com.openlab.qualitos.quality.standards.StandardsDto;
 import com.openlab.qualitos.quality.standards.StandardsService;
 import com.openlab.qualitos.quality.standards.TenantStandardNotFoundException;
+import com.openlab.qualitos.quality.standards.suggestion.application.RequirementProposalPorts;
 import com.openlab.qualitos.quality.standards.suggestion.application.SuggestionPorts;
 import com.openlab.qualitos.quality.standards.suggestion.domain.ClauseKey;
 import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionNotFoundException;
@@ -55,13 +56,17 @@ class StandardsHubAdapterTest {
     }
 
     static StandardsDto.StandardDetail standard() {
+        return standard(true);
+    }
+
+    static StandardsDto.StandardDetail standard(boolean aiTextAllowed) {
         return new StandardsDto.StandardDetail(STANDARD, "iso-14001", "ISO 14001", "ISO", "2015", null, "env",
                 null, null, true, 36, null, StandardStatus.PUBLISHED, List.of(
                 new StandardsDto.SectionDetail(UUID.randomUUID(), "5", "Leadership", null, 1, List.of(
                         new StandardsDto.ClauseDetail(UUID.randomUUID(), "5.2", "Politique environnementale",
                                 "La direction établit", 1, List.of(req(REQ_A, "5.2.1", "Engagement"), req(REQ_B, "5.2.2", "Pollution"))),
                         new StandardsDto.ClauseDetail(UUID.randomUUID(), "5.3", "Rôles", null, 2,
-                                List.of(req(REQ_OTHER, "5.3", "Rôles")))))), false);
+                                List.of(req(REQ_OTHER, "5.3", "Rôles")))))), false, false, aiTextAllowed);
     }
 
     static StandardsDto.EvidenceResponse evidence(UUID id, UUID requirement, EvidenceType type, UUID ref) {
@@ -152,7 +157,7 @@ class StandardsHubAdapterTest {
                                 List.of(req(REQ_OTHER, "5.2", "Homonyme"))),
                         new StandardsDto.ClauseDetail(UUID.randomUUID(), "5.2", "Politique", null, 2,
                                 List.of(req(REQ_A, "5.2", "Engagement"), req(REQ_B, "5.2.2", "Pollution")))))),
-                false));
+                false, false, true));
         when(service.listEvidence(ADOPTION)).thenReturn(List.of(evidence(ev, REQ_OTHER, EvidenceType.DOCUMENT,
                 DOCUMENT)));
         when(service.computeAlignment(ADOPTION)).thenReturn(new StandardsDto.AlignmentReport(ADOPTION, STANDARD,
@@ -210,12 +215,23 @@ class StandardsHubAdapterTest {
 
     @Test
     void les_exigences_de_la_norme_se_lisent_dans_l_ordre_avec_le_titre_de_leur_clause() {
-        assertThat(adapter.requirementsOf(ADOPTION)).hasValueSatisfying(all -> {
+        assertThat(adapter.requirementsOf(ADOPTION)).hasValueSatisfying(norm -> {
+            assertThat(norm.aiTextAllowed()).isTrue();
+            List<RequirementProposalPorts.Requirement> all = norm.requirements();
             assertThat(all).extracting(r -> r.code() + " " + r.clauseTitle()).containsExactly(
                     "5.2.1 Politique environnementale", "5.2.2 Politique environnementale", "5.3 Rôles");
             assertThat(all.getFirst().id()).isEqualTo(REQ_A);
             assertThat(all.getFirst().text()).isEqualTo("Engagement");
         });
+    }
+
+    @Test
+    void une_norme_fermee_a_l_IA_ne_donne_le_texte_d_aucune_clause() {
+        when(service.getStandard(STANDARD)).thenReturn(standard(false));
+
+        assertThat(adapter.findClause(ADOPTION, "5.2")).isEmpty();
+        assertThat(adapter.findClause(ADOPTION, "5.2.2")).isEmpty();
+        assertThat(adapter.requirementsOf(ADOPTION).orElseThrow().aiTextAllowed()).isFalse();
     }
 
     @Test

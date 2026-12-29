@@ -48,6 +48,10 @@ public interface StandardRepository extends Repository<Standard, UUID> {
     @Query("select s from Standard s where s.code = :code and " + VISIBLE)
     Optional<Standard> findVisibleByCode(@Param("code") String code, @Param("tenantId") UUID tenantId);
 
+    /** Sans tenir compte de la casse : « ISO-9001 » et « iso-9001 » désignent la même norme. */
+    @Query("select count(s) > 0 from Standard s where lower(s.code) = lower(:code) and " + VISIBLE)
+    boolean existsVisibleByCode(@Param("code") String code, @Param("tenantId") UUID tenantId);
+
     /** Pour l'ÉCRITURE : seul un référentiel appartenant au tenant est modifiable. */
     @Query("select s from Standard s where s.id = :id and s.ownerTenantId = :tenantId")
     Optional<Standard> findOwnedById(@Param("id") UUID id, @Param("tenantId") UUID tenantId);

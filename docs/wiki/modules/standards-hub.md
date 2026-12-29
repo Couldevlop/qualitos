@@ -128,6 +128,25 @@ Retirez d'abord l'adoption.
 
 Les audits déjà menés, eux, ne perdent rien : ils gardent leurs questions et leurs réponses.
 
+## Importer votre propre norme
+
+Réservé à l'**administrateur de votre organisation**. La norme importée n'est visible que de
+vous.
+
+1. Dans le catalogue, cliquez sur **Importer une norme**, puis téléchargez le **modèle Excel**.
+2. Remplissez la feuille « Norme » (code, nom, version, éditeur) et la feuille « Exigences », une
+   ligne par exigence. Gardez les codes au format Texte : en nombre, Excel change 8.10 en 8.1.
+3. Choisissez un ou plusieurs classeurs, un par norme. L'aperçu montre ce qui a été lu et les
+   erreurs ligne par ligne. Rien n'est encore enregistré.
+4. Confirmez que votre organisation a le droit d'utiliser le texte, puis cliquez sur
+   **Importer**. La norme rejoint aussitôt « Vos adoptions ».
+
+**L'IA et le texte de la norme.** Par défaut, ce texte n'est pas envoyé à l'IA. Les exigences
+proches d'une pièce, l'analyse d'une preuve par l'IA et l'audit blanc IA ne sont alors pas
+disponibles pour cette norme ; le score, les preuves et l'analyse d'écarts, eux, fonctionnent. Une seconde case ouvre l'IA si votre droit
+couvre cet envoi. Pour changer ce choix, il faut importer la norme de nouveau sous un autre code
+([ADR 0182](../../adr/0182-import-d-une-norme-par-client.md)).
+
 ## Liens avec les autres modules
 
 - Les preuves proviennent des [audits](audits.md), [documents](../README.md), formations et KPIs.

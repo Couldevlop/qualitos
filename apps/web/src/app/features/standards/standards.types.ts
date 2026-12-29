@@ -23,7 +23,42 @@ export interface StandardSummary {
    * désigner que nous.
    */
   owned: boolean;
+  /** Vrai si le client a importé cette norme (ADR 0182), et non tirée d'une procédure. */
+  imported: boolean;
 }
+
+/** L'aperçu d'un classeur d'import (ADR 0182) : ce qui serait enregistré, et ses défauts. */
+export interface NormImportPreview {
+  norm: ImportedNorm;
+  clauses: number;
+  requirements: number;
+  mandatory: number;
+  /** Les premiers défauts ; `issueCount` les compte tous. */
+  issues: NormImportIssue[];
+  issueCount: number;
+  importable: boolean;
+}
+export interface ImportedNorm {
+  code: string; name: string; version: string; publisher: string;
+  sections: {
+    code: string; title: string;
+    clauses: { code: string; title: string; requirements: { code: string; text: string; obligation: ObligationLevel }[] }[];
+  }[];
+}
+export type NormImportIssueCode =
+  'SHEET_MISSING' | 'COLUMN_MISSING' | 'VALUE_REQUIRED' | 'VALUE_TOO_LONG' | 'VALUE_UNKNOWN' | 'CELL_IN_ERROR'
+  | 'DUPLICATE_REQUIREMENT' | 'TITLE_MISMATCH' | 'NO_REQUIREMENT' | 'TOO_MANY_REQUIREMENTS' | 'TEXT_TOO_LARGE'
+  | 'CODE_ALREADY_USED' | 'NUMERIC_CODE';
+export interface NormImportIssue {
+  severity: 'ERROR' | 'WARNING';
+  code: NormImportIssueCode;
+  sheet: string;
+  /** Le numéro de ligne d'Excel, 0 si le défaut n'est pas sur une ligne. */
+  line: number;
+  column: string;
+  value: string;
+}
+export interface NormImported { standardId: string; adoptionId: string; code: string; }
 
 export interface RequirementDetail {
   id: string;
@@ -77,6 +112,10 @@ export interface StandardDetail {
   relatedNormCodes?: string; status: StandardStatus; sections: SectionDetail[];
   /** Voir {@link StandardSummary.owned}. */
   owned: boolean;
+  /** Voir {@link StandardSummary.imported}. */
+  imported: boolean;
+  /** Faux si le texte de cette norme ne doit pas être envoyé à l'IA (ADR 0182). */
+  aiTextAllowed: boolean;
 }
 
 export interface AdoptionResponse {
