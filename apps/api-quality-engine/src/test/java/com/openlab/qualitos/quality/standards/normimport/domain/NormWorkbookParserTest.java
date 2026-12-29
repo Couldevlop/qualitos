@@ -172,6 +172,13 @@ class NormWorkbookParserTest {
     }
 
     @Test
+    void un_libelle_demesure_n_en_est_pas_un() {
+        assertThat(WorkbookLayout.normalize("  Éditeur : * ")).isEqualTo("editeur");
+        assertThat(WorkbookLayout.normalize(" :*")).isEmpty();
+        assertThat(WorkbookLayout.normalize("Code" + " :".repeat(5_000) + "x")).isEmpty();
+    }
+
+    @Test
     void la_valeur_rappelee_est_abregee_et_le_code_deja_pris_passe_en_tete() {
         assertThat(ImportIssue.codeAlreadyUsed("c".repeat(100)).value()).hasSize(ImportIssue.MAX_VALUE + 1).endsWith("…");
         ParsedNorm parsed = parse().with(ImportIssue.codeAlreadyUsed("ATELIER-1"));

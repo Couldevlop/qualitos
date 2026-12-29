@@ -68,6 +68,8 @@ public class ExcelNormWorkbook implements NormImportPorts.Workbook {
         try {
             BoundedArchive.require(content, MAX_INFLATED_BYTES);
             return readSheets(content);
+        } catch (UnreadableWorkbookException refused) {
+            throw refused;
         } catch (IOException | OpenXML4JException | SAXException | ParserConfigurationException
                  | RuntimeException unreadable) {
             throw new UnreadableWorkbookException("Ce classeur Excel n'a pas pu être lu", unreadable);

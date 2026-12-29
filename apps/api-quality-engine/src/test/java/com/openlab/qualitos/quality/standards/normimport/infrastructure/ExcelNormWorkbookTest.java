@@ -123,6 +123,19 @@ class ExcelNormWorkbookTest {
     }
 
     @Test
+    void un_texte_partage_repete_dans_des_milliers_de_cellules_est_refuse() throws Exception {
+        byte[] file = filled(book -> {
+            String text = "x".repeat(30_000);
+            for (int i = 1; i <= 300; i++) {
+                requirement(book, i, text, text);
+            }
+        });
+        assertThat(file.length).isLessThan(100_000);
+        assertThatThrownBy(() -> workbook.read(file))
+                .isInstanceOf(UnreadableWorkbookException.class).hasMessageContaining("volumineux");
+    }
+
+    @Test
     void ce_qui_n_est_pas_un_classeur_lisible_est_refuse() throws Exception {
         assertThatThrownBy(() -> workbook.read(new byte[]{1, 2, 3, 4})).isInstanceOf(UnreadableWorkbookException.class);
         assertThatThrownBy(() -> workbook.read(new byte[ExcelNormWorkbook.MAX_BYTES + 1]))

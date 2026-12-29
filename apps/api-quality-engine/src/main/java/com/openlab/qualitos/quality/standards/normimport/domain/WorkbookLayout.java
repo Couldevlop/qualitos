@@ -77,18 +77,27 @@ public final class WorkbookLayout {
         }
     }
 
+    /** Aucun libellé attendu n'en approche : au-delà, ce n'en est pas un, et on ne l'examine pas. */
+    private static final int MAX_LABEL = 100;
+
     private WorkbookLayout() {
     }
 
     /** Un libellé se compare sans accent, sans casse ni ponctuation finale. */
     public static String normalize(String label) {
-        return Normalizer.normalize(label, Normalizer.Form.NFD)
+        if (label.length() > MAX_LABEL) {
+            return "";
+        }
+        String plain = Normalizer.normalize(label, Normalizer.Form.NFD)
                 .replaceAll("\\p{M}+", "")
                 .replace('\u2019', '\'')
                 .replace('\u00a0', ' ')
                 .toLowerCase(Locale.ROOT)
-                .replaceAll("\\s+", " ")
-                .replaceAll("[ :*]+$", "")
-                .strip();
+                .replaceAll("\\s+", " ");
+        int end = plain.length();
+        while (end > 0 && " :*".indexOf(plain.charAt(end - 1)) >= 0) {
+            end--;
+        }
+        return plain.substring(0, end).strip();
     }
 }
