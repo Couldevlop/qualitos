@@ -56,7 +56,7 @@ export interface ProposedRequirement {
 
 /** Les exigences les plus proches d'un document, dans l'ordre : une ressemblance, pas un verdict. */
 export interface RequirementProposal {
-  outcome: 'PROPOSED' | 'DOCUMENT_UNREADABLE';
+  outcome: 'PROPOSED' | 'DOCUMENT_UNREADABLE' | 'AI_NOT_ALLOWED';
   documentTitle: string;
   requirements: ProposedRequirement[];
 }

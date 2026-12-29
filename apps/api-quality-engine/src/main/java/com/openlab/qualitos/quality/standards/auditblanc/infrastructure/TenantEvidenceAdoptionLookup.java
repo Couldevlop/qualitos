@@ -82,7 +82,7 @@ public class TenantEvidenceAdoptionLookup implements MockAuditAdoptionLookup {
         return Optional.of(new AdoptionMatter(
                 ts.getId(), std.getId(), std.getCode(), std.getFullName(),
                 (industry == null || industry.isBlank()) ? "all" : industry,
-                clauses));
+                clauses, std.isAiTextAllowed()));
     }
 
     /**

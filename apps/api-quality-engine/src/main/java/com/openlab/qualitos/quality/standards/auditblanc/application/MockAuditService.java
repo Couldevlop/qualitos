@@ -76,6 +76,12 @@ public class MockAuditService {
         MockAuditAdoptionLookup.AdoptionMatter matter = adoptions.findMatter(adoptionId)
                 .orElseThrow(() -> new TenantStandardNotFoundException(adoptionId));
 
+        // Les intitulés des clauses partiraient à l'IA (ADR 0182) : 409, rien n'est envoyé.
+        if (!matter.aiTextAllowed()) {
+            throw new IllegalStateException(
+                    "Le texte de cette norme importée ne doit pas être envoyé à l'IA : l'audit blanc IA est indisponible");
+        }
+
         List<MockAuditClause> clauses = matter.clauses();
         if (clauses.isEmpty()) {
             throw new IllegalStateException(

@@ -96,8 +96,22 @@ class MockAuditServiceTest {
     private static MockAuditAdoptionLookup lookupWith(List<MockAuditClause> clauses) {
         return id -> id.equals(ADOPTION)
                 ? Optional.of(new MockAuditAdoptionLookup.AdoptionMatter(
-                        ADOPTION, STD, "iso-9001", "ISO 9001:2015", "manufacturing", clauses))
+                        ADOPTION, STD, "iso-9001", "ISO 9001:2015", "manufacturing", clauses, true))
                 : Optional.empty();
+    }
+
+    @Test
+    void une_norme_fermee_a_l_IA_ne_lui_envoie_aucun_intitule() {
+        InMemoryRepo repo = new InMemoryRepo();
+        CapturingGenerator gen = new CapturingGenerator();
+        MockAuditAdoptionLookup closed = id -> Optional.of(new MockAuditAdoptionLookup.AdoptionMatter(
+                ADOPTION, STD, "atelier-1", "Norme d'atelier", "all", clauses(), false));
+        MockAuditService service = service(repo, gen, closed, r -> { }, () -> TENANT);
+
+        assertThatThrownBy(() -> service.run(ADOPTION))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("IA");
+        assertThat(gen.captured).isNull();
+        assertThat(repo.findByAdoption(ADOPTION)).isEmpty();
     }
 
     @Test

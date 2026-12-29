@@ -99,24 +99,31 @@ public class StandardsHubAdapter implements SuggestionPorts.SourceEvidenceLookup
         } catch (TenantStandardNotFoundException unknown) {
             return Optional.empty();
         }
-        return byCode(standards.getStandard(adoption.standardId()), code)
+        StandardsDto.StandardDetail standard = standards.getStandard(adoption.standardId());
+        // Ce texte part à l'IA : une norme importée sans attestation n'en donne aucun (ADR 0182).
+        if (!standard.aiTextAllowed()) {
+            return Optional.empty();
+        }
+        return byCode(standard, code)
                 .map(c -> new ClauseText(c.code(), c.title(), c.description(),
                         c.requirements().stream().map(StandardsDto.RequirementDetail::text).toList()));
     }
 
     @Override
-    public Optional<List<RequirementProposalPorts.Requirement>> requirementsOf(UUID adoptionId) {
+    public Optional<RequirementProposalPorts.NormRequirements> requirementsOf(UUID adoptionId) {
         StandardsDto.AdoptionResponse adoption;
         try {
             adoption = standards.getAdoption(adoptionId);
         } catch (TenantStandardNotFoundException unknown) {
             return Optional.empty();
         }
-        return Optional.of(standards.getStandard(adoption.standardId()).sections().stream()
+        StandardsDto.StandardDetail standard = standards.getStandard(adoption.standardId());
+        return Optional.of(new RequirementProposalPorts.NormRequirements(standard.aiTextAllowed(),
+                standard.sections().stream()
                 .flatMap(s -> s.clauses().stream())
                 .flatMap(c -> c.requirements().stream().map(r -> new RequirementProposalPorts.Requirement(
                         r.id(), r.code(), c.title(), r.text())))
-                .toList());
+                .toList()));
     }
 
     @Override

@@ -30,7 +30,9 @@ public final class StandardsDto {
              * propriétaire non nul ne peut désigner que le tenant courant — d'où un
              * booléen plutôt que son identifiant, qui n'a rien à faire ici.
              */
-            boolean owned
+            boolean owned,
+            /** Vrai si cette norme a été importée par le client (ADR 0182), et non née d'une procédure. */
+            boolean imported
     ) {}
 
     public record StandardDetail(
@@ -49,7 +51,11 @@ public final class StandardsDto {
             StandardStatus status,
             List<SectionDetail> sections,
             /** Voir {@link StandardSummary#owned()}. */
-            boolean owned
+            boolean owned,
+            /** Voir {@link StandardSummary#imported()}. */
+            boolean imported,
+            /** Faux si le texte de cette norme ne doit pas être envoyé à l'IA (ADR 0182). */
+            boolean aiTextAllowed
     ) {}
 
     public record SectionDetail(

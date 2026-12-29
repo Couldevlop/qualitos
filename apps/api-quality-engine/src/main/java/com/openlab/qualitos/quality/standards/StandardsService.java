@@ -522,7 +522,7 @@ public class StandardsService {
                 s.getId(), s.getCode(), s.getFullName(), s.getPublisher(),
                 s.getCurrentVersion(), s.getFamily(), s.getApplicableIndustries(),
                 s.getStatus(), s.getRecertificationCycleMonths(),
-                s.getOwnerTenantId() != null);
+                s.getOwnerTenantId() != null, s.isImported());
     }
 
     private StandardsDto.StandardDetail toDetail(Standard s) {
@@ -546,7 +546,7 @@ public class StandardsService {
                 s.getApplicableIndustries(), s.getDescription(),
                 s.isCertificationBodyRequired(), s.getRecertificationCycleMonths(),
                 s.getRelatedNormCodes(), s.getStatus(), sections,
-                s.getOwnerTenantId() != null);
+                s.getOwnerTenantId() != null, s.isImported(), s.isAiTextAllowed());
     }
 
     private StandardsDto.AdoptionResponse toAdoptionResponse(TenantStandard ts) {

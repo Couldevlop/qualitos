@@ -107,10 +107,12 @@ public class AuditService {
         if (p.getChecklist().isEmpty()) {
             ctx.append("(aucune)\n");
         }
+        boolean questionsAllowed = questionsMayGoToAi(p);
         for (AuditChecklistItem i : p.getChecklist()) {
             String verdict = i.getConformant() == null ? "non évalué"
                     : (Boolean.TRUE.equals(i.getConformant()) ? "Conforme" : "NON CONFORME");
-            ctx.append("- [").append(verdict).append("] ").append(i.getQuestion());
+            ctx.append("- [").append(verdict).append("] ")
+                    .append(questionsAllowed ? i.getQuestion() : "exigence");
             if (i.getClauseRef() != null) {
                 ctx.append(" (clause ").append(i.getClauseRef()).append(')');
             }
@@ -134,6 +136,17 @@ public class AuditService {
         AiCompletionResult result = ai.complete(systemPrompt, ctx.toString(), REPORT_MAX_TOKENS);
         p.setReportSummary(result.text().trim());
         return toResponse(planRepository.save(p));
+    }
+
+    /**
+     * Une checklist générée depuis une norme en recopie les exigences. Si le texte de cette
+     * norme ne doit pas être envoyé à l'IA (ADR 0182), ou si elle a disparu depuis, le rapport
+     * se rédige sur les références de clause, les réponses et les constats.
+     */
+    private boolean questionsMayGoToAi(AuditPlan p) {
+        return p.getStandardId() == null || standardRepository
+                .findVisibleById(p.getStandardId(), requireTenantId())
+                .filter(Standard::isAiTextAllowed).isPresent();
     }
 
     // --- plans ---

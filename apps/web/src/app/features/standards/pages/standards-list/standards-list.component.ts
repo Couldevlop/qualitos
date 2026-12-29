@@ -7,12 +7,13 @@ import { map, shareReplay } from 'rxjs/operators';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { TENANT_ADMIN_ROLES } from '../../../../core/auth/tenant-admin';
+import { NormImportDialogComponent } from '../norm-import-dialog/norm-import-dialog.component';
 import { ProcedureCreateDialogComponent } from '../procedure-create-dialog/procedure-create-dialog.component';
 import { StandardsService } from '../../standards.service';
 import { AdoptionResponse, StandardSummary } from '../../standards.types';
 
-/** Ce que la liste montre du catalogue : tout, mes procédures, ou les normes livrées. */
-export type CatalogScope = 'ALL' | 'OWNED' | 'PLATFORM';
+/** Ce que la liste montre du catalogue : tout, mes procédures, mes normes importées, ou les normes livrées. */
+export type CatalogScope = 'ALL' | 'OWNED' | 'IMPORTED' | 'PLATFORM';
 
 @Component({
   selector: 'qos-standards-list',
@@ -66,7 +67,8 @@ export class StandardsListComponent implements OnInit {
   }
 
   private matches(s: StandardSummary, scope: CatalogScope): boolean {
-    if (scope === 'OWNED') return s.owned;
+    if (scope === 'OWNED') return s.owned && !s.imported;
+    if (scope === 'IMPORTED') return s.imported;
     if (scope === 'PLATFORM') return !s.owned;
     return true;
   }
@@ -86,6 +88,15 @@ export class StandardsListComponent implements OnInit {
       .subscribe(created => {
         if (created) this.load();
       });
+  }
+
+  /** Les normes importées sont adoptées aussitôt : la liste des adoptions se relit avec le catalogue. */
+  importNorm(): void {
+    this.dialog.open(NormImportDialogComponent, {
+      autoFocus: 'dialog', panelClass: 'qos-dialog-panel', width: '720px', maxWidth: '95vw'
+    }).afterClosed().subscribe(imported => {
+      if (imported) this.load();
+    });
   }
 
   open(a: AdoptionResponse): void {

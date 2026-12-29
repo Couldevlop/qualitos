@@ -87,6 +87,11 @@ describe('RequirementProposalsComponent', () => {
     set({ documentId: 'doc1' });
     expect(el().textContent).toContain('n\'a pas pu être lu');
 
+    suggestions.proposeForDocument.and.returnValue(
+      of({ outcome: 'AI_NOT_ALLOWED', documentTitle: '', requirements: [] }));
+    set({ documentId: 'doc3' });
+    expect(el().textContent).toContain("n'est pas envoyé à l'IA");
+
     suggestions.proposeForDocument.and.returnValue(throwError(() => ({ status: 502 })));
     set({ documentId: 'doc2' });
     expect(el().textContent).toContain('n\'a pas abouti');

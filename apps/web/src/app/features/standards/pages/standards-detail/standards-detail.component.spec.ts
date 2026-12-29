@@ -96,7 +96,7 @@ describe('StandardsDetailComponent', () => {
     return {
       id: 's1', code: 'PRO-002', fullName: 'Procédure d\'audit interne',
       currentVersion: 'v3', certificationBodyRequired: false, status: 'PUBLISHED',
-      sections: [SECTION], owned: true, ...over
+      sections: [SECTION], owned: true, imported: false, aiTextAllowed: true, ...over
     } as StandardDetail;
   }
 
@@ -794,6 +794,13 @@ describe('StandardsDetailComponent', () => {
       ouvrirAuditBlanc();
       expect(component.canRunMockAudit).toBeTrue();
       expect(un('lancer-audit-ia')).not.toBeNull();
+    });
+
+    it("explique pourquoi l'audit blanc IA manque sur une norme fermee a l'IA", () => {
+      svc.getStandardDetail.and.returnValue(of(detail({ aiTextAllowed: false })));
+      ouvrirAuditBlanc();
+      expect(un('lancer-audit-ia')).toBeNull();
+      expect(un('audit-ia-ferme')).not.toBeNull();
     });
 
     it("propose de relancer l'analyse d'ecarts quand elle a echoue", () => {

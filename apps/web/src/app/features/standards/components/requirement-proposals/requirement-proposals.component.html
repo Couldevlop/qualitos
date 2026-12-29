@@ -8,6 +8,8 @@
   <ng-container *ngIf="proposal as p">
     <p class="proposals__state" *ngIf="p.outcome === 'DOCUMENT_UNREADABLE'" i18n="@@standards.proposals.unreadable">Le texte de ce document n'a pas pu être lu : choisissez l'exigence dans la liste.</p>
 
+    <p class="proposals__state" *ngIf="p.outcome === 'AI_NOT_ALLOWED'" i18n="@@standards.proposals.ai-not-allowed">Le texte de cette norme importée n'est pas envoyé à l'IA : choisissez l'exigence dans la liste.</p>
+
     <ng-container *ngIf="p.requirements.length">
       <h3 class="proposals__title" i18n="@@standards.proposals.title">Exigences les plus proches de ce document</h3>
       <p class="proposals__basis" i18n="@@standards.proposals.basis">D'après son titre, « {{ p.documentTitle }} », et ses premières lignes. C'est une ressemblance de texte, pas un verdict : vérifiez avant de lier, ou choisissez une autre exigence dans la liste.</p>

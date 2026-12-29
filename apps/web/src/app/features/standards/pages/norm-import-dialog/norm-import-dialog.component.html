@@ -1,0 +1,84 @@
+<qos-form-dialog
+  i18n-title="@@standards.import.title"
+  title="Importer une norme"
+  i18n-subtitle="@@standards.import.subtitle"
+  subtitle="Un classeur Excel par norme. Elle sera réservée à votre organisation et ajoutée à vos adoptions. Rien n'est enregistré avant votre validation."
+  [formGroup]="form"
+  [submitting]="submitting"
+  [submitDisabled]="form.invalid || reading || !ready.length"
+  [blockedReason]="blockedReason"
+  i18n-submitLabel="@@standards.import.submit"
+  submitLabel="Importer"
+  submitIcon="upload_file"
+  (submitted)="submit()"
+  (cancelled)="cancel()">
+
+  <div class="sources">
+    <button mat-stroked-button type="button" (click)="downloadTemplate()" data-test="modele">
+      <mat-icon aria-hidden="true">download</mat-icon>
+      <span i18n="@@standards.import.template">Télécharger le modèle Excel</span>
+    </button>
+    <input #picker type="file" hidden multiple data-test="classeurs"
+           accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" (change)="choose($event)">
+    <button mat-stroked-button color="primary" type="button" (click)="picker.click()" [disabled]="submitting">
+      <mat-icon aria-hidden="true">upload_file</mat-icon>
+      <span i18n="@@standards.import.choose">Choisir un ou plusieurs classeurs</span>
+    </button>
+  </div>
+
+  <ul class="files" *ngIf="files.length" aria-live="polite">
+    <li class="file" *ngFor="let f of files" [attr.data-state]="f.state" data-test="classeur">
+      <div class="file__head">
+        <mat-progress-spinner *ngIf="f.state === 'READING' || f.state === 'IMPORTING'" mode="indeterminate" diameter="18"></mat-progress-spinner>
+        <mat-icon *ngIf="f.state === 'READY' || f.state === 'IMPORTED'" class="ok" aria-hidden="true">check_circle</mat-icon>
+        <mat-icon *ngIf="f.state === 'INVALID' || f.state === 'FAILED'" class="ko" aria-hidden="true">error_outline</mat-icon>
+        <strong class="file__name">{{ f.preview?.norm?.code || f.file.name }}</strong>
+        <span class="file__tag" *ngIf="f.state === 'IMPORTED'" i18n="@@standards.import.state-imported">Importée</span>
+        <button mat-icon-button type="button" *ngIf="f.state !== 'IMPORTED'" [disabled]="submitting" (click)="remove(f)"
+                aria-label="Retirer ce classeur" i18n-aria-label="@@standards.import.remove" data-test="retirer">
+          <mat-icon aria-hidden="true">close</mat-icon>
+        </button>
+      </div>
+
+      <p class="file__failure" *ngIf="f.failure" role="alert">{{ f.failure }}</p>
+
+      <ng-container *ngIf="f.preview as p">
+        <p class="file__line" *ngIf="p.norm.name">{{ p.norm.name }} · {{ p.norm.version }}</p>
+        <p class="file__line" *ngIf="p.requirements" data-test="compte"
+           i18n="@@standards.import.counts">{{ p.norm.sections.length }} section(s), {{ p.clauses }} clause(s), {{ p.requirements }} exigence(s) dont {{ p.mandatory }} obligatoire(s)</p>
+      </ng-container>
+
+      <ul class="issues" *ngIf="f.issues.length" data-test="defauts">
+        <li *ngFor="let i of f.issues" [class.issues__warning]="i.severity === 'WARNING'">
+          <span *ngIf="i.line" i18n="@@standards.import.issue-line">Feuille « {{ i.sheet }} », ligne {{ i.line }} :</span>
+          {{ describe(i) }}
+        </li>
+      </ul>
+      <p class="file__line" *ngIf="f.issueCount > f.issues.length"
+         i18n="@@standards.import.issues-more">{{ f.issues.length }} premiers points affichés sur {{ f.issueCount }}.</p>
+
+      <ng-container *ngIf="f.preview as p">
+        <button mat-button type="button" *ngIf="p.requirements" [attr.aria-expanded]="shown === f"
+                (click)="shown = shown === f ? undefined : f" data-test="voir-contenu">
+          <span *ngIf="shown !== f" i18n="@@standards.import.show-content">Voir le contenu lu</span>
+          <span *ngIf="shown === f" i18n="@@standards.import.hide-content">Masquer le contenu</span>
+        </button>
+        <div class="tree" *ngIf="shown === f" data-test="contenu">
+          <ng-container *ngFor="let s of p.norm.sections">
+            <p class="tree__section">{{ s.code }} · {{ s.title }}</p>
+            <ng-container *ngFor="let c of s.clauses">
+              <p class="tree__clause">{{ c.code }} · {{ c.title }}</p>
+              <p class="tree__requirement" *ngFor="let r of c.requirements"><strong>{{ r.code }}</strong> {{ r.text }}</p>
+            </ng-container>
+          </ng-container>
+        </div>
+      </ng-container>
+    </li>
+  </ul>
+
+  <mat-checkbox formControlName="rightsConfirmed" data-test="droit"
+                i18n="@@standards.import.rights">Mon organisation a le droit d'utiliser le texte de ces normes. *</mat-checkbox>
+  <mat-checkbox formControlName="aiTextAllowed" data-test="ia"
+                i18n="@@standards.import.ai">Ce droit couvre aussi l'envoi du texte au service d'IA configuré pour mon organisation.</mat-checkbox>
+  <p class="hint" i18n="@@standards.import.ai-hint">Sans cette seconde confirmation, le texte n'est pas envoyé à l'IA : les exigences proches et l'audit blanc IA ne seront pas disponibles pour ces normes. Ce choix se fait à l'import.</p>
+</qos-form-dialog>

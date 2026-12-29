@@ -130,6 +130,51 @@ describe('StandardsListComponent', () => {
     expect(badges[0].textContent).toContain('Procédure interne');
   });
 
+  it('distingue et filtre les normes importées', () => {
+    svc.listCatalog.and.returnValue(of(page([
+      summary({ id: '1', owned: false }),
+      summary({ id: '2', owned: true, imported: false }),
+      summary({ id: '3', owned: true, imported: true })
+    ]) as StandardsPage));
+    fixture.detectChanges();
+    const shown = (): string[] => {
+      let ids: string[] = [];
+      component.catalog$.subscribe(c => (ids = c.map(s => s.id))).unsubscribe();
+      return ids;
+    };
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Norme importée');
+    component.setScope('IMPORTED');
+    expect(shown()).toEqual(['3']);
+    component.setScope('OWNED');
+    expect(shown()).toEqual(['2']);
+  });
+
+  it("n'offre l'import qu'à l'administrateur, et relit la liste après un import", () => {
+    fixture.detectChanges();
+    const button = (): HTMLElement | null => fixture.nativeElement.querySelector('[data-test="importer-norme"]');
+    const open = spyOn(TestBed.inject(MatDialog), 'open')
+      .and.returnValues({ afterClosed: () => of(false) } as MatDialogRef<unknown>,
+        { afterClosed: () => of(true) } as MatDialogRef<unknown>);
+    svc.listCatalog.calls.reset();
+    button()!.click();
+    expect(svc.listCatalog).not.toHaveBeenCalled();
+    component.importNorm();
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(svc.listCatalog).toHaveBeenCalledTimes(1);
+
+    auth.hasAnyRole.and.returnValue(false);
+    fixture = TestBed.createComponent(StandardsListComponent);
+    fixture.detectChanges();
+    expect(button()).toBeNull();
+  });
+
+  it('dit qu\'aucune norme n\'est importée', () => {
+    fixture.detectChanges();
+    component.setScope('IMPORTED');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-test="aucune-norme-importee"]')).not.toBeNull();
+  });
+
   it('filtre le catalogue sur ce que l\'utilisateur cherche', () => {
     svc.listCatalog.and.returnValue(of(page([
       summary({ id: '1', owned: false }),

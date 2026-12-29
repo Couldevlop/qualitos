@@ -36468,6 +36468,174 @@ Cordialement,
         <source>Une suggestion en attente de validation ne compte pas dans le prouvé ni dans les cases : elle s'affiche à part, en tête de colonne.</source>
         <target state="translated">لا يُحتسب الاقتراح المعلّق في المُثبت ولا في الخانات: يُعرض منفصلًا في رأس العمود.</target>
       </trans-unit>
+      <trans-unit id="standards.list.scope-imported" datatype="html">
+        <source>Normes importées</source>
+        <target state="translated">المعايير المستوردة</target>
+      </trans-unit>
+      <trans-unit id="standards.list.import-norm" datatype="html">
+        <source>Importer une norme</source>
+        <target state="translated">استيراد معيار</target>
+      </trans-unit>
+      <trans-unit id="standards.list.imported-badge" datatype="html">
+        <source>Norme importée</source>
+        <target state="translated">معيار مستورد</target>
+      </trans-unit>
+      <trans-unit id="standards.list.imported-empty" datatype="html">
+        <source>Aucune norme importée pour votre organisation.</source>
+        <target state="translated">لا يوجد معيار مستورد لمؤسستك.</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.mock-audit-ai-closed" datatype="html">
+        <source>Le texte de cette norme importée n'est pas envoyé à l'IA : l'audit blanc IA n'est pas disponible. L'analyse d'écarts ci-dessous reste calculée sans IA.</source>
+        <target state="translated">لا يُرسل نص هذا المعيار المستورد إلى الذكاء الاصطناعي: التدقيق التجريبي بالذكاء الاصطناعي غير متاح. يبقى تحليل الفجوات أدناه محسوباً دون ذكاء اصطناعي.</target>
+      </trans-unit>
+      <trans-unit id="standards.proposals.ai-not-allowed" datatype="html">
+        <source>Le texte de cette norme importée n'est pas envoyé à l'IA : choisissez l'exigence dans la liste.</source>
+        <target state="translated">لا يُرسل نص هذا المعيار المستورد إلى الذكاء الاصطناعي: اختر المتطلب من القائمة.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.title" datatype="html">
+        <source>Importer une norme</source>
+        <target state="translated">استيراد معيار</target>
+      </trans-unit>
+      <trans-unit id="standards.import.subtitle" datatype="html">
+        <source>Un classeur Excel par norme. Elle sera réservée à votre organisation et ajoutée à vos adoptions. Rien n'est enregistré avant votre validation.</source>
+        <target state="translated">مصنف Excel واحد لكل معيار. سيكون مخصصاً لمؤسستك ويضاف إلى اعتماداتك. لا يُحفظ شيء قبل تأكيدك.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.submit" datatype="html">
+        <source>Importer</source>
+        <target state="translated">استيراد</target>
+      </trans-unit>
+      <trans-unit id="standards.import.template" datatype="html">
+        <source>Télécharger le modèle Excel</source>
+        <target state="translated">تنزيل نموذج Excel</target>
+      </trans-unit>
+      <trans-unit id="standards.import.template-failed" datatype="html">
+        <source>Le modèle n'a pas pu être téléchargé.</source>
+        <target state="translated">تعذر تنزيل النموذج.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.choose" datatype="html">
+        <source>Choisir un ou plusieurs classeurs</source>
+        <target state="translated">اختيار مصنف واحد أو أكثر</target>
+      </trans-unit>
+      <trans-unit id="standards.import.remove" datatype="html">
+        <source>Retirer ce classeur</source>
+        <target state="translated">إزالة هذا المصنف</target>
+      </trans-unit>
+      <trans-unit id="standards.import.state-imported" datatype="html">
+        <source>Importée</source>
+        <target state="translated">تم الاستيراد</target>
+      </trans-unit>
+      <trans-unit id="standards.import.counts" datatype="html">
+        <source><x id="INTERPOLATION"/> section(s), <x id="INTERPOLATION_1"/> clause(s), <x id="INTERPOLATION_2"/> exigence(s) dont <x id="INTERPOLATION_3"/> obligatoire(s)</source>
+        <target state="translated"><x id="INTERPOLATION"/> قسم، <x id="INTERPOLATION_1"/> بند، <x id="INTERPOLATION_2"/> متطلب منها <x id="INTERPOLATION_3"/> إلزامي</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue-line" datatype="html">
+        <source>Feuille « <x id="INTERPOLATION"/> », ligne <x id="INTERPOLATION_1"/> :</source>
+        <target state="translated">الورقة «<x id="INTERPOLATION"/>»، السطر <x id="INTERPOLATION_1"/>:</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issues-more" datatype="html">
+        <source><x id="INTERPOLATION"/> premiers points affichés sur <x id="INTERPOLATION_1"/>.</source>
+        <target state="translated">عُرضت أول <x id="INTERPOLATION"/> نقطة من أصل <x id="INTERPOLATION_1"/>.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.show-content" datatype="html">
+        <source>Voir le contenu lu</source>
+        <target state="translated">عرض المحتوى المقروء</target>
+      </trans-unit>
+      <trans-unit id="standards.import.hide-content" datatype="html">
+        <source>Masquer le contenu</source>
+        <target state="translated">إخفاء المحتوى</target>
+      </trans-unit>
+      <trans-unit id="standards.import.rights" datatype="html">
+        <source>Mon organisation a le droit d'utiliser le texte de ces normes. *</source>
+        <target state="translated">لمؤسستي الحق في استخدام نص هذه المعايير. *</target>
+      </trans-unit>
+      <trans-unit id="standards.import.ai" datatype="html">
+        <source>Ce droit couvre aussi l'envoi du texte au service d'IA configuré pour mon organisation.</source>
+        <target state="translated">يشمل هذا الحق أيضاً إرسال النص إلى خدمة الذكاء الاصطناعي المهيأة لمؤسستي.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.ai-hint" datatype="html">
+        <source>Sans cette seconde confirmation, le texte n'est pas envoyé à l'IA : les exigences proches et l'audit blanc IA ne seront pas disponibles pour ces normes. Ce choix se fait à l'import.</source>
+        <target state="translated">من دون هذا التأكيد الثاني لا يُرسل النص إلى الذكاء الاصطناعي: لن تتوفر المتطلبات القريبة ولا التدقيق التجريبي بالذكاء الاصطناعي لهذه المعايير. يُحدد هذا الاختيار عند الاستيراد.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.blocked-reading" datatype="html">
+        <source>Lecture des classeurs en cours…</source>
+        <target state="translated">جارٍ قراءة المصنفات…</target>
+      </trans-unit>
+      <trans-unit id="standards.import.blocked-rights" datatype="html">
+        <source>Confirmez le droit d'utiliser ces textes.</source>
+        <target state="translated">أكّد حق استخدام هذه النصوص.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.blocked-file" datatype="html">
+        <source>Choisissez un classeur sans erreur.</source>
+        <target state="translated">اختر مصنفاً خالياً من الأخطاء.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.unreadable" datatype="html">
+        <source>Ce fichier n'a pas pu être lu. Partez du modèle Excel (.xlsx, 5 Mo au plus).</source>
+        <target state="translated">تعذرت قراءة هذا الملف. ابدأ من نموذج Excel ‏(.xlsx، بحد أقصى 5 ميغابايت).</target>
+      </trans-unit>
+      <trans-unit id="standards.import.forbidden" datatype="html">
+        <source>Seul l'administrateur de votre organisation peut importer une norme.</source>
+        <target state="translated">وحده مسؤول مؤسستك يمكنه استيراد معيار.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.failed" datatype="html">
+        <source>L'opération n'a pas abouti. Réessayez dans un instant.</source>
+        <target state="translated">لم تكتمل العملية. أعد المحاولة بعد لحظات.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.done" datatype="html">
+        <source>Import terminé : <x id="count"/> norme(s) ajoutée(s) à vos adoptions.</source>
+        <target state="translated">اكتمل الاستيراد: أضيف <x id="count"/> معيار إلى اعتماداتك.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.sheet-missing" datatype="html">
+        <source>la feuille « <x id="sheet"/> » est absente ou vide.</source>
+        <target state="translated">الورقة «<x id="sheet"/>» غير موجودة أو فارغة.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.column-missing" datatype="html">
+        <source>la colonne « <x id="column"/> » est absente.</source>
+        <target state="translated">العمود «<x id="column"/>» غير موجود.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.value-required" datatype="html">
+        <source>« <x id="column"/> » est à renseigner.</source>
+        <target state="translated">يجب تعبئة «<x id="column"/>».</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.value-too-long" datatype="html">
+        <source>« <x id="column"/> » est trop long.</source>
+        <target state="translated">«<x id="column"/>» طويل جداً.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.value-unknown" datatype="html">
+        <source>« <x id="value"/> » n'est pas une valeur admise pour « <x id="column"/> ».</source>
+        <target state="translated">«<x id="value"/>» ليست قيمة مقبولة لـ «<x id="column"/>».</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.cell-in-error" datatype="html">
+        <source>« <x id="column"/> » contient une erreur Excel (<x id="value"/>).</source>
+        <target state="translated">يحتوي «<x id="column"/>» على خطأ Excel ‏(<x id="value"/>).</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.duplicate" datatype="html">
+        <source>l'exigence « <x id="value"/> » figure déjà dans cette clause.</source>
+        <target state="translated">المتطلب «<x id="value"/>» موجود بالفعل في هذا البند.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.title-mismatch" datatype="html">
+        <source>« <x id="column"/> » diffère de celui déjà donné pour le même code.</source>
+        <target state="translated">«<x id="column"/>» يختلف عما سبق إدخاله للرمز نفسه.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.no-requirement" datatype="html">
+        <source>aucune exigence n'est saisie.</source>
+        <target state="translated">لم يُدخل أي متطلب.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.too-many" datatype="html">
+        <source>le classeur compte trop d'exigences (2 000 au plus).</source>
+        <target state="translated">يحتوي المصنف على متطلبات كثيرة جداً (2000 كحد أقصى).</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.text-too-large" datatype="html">
+        <source>le texte du classeur est trop volumineux.</source>
+        <target state="translated">نص المصنف كبير جداً.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.code-used" datatype="html">
+        <source>le code « <x id="value"/> » existe déjà dans votre catalogue.</source>
+        <target state="translated">الرمز «<x id="value"/>» موجود بالفعل في فهرسك.</target>
+      </trans-unit>
+      <trans-unit id="standards.import.issue.numeric-code" datatype="html">
+        <source>le code « <x id="value"/> » est saisi en nombre : vérifiez qu'Excel ne l'a pas changé (8.10 devient 8.1).</source>
+        <target state="translated">الرمز «<x id="value"/>» مُدخل كرقم: تأكد من أن Excel لم يغيره (8.10 يصبح 8.1).</target>
+      </trans-unit>
       <trans-unit id="standards.list.title" datatype="html">
         <source>Standards Hub</source>
         <target state="translated">Standards Hub</target>
