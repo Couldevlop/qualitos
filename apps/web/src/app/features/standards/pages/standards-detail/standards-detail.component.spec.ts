@@ -13,8 +13,9 @@ import { DocumentsService } from '../../../documents/documents.service';
 import { DocumentResponse } from '../../../documents/documents.types';
 import { StandardsExtrasService } from '../../../standards-extras/standards-extras.service';
 import { StandardsSuggestionsSharedModule } from '../../../standards-suggestions/standards-suggestions-shared.module';
+import { RequirementProposalsComponent } from '../../components/requirement-proposals/requirement-proposals.component';
 import { StandardsSuggestionsService } from '../../../standards-suggestions/standards-suggestions.service';
-import { AnalysisView, EvidenceSuggestion } from '../../../standards-suggestions/standards-suggestions.types';
+import { AnalysisView, EvidenceSuggestion, RequirementProposal } from '../../../standards-suggestions/standards-suggestions.types';
 import { MockAuditReport } from '../../../standards-extras/standards-extras.types';
 import { StandardsService } from '../../standards.service';
 import {
@@ -58,6 +59,11 @@ describe('StandardsDetailComponent', () => {
       aiProvider: 'mistral', createdByUserId: 'u1', createdAt: '2026-11-10T09:30:00Z', ...over
     } as MockAuditReport;
   }
+
+  const PROPOSAL: RequirementProposal = {
+    outcome: 'PROPOSED', documentTitle: 'PV',
+    requirements: [{ id: 'r1', code: '1.1.1', clauseTitle: 'Fréquence', text: 'Le programme est revu' }]
+  };
 
   const un = (sel: string) => el.querySelector<HTMLElement>(`[data-test="${sel}"]`);
 
@@ -127,13 +133,16 @@ describe('StandardsDetailComponent', () => {
     documents.search.and.returnValue(of({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 0 }));
     documents.uploadPolicy.and.returnValue(of({ maxFileMb: 50, allowedTypes: [], allowedExtensions: ['pdf', 'png'] }));
     suggestions = jasmine.createSpyObj<StandardsSuggestionsService>('StandardsSuggestionsService',
-      ['analyze', 'analysis', 'runningAnalyses', 'forAdoption', 'accept', 'acceptAsPartial', 'refuse']);
+      ['analyze', 'analysis', 'runningAnalyses', 'forAdoption', 'accept', 'acceptAsPartial', 'refuse',
+        'proposeForDocument', 'proposeForFile']);
+    suggestions.proposeForDocument.and.returnValue(of(PROPOSAL));
+    suggestions.proposeForFile.and.returnValue(of(PROPOSAL));
     suggestions.runningAnalyses.and.returnValue(of([]));
     suggestions.forAdoption.and.returnValue(of({ pending: [], compliance: null }));
     roles = undefined;
 
     await TestBed.configureTestingModule({
-      declarations: [StandardsDetailComponent],
+      declarations: [StandardsDetailComponent, RequirementProposalsComponent],
       // FormsModule : la fiche pilote son formulaire de liaison de preuve en
       // ngModel, comme le fait StandardsModule.
       imports: [SharedModule, UiModule, FormsModule, StandardsSuggestionsSharedModule, NoopAnimationsModule],
@@ -458,6 +467,36 @@ describe('StandardsDetailComponent', () => {
       expect(component.analysisNotes[0].text).toContain("n'a pas pu être lancée");
       expect(component.linking).toBeFalse();
       expect(snack.open.calls.mostRecent().args[0]).toContain('Preuve liée');
+    });
+
+    it('propose les exigences proches de la pièce, et oublie celle retenue quand la pièce change', () => {
+      ouvrirPreuves();
+      component.linkDocumentId = 'doc1';
+      fixture.detectChanges();
+      expect(suggestions.proposeForDocument).toHaveBeenCalledOnceWith('ad1', 'doc1');
+      un('exigences-proches')!.querySelector<HTMLButtonElement>('.proposals__item')!.click();
+      expect(component.linkRequirementId).toBe('r1');
+
+      const file = new File(['x'], 'PV.pdf', { type: 'application/pdf' });
+      component.evidenceSource = 'UPLOAD';
+      component.onFileChosen({ target: { files: [file] } } as unknown as Event);
+      fixture.detectChanges();
+      expect(component.linkRequirementId).toBe('');
+      expect(suggestions.proposeForFile).toHaveBeenCalledOnceWith('ad1', file);
+      expect(svc.linkEvidence).not.toHaveBeenCalled();
+    });
+
+    it('garde une exigence choisie à la main quand la pièce change, et ne lit pas une image', () => {
+      ouvrirPreuves();
+      component.linkRequirementId = 'r1';
+      component.forgetProposal();
+      expect(component.linkRequirementId).toBe('r1');
+
+      component.linkRequirementId = '';
+      component.evidenceSource = 'UPLOAD';
+      component.onFileChosen({ target: { files: [new File(['x'], 'photo.png', { type: 'image/png' })] } } as unknown as Event);
+      fixture.detectChanges();
+      expect(suggestions.proposeForFile).not.toHaveBeenCalled();
     });
 
     it('refuse une preuve sans pièce, accepte un lien, et dit le refus du serveur', () => {

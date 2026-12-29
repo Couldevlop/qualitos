@@ -28,6 +28,7 @@ from application.usecase import (
     SupplierRiskUseCase,
     TranscribeUseCase,
 )
+from application.usecase.rank_requirements import RankRequirementsUseCase
 from application.usecase.screen_prompts import ScreenPromptsUseCase
 from domain.model.completion import ProviderName
 from domain.model.provider_credentials import ProviderCredentials
@@ -63,6 +64,7 @@ from infrastructure.vector import (
     QdrantVectorStore,
 )
 from infrastructure.vector.bge_m3_embedder import DeterministicEmbedder
+from infrastructure.vector.caching_embedder import CachingEmbedder
 from infrastructure.vector.ollama_embedder import OllamaEmbedder
 from infrastructure.websearch import SearxngWebSearch, UnconfiguredWebSearch
 
@@ -148,6 +150,7 @@ class Container:
     audit_logger: PromptAuditLogger
     vector_store: VectorStore
     embedder: Embedder
+    requirement_embedder: Embedder
     sql_validator: SqlValidator
     sql_executor: ReadOnlySqlExecutor
     federated_client: FederatedClient
@@ -212,6 +215,7 @@ class Container:
             audit_logger=audit_logger,
             vector_store=vector_store,
             embedder=embedder,
+            requirement_embedder=CachingEmbedder(embedder),
             sql_validator=sql_validator,
             sql_executor=sql_executor,
             federated_client=federated_client,
@@ -264,6 +268,11 @@ class Container:
         return MockAuditUseCase(
             self.providers_for(credentials), self.pii_filter, self.injection_filter,
             self.audit_logger,
+        )
+
+    def rank_requirements(self) -> RankRequirementsUseCase:
+        return RankRequirementsUseCase(
+            self.embedder, self.requirement_embedder, self.pii_filter
         )
 
     def rag_ingest(self) -> RagIngestUseCase:

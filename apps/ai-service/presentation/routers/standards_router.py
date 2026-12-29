@@ -4,6 +4,8 @@
     multi-sections pré-rempli (BROUILLON, validation humaine côté engine).
   * POST /v1/ai/standards/mock-audit (§8.4 onglet 7) : audit blanc IA —
     30-100 questions ciblées sur les clauses à risque + gap analysis.
+  * POST /v1/ai/standards/rank-requirements (ADR 0181) : exigences d'une norme
+    les plus proches d'un document, par embeddings, sans modèle de langage.
 """
 from __future__ import annotations
 
@@ -38,6 +40,11 @@ from presentation.schemas.mock_audit import (
 from presentation.schemas.normdoc import (
     GenerateNormDocRequestSchema,
     GenerateNormDocResponseSchema,
+)
+from presentation.schemas.requirement_ranking import (
+    RankedRequirementSchema,
+    RankRequirementsRequestSchema,
+    RankRequirementsResponseSchema,
 )
 from presentation.security import current_user, provider_credentials
 
@@ -142,3 +149,25 @@ def mock_audit(
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     return MockAuditResponseSchema.from_domain(result.report, result.pii_findings)
+
+
+@router.post(
+    "/rank-requirements",
+    response_model=RankRequirementsResponseSchema,
+    summary="Requirements of a standard closest to a document (ADR 0181)",
+)
+def rank_requirements(
+    payload: RankRequirementsRequestSchema,
+    _user: UserContext = Depends(current_user),
+) -> RankRequirementsResponseSchema:
+    try:
+        ranked = _container.rank_requirements().execute(
+            payload.document,
+            [(r.key, r.text) for r in payload.requirements],
+            payload.limit,
+        )
+    except ProviderUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return RankRequirementsResponseSchema(
+        ranked=[RankedRequirementSchema(key=r.key, score=r.score) for r in ranked]
+    )

@@ -397,7 +397,7 @@
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label i18n="@@standards.detail.evidence-source-label">Document</mat-label>
-            <mat-select [(value)]="evidenceSource" data-test="source-preuve">
+            <mat-select [(value)]="evidenceSource" (selectionChange)="forgetProposal()" data-test="source-preuve">
               <mat-option value="GED" i18n="@@standards.detail.evidence-source-ged">Déjà dans la GED</mat-option>
               <mat-option value="UPLOAD" i18n="@@standards.detail.evidence-source-upload">Téléverser un fichier ou une image</mat-option>
             </mat-select>
@@ -414,7 +414,7 @@
           </div>
           <mat-form-field appearance="outline" class="grow" *ngIf="!isUpload">
             <mat-label i18n="@@standards.detail.evidence-document-label">Document de la GED</mat-label>
-            <mat-select [(value)]="linkDocumentId">
+            <mat-select [(value)]="linkDocumentId" (selectionChange)="forgetProposal()">
               <mat-option value="" i18n="@@standards.detail.evidence-document-none">Aucun</mat-option>
               <mat-option *ngFor="let d of gedDocuments" [value]="d.id">{{ d.code }} — {{ d.title }}</mat-option>
             </mat-select>
@@ -431,6 +431,10 @@
             <mat-icon>add_link</mat-icon> <span i18n="@@standards.detail.evidence-link">Lier</span>
           </button>
         </div>
+        <qos-requirement-proposals [adoptionId]="adoptionId" [documentId]="isUpload ? '' : linkDocumentId"
+                                   [file]="isUpload && !uploadIsImage ? uploadFile : null"
+                                   [requirementId]="linkRequirementId"
+                                   (picked)="pickProposal($event)"></qos-requirement-proposals>
         <div class="link-options" *ngIf="canAnalyze">
           <mat-checkbox [(ngModel)]="analyzeWithAi" data-test="analyser-ia"
                         i18n="@@standards.detail.analyze-with-ai">Analyser avec l'IA : chercher les clauses d'autres normes adoptées que ce document pourrait couvrir</mat-checkbox>

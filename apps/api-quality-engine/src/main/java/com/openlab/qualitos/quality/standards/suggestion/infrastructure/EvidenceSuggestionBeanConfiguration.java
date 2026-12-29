@@ -2,6 +2,8 @@ package com.openlab.qualitos.quality.standards.suggestion.infrastructure;
 
 import com.openlab.qualitos.quality.standards.suggestion.application.EvidenceAnalysisService;
 import com.openlab.qualitos.quality.standards.suggestion.application.EvidenceSuggestionService;
+import com.openlab.qualitos.quality.standards.suggestion.application.RequirementProposalPorts;
+import com.openlab.qualitos.quality.standards.suggestion.application.RequirementProposalService;
 import com.openlab.qualitos.quality.standards.suggestion.application.SuggestionPorts;
 import com.openlab.qualitos.quality.standards.suggestion.domain.EvidenceAnalysisRepository;
 import com.openlab.qualitos.quality.standards.suggestion.domain.EvidenceSuggestionRepository;
@@ -30,6 +32,15 @@ public class EvidenceSuggestionBeanConfiguration {
             Clock clock) {
         return new EvidenceSuggestionService(repository, unproposed, standardsHub, standardsHub, catalogue, documents,
                 assessor, standardsHub, audit, suggestionTenantProvider, suggestionActorProvider, clock);
+    }
+
+    @Bean
+    public RequirementProposalService requirementProposalService(
+            StandardsHubAdapter standardsHub,
+            SuggestionPorts.DocumentContentReader documents,
+            RequirementProposalPorts.FileTextReader files,
+            RequirementProposalPorts.RequirementRanker ranker) {
+        return new RequirementProposalService(standardsHub, documents, files, ranker);
     }
 
     /** Le fil de fond des analyses ; arrêté avec le contexte, sans attendre l'IA. */

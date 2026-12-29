@@ -207,4 +207,21 @@ class StandardsHubAdapterTest {
         assertThatThrownBy(() -> adapter.attach(ADOPTION, "5.2", DOCUMENT, "n", ACTOR))
                 .isInstanceOf(SuggestionStateException.class);
     }
+
+    @Test
+    void les_exigences_de_la_norme_se_lisent_dans_l_ordre_avec_le_titre_de_leur_clause() {
+        assertThat(adapter.requirementsOf(ADOPTION)).hasValueSatisfying(all -> {
+            assertThat(all).extracting(r -> r.code() + " " + r.clauseTitle()).containsExactly(
+                    "5.2.1 Politique environnementale", "5.2.2 Politique environnementale", "5.3 Rôles");
+            assertThat(all.getFirst().id()).isEqualTo(REQ_A);
+            assertThat(all.getFirst().text()).isEqualTo("Engagement");
+        });
+    }
+
+    @Test
+    void les_exigences_d_une_adoption_inconnue_sont_absentes() {
+        UUID unknown = UUID.randomUUID();
+        when(service.getAdoption(unknown)).thenThrow(new TenantStandardNotFoundException(unknown));
+        assertThat(adapter.requirementsOf(unknown)).isEmpty();
+    }
 }

@@ -108,6 +108,8 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
 
   // Formulaire de liaison de preuve.
   linkRequirementId = '';
+  /** L'exigence retenue parmi celles proposées pour la pièce en cours (ADR 0181). */
+  private pickedProposal = '';
   linkEvidenceType: EvidenceType = 'DOCUMENT';
   linkNote = '';
   linkUri = '';
@@ -627,6 +629,20 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
   onFileChosen(event: Event): void {
     const input = event.target as HTMLInputElement;
     this.uploadFile = input.files?.[0] ?? null;
+    this.forgetProposal();
+  }
+
+  pickProposal(requirementId: string): void {
+    this.linkRequirementId = requirementId;
+    this.pickedProposal = requirementId;
+  }
+
+  /** Une exigence proposée pour une pièce ne vaut plus quand la pièce change ; un choix à la main reste. */
+  forgetProposal(): void {
+    if (this.linkRequirementId === this.pickedProposal) {
+      this.linkRequirementId = '';
+    }
+    this.pickedProposal = '';
   }
 
   /**
