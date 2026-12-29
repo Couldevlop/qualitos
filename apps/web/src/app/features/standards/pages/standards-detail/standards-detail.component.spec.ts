@@ -801,6 +801,8 @@ describe('StandardsDetailComponent', () => {
       ouvrirAuditBlanc();
       expect(un('lancer-audit-ia')).toBeNull();
       expect(un('audit-ia-ferme')).not.toBeNull();
+      component.linkEvidenceType = 'DOCUMENT';
+      expect(component.canAnalyze).toBeFalse();
     });
 
     it("propose de relancer l'analyse d'ecarts quand elle a echoue", () => {

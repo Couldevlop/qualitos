@@ -614,7 +614,7 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
 
   /** L'analyse IA ne concerne qu'une preuve documentaire. */
   get canAnalyze(): boolean {
-    return this.linkEvidenceType === 'DOCUMENT';
+    return this.linkEvidenceType === 'DOCUMENT' && this.standard?.aiTextAllowed !== false;
   }
 
   /** Le fichier choisi est une image : l'IA lit le texte d'un document, pas une photo. */

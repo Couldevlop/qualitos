@@ -142,8 +142,8 @@ vous.
    **Importer**. La norme rejoint aussitôt « Vos adoptions ».
 
 **L'IA et le texte de la norme.** Par défaut, ce texte n'est pas envoyé à l'IA. Les exigences
-proches d'une pièce et l'audit blanc IA ne sont alors pas disponibles pour cette norme ; le score,
-les preuves et l'analyse d'écarts, eux, fonctionnent. Une seconde case ouvre l'IA si votre droit
+proches d'une pièce, l'analyse d'une preuve par l'IA et l'audit blanc IA ne sont alors pas
+disponibles pour cette norme ; le score, les preuves et l'analyse d'écarts, eux, fonctionnent. Une seconde case ouvre l'IA si votre droit
 couvre cet envoi. Pour changer ce choix, il faut importer la norme de nouveau sous un autre code
 ([ADR 0182](../../adr/0182-import-d-une-norme-par-client.md)).
 

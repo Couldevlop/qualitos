@@ -136,7 +136,7 @@ describe('StandardsService', () => {
       service.listCatalog().subscribe();
       const byDefault = http.expectOne(r => r.url === BASE);
       expect(byDefault.request.params.get('page')).toBe('0');
-      expect(byDefault.request.params.get('size')).toBe('50');
+      expect(byDefault.request.params.get('size')).toBe('100');
       byDefault.flush({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 0 });
 
       service.listCatalog(3, 10).subscribe();

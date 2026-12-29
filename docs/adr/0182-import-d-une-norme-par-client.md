@@ -41,7 +41,7 @@ Le serveur l'impose sur les quatre chemins par lesquels le texte d'une norme att
 | Chemin | Effet |
 | --- | --- |
 | Exigences proches d'une pièce | non proposées, et l'écran le dit |
-| Analyse d'une preuve vers une autre norme | le texte de la clause n'est pas transmis |
+| Analyse d'une preuve vers une autre norme | non proposée à l'écran ; le texte de la clause n'est jamais transmis |
 | Audit blanc IA | refusé (409) ; l'audit blanc calculé reste disponible |
 | Rapport d'audit rédigé par l'IA | les questions recopiées de la norme sont omises ; restent la référence de clause, la réponse et les constats |
 
