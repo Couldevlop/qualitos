@@ -449,12 +449,40 @@ class DocumentTextExtractorTest {
                 .isInstanceOf(java.io.IOException.class);
     }
 
+    @Test
+    void un_docx_aux_balises_trop_nombreuses_n_est_pas_lu() throws Exception {
+        byte[] nested = archive(1, DocumentTextExtractor.MAX_MARKUP + 1, (byte) '<');
+        assertThatThrownBy(() -> DocumentTextExtractor.requireBoundedArchive(nested, Long.MAX_VALUE))
+                .isInstanceOf(java.io.IOException.class).hasMessageContaining("balises");
+    }
+
+    @Test
+    void une_archive_precedee_d_un_autre_marqueur_ne_contourne_pas_la_borne() throws Exception {
+        byte[] bomb = archive(1, 200_000);
+        byte[] prefixed = new byte[bomb.length + 4];
+        prefixed[0] = 'P';
+        prefixed[1] = 'K';
+        prefixed[2] = '0';
+        prefixed[3] = '0';
+        System.arraycopy(bomb, 0, prefixed, 4, bomb.length);
+        assertThatThrownBy(() -> DocumentTextExtractor.requireBoundedArchive(prefixed, 100_000))
+                .isInstanceOf(java.io.IOException.class);
+        assertThatThrownBy(() -> DocumentTextExtractor.requireBoundedArchive(new byte[]{1, 2, 3}, 100_000))
+                .isInstanceOf(java.io.IOException.class);
+    }
+
     private static byte[] archive(int entries, int size) throws java.io.IOException {
+        return archive(entries, size, (byte) 0);
+    }
+
+    private static byte[] archive(int entries, int size, byte fill) throws java.io.IOException {
+        byte[] content = new byte[size];
+        java.util.Arrays.fill(content, fill);
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
         try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(out)) {
             for (int i = 0; i < entries; i++) {
                 zip.putNextEntry(new java.util.zip.ZipEntry("e" + i));
-                zip.write(new byte[size]);
+                zip.write(content);
                 zip.closeEntry();
             }
         }

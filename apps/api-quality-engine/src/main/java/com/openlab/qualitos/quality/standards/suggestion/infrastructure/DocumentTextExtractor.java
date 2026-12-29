@@ -1,5 +1,6 @@
 package com.openlab.qualitos.quality.standards.suggestion.infrastructure;
 
+import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.io.MemoryUsageSetting;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -12,7 +13,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
-import java.util.zip.ZipInputStream;
 
 /**
  * Le texte d'un fichier de la GED, page par page quand le format en connaît.
@@ -48,6 +48,11 @@ final class DocumentTextExtractor {
     static final long MAX_DECODED_CONTENT_BYTES = 64L * 1024 * 1024;
     /** Nombre d'entrées au-delà duquel un .docx n'est pas lu. */
     static final int MAX_ARCHIVE_ENTRIES = 10_000;
+    /**
+     * Balises et attributs au-delà desquels un .docx n'est pas lu : POI bâtit un objet pour
+     * chacun, si bien que leur nombre, plus que le volume, décide de la mémoire occupée.
+     */
+    static final int MAX_MARKUP = 2_000_000;
     /** Durée au-delà de laquelle l'extraction d'un PDF est abandonnée. */
     static final Duration MAX_EXTRACTION_TIME = Duration.ofSeconds(15);
     private static final List<String> PLAIN = List.of("text/plain", "text/markdown", "text/csv");
@@ -90,13 +95,15 @@ final class DocumentTextExtractor {
 
     /**
      * Un .docx est une archive : elle est décompressée une première fois sans rien garder,
-     * pour refuser celle qui grossirait au-delà de la borne avant que POI ne la charge.
+     * pour refuser celle qui grossirait au-delà des bornes avant que POI ne la charge. Le
+     * lecteur est celui de POI : un autre pourrait ne pas voir les mêmes entrées.
      */
     static void requireBoundedArchive(byte[] bytes, long maxDecodedBytes) throws IOException {
         byte[] buffer = new byte[8192];
         long inflated = 0;
         int entries = 0;
-        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(bytes))) {
+        int markup = 0;
+        try (ZipArchiveInputStream zip = new ZipArchiveInputStream(new ByteArrayInputStream(bytes))) {
             while (zip.getNextEntry() != null) {
                 if (++entries > MAX_ARCHIVE_ENTRIES) {
                     throw new IOException("Archive aux entrées trop nombreuses");
@@ -106,8 +113,16 @@ final class DocumentTextExtractor {
                     if (inflated > maxDecodedBytes) {
                         throw new IOException("Archive trop volumineuse une fois décompressée");
                     }
+                    for (int i = 0; i < read; i++) {
+                        if ((buffer[i] == '<' || buffer[i] == '=') && ++markup > MAX_MARKUP) {
+                            throw new IOException("Document aux balises trop nombreuses");
+                        }
+                    }
                 }
             }
+        }
+        if (entries == 0) {
+            throw new IOException("Archive sans entrée lisible");
         }
     }
 
