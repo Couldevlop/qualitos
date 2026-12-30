@@ -42,6 +42,9 @@ from presentation.schemas.normdoc import (
     GenerateNormDocResponseSchema,
 )
 from presentation.schemas.requirement_ranking import (
+    MatchedRequirementSchema,
+    MatchRequirementRequestSchema,
+    MatchRequirementResponseSchema,
     RankedRequirementSchema,
     RankRequirementsRequestSchema,
     RankRequirementsResponseSchema,
@@ -170,4 +173,30 @@ def rank_requirements(
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     return RankRequirementsResponseSchema(
         ranked=[RankedRequirementSchema(key=r.key, score=r.score) for r in ranked]
+    )
+
+
+@router.post(
+    "/match-requirement",
+    response_model=MatchRequirementResponseSchema,
+    summary="Requirements of other standards that share this one's subject (ADR 0183)",
+)
+def match_requirement(
+    payload: MatchRequirementRequestSchema,
+    _user: UserContext = Depends(current_user),
+) -> MatchRequirementResponseSchema:
+    try:
+        matches = _container.rank_requirements().match(
+            payload.key,
+            [(r.key, r.text) for r in payload.requirements],
+            {o.key: [(r.key, r.text) for r in o.requirements] for o in payload.others},
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except ProviderUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return MatchRequirementResponseSchema(
+        matches=[
+            MatchedRequirementSchema(standard=k, requirement=v) for k, v in matches.items()
+        ]
     )

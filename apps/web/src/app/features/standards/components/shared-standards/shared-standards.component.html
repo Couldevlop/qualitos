@@ -1,0 +1,23 @@
+<section class="shared" *ngIf="requirementId" data-test="normes-partagees">
+  <h3 class="shared__title" i18n="@@standards.shared.title">Normes qui partagent cette clause</h3>
+  <p class="shared__hint" *ngIf="shared.length" i18n="@@standards.shared.hint">Cochez les normes que cette pièce doit aussi prouver : elle y sera liée en même temps. Rien n'est coché d'avance.</p>
+
+  <div class="shared__item" *ngFor="let s of shared" [class.shared__item--picked]="isPicked(s)" data-test="norme-partagee">
+    <mat-checkbox [checked]="isPicked(s)" (change)="toggle(s)">
+      <span class="shared__name">{{ s.standardName }} · {{ s.clauseCode }} {{ s.clauseTitle }}</span>
+    </mat-checkbox>
+    <span class="shared__origin" *ngIf="s.origin === 'CATALOGUE'" i18n="@@standards.shared.origin-catalogue">Équivalence du catalogue</span>
+    <span class="shared__origin shared__origin--ai" *ngIf="s.origin === 'CLOSE_BY_AI'" i18n="@@standards.shared.origin-ai">Proche selon l'IA, à vérifier</span>
+    <p class="shared__text" *ngFor="let r of s.requirements">{{ r.code }} — {{ r.text }}</p>
+  </div>
+
+  <div aria-live="polite">
+    <p class="shared__state" *ngIf="loading">
+      <mat-progress-spinner mode="indeterminate" diameter="16"></mat-progress-spinner>
+      <span i18n="@@standards.shared.loading">Recherche des autres normes adoptées qui partagent cette clause…</span>
+    </p>
+    <p class="shared__state" *ngIf="failed" i18n="@@standards.shared.failed">La recherche n'a pas abouti pour toutes vos normes : la liste peut être incomplète.</p>
+    <p class="shared__state" *ngIf="!loading && !failed && !shared.length" data-test="aucune-norme-partagee"
+       i18n="@@standards.shared.none">Aucune autre norme adoptée ne partage cette clause.</p>
+  </div>
+</section>

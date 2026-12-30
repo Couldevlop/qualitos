@@ -15,7 +15,7 @@ import { DECIDE_ROLES } from '../../../standards-suggestions/components/suggesti
 import { clauseLabel, verdictLabel } from '../../../standards-suggestions/standards-suggestions.labels';
 import { StandardsSuggestionsService } from '../../../standards-suggestions/standards-suggestions.service';
 import {
-  AdoptionSuggestions, AnalysisView, EvidenceSuggestion, RefusalReason
+  AdoptionSuggestions, AnalysisView, EvidenceSuggestion, RefusalReason, SharedClause
 } from '../../../standards-suggestions/standards-suggestions.types';
 import { MockAuditReport } from '../../../standards-extras/standards-extras.types';
 import {
@@ -121,6 +121,8 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
   private readonly linkedDocuments = new Map<string, DocumentResponse>();
   private readonly requestedDocuments = new Set<string>();
   linking = false;
+  /** Les autres normes que la personne a cochées pour la même pièce (ADR 0183). */
+  sharedPicks: SharedClause[] = [];
   /** La pièce : document déjà dans la GED, ou fichier déposé depuis cet écran. */
   evidenceSource: EvidenceSource = 'GED';
   uploadFile: File | null = null;
@@ -568,6 +570,8 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
       return;
     }
     this.linking = true;
+    const picks = this.sharedPicks;
+    const note = this.linkNote || undefined;
     this.svc.linkEvidence(this.adoptionId, {
       requirementId: this.linkRequirementId,
       evidenceType: this.linkEvidenceType,
@@ -582,7 +586,7 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
         this.snack.open($localize`:@@standards.detail.evidence-linked:Preuve liée — scores recalculés`, $localize`:@@common.ok:OK`, { duration: 2500 });
         this.loadReports();
         if (ev.evidenceType === 'DOCUMENT' && ev.evidenceRefId) {
-          this.analyzeEvidence(ev.id, ev.requirementCode);
+          this.linkShared(ev.evidenceRefId, note, picks, () => this.analyzeEvidence(ev.id, ev.requirementCode));
         }
       },
       error: err => {
@@ -610,6 +614,35 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
   gedDocumentOf(ev: EvidenceResponse): DocumentResponse | undefined {
     return this.gedDocuments.find(d => d.id === ev.evidenceRefId)
       ?? this.linkedDocuments.get(ev.evidenceRefId ?? '');
+  }
+
+  /** L'exigence à partager avec d'autres normes : il faut un document, déjà choisi. */
+  get shareableRequirementId(): string {
+    const piece = this.isUpload ? !!this.uploadFile : !!this.linkDocumentId;
+    return this.linkEvidenceType === 'DOCUMENT' && piece ? this.linkRequirementId : '';
+  }
+
+  /**
+   * Lie la pièce aux autres normes cochées, puis passe la main à l'analyse : elle ne doit pas
+   * reproposer une clause que la personne vient de choisir. La première preuve reste acquise.
+   */
+  private linkShared(documentId: string, note: string | undefined, picks: SharedClause[], then: () => void): void {
+    if (!picks.length) {
+      then();
+      return;
+    }
+    this.suggestions.linkShared(documentId, note, picks).subscribe({
+      next: r => {
+        this.snack.open($localize`:@@standards.detail.shared-linked:Preuve liée aussi à ${r.created}:count: exigence(s) d'autres normes`,
+          $localize`:@@common.ok:OK`, { duration: 4000 });
+        then();
+      },
+      error: () => {
+        this.snack.open($localize`:@@standards.detail.shared-error:La preuve est liée à cette norme, mais pas aux autres normes cochées : réessayez depuis chacune d'elles.`,
+          $localize`:@@common.close:Fermer`, { duration: 6000 });
+        then();
+      }
+    });
   }
 
   /** L'analyse IA ne concerne qu'une preuve documentaire. */
@@ -657,6 +690,8 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
     }
     this.linking = true;
     const analyzable = this.canAnalyze;
+    const picks = this.sharedPicks;
+    const note = this.linkNote || undefined;
     this.svc.uploadEvidence(this.adoptionId, this.linkRequirementId, this.linkEvidenceType, file,
       this.linkNote || undefined).subscribe({
       next: up => {
@@ -667,9 +702,11 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
           $localize`:@@common.ok:OK`, { duration: 3000 });
         this.loadReports();
         this.loadGedDocuments();
-        if (this.analyzeWithAi && analyzable) {
-          this.analyzeEvidence(up.evidenceId, up.requirementCode);
-        }
+        this.linkShared(up.documentId, note, picks, () => {
+          if (this.analyzeWithAi && analyzable) {
+            this.analyzeEvidence(up.evidenceId, up.requirementCode);
+          }
+        });
       },
       error: err => {
         this.linking = false;
@@ -797,7 +834,7 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
           text: $localize`:@@standards.detail.analysis-proposed:Ce document pourrait couvrir d'autres normes : ${a.proposed}:count: suggestion(s) à valider ci-dessous.` };
       case 'NO_CANDIDATE':
         return { ...base, running: false, tone: 'info',
-          text: $localize`:@@standards.detail.analysis-no-candidate:Aucune autre norme adoptée n'a de clause équivalente à celle-ci dans le catalogue : rien à analyser.` };
+          text: $localize`:@@standards.detail.analysis-no-candidate:Aucune autre clause équivalente à proposer dans vos normes adoptées : rien à analyser.` };
       case 'DOCUMENT_UNREADABLE':
         return { ...base, running: false, tone: 'warn',
           text: $localize`:@@standards.detail.analysis-unreadable:Le texte de ce document n'a pas pu être lu : une image ou un scan ne produit aucune suggestion.` };

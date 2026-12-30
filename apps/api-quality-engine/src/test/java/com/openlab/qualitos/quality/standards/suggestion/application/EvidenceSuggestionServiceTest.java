@@ -154,6 +154,16 @@ class EvidenceSuggestionServiceTest {
     }
 
     @Test
+    void une_clause_deja_prouvee_par_cette_piece_n_est_pas_soumise_a_l_IA() {
+        standards.proven.add(EMS + "5.2" + DOCUMENT);
+
+        service.analyze(QMS, EVIDENCE);
+
+        assertThat(requests.getFirst().candidates()).extracting(EvidenceAssessor.CandidateClause::clause)
+                .containsExactly(S52);
+    }
+
+    @Test
     void une_seconde_analyse_ne_repropose_rien() {
         answers.add(answer("C1", SuggestionVerdict.FITS, "Nous nous engageons à améliorer en continu"));
         answers.add(answer("C2", SuggestionVerdict.FITS, "travailleurs sont protégées sur chaque site"));
@@ -566,6 +576,7 @@ class EvidenceSuggestionServiceTest {
         static final UUID R61 = UUID.randomUUID();
 
         final Map<String, ClauseText> clauses = new HashMap<>();
+        final Set<String> proven = new java.util.HashSet<>();
 
         FakeCatalog() {
             for (UUID adoption : List.of(QMS, EMS, OHS)) {
@@ -584,6 +595,11 @@ class EvidenceSuggestionServiceTest {
         @Override
         public Optional<ClauseText> findClause(UUID adoptionId, String clauseCode) {
             return Optional.ofNullable(clauses.get(adoptionId + clauseCode));
+        }
+
+        @Override
+        public boolean isProvenBy(UUID adoptionId, String code, UUID documentId) {
+            return proven.contains(adoptionId + code + documentId);
         }
 
         @Override

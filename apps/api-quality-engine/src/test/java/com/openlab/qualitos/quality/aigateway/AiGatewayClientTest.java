@@ -446,6 +446,23 @@ class AiGatewayClientTest {
                 .isInstanceOf(AiGatewayException.class);
     }
 
+    // ---- exigence voisine dans d'autres normes (ADR 0183) ----
+
+    @Test
+    void matchRequirement_rend_la_voisine_de_chaque_norme() {
+        AiGatewayClient c = clientReturning(200, "{\"matches\":[{\"standard\":\"ems\",\"requirement\":\"e72\"}]}");
+        assertThat(c.matchRequirement("q72", Map.of("q72", "Compétences"),
+                Map.of("ems", Map.of("e72", "Compétences"), "as", Map.of("a1", "Achats"))))
+                .containsExactly(Map.entry("ems", "e72"));
+    }
+
+    @Test
+    void matchRequirement_reponse_vide_remonte_en_erreur() {
+        AiGatewayClient c = clientReturning(200, "{}");
+        assertThatThrownBy(() -> c.matchRequirement("a", Map.of("a", "A"), Map.of("n", Map.of("b", "B"))))
+                .isInstanceOf(AiGatewayException.class);
+    }
+
     @Test
     void rankRequirements_exige_un_client() {
         AiGatewayClient c = clientReturning(200, "{}");

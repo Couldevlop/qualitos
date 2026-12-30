@@ -13,9 +13,10 @@ import { DocumentsService } from '../../../documents/documents.service';
 import { DocumentResponse } from '../../../documents/documents.types';
 import { StandardsExtrasService } from '../../../standards-extras/standards-extras.service';
 import { StandardsSuggestionsSharedModule } from '../../../standards-suggestions/standards-suggestions-shared.module';
+import { SharedStandardsComponent } from '../../components/shared-standards/shared-standards.component';
 import { RequirementProposalsComponent } from '../../components/requirement-proposals/requirement-proposals.component';
 import { StandardsSuggestionsService } from '../../../standards-suggestions/standards-suggestions.service';
-import { AnalysisView, EvidenceSuggestion, RequirementProposal } from '../../../standards-suggestions/standards-suggestions.types';
+import { AnalysisView, EvidenceSuggestion, RequirementProposal, SharedClause } from '../../../standards-suggestions/standards-suggestions.types';
 import { MockAuditReport } from '../../../standards-extras/standards-extras.types';
 import { StandardsService } from '../../standards.service';
 import {
@@ -134,7 +135,8 @@ describe('StandardsDetailComponent', () => {
     documents.uploadPolicy.and.returnValue(of({ maxFileMb: 50, allowedTypes: [], allowedExtensions: ['pdf', 'png'] }));
     suggestions = jasmine.createSpyObj<StandardsSuggestionsService>('StandardsSuggestionsService',
       ['analyze', 'analysis', 'runningAnalyses', 'forAdoption', 'accept', 'acceptAsPartial', 'refuse',
-        'proposeForDocument', 'proposeForFile']);
+        'proposeForDocument', 'proposeForFile', 'sharedClauses', 'compareClauses', 'linkShared']);
+    suggestions.sharedClauses.and.returnValue(of({ shared: [], toCompare: [] }));
     suggestions.proposeForDocument.and.returnValue(of(PROPOSAL));
     suggestions.proposeForFile.and.returnValue(of(PROPOSAL));
     suggestions.runningAnalyses.and.returnValue(of([]));
@@ -142,7 +144,7 @@ describe('StandardsDetailComponent', () => {
     roles = undefined;
 
     await TestBed.configureTestingModule({
-      declarations: [StandardsDetailComponent, RequirementProposalsComponent],
+      declarations: [StandardsDetailComponent, RequirementProposalsComponent, SharedStandardsComponent],
       // FormsModule : la fiche pilote son formulaire de liaison de preuve en
       // ngModel, comme le fait StandardsModule.
       imports: [SharedModule, UiModule, FormsModule, StandardsSuggestionsSharedModule, NoopAnimationsModule],
@@ -484,6 +486,52 @@ describe('StandardsDetailComponent', () => {
       expect(component.linkRequirementId).toBe('');
       expect(suggestions.proposeForFile).toHaveBeenCalledOnceWith('ad1', file);
       expect(svc.linkEvidence).not.toHaveBeenCalled();
+    });
+
+    const SHARED: SharedClause = {
+      adoptionId: 'ems', standardCode: 'iso-14001', standardName: 'ISO 14001', clauseCode: '7.2',
+      clauseTitle: 'Compétences', origin: 'CATALOGUE',
+      requirements: [{ id: 'e72', code: '7.2', clauseTitle: 'Compétences', text: 'Assurer la compétence' }]
+    };
+
+    it('lie la pièce aux autres normes cochées, puis lance l\'analyse', () => {
+      suggestions.sharedClauses.and.returnValue(of({ shared: [SHARED], toCompare: [] }));
+      suggestions.linkShared.and.returnValue(of({ created: 1 }));
+      suggestions.analyze.and.returnValue(of(analysis({ status: 'DONE', outcome: 'NO_CANDIDATE', finishedAt: 'x' })));
+      svc.linkEvidence.and.returnValue(of(linked()));
+      ouvrirPreuves();
+      component.linkRequirementId = 'r1';
+      fixture.detectChanges();
+      expect(suggestions.sharedClauses).not.toHaveBeenCalled();
+
+      component.linkDocumentId = 'doc1';
+      fixture.detectChanges();
+      expect(suggestions.sharedClauses).toHaveBeenCalledOnceWith('ad1', 'r1');
+      un('norme-partagee')!.querySelector<HTMLInputElement>('input')!.click();
+      component.linkNote = 'PV';
+      component.linkEvidence();
+
+      expect(suggestions.linkShared).toHaveBeenCalledOnceWith('doc1', 'PV', [SHARED]);
+      expect(suggestions.linkShared).toHaveBeenCalledBefore(suggestions.analyze);
+      expect(snack.open.calls.mostRecent().args[0]).toContain('1 exigence(s) d\'autres normes');
+      fixture.detectChanges();
+      expect(component.sharedPicks).toEqual([]);
+    });
+
+    it('un fichier déposé se lie aussi ; un échec sur les autres normes se dit sans perdre la preuve', () => {
+      suggestions.linkShared.and.returnValue(throwError(() => ({ status: 409 })));
+      suggestions.analyze.and.returnValue(of(analysis({ status: 'DONE', outcome: 'NO_CANDIDATE', finishedAt: 'x' })));
+      svc.uploadEvidence.and.returnValue(of({ evidenceId: 'ev1', requirementId: 'r1', requirementCode: '1.1.1',
+        documentId: 'doc9', documentCode: 'PRV-1', documentTitle: 'PV', fileName: 'PV.pdf', image: false }));
+      fixture.detectChanges();
+      component.evidenceSource = 'UPLOAD';
+      component.uploadFile = new File(['x'], 'PV.pdf', { type: 'application/pdf' });
+      component.sharedPicks = [SHARED];
+      link();
+
+      expect(suggestions.linkShared).toHaveBeenCalledOnceWith('doc9', undefined, [SHARED]);
+      expect(snack.open.calls.mostRecent().args[0]).toContain('mais pas aux autres normes');
+      expect(suggestions.analyze).toHaveBeenCalledWith('ad1', 'ev1');
     });
 
     it('garde une exigence choisie à la main quand la pièce change, et ne lit pas une image', () => {

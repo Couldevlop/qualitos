@@ -28,6 +28,23 @@ class RequirementProposalAdaptersTest {
     }
 
     @Test
+    void le_rapprochement_ecarte_une_norme_ou_une_exigence_qu_on_n_a_pas_donnee() {
+        Requirement own = new Requirement(UUID.randomUUID(), "7.2", "Compétences", "Déterminer");
+        Requirement other = new Requirement(UUID.randomUUID(), "7.2", "Compétences", "Assurer");
+        UUID ems = UUID.randomUUID();
+        UUID ohs = UUID.randomUUID();
+        AiGatewayClient gateway = mock(AiGatewayClient.class);
+        when(gateway.matchRequirement(own.id().toString(), Map.of(own.id().toString(), "Compétences. Déterminer"),
+                Map.of(ems.toString(), Map.of(other.id().toString(), "Compétences. Assurer"),
+                        ohs.toString(), Map.of(own.id().toString(), "Compétences. Déterminer"))))
+                .thenReturn(Map.of(ems.toString(), other.id().toString(), ohs.toString(), "inventée",
+                        "inconnue", other.id().toString()));
+
+        assertThat(new AiGatewayReciprocalMatcher(gateway).match(own.id(), List.of(own),
+                Map.of(ems, List.of(other), ohs, List.of(own)))).isEqualTo(Map.of(ems, other.id()));
+    }
+
+    @Test
     void un_fichier_texte_se_lit_et_une_image_ou_un_texte_vide_ne_donnent_rien() {
         UploadedFileTextReader reader = new UploadedFileTextReader();
 

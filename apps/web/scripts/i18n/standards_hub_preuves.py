@@ -94,12 +94,12 @@ TRANSLATIONS = {
         'この文書は他の規格も満たす可能性があります：下記で承認する提案 {$count} 件。',
         '此文档可能覆盖其他标准：下方有 {$count} 条建议待验证。'),
     'standards.detail.analysis-no-candidate': (
-        "Aucune autre norme adoptée n'a de clause équivalente à celle-ci dans le catalogue : rien à analyser.",
-        'No other adopted standard has a clause equivalent to this one in the catalogue: nothing to analyse.',
-        'Ninguna otra norma adoptada tiene una cláusula equivalente a esta en el catálogo: nada que analizar.',
-        'لا يوجد في الفهرس معيار معتمد آخر ببند مكافئ لهذا البند: لا شيء للتحليل.',
-        'カタログ上、採用済みの他規格にこの条項と同等の条項はありません。分析対象はありません。',
-        '目录中没有其他已采用标准具有与此等效的条款：无需分析。'),
+        "Aucune autre clause équivalente à proposer dans vos normes adoptées : rien à analyser.",
+        'No other equivalent clause to propose in your adopted standards: nothing to analyse.',
+        'Ninguna otra cláusula equivalente que proponer en sus normas adoptadas: nada que analizar.',
+        'لا يوجد بند مكافئ آخر لاقتراحه في معاييركم المعتمدة: لا شيء للتحليل.',
+        '採用済みの規格に、ほかに提案できる同等の条項はありません。分析対象はありません。',
+        '您已采用的标准中没有其他可建议的等效条款：无需分析。'),
     'standards.detail.analysis-unreadable': (
         "Le texte de ce document n'a pas pu être lu : une image ou un scan ne produit aucune suggestion.",
         'The text of this document could not be read: an image or a scan produces no suggestion.',

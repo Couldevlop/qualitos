@@ -50,6 +50,41 @@ class RankRequirementsUseCase:
         return ranked[:limit]
 
 
+    def match(
+        self,
+        key: str,
+        requirements: list[tuple[str, str]],
+        others: dict[str, list[tuple[str, str]]],
+    ) -> dict[str, str]:
+        """Requirement of each other standard that shares this one's subject (ADR 0183).
+
+        A closest requirement always exists, even in an unrelated standard. A pair is
+        kept only when it is reciprocal: each one is the closest to the other within
+        its own standard.
+        """
+        own = self._vectors(requirements)
+        if key not in own:
+            raise ValueError("the reference requirement is not part of its standard")
+        matches: dict[str, str] = {}
+        for standard, candidates in others.items():
+            vectors = self._vectors(candidates)
+            nearest = _nearest(own[key], vectors)
+            if nearest is not None and _nearest(vectors[nearest], own) == key:
+                matches[standard] = nearest
+        return matches
+
+    def _vectors(self, requirements: list[tuple[str, str]]) -> dict[str, list[float]]:
+        if not requirements:
+            return {}
+        vectors = self._requirements.embed([text for _, text in requirements])
+        return {k: v for (k, _), v in zip(requirements, vectors, strict=True)}
+
+
+def _nearest(reference: list[float], vectors: dict[str, list[float]]) -> str | None:
+    # max() keeps the first of equal scores: the order of the standard decides.
+    return max(vectors, key=lambda k: _cosine(reference, vectors[k]), default=None)
+
+
 def _cosine(a: list[float], b: list[float]) -> float:
     norm = math.sqrt(sum(x * x for x in a) * sum(y * y for y in b))
     return sum(x * y for x, y in zip(a, b, strict=True)) / norm if norm else 0.0

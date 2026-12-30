@@ -185,6 +185,12 @@ Décision : [ADR 0171](../../adr/0171-preuves-deposees-et-analysees-depuis-l-esp
    premier avec la mention *Clause citée dans le document*. Un titre explicite aide, un nom comme `scan_0042.pdf` non.
    La première recherche peut prendre une quinzaine de secondes
    ([ADR 0181](../../adr/0181-exigences-proposees-au-depot-d-une-preuve.md)).
+   **Normes qui partagent cette clause** : dès qu'un document et une exigence sont choisis,
+   l'écran liste les autres normes adoptées qui portent la même clause. Cochez celles que la
+   pièce doit aussi prouver : elle y est liée en même temps, sans second dépôt. Rien n'est coché
+   d'avance. « Équivalence du catalogue » est une correspondance établie ; « Proche selon l'IA,
+   à vérifier » compare le texte des exigences, jamais leur numéro, et peut se tromper, surtout
+   vers une norme sectorielle ([ADR 0183](../../adr/0183-normes-qui-partagent-une-clause.md)).
 3. **Analyser avec l'IA** (preuve **DOCUMENT**, cochée par défaut) : après le rattachement, l'IA cherche les
    clauses d'autres normes adoptées que ce document pourrait couvrir. Quand le catalogue
    désigne une exigence précise (ISO 9001 §8.5.2, par exemple), seule cette exigence est

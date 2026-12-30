@@ -4,6 +4,8 @@ import com.openlab.qualitos.quality.standards.suggestion.application.EvidenceAna
 import com.openlab.qualitos.quality.standards.suggestion.application.EvidenceSuggestionService;
 import com.openlab.qualitos.quality.standards.suggestion.application.RequirementProposalPorts;
 import com.openlab.qualitos.quality.standards.suggestion.application.RequirementProposalService;
+import com.openlab.qualitos.quality.standards.suggestion.application.SharedClausePorts;
+import com.openlab.qualitos.quality.standards.suggestion.application.SharedClauseService;
 import com.openlab.qualitos.quality.standards.suggestion.application.SuggestionPorts;
 import com.openlab.qualitos.quality.standards.suggestion.domain.EvidenceAnalysisRepository;
 import com.openlab.qualitos.quality.standards.suggestion.domain.EvidenceSuggestionRepository;
@@ -41,6 +43,16 @@ public class EvidenceSuggestionBeanConfiguration {
             RequirementProposalPorts.FileTextReader files,
             RequirementProposalPorts.RequirementRanker ranker) {
         return new RequirementProposalService(standardsHub, documents, files, ranker);
+    }
+
+    @Bean
+    public SharedClauseService sharedClauseService(
+            StandardsHubAdapter standardsHub,
+            SuggestionPorts.CatalogueLinks catalogue,
+            SharedClausePorts.ReciprocalMatcher matcher,
+            SuggestionPorts.ActorProvider suggestionActorProvider) {
+        return new SharedClauseService(standardsHub, standardsHub, standardsHub, catalogue, matcher, standardsHub,
+                suggestionActorProvider);
     }
 
     /** Le fil de fond des analyses ; arrêté avec le contexte, sans attendre l'IA. */

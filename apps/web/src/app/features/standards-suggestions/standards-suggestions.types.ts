@@ -63,6 +63,24 @@ export interface RequirementProposal {
   citedIds: string[];
 }
 
+/** Une clause d'une autre norme adoptée qui partage le sujet de celle retenue (ADR 0183). */
+export interface SharedClause {
+  adoptionId: string;
+  standardCode: string;
+  standardName: string;
+  clauseCode: string;
+  clauseTitle: string;
+  /** Établie par le catalogue, ou rapprochée par l'IA et à vérifier. */
+  origin: 'CATALOGUE' | 'CLOSE_BY_AI';
+  requirements: ProposedRequirement[];
+}
+
+export interface SharedClauses {
+  shared: SharedClause[];
+  /** Les adoptions que l'IA n'a pas encore comparées. */
+  toCompare: string[];
+}
+
 export type AnalysisStatus = 'RUNNING' | 'DONE' | 'FAILED';
 export type AnalysisFailure = 'ERROR' | 'SATURATED' | 'TENANT_BUSY' | 'EXPIRED';
 

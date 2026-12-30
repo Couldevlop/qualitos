@@ -121,7 +121,11 @@ public class EvidenceSuggestionService {
         }
         CandidateSelection.Result selection = CandidateSelection.select(source.clause(), source.requirement(),
                 catalogue.linksAmong(adoptionByCode.keySet()), adoptionByCode.keySet());
-        List<Candidate> proposable = fresh(tenantId, evidenceId, selection.proposable());
+        // Une clause que la personne vient de prouver avec cette pièce (ADR 0183) n'est plus à proposer.
+        List<Candidate> proposable = fresh(tenantId, evidenceId, selection.proposable()).stream()
+                .filter(c -> !standards.isProvenBy(adoptionByCode.get(c.target().standardCode()).adoptionId(),
+                        c.target().clauseCode(), source.documentId()))
+                .toList();
         List<Candidate> tooWeak = fresh(tenantId, evidenceId, selection.tooWeak());
         if (proposable.isEmpty() && tooWeak.isEmpty()) {
             return new AnalysisResult(AnalysisOutcome.NO_CANDIDATE, 0, 0);
