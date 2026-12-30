@@ -94,3 +94,10 @@ INSERT INTO norm_clause_mapping (source_standard_code, source_clause_code, targe
     ('iso-45001', '10.3', 'iso-22301', '10.2', 'EQUIVALENT', 100, 'HLS — amélioration continue'),
     ('iso-45001', '10.3', 'iso-27001', '10.1', 'EQUIVALENT', 100, 'HLS — amélioration continue'),
     ('iso-22301', '10.2', 'iso-27001', '10.1', 'EQUIVALENT', 100, 'HLS — amélioration continue');
+
+-- V53 reliait la non-conformité de l'ISO 9001 (10.2) à la clause 10.2 de l'ISO 22301, qui y est
+-- l'amélioration continue : la non-conformité y porte le numéro 10.1.
+UPDATE norm_clause_mapping
+   SET target_clause_code = '10.1'
+ WHERE source_standard_code = 'iso-9001' AND source_clause_code = '10.2'
+   AND target_standard_code = 'iso-22301' AND target_clause_code = '10.2';

@@ -47,7 +47,8 @@ La clause 7.2 est retrouvée dans les quatre normes de la première ligne.
 4. L'écran compare **cinq normes par appel**, l'un après l'autre : l'encodage d'une norme encore
    inconnue du cache prend environ 0,2 s par exigence, et le proxy coupe à 60 s.
 5. La migration V208 ajoute les clauses communes absentes du catalogue, d'après leur intitulé
-   et non leur numéro.
+   et non leur numéro. Elle corrige aussi un lien de V53 : la non-conformité de l'ISO
+   9001 (10.2) mène à la 10.1 de l'ISO 22301, et non à sa 10.2, qui est l'amélioration continue.
 6. L'analyse qui suit le rattachement ne repropose plus une clause déjà prouvée par la pièce.
 
 ## Conséquences
