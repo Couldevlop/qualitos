@@ -71,6 +71,32 @@ class RequirementProposalServiceTest {
     }
 
     @Test
+    void la_clause_citee_passe_en_premier_puis_les_plus_proches_completent_sans_repetition() {
+        Proposal proposal = service.forFile(ADOPTION, "Dossier 9.2.pdf", "application/pdf", new byte[]{1});
+
+        assertThat(proposal.requirements()).containsExactly(audit, trace);
+        assertThat(proposal.citedIds()).containsExactly(audit.id());
+        assertThat(service.forDocument(ADOPTION, DOCUMENT).citedIds()).isEmpty();
+    }
+
+    @Test
+    void trois_clauses_citees_suffisent_sans_appeler_l_IA() {
+        Proposal proposal = service.forFile(ADOPTION, "9.3 9.2 8.5 8.4.pdf", "application/pdf", new byte[]{1});
+
+        assertThat(proposal.requirements()).containsExactly(review, audit, trace);
+        assertThat(proposal.citedIds()).hasSize(3);
+        assertThat(openings).isEmpty();
+    }
+
+    @Test
+    void une_clause_absente_de_la_norme_ne_change_rien() {
+        Proposal proposal = service.forFile(ADOPTION, "Dossier 7.2.pdf", "application/pdf", new byte[]{1});
+
+        assertThat(proposal.requirements()).containsExactly(trace, audit);
+        assertThat(proposal.citedIds()).isEmpty();
+    }
+
+    @Test
     void un_document_sans_texte_se_dit_illisible_et_n_appelle_pas_l_IA() {
         assertThat(service.forDocument(ADOPTION, UUID.randomUUID()).outcome())
                 .isEqualTo(Outcome.DOCUMENT_UNREADABLE);

@@ -5,6 +5,7 @@ import com.openlab.qualitos.quality.standards.suggestion.application.Requirement
 import com.openlab.qualitos.quality.standards.suggestion.application.RequirementProposalPorts.Requirement;
 import com.openlab.qualitos.quality.standards.suggestion.application.RequirementProposalPorts.RequirementCatalog;
 import com.openlab.qualitos.quality.standards.suggestion.application.RequirementProposalPorts.RequirementRanker;
+import com.openlab.qualitos.quality.standards.suggestion.domain.CitedClauses;
 import com.openlab.qualitos.quality.standards.suggestion.domain.DocumentOpening;
 import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionNotFoundException;
 
@@ -14,6 +15,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Propose, au dépôt d'une preuve, les exigences de la norme ouverte dont le document est
@@ -33,8 +35,12 @@ public class RequirementProposalService {
     /** {@code AI_NOT_ALLOWED} : le texte de cette norme importée ne doit pas être envoyé à l'IA (ADR 0182). */
     public enum Outcome { PROPOSED, DOCUMENT_UNREADABLE, AI_NOT_ALLOWED }
 
-    /** Les exigences proposées, la plus proche d'abord, et le titre lu pour les trouver. */
-    public record Proposal(Outcome outcome, String documentTitle, List<Requirement> requirements) {
+    /**
+     * Les exigences proposées et le titre lu pour les trouver : d'abord celles dont le document
+     * cite la clause ({@code citedIds}), puis les plus proches par le texte.
+     */
+    public record Proposal(Outcome outcome, String documentTitle, List<Requirement> requirements,
+                           List<UUID> citedIds) {
     }
 
     private final RequirementCatalog catalog;
@@ -54,7 +60,7 @@ public class RequirementProposalService {
     public Proposal forDocument(UUID adoptionId, UUID documentId) {
         NormRequirements norm = requirementsOf(adoptionId);
         if (!norm.aiTextAllowed()) {
-            return new Proposal(Outcome.AI_NOT_ALLOWED, "", List.of());
+            return new Proposal(Outcome.AI_NOT_ALLOWED, "", List.of(), List.of());
         }
         return documents.read(documentId)
                 .map(content -> propose(norm.requirements(), content.ref().title(), content.pages()))
@@ -65,7 +71,7 @@ public class RequirementProposalService {
     public Proposal forFile(UUID adoptionId, String fileName, String contentType, byte[] content) {
         NormRequirements norm = requirementsOf(adoptionId);
         if (!norm.aiTextAllowed()) {
-            return new Proposal(Outcome.AI_NOT_ALLOWED, "", List.of());
+            return new Proposal(Outcome.AI_NOT_ALLOWED, "", List.of(), List.of());
         }
         String title = DocumentOpening.titleOfFile(fileName);
         return files.read(contentType, content)
@@ -81,16 +87,30 @@ public class RequirementProposalService {
     private Proposal propose(List<Requirement> requirements, String title, List<String> pages) {
         DocumentOpening opening = DocumentOpening.of(title, pages);
         if (requirements.isEmpty()) {
-            return new Proposal(Outcome.PROPOSED, opening.title(), List.of());
+            return proposed(opening, List.of(), List.of());
+        }
+        List<Requirement> cited = citedBy(opening, requirements);
+        if (cited.size() == LIMIT) {
+            return proposed(opening, cited, cited);
         }
         Map<UUID, Requirement> byId = requirements.stream()
                 .collect(Collectors.toMap(Requirement::id, Function.identity()));
-        List<Requirement> closest = ranker.closest(opening.text(), requirements, LIMIT).stream()
-                .map(byId::get).filter(Objects::nonNull).distinct().limit(LIMIT).toList();
-        return new Proposal(Outcome.PROPOSED, opening.title(), closest);
+        Stream<Requirement> closest = ranker.closest(opening.text(), requirements, LIMIT).stream()
+                .map(byId::get).filter(Objects::nonNull);
+        return proposed(opening, cited, Stream.concat(cited.stream(), closest).distinct().limit(LIMIT).toList());
+    }
+
+    private static List<Requirement> citedBy(DocumentOpening opening, List<Requirement> requirements) {
+        return CitedClauses.in(opening).codes().stream()
+                .flatMap(code -> requirements.stream().filter(r -> CitedClauses.covers(code, r.code())))
+                .distinct().limit(LIMIT).toList();
+    }
+
+    private static Proposal proposed(DocumentOpening opening, List<Requirement> cited, List<Requirement> all) {
+        return new Proposal(Outcome.PROPOSED, opening.title(), all, cited.stream().map(Requirement::id).toList());
     }
 
     private static Proposal unreadable(String title) {
-        return new Proposal(Outcome.DOCUMENT_UNREADABLE, title, List.of());
+        return new Proposal(Outcome.DOCUMENT_UNREADABLE, title, List.of(), List.of());
     }
 }

@@ -232,6 +232,9 @@ public class StandardsService {
             throw new AdoptionConflictException(
                     "This evidence is already linked to this requirement");
         }
+        if (isSameFileLinked(adoptionId, req.getId(), request.evidenceRefId())) {
+            throw new AdoptionConflictException("This file is already linked to this requirement");
+        }
 
         RequirementEvidence ev = new RequirementEvidence();
         ev.setTenantId(tenantId);
@@ -243,6 +246,13 @@ public class StandardsService {
         ev.setNote(request.note());
         ev.setLinkedBy(request.linkedBy());
         return toEvidenceResponse(evidenceRepository.save(ev));
+    }
+
+    /** Le même fichier, déposé sous un autre document de la GED, est déjà lié à cette exigence. */
+    @Transactional(readOnly = true)
+    public boolean isSameFileLinked(UUID adoptionId, UUID requirementId, UUID documentId) {
+        loadAdoption(adoptionId);
+        return documentId != null && evidenceRepository.sameFileLinked(adoptionId, requirementId, documentId);
     }
 
     @Transactional(readOnly = true)

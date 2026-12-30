@@ -46,7 +46,7 @@ class RequirementProposalControllerTest {
 
     static Proposal proposal() {
         return new Proposal(Outcome.PROPOSED, "PV",
-                List.of(new Requirement(UUID.randomUUID(), "8.5.2", "Production", "Identifier")));
+                List.of(new Requirement(DOCUMENT, "8.5.2", "Production", "Identifier")), List.of(DOCUMENT));
     }
 
     static String body() {
@@ -61,7 +61,8 @@ class RequirementProposalControllerTest {
         mockMvc.perform(post(URL).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.outcome").value("PROPOSED"))
-                .andExpect(jsonPath("$.requirements[0].code").value("8.5.2"));
+                .andExpect(jsonPath("$.requirements[0].code").value("8.5.2"))
+                .andExpect(jsonPath("$.citedIds[0]").value(DOCUMENT.toString()));
     }
 
     @Test

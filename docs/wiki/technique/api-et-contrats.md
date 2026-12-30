@@ -60,8 +60,8 @@ rien enregistrer. `POST /api/v1/document-files/standards-imports` (`file`, `righ
 `POST /api/v1/standards/requirement-proposals` (`adoptionId`, `documentId`) pour un document
 de la GED, `POST /api/v1/document-files/standards-evidence/{adoptionId}/requirement-proposals`
 (multipart, `file`) pour un fichier lu sans être déposé. La réponse porte `outcome`
-(`PROPOSED`, `DOCUMENT_UNREADABLE`, `AI_NOT_ALLOWED`), `documentTitle` et au plus trois `requirements`, la plus
-proche d'abord. Rien n'est enregistré ; passerelle IA indisponible : 502.
+(`PROPOSED`, `DOCUMENT_UNREADABLE`, `AI_NOT_ALLOWED`), `documentTitle` et au plus trois `requirements` :
+d'abord celles dont le document cite la clause (listées dans `citedIds`), puis les plus proches. Rien n'est enregistré ; passerelle IA indisponible : 502.
 
 ---
 

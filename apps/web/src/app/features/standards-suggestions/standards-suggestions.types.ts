@@ -59,6 +59,8 @@ export interface RequirementProposal {
   outcome: 'PROPOSED' | 'DOCUMENT_UNREADABLE' | 'AI_NOT_ALLOWED';
   documentTitle: string;
   requirements: ProposedRequirement[];
+  /** Celles dont le document cite la clause : elles viennent en premier. */
+  citedIds: string[];
 }
 
 export type AnalysisStatus = 'RUNNING' | 'DONE' | 'FAILED';

@@ -38437,6 +38437,14 @@ Inde (centre de service)</source>
         <source>Exigences les plus proches de ce document</source>
         <target state="translated">この文書に最も近い要求事項</target>
       </trans-unit>
+      <trans-unit id="standards.proposals.cited" datatype="html">
+        <source>Clause citée dans le document</source>
+        <target state="translated">文書内で引用されている箇条</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.file-already-linked" datatype="html">
+        <source>Ce fichier est déjà lié à cette exigence : rien n'a été ajouté.</source>
+        <target state="translated">このファイルはすでにこの要求事項に紐付けられています。何も追加されていません。</target>
+      </trans-unit>
       <trans-unit id="standards.proposals.basis" datatype="html">
         <source>D'après son titre, « <x id="INTERPOLATION"/> », et ses premières lignes. C'est une ressemblance de texte, pas un verdict : vérifiez avant de lier, ou choisissez une autre exigence dans la liste.</source>
         <target state="translated">タイトル「<x id="INTERPOLATION"/>」と冒頭の文に基づきます。これは文章の類似であり、判定ではありません。紐付ける前に確認するか、一覧から別の要求事項を選択してください。</target>

@@ -38438,6 +38438,14 @@ India (centro de servicio)</target>
         <source>Exigences les plus proches de ce document</source>
         <target state="translated">Requisitos más próximos a este documento</target>
       </trans-unit>
+      <trans-unit id="standards.proposals.cited" datatype="html">
+        <source>Clause citée dans le document</source>
+        <target state="translated">Cláusula citada en el documento</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.file-already-linked" datatype="html">
+        <source>Ce fichier est déjà lié à cette exigence : rien n'a été ajouté.</source>
+        <target state="translated">Este archivo ya está vinculado a este requisito: no se ha añadido nada.</target>
+      </trans-unit>
       <trans-unit id="standards.proposals.basis" datatype="html">
         <source>D'après son titre, « <x id="INTERPOLATION"/> », et ses premières lignes. C'est une ressemblance de texte, pas un verdict : vérifiez avant de lier, ou choisissez une autre exigence dans la liste.</source>
         <target state="translated">Según su título, «<x id="INTERPOLATION"/>», y sus primeras líneas. Es una similitud de texto, no un veredicto: compruébelo antes de vincular, o elija otro requisito en la lista.</target>

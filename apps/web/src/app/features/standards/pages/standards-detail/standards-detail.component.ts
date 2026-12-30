@@ -679,9 +679,12 @@ export class StandardsDetailComponent implements OnInit, OnDestroy {
   }
 
   private uploadErrorMessage(err: unknown): string {
-    const e = err as { status?: number; error?: { detail?: string } } | null;
+    const e = err as { status?: number; error?: { detail?: string; type?: string } } | null;
     if (e?.status === 403) {
       return $localize`:@@standards.detail.upload-forbidden:Déposer un fichier dans la GED relève du pilotage qualité : demandez-le au manager qualité.`;
+    }
+    if (e?.status === 409 && e.error?.type?.endsWith('adoption-conflict')) {
+      return $localize`:@@standards.detail.file-already-linked:Ce fichier est déjà lié à cette exigence : rien n'a été ajouté.`;
     }
     if (e?.status === 413) {
       return $localize`:@@standards.detail.upload-too-large:Ce fichier dépasse la taille admise par la GED.`;

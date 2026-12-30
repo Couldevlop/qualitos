@@ -18,7 +18,8 @@ describe('RequirementProposalsComponent', () => {
     requirements: [
       { id: 'r2', code: '8.5.2', clauseTitle: 'Production', text: 'Identifier les éléments' },
       { id: 'r1', code: '8.4.1', clauseTitle: 'Achats', text: 'Maîtriser les achats' }
-    ]
+    ],
+    citedIds: ['r2']
   };
 
   function set(inputs: Record<string, unknown>): void {
@@ -57,6 +58,7 @@ describe('RequirementProposalsComponent', () => {
     expect(items().every(i => i.getAttribute('aria-pressed') === 'false')).toBeTrue();
     expect(el().textContent).toContain('Traçabilité');
     expect(el().textContent).toContain('pas un verdict');
+    expect(items().map(i => !!i.querySelector('[data-test=clause-citee]'))).toEqual([true, false]);
 
     items()[0].click();
     expect(picked).toEqual(['r2']);
@@ -83,12 +85,12 @@ describe('RequirementProposalsComponent', () => {
 
   it('dit qu\'un document est illisible ou que la recherche a échoué, et renvoie à la liste', () => {
     suggestions.proposeForDocument.and.returnValue(
-      of({ outcome: 'DOCUMENT_UNREADABLE', documentTitle: '', requirements: [] }));
+      of({ outcome: 'DOCUMENT_UNREADABLE', documentTitle: '', requirements: [], citedIds: [] }));
     set({ documentId: 'doc1' });
     expect(el().textContent).toContain('n\'a pas pu être lu');
 
     suggestions.proposeForDocument.and.returnValue(
-      of({ outcome: 'AI_NOT_ALLOWED', documentTitle: '', requirements: [] }));
+      of({ outcome: 'AI_NOT_ALLOWED', documentTitle: '', requirements: [], citedIds: [] }));
     set({ documentId: 'doc3' });
     expect(el().textContent).toContain("n'est pas envoyé à l'IA");
 
