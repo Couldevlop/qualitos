@@ -38438,6 +38438,14 @@ Inde (centre de service)</source>
         <source>Exigences les plus proches de ce document</source>
         <target state="translated">与此文件最接近的要求</target>
       </trans-unit>
+      <trans-unit id="standards.proposals.cited" datatype="html">
+        <source>Clause citée dans le document</source>
+        <target state="translated">文件中引用的条款</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.file-already-linked" datatype="html">
+        <source>Ce fichier est déjà lié à cette exigence : rien n'a été ajouté.</source>
+        <target state="translated">此文件已关联到该要求：未添加任何内容。</target>
+      </trans-unit>
       <trans-unit id="standards.proposals.basis" datatype="html">
         <source>D'après son titre, « <x id="INTERPOLATION"/> », et ses premières lignes. C'est une ressemblance de texte, pas un verdict : vérifiez avant de lier, ou choisissez une autre exigence dans la liste.</source>
         <target state="translated">依据其标题“<x id="INTERPOLATION"/>”和开头几行。这只是文本相似，并非判定：关联前请核对，或从列表中选择其他要求。</target>

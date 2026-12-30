@@ -61,7 +61,7 @@ describe('StandardsDetailComponent', () => {
   }
 
   const PROPOSAL: RequirementProposal = {
-    outcome: 'PROPOSED', documentTitle: 'PV',
+    outcome: 'PROPOSED', documentTitle: 'PV', citedIds: [],
     requirements: [{ id: 'r1', code: '1.1.1', clauseTitle: 'Fréquence', text: 'Le programme est revu' }]
   };
 
@@ -599,6 +599,8 @@ describe('StandardsDetailComponent', () => {
       component.onFileChosen({ target: { files: [new File(['x'], 'a.pdf')] } } as unknown as Event);
       const cases: [unknown, string][] = [
         [{ status: 403 }, 'pilotage qualité'],
+        [{ status: 409, error: { type: 'https://qualitos.io/errors/adoption-conflict' } }, 'déjà lié à cette exigence'],
+        [{ status: 409, error: { type: 'https://qualitos.io/errors/adoption-invalid-state' } }, "n'a pas pu être déposé"],
         [{ status: 413 }, 'dépasse la taille'],
         [{ status: 400, error: { detail: 'File content does not match its type' } }, 'File content does not match its type'],
         [{ status: 500 }, "n'a pas pu être déposé"]

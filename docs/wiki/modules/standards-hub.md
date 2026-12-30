@@ -169,6 +169,9 @@ Décision : [ADR 0171](../../adr/0171-preuves-deposees-et-analysees-depuis-l-esp
      (manager qualité, directeur qualité, administrateur) ;
    - ou collez un **lien** vers la pièce.
 
+   Un même fichier ne se lie qu'une fois à une exigence, même déposé de nouveau : l'écran le
+   dit et rien n'est ajouté. Il peut prouver d'autres exigences.
+
    Sans pièce, la preuve est refusée : elle compterait comme prouvée sans rien prouver
    ([ADR 0175](../../adr/0175-une-preuve-porte-une-piece.md)). Dans la liste, le code et le
    titre du document l'ouvrent.
@@ -177,7 +180,9 @@ Décision : [ADR 0171](../../adr/0171-preuves-deposees-et-analysees-depuis-l-esp
    exigences les plus proches**, d'après le titre du document et ses premières lignes. C'est
    une ressemblance de texte, pas un verdict : un document sans rapport avec la norme en
    reçoit aussi trois. Cliquez sur la bonne, ou prenez-en une autre dans la liste ; rien n'est
-   lié avant le bouton *Lier*. Un titre explicite aide, un nom comme `scan_0042.pdf` non.
+   lié avant le bouton *Lier*. Si le document cite un numéro de clause dans son titre, ou
+   l'annonce dans ses premières lignes (« clause 7.2 », « § 8.5.2 »), cette exigence vient en
+   premier avec la mention *Clause citée dans le document*. Un titre explicite aide, un nom comme `scan_0042.pdf` non.
    La première recherche peut prendre une quinzaine de secondes
    ([ADR 0181](../../adr/0181-exigences-proposees-au-depot-d-une-preuve.md)).
 3. **Analyser avec l'IA** (preuve **DOCUMENT**, cochée par défaut) : après le rattachement, l'IA cherche les

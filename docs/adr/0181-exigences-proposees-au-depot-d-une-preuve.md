@@ -49,7 +49,23 @@ Durée avec le code livré : 12,7 s au premier appel, environ 2 s ensuite.
 5. Les vecteurs des exigences sont gardés en mémoire par l'`ai-service`, sous l'empreinte du
    texte, dans un cache borné.
 
+6. **La clause citée passe d'abord** (ajout du 30 décembre 2026). Le titre et le même extrait
+   sont lus à la recherche de numéros de clause. Dans le titre, un numéro suffit ; dans le
+   texte, il doit être annoncé (« clause », « § », « article », « exigence »), car un document a
+   sa propre numérotation. Les exigences de la norme ouverte qui portent ce numéro, ou qu'il
+   contient, viennent en tête, sous la mention « Clause citée dans le document » ; la
+   ressemblance complète la liste jusqu'à trois. Mesuré en préprod : pour un dossier de
+   compétences citant « clause 7.2 » dès ses premières lignes, la ressemblance seule plaçait
+   7.2 troisième, puis l'omettait une fois le numéro retiré du nom du fichier.
+7. **Un même fichier ne se lie qu'une fois à une exigence** (même date). Chaque dépôt crée un
+   document, donc comparer les documents ne suffisait pas : on compare le fichier de leur
+   dernière version (ADR 0094). Le doublon est refusé (409) et rien n'est déposé. L'acceptation
+   d'une suggestion saute l'exigence déjà couverte par ce fichier au lieu d'échouer.
+
 ## Conséquences
+
+- La norme citée n'est pas vérifiée : un document qui cite « ISO 14001 § 7.2 » met aussi 7.2 en
+  tête dans l'ISO 9001. La mention dit ce qui est cité, la personne choisit.
 
 - La qualité de la proposition dépend du titre du document. Un nom de fichier comme
   `scan_0042.pdf` la dégrade.
@@ -58,6 +74,6 @@ Durée avec le code livré : 12,7 s au premier appel, environ 2 s ensuite.
 
 ## Vérification
 
-`RequirementProposalServiceTest`, `DocumentOpeningTest`, `RequirementProposalControllerTest`,
+`RequirementProposalServiceTest`, `DocumentOpeningTest`, `CitedClausesTest`, `SameFileEvidenceFlowTest`, `RequirementProposalControllerTest`,
 `test_rank_requirements.py`, `test_rank_requirements_router.py`,
 `requirement-proposals.component.spec.ts`.

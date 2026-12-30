@@ -175,7 +175,8 @@ public class StandardsHubAdapter implements SuggestionPorts.SourceEvidenceLookup
                 .collect(Collectors.toSet());
         int created = 0;
         for (StandardsDto.RequirementDetail requirement : clause.requirements()) {
-            if (alreadyLinked.contains(requirement.id())) {
+            if (alreadyLinked.contains(requirement.id())
+                    || standards.isSameFileLinked(adoptionId, requirement.id(), documentId)) {
                 continue;
             }
             standards.linkEvidence(adoptionId, new StandardsDto.LinkEvidenceRequest(

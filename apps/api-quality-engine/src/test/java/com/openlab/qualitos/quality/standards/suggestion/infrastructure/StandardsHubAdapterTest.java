@@ -148,6 +148,16 @@ class StandardsHubAdapterTest {
     }
 
     @Test
+    void le_meme_fichier_deja_lie_est_saute_sans_faire_echouer_l_acceptation() {
+        when(service.listEvidence(ADOPTION)).thenReturn(List.of());
+        when(service.isSameFileLinked(ADOPTION, REQ_A, DOCUMENT)).thenReturn(true);
+
+        assertThat(adapter.attach(ADOPTION, "5.2", DOCUMENT, "Note", ACTOR)).isEqualTo(1);
+        verify(service, times(1)).linkEvidence(ADOPTION, new StandardsDto.LinkEvidenceRequest(
+                REQ_B, EvidenceType.DOCUMENT, DOCUMENT, null, "Note", ACTOR));
+    }
+
+    @Test
     void un_code_de_clause_et_d_exigence_designe_la_clause() {
         UUID ev = UUID.randomUUID();
         when(service.getStandard(STANDARD)).thenReturn(new StandardsDto.StandardDetail(STANDARD, "iso-14001",

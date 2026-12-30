@@ -17,6 +17,8 @@
               [class.proposals__item--picked]="r.id === requirementId"
               [attr.aria-pressed]="r.id === requirementId" (click)="picked.emit(r.id)">
         <span class="proposals__code">{{ r.code }} · {{ r.clauseTitle }}</span>
+        <span class="proposals__cited" *ngIf="p.citedIds.includes(r.id)" data-test="clause-citee"
+              i18n="@@standards.proposals.cited">Clause citée dans le document</span>
         <span class="proposals__text">{{ r.text }}</span>
       </button>
     </ng-container>
