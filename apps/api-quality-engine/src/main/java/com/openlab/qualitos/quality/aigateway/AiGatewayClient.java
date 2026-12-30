@@ -23,11 +23,13 @@ import org.springframework.web.client.RestClientException;
 
 import java.util.Base64;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * Client serveur-à-serveur vers la passerelle IA {@code ai-service} (CLAUDE.md §12.2,
@@ -310,29 +312,62 @@ public class AiGatewayClient {
      * @return les clés, de la plus proche à la plus éloignée
      */
     public List<String> rankRequirements(String document, Map<String, String> requirements, int limit) {
+        Map<String, Object> body = Map.of("document", document, "limit", limit,
+                "requirements", keyedTexts(requirements));
+        return compareRequirements("rank-requirements", body, document.length() + lengthOf(requirements),
+                RankedRequirements.class, RankedRequirements::ranked)
+                .stream().map(RankedRequirement::key).toList();
+    }
+
+    /**
+     * L'exigence de chaque autre norme dont celle-ci est la plus proche, et réciproquement (ADR 0183).
+     *
+     * @param requirements toutes les exigences de la norme de départ, dont {@code key}
+     * @param others       les exigences des normes à comparer, par norme
+     * @return la clé de l'exigence voisine, par norme ; une norme sans voisine réciproque est absente
+     */
+    public Map<String, String> matchRequirement(String key, Map<String, String> requirements,
+                                                Map<String, Map<String, String>> others) {
+        Map<String, Object> body = Map.of("key", key, "requirements", keyedTexts(requirements),
+                "others", others.entrySet().stream()
+                        .map(e -> Map.of("key", e.getKey(), "requirements", keyedTexts(e.getValue()))).toList());
+        int size = lengthOf(requirements)
+                + others.values().stream().mapToInt(AiGatewayClient::lengthOf).sum();
+        Map<String, String> matches = new LinkedHashMap<>();
+        compareRequirements("match-requirement", body, size, MatchedRequirements.class, MatchedRequirements::matches)
+                .forEach(m -> matches.put(m.standard(), m.requirement()));
+        return matches;
+    }
+
+    private static List<Map<String, String>> keyedTexts(Map<String, String> texts) {
+        return texts.entrySet().stream().map(e -> Map.of("key", e.getKey(), "text", e.getValue())).toList();
+    }
+
+    private static int lengthOf(Map<String, String> texts) {
+        return texts.values().stream().mapToInt(String::length).sum();
+    }
+
+    private <T, I> List<I> compareRequirements(String operation, Map<String, Object> body, int size,
+                                               Class<T> type, Function<T, List<I>> content) {
         if (!TenantContext.hasTenant()) {
             throw new MissingTenantContextException();
         }
         Consumer<HttpHeaders> auth = authHeaders(UUID.fromString(TenantContext.getTenantId()));
-        Map<String, Object> body = Map.of("document", document, "limit", limit, "requirements",
-                requirements.entrySet().stream()
-                        .map(e -> Map.of("key", e.getKey(), "text", e.getValue())).toList());
-        AiCallContext ctx = new AiCallContext(TenantContext.getTenantId(), "rank-requirements",
-                document.length() + requirements.values().stream().mapToInt(String::length).sum());
+        AiCallContext ctx = new AiCallContext(TenantContext.getTenantId(), operation, size);
         guard.check(ctx);
         try {
-            RankedRequirements resp = client.post()
-                    .uri("/v1/ai/standards/rank-requirements")
+            T resp = client.post()
+                    .uri("/v1/ai/standards/{operation}", operation)
                     .headers(auth)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(body)
                     .retrieve()
-                    .body(RankedRequirements.class);
-            if (resp == null || resp.ranked() == null) {
+                    .body(type);
+            if (resp == null || content.apply(resp) == null) {
                 throw new AiGatewayException("Réponse vide de la passerelle IA (exigences)");
             }
             guard.recordSuccess(ctx.tenantId());
-            return resp.ranked().stream().map(RankedRequirement::key).toList();
+            return content.apply(resp);
         } catch (HttpClientErrorException refused) {
             // Un refus de cette requête n'est pas une panne : le disjoncteur ne la compte pas.
             guard.recordSuccess(ctx.tenantId());
@@ -342,6 +377,12 @@ public class AiGatewayClient {
             guard.recordFailure(ctx.tenantId());
             throw new AiGatewayException("Passerelle IA indisponible (exigences) : " + e.getMessage(), e);
         }
+    }
+
+    record MatchedRequirement(String standard, String requirement) {
+    }
+
+    record MatchedRequirements(List<MatchedRequirement> matches) {
     }
 
     record RankedRequirement(String key, double score) {

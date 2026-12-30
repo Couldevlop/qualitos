@@ -13,6 +13,7 @@ import { ProcedureCreateDialogComponent } from './pages/procedure-create-dialog/
 import { NormImportDialogComponent } from './pages/norm-import-dialog/norm-import-dialog.component';
 import { StandardsListComponent } from './pages/standards-list/standards-list.component';
 import { RequirementProposalsComponent } from './components/requirement-proposals/requirement-proposals.component';
+import { SharedStandardsComponent } from './components/shared-standards/shared-standards.component';
 import { StandardsDetailComponent } from './pages/standards-detail/standards-detail.component';
 import { TreeNodeDialogComponent } from './pages/tree-node-dialog/tree-node-dialog.component';
 
@@ -23,7 +24,7 @@ const routes: Routes = [
 
 @NgModule({
   declarations: [
-    StandardsListComponent, StandardsDetailComponent, RequirementProposalsComponent,
+    StandardsListComponent, StandardsDetailComponent, RequirementProposalsComponent, SharedStandardsComponent,
     ProcedureCreateDialogComponent, NormImportDialogComponent, TreeNodeDialogComponent
   ],
   // UiModule fournit qos-form-dialog, dont vivent les deux boîtes de saisie.

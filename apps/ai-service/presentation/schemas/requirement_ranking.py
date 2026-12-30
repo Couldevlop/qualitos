@@ -24,3 +24,25 @@ class RankedRequirementSchema(BaseModel):
 
 class RankRequirementsResponseSchema(BaseModel):
     ranked: list[RankedRequirementSchema]
+
+
+class StandardRequirementsSchema(BaseModel):
+    key: str = Field(..., min_length=1, max_length=100)
+    requirements: list[RequirementTextSchema] = Field(..., min_length=1, max_length=500)
+
+
+class MatchRequirementRequestSchema(BaseModel):
+    key: str = Field(..., min_length=1, max_length=100, description="Requirement to match")
+    requirements: list[RequirementTextSchema] = Field(
+        ..., min_length=1, max_length=500, description="Every requirement of its own standard"
+    )
+    others: list[StandardRequirementsSchema] = Field(..., min_length=1, max_length=5)
+
+
+class MatchedRequirementSchema(BaseModel):
+    standard: str
+    requirement: str
+
+
+class MatchRequirementResponseSchema(BaseModel):
+    matches: list[MatchedRequirementSchema]

@@ -438,6 +438,8 @@
                                    [file]="isUpload && !uploadIsImage ? uploadFile : null"
                                    [requirementId]="linkRequirementId"
                                    (picked)="pickProposal($event)"></qos-requirement-proposals>
+        <qos-shared-standards [adoptionId]="adoptionId" [requirementId]="shareableRequirementId"
+                              (picksChange)="sharedPicks = $event"></qos-shared-standards>
         <div class="link-options" *ngIf="canAnalyze">
           <mat-checkbox [(ngModel)]="analyzeWithAi" data-test="analyser-ia"
                         i18n="@@standards.detail.analyze-with-ai">Analyser avec l'IA : chercher les clauses d'autres normes adoptées que ce document pourrait couvrir</mat-checkbox>

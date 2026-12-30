@@ -28,10 +28,16 @@ public class AiGatewayRequirementRanker implements RequirementProposalPorts.Requ
 
     @Override
     public List<UUID> closest(String documentOpening, List<Requirement> requirements, int limit) {
-        Map<String, String> texts = new LinkedHashMap<>();
-        requirements.forEach(r -> texts.put(r.id().toString(), clip(r.clauseTitle() + ". " + r.text())));
+        Map<String, String> texts = textsOf(requirements);
         return gateway.rankRequirements(documentOpening, texts, limit).stream()
                 .filter(texts::containsKey).map(UUID::fromString).toList();
+    }
+
+    /** Le texte comparé d'une exigence, précédé du titre de sa clause, par identifiant. */
+    static Map<String, String> textsOf(List<Requirement> requirements) {
+        Map<String, String> texts = new LinkedHashMap<>();
+        requirements.forEach(r -> texts.put(r.id().toString(), clip(r.clauseTitle() + ". " + r.text())));
+        return texts;
     }
 
     private static String clip(String text) {

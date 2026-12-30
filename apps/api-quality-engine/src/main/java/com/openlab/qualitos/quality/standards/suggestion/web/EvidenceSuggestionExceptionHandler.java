@@ -15,7 +15,8 @@ import java.net.URI;
  * Les refus du module en RFC 7807, limités à ses contrôleurs. Les pannes de la
  * passerelle IA gardent le traitement global de leur propre gestionnaire.
  */
-@RestControllerAdvice(assignableTypes = {EvidenceSuggestionController.class, RequirementProposalController.class})
+@RestControllerAdvice(assignableTypes = {EvidenceSuggestionController.class, RequirementProposalController.class,
+        SharedClauseController.class})
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class EvidenceSuggestionExceptionHandler {
 

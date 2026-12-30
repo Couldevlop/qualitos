@@ -41,6 +41,21 @@ describe('StandardsSuggestionsService', () => {
     expect((byFile.request.body as FormData).get('file')).toEqual(file);
   });
 
+  it('cherche les normes qui partagent une clause, les compare et y lie la pièce', () => {
+    const url = `${environment.apiBaseUrl}/api/v1/standards/shared-clauses`;
+    svc.sharedClauses('ad1', 'r1').subscribe();
+    http.expectOne(r => r.url === url && r.params.get('adoptionId') === 'ad1' && r.params.get('requirementId') === 'r1');
+    svc.compareClauses('ad1', 'r1', ['ad2']).subscribe();
+    expect(http.expectOne(`${url}/compare`).request.body)
+      .toEqual({ adoptionId: 'ad1', requirementId: 'r1', otherAdoptionIds: ['ad2'] });
+    svc.linkShared('doc1', 'PV', [{
+      adoptionId: 'ad2', standardCode: 'iso-14001', standardName: 'ISO 14001', clauseCode: '7.2', clauseTitle: 'C',
+      origin: 'CATALOGUE', requirements: [{ id: 'e72', code: '7.2', clauseTitle: 'C', text: 'T' }]
+    }]).subscribe();
+    expect(http.expectOne(`${url}/evidence`).request.body)
+      .toEqual({ documentId: 'doc1', note: 'PV', targets: [{ adoptionId: 'ad2', requirementIds: ['e72'] }] });
+  });
+
   it('adresse chaque geste à son point d\'entrée', () => {
     svc.analyze('ad1', 'ev1').subscribe();
     const analyze = http.expectOne(`${base}/analyze`);

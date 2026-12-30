@@ -36420,8 +36420,8 @@ Cordialement,
         <target state="translated">この文書は他の規格も満たす可能性があります：下記で承認する提案 <x id="count"/> 件。</target>
       </trans-unit>
       <trans-unit id="standards.detail.analysis-no-candidate" datatype="html">
-        <source>Aucune autre norme adoptée n'a de clause équivalente à celle-ci dans le catalogue : rien à analyser.</source>
-        <target state="translated">カタログ上、採用済みの他規格にこの条項と同等の条項はありません。分析対象はありません。</target>
+        <source>Aucune autre clause équivalente à proposer dans vos normes adoptées : rien à analyser.</source>
+        <target state="translated">採用済みの規格に、ほかに提案できる同等の条項はありません。分析対象はありません。</target>
       </trans-unit>
       <trans-unit id="standards.detail.analysis-unreadable" datatype="html">
         <source>Le texte de ce document n'a pas pu être lu : une image ou un scan ne produit aucune suggestion.</source>
@@ -38448,6 +38448,42 @@ Inde (centre de service)</source>
       <trans-unit id="standards.proposals.basis" datatype="html">
         <source>D'après son titre, « <x id="INTERPOLATION"/> », et ses premières lignes. C'est une ressemblance de texte, pas un verdict : vérifiez avant de lier, ou choisissez une autre exigence dans la liste.</source>
         <target state="translated">タイトル「<x id="INTERPOLATION"/>」と冒頭の文に基づきます。これは文章の類似であり、判定ではありません。紐付ける前に確認するか、一覧から別の要求事項を選択してください。</target>
+      </trans-unit>
+      <trans-unit id="standards.shared.title" datatype="html">
+        <source>Normes qui partagent cette clause</source>
+        <target state="translated">この箇条を共有する規格</target>
+      </trans-unit>
+      <trans-unit id="standards.shared.hint" datatype="html">
+        <source>Cochez les normes que cette pièce doit aussi prouver : elle y sera liée en même temps. Rien n'est coché d'avance.</source>
+        <target state="translated">この証拠を適用する規格にチェックを入れてください。同時に紐付けられます。事前に選択されている項目はありません。</target>
+      </trans-unit>
+      <trans-unit id="standards.shared.origin-catalogue" datatype="html">
+        <source>Équivalence du catalogue</source>
+        <target state="translated">カタログ上の同等箇条</target>
+      </trans-unit>
+      <trans-unit id="standards.shared.origin-ai" datatype="html">
+        <source>Proche selon l'IA, à vérifier</source>
+        <target state="translated">AIによる類似判定（要確認）</target>
+      </trans-unit>
+      <trans-unit id="standards.shared.loading" datatype="html">
+        <source>Recherche des autres normes adoptées qui partagent cette clause…</source>
+        <target state="translated">この箇条を共有する採用済みの他規格を検索しています…</target>
+      </trans-unit>
+      <trans-unit id="standards.shared.failed" datatype="html">
+        <source>La recherche n'a pas abouti pour toutes vos normes : la liste peut être incomplète.</source>
+        <target state="translated">一部の規格で検索が完了しませんでした。一覧は不完全な可能性があります。</target>
+      </trans-unit>
+      <trans-unit id="standards.shared.none" datatype="html">
+        <source>Aucune autre norme adoptée ne partage cette clause.</source>
+        <target state="translated">この箇条を共有する採用済みの他規格はありません。</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.shared-linked" datatype="html">
+        <source>Preuve liée aussi à <x id="count"/> exigence(s) d'autres normes</source>
+        <target state="translated">他規格の要求事項<x id="count"/>件にも証拠を紐付けました</target>
+      </trans-unit>
+      <trans-unit id="standards.detail.shared-error" datatype="html">
+        <source>La preuve est liée à cette norme, mais pas aux autres normes cochées : réessayez depuis chacune d'elles.</source>
+        <target state="translated">証拠はこの規格に紐付けられましたが、チェックした他規格には紐付けられていません。各規格の画面から再試行してください。</target>
       </trans-unit>
       <trans-unit id="nav.standards-suggestions" datatype="html">
         <source>Suggestions de preuves</source>

@@ -6,6 +6,7 @@ import com.openlab.qualitos.quality.standards.StandardsDto;
 import com.openlab.qualitos.quality.standards.StandardsService;
 import com.openlab.qualitos.quality.standards.TenantStandardNotFoundException;
 import com.openlab.qualitos.quality.standards.suggestion.application.RequirementProposalPorts;
+import com.openlab.qualitos.quality.standards.suggestion.application.SharedClausePorts;
 import com.openlab.qualitos.quality.standards.suggestion.application.SuggestionPorts;
 import com.openlab.qualitos.quality.standards.suggestion.domain.ClauseKey;
 import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionNotFoundException;
@@ -13,8 +14,10 @@ import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionStateE
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -30,7 +33,8 @@ import java.util.stream.Collectors;
 @Component
 public class StandardsHubAdapter implements SuggestionPorts.SourceEvidenceLookup,
         SuggestionPorts.StandardsCatalog, SuggestionPorts.EvidenceAttacher,
-        RequirementProposalPorts.RequirementCatalog {
+        RequirementProposalPorts.RequirementCatalog, SharedClausePorts.ClauseReader,
+        SharedClausePorts.EvidenceLinker {
 
     /** Un client adopte quelques normes, pas des centaines : une page suffit. */
     static final int MAX_ADOPTIONS = 500;
@@ -60,13 +64,33 @@ public class StandardsHubAdapter implements SuggestionPorts.SourceEvidenceLookup
         }
         StandardsDto.EvidenceResponse ev = found.get();
         StandardsDto.StandardDetail standard = standards.getStandard(adoption.standardId());
-        return clauseOfRequirement(standard, ev.requirementId())
-                .map(clause -> {
-                    ClauseKey clauseKey = new ClauseKey(adoption.standardCode(), clause.code());
-                    return new SourceEvidence(ev.id(), adoptionId, clauseKey,
-                            requirementKey(standard, clause, ev.requirementId(), clauseKey),
-                            ev.evidenceType() == EvidenceType.DOCUMENT ? ev.evidenceRefId() : null);
-                });
+        return locate(adoption, standard, ev.requirementId())
+                .map(at -> new SourceEvidence(ev.id(), adoptionId, at.clause(), at.requirement(),
+                        ev.evidenceType() == EvidenceType.DOCUMENT ? ev.evidenceRefId() : null));
+    }
+
+    @Override
+    public Optional<SharedClausePorts.Located> locate(UUID adoptionId, UUID requirementId) {
+        return adoptionOf(adoptionId)
+                .flatMap(a -> locate(a, standards.getStandard(a.standardId()), requirementId));
+    }
+
+    private static Optional<SharedClausePorts.Located> locate(StandardsDto.AdoptionResponse adoption,
+                                                              StandardsDto.StandardDetail standard,
+                                                              UUID requirementId) {
+        return clauseOfRequirement(standard, requirementId).map(clause -> {
+            ClauseKey clauseKey = new ClauseKey(adoption.standardCode(), clause.code());
+            return new SharedClausePorts.Located(clauseKey,
+                    requirementKey(standard, clause, requirementId, clauseKey));
+        });
+    }
+
+    private Optional<StandardsDto.AdoptionResponse> adoptionOf(UUID adoptionId) {
+        try {
+            return Optional.of(standards.getAdoption(adoptionId));
+        } catch (TenantStandardNotFoundException unknown) {
+            return Optional.empty();
+        }
     }
 
     /** Le code de l'exigence, sauf s'il est aussi celui d'une clause : le catalogue désigne alors la clause. */
@@ -127,6 +151,26 @@ public class StandardsHubAdapter implements SuggestionPorts.SourceEvidenceLookup
     }
 
     @Override
+    public List<RequirementProposalPorts.Requirement> requirementsUnder(UUID adoptionId, String code) {
+        return adoptionOf(adoptionId)
+                .flatMap(a -> byCode(standards.getStandard(a.standardId()), code))
+                .map(c -> c.requirements().stream().map(r -> new RequirementProposalPorts.Requirement(
+                        r.id(), r.code(), c.title(), r.text())).toList())
+                .orElseGet(List::of);
+    }
+
+    @Override
+    public boolean isProvenBy(UUID adoptionId, String code, UUID documentId) {
+        List<RequirementProposalPorts.Requirement> requirements = requirementsUnder(adoptionId, code);
+        if (requirements.isEmpty()) {
+            return false;
+        }
+        Set<UUID> linked = linkedTo(adoptionId, documentId);
+        return requirements.stream().allMatch(r -> linked.contains(r.id())
+                || standards.isSameFileLinked(adoptionId, r.id(), documentId));
+    }
+
+    @Override
     public Compliance compliance(UUID adoptionId) {
         StandardsDto.AlignmentReport report = standards.computeAlignment(adoptionId);
         Set<UUID> covered = standards.listEvidence(adoptionId).stream()
@@ -166,24 +210,35 @@ public class StandardsHubAdapter implements SuggestionPorts.SourceEvidenceLookup
         StandardsDto.ClauseDetail clause = byCode(standards.getStandard(adoption.standardId()), code)
                 .orElseThrow(() -> new SuggestionStateException(
                         "La clause " + code + " n'existe plus dans la norme visée"));
-        // Une exigence déjà prouvée par ce document est sautée : le Standards Hub
-        // refuserait le doublon, et une pose manuelle antérieure ne doit pas faire
-        // échouer toute l'acceptation.
-        Set<UUID> alreadyLinked = standards.listEvidence(adoptionId).stream()
-                .filter(e -> documentId.equals(e.evidenceRefId()))
-                .map(StandardsDto.EvidenceResponse::requirementId)
-                .collect(Collectors.toSet());
+        return link(adoptionId, clause.requirements().stream().map(StandardsDto.RequirementDetail::id).toList(),
+                documentId, note, actorId);
+    }
+
+    /**
+     * Une exigence déjà prouvée par ce document est sautée : le Standards Hub refuserait le
+     * doublon, et une pose antérieure ne doit pas faire échouer toutes les autres.
+     */
+    @Override
+    public int link(UUID adoptionId, Collection<UUID> requirementIds, UUID documentId, String note, UUID actorId) {
+        Set<UUID> alreadyLinked = linkedTo(adoptionId, documentId);
         int created = 0;
-        for (StandardsDto.RequirementDetail requirement : clause.requirements()) {
-            if (alreadyLinked.contains(requirement.id())
-                    || standards.isSameFileLinked(adoptionId, requirement.id(), documentId)) {
+        for (UUID requirementId : new LinkedHashSet<>(requirementIds)) {
+            if (alreadyLinked.contains(requirementId)
+                    || standards.isSameFileLinked(adoptionId, requirementId, documentId)) {
                 continue;
             }
             standards.linkEvidence(adoptionId, new StandardsDto.LinkEvidenceRequest(
-                    requirement.id(), EvidenceType.DOCUMENT, documentId, null, note, actorId));
+                    requirementId, EvidenceType.DOCUMENT, documentId, null, note, actorId));
             created++;
         }
         return created;
+    }
+
+    private Set<UUID> linkedTo(UUID adoptionId, UUID documentId) {
+        return standards.listEvidence(adoptionId).stream()
+                .filter(e -> documentId.equals(e.evidenceRefId()))
+                .map(StandardsDto.EvidenceResponse::requirementId)
+                .collect(Collectors.toSet());
     }
 
     // ---------------------------------------------------------------- arbre de la norme

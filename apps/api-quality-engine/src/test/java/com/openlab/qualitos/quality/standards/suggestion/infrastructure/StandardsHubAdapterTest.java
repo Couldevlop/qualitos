@@ -8,6 +8,7 @@ import com.openlab.qualitos.quality.standards.StandardsDto;
 import com.openlab.qualitos.quality.standards.StandardsService;
 import com.openlab.qualitos.quality.standards.TenantStandardNotFoundException;
 import com.openlab.qualitos.quality.standards.suggestion.application.RequirementProposalPorts;
+import com.openlab.qualitos.quality.standards.suggestion.application.SharedClausePorts;
 import com.openlab.qualitos.quality.standards.suggestion.application.SuggestionPorts;
 import com.openlab.qualitos.quality.standards.suggestion.domain.ClauseKey;
 import com.openlab.qualitos.quality.standards.suggestion.domain.SuggestionNotFoundException;
@@ -242,6 +243,43 @@ class StandardsHubAdapterTest {
         assertThat(adapter.findClause(ADOPTION, "5.2")).isEmpty();
         assertThat(adapter.findClause(ADOPTION, "5.2.2")).isEmpty();
         assertThat(adapter.requirementsOf(ADOPTION).orElseThrow().aiTextAllowed()).isFalse();
+    }
+
+    @Test
+    void une_exigence_se_situe_dans_sa_clause_et_un_code_rend_ses_exigences() {
+        UUID unknown = UUID.randomUUID();
+        when(service.getAdoption(unknown)).thenThrow(new TenantStandardNotFoundException(unknown));
+
+        assertThat(adapter.locate(ADOPTION, REQ_A)).contains(new SharedClausePorts.Located(
+                new ClauseKey("iso-14001", "5.2"), new ClauseKey("iso-14001", "5.2.1")));
+        assertThat(adapter.locate(ADOPTION, UUID.randomUUID())).isEmpty();
+        assertThat(adapter.locate(unknown, REQ_A)).isEmpty();
+        assertThat(adapter.requirementsUnder(ADOPTION, "5.2"))
+                .extracting(RequirementProposalPorts.Requirement::id).containsExactly(REQ_A, REQ_B);
+        assertThat(adapter.requirementsUnder(ADOPTION, "9.9")).isEmpty();
+        assertThat(adapter.requirementsUnder(unknown, "5.2")).isEmpty();
+    }
+
+    @Test
+    void une_clause_est_prouvee_par_un_document_quand_toutes_ses_exigences_le_sont() {
+        when(service.listEvidence(ADOPTION)).thenReturn(List.of(
+                evidence(UUID.randomUUID(), REQ_A, EvidenceType.DOCUMENT, DOCUMENT)));
+        assertThat(adapter.isProvenBy(ADOPTION, "5.2", DOCUMENT)).isFalse();
+        assertThat(adapter.isProvenBy(ADOPTION, "5.2.1", DOCUMENT)).isTrue();
+        assertThat(adapter.isProvenBy(ADOPTION, "9.9", DOCUMENT)).isFalse();
+
+        when(service.isSameFileLinked(ADOPTION, REQ_B, DOCUMENT)).thenReturn(true);
+        assertThat(adapter.isProvenBy(ADOPTION, "5.2", DOCUMENT)).isTrue();
+    }
+
+    @Test
+    void les_exigences_choisies_se_lient_une_fois_chacune() {
+        when(service.listEvidence(ADOPTION)).thenReturn(List.of(
+                evidence(UUID.randomUUID(), REQ_A, EvidenceType.DOCUMENT, DOCUMENT)));
+
+        assertThat(adapter.link(ADOPTION, List.of(REQ_A, REQ_B, REQ_B), DOCUMENT, "Note", ACTOR)).isEqualTo(1);
+        verify(service, times(1)).linkEvidence(eq(ADOPTION), eq(new StandardsDto.LinkEvidenceRequest(
+                REQ_B, EvidenceType.DOCUMENT, DOCUMENT, null, "Note", ACTOR)));
     }
 
     @Test

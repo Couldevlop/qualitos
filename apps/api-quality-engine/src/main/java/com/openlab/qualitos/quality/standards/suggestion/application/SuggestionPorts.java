@@ -78,6 +78,9 @@ public final class SuggestionPorts {
         Optional<ClauseText> findClause(UUID adoptionId, String code);
 
         Compliance compliance(UUID adoptionId);
+
+        /** Vrai si ce document prouve déjà toutes les exigences que ce code désigne dans l'adoption. */
+        boolean isProvenBy(UUID adoptionId, String code, UUID documentId);
     }
 
     /** Le catalogue de correspondances entre clauses (table {@code norm_clause_mapping}). */

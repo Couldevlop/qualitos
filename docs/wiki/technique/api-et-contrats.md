@@ -56,6 +56,13 @@ rien enregistrer. `POST /api/v1/document-files/standards-imports` (`file`, `righ
 `aiTextAllowed`, `false` par défaut) importe et adopte la norme : 201, ou 422 avec la liste
 `issues`.
 
+**Normes qui partagent une clause (ADR 0183).**
+`GET /api/v1/standards/shared-clauses?adoptionId&requirementId` rend les équivalences du
+catalogue (`shared`) et les adoptions encore à comparer (`toCompare`).
+`POST …/compare` (`adoptionId`, `requirementId`, `otherAdoptionIds`, cinq au plus) rend celles que
+l'IA rapproche. `POST …/evidence` (`documentId`, `note`, `targets[]` : `adoptionId`,
+`requirementIds`) lie la pièce à toutes les exigences choisies ou à aucune, et rend `created`.
+
 **Exigences proches d'une pièce (ADR 0181).**
 `POST /api/v1/standards/requirement-proposals` (`adoptionId`, `documentId`) pour un document
 de la GED, `POST /api/v1/document-files/standards-evidence/{adoptionId}/requirement-proposals`
